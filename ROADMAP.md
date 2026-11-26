@@ -1484,7 +1484,7 @@ example, nothing published.
 | P1 | the README's opening and the crate doc comment's, with the example as a doc test; the gate; the record | DONE 2026-11-13 (records a46fe52, a2a31d2; change 1 the crate docs' openpyxl sentence, change 2 the umya line, ruling G a log's U+2014) |
 | Close | close-out push, carrying Milestone 8's three local commits; no tag | DONE and PUSHED 2026-11-14 UTC (2da5eb9, CI run 43536026856; record 636203f local, goes with the next push) |
 
-## Milestone 9: 0.1.2 (APPROVED 2026-11-14)
+## Milestone 9: 0.1.2 (APPROVED 2026-11-14; DONE 2026-11-26: part 1 PUSHED 2026-11-23, part 2 PUSHED 2026-11-23, part 3 PUSHED 2026-11-24 and 0.1.2 PUBLISHED 2026-11-26)
 
 Theme chosen by the maintainer 2026-11-14 from planning's
 recommendation ("great, lets go"): a small release that puts the
@@ -1513,7 +1513,7 @@ recommended options:
 | --- | --- | --- |
 | 1 | the minimum Rust version (`specs/0051-msrv.md`): the trial, the manifest field, `scripts/msrv.sh`, the `msrv` workflow, the README's sentence; close-out push | APPROVED 2026-11-14; P1 DONE 2026-11-14 (record 62902dd; the floor 1.89); P2 DONE 2026-11-14 (code ca5390f and 1ab7caf, record 5f4e246); close-out DONE and PUSHED 2026-11-23 (87b4745; record a031c83); PART DONE |
 | 2 | launch preparation, docs only (APPROVED 2026-11-14, "i agree with all your recs"): an `examples/` directory of two small programs that the gate compiles; a short CONTRIBUTING file (how to report a bug, what `specs/` and `records/` are); a draft announcement for the maintainer to edit and post. No issue templates | spec `specs/0052-launch-prep.md` APPROVED 2026-11-23 (decisions 1 to 3 A: examples in the repository alone, pull requests after an issue, the draft outside the repository); P1 DONE 2026-11-23 (code 3adfeb1, record b4f38ea); close-out DONE and PUSHED 2026-11-23 (7cf1b10; record ce847c5, local); the announcement draft with the maintainer; PART DONE |
-| 3 | release 0.1.2, the version the maintainer announces: the version, the CHANGELOG entry, the proof of equal output bytes, the tag, the push, the maintainer's publication from the laptop, the read-back | spec `specs/0053-release-0-1-2.md` (2026-11-23, under the milestone's decisions, no new one); P1 DONE 2026-11-24 (code 7622089, texts ba39a74, record 3c3de77, local; the budget 456264 at the 0.1.2 manifest); close-out DONE and PUSHED 2026-11-24 (8bc601f, tag `v0.1.2`; record 66d6512, local); the maintainer's publication next, then P2 |
+| 3 | release 0.1.2, the version the maintainer announces: the version, the CHANGELOG entry, the proof of equal output bytes, the tag, the push, the maintainer's publication from the laptop, the read-back | spec `specs/0053-release-0-1-2.md` (2026-11-23, under the milestone's decisions, no new one); P1 DONE 2026-11-24 (code 7622089, texts ba39a74, record 3c3de77, local; the budget 456264 at the 0.1.2 manifest); close-out DONE and PUSHED 2026-11-24 (8bc601f, tag `v0.1.2`; record 66d6512, local); 0.1.2 PUBLISHED and read back, P2 DONE 2026-11-26 (record 1f19701, local); the published files' modes (`specs/0053` ruling C 4) ACCEPTED by the maintainer 2026-11-26, no 0.1.3; part 3 DONE |
 
 ## Unscoped
 
