@@ -331,3 +331,39 @@ P1 is DONE (doc a8318b1, code 7d017f3, record e2e7a5b, local).
    formula texts compared, texts equal, texts differing only in
    the case of a moved reference, other differences, groups
    unshared.
+
+## Planning ruling C at P2, before code (2026-12-09)
+
+The implementing session read the write and stopped before code:
+a sheet with edits of its own goes through other passes, which
+hold no repair, and the spec gave no rule for a formula or name
+set in the same write as the shift.
+
+1. With the repair on, a write takes the one shift and no other
+   recorded edit of any part. The write refuses before anything
+   is written: "reference repair takes one insertion or deletion
+   and no other edit per write". This widens ruling B 2 and the
+   rule that the shifted sheet takes nothing else in its write. A
+   caller that wants more writes twice. Repair inside the other
+   passes is left to a later part, if a need shows.
+2. The refusal is made when the second edit or shift is recorded
+   with the switch on, and at write time when the switch was
+   turned on after them. The message is the same.
+3. The shifted sheet's shared groups are decided in a first read
+   of the entry, before the pass that writes it. Every other
+   worksheet takes a repair-only pass with the same first read,
+   and its entry is replaced only when a formula text changed.
+   Defined names are repaired in the workbook part's rewrite.
+4. The report's counts of what was left as written:
+   - chart parts holding at least one `c:f` with a reference that
+     names the shifted sheet; a `c:f` the lexer cannot read counts
+     as naming it and refuses nothing;
+   - pivot cache definitions whose `worksheetSource` names the
+     shifted sheet;
+   - `x14` conditional formatting and data validation elements in
+     the `extLst` of the shifted sheet;
+   - references qualified with a sheet range, in every formula
+     the repair reads.
+   The first two need parts the write does not otherwise read.
+   `write_to_reporting` reads them; `write_to` does not, and its
+   cost with the switch on is the repair's alone.
