@@ -2,12 +2,13 @@
 //! with its own feature set, measured beside the core probe as the `rowcol`
 //! probe is (`specs/0054-reference-lexer.md`, "Acceptance").
 //!
-//! `probe-emend-format-write-xml`'s work, unchanged, then `refs::spans` of
-//! the formula text from the command line, the text the format probe writes
-//! into its formula cell. Three more lines after the format probe's:
-//! `spans`, the span count; `references`, the reference spans; `qualified`,
-//! the spans with a qualifier. An unreadable text prints the lexer's message
-//! and exits 2, so the error path is linked as well.
+//! `refs::spans` of the formula text from the command line, the text the
+//! format probe writes into its formula cell, first: an unreadable text
+//! prints the lexer's message and exits 2 before anything else, so the error
+//! path is linked as well. Then `probe-emend-format-write-xml`'s work,
+//! unchanged, and three more lines after the format probe's: `spans`, the
+//! span count; `references`, the reference spans; `qualified`, the spans
+//! with a qualifier.
 //!
 //! Every name, part, reference, code, formula text, font name, index and
 //! area comes from the command line, so the compiler cannot prove an edit

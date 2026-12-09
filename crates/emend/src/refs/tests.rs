@@ -42,6 +42,9 @@ const FORMULAS: &[&str] = &[
     "'\u{dc}bersicht'!A1+Donn\u{e9}es!B2",
     "SUM(A1 B1:C2)",
     "{1,2;3,4}",
+    "'[1]'!Rate",
+    "[1]Total",
+    "XFE:XFE",
     "",
 ];
 
@@ -111,7 +114,7 @@ fn joined_spans_are_the_input_for_every_formula_here() {
         assert_eq!(joined, *formula);
         read += 1;
     }
-    assert_eq!(read, 35);
+    assert_eq!(read, 38);
 }
 
 #[test]
@@ -306,6 +309,29 @@ fn an_external_workbook_unquoted_quoted_and_without_a_sheet() {
 }
 
 #[test]
+fn a_quoted_workbook_index_alone_names_no_sheet() {
+    // specs/0054 ruling B 2: corrected to read as naming no sheet.
+    let f = "'[1]'!Rate";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Name);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..5, true, Some(1), Sheets::None))
+    );
+}
+
+#[test]
+fn a_workbook_index_with_no_bang_after_it_stays_a_structured_reference() {
+    let f = "[1]Total";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["[1]", "Total"]);
+    assert_eq!(s[0].kind, Kind::Structured { table: None });
+    assert_eq!(s[0].qualifier, None);
+    assert_eq!(s[1].kind, Kind::Name);
+}
+
+#[test]
 fn a_deleted_sheet_and_a_qualified_error() {
     let f = "#REF!A1+#REF!";
     let s = lex(f);
@@ -438,6 +464,14 @@ fn the_grid_rule_one_past_each_edge_gives_a_name() {
     assert_eq!(texts(f, &s), [f]);
     assert_eq!(s[0].kind, Kind::Text);
     // A row from 0 and a column of four letters are not on the grid either.
+    // One column past the last, as whole columns: two names around a `:`.
+    let f = "XFE:XFE";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["XFE", ":", "XFE"]);
+    assert_eq!(
+        [&s[0].kind, &s[1].kind, &s[2].kind],
+        [&Kind::Name, &Kind::Text, &Kind::Name]
+    );
     let f = "A0+ABCD1";
     let s = lex(f);
     assert_eq!(texts(f, &s), ["A0", "+", "ABCD1"]);

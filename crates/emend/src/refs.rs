@@ -458,7 +458,9 @@ fn quoted_qualifier(bytes: &[u8], start: usize) -> Result<(Qualifier, usize), Un
     let workbook = external_index(inner, 0)
         .filter(|&(_, after)| after == sheet_from)
         .map(|(index, _)| index);
-    let sheets = if inner[sheet_from..].contains(&b':') {
+    let sheets = if workbook.is_some() && sheet_from == inner.len() {
+        Sheets::None
+    } else if inner[sheet_from..].contains(&b':') {
         Sheets::Range
     } else {
         Sheets::One
