@@ -367,3 +367,23 @@ set in the same write as the shift.
    The first two need parts the write does not otherwise read.
    `write_to_reporting` reads them; `write_to` does not, and its
    cost with the switch on is the repair's alone.
+
+## Planning ruling D at P2, during code (2026-12-09)
+
+1. The refusal for an unreadable formula carries no location.
+   `Error::Package` holds a fixed string and no content, and
+   `Error` is a public enum that a new variant would break and
+   that the core's size would pay for. The design's "with the
+   part's name and the cell" is withdrawn. Three fixed messages
+   say what kind of text failed: "a cell formula could not be
+   read for reference repair", "a defined name could not be read
+   for reference repair", "a rule formula could not be read for
+   reference repair". `Error` and the core do not change; the
+   format probe stays 989480.
+2. The reading of defined names and the workbook pass's handling
+   of them are compiled under `any(metadata, all(rowcol, refs))`.
+   The public accessor stays under `metadata`. The repair of
+   names needs no third feature.
+3. Ruling C 2 holds where a call can refuse: the four shift
+   calls. An edit recorded through a call that returns nothing is
+   refused at write time, with the same message.
