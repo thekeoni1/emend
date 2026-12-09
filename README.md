@@ -133,9 +133,31 @@ After Milestone 8's changes, Microsoft Excel was asked to open the 4848 files of
 
 ## Out of scope by design
 
-emend does not evaluate formulas, render, autofit, or fix up references
+The core does not evaluate formulas, render, autofit, or fix up references
 when rows or columns are inserted or deleted. These are openpyxl's limits
-too, and they are kept on purpose.
+too, and the core keeps them on purpose.
+
+Reference repair is built on top of the core. With the features `rowcol`
+and `refs`, `Package::set_reference_repair(true)` makes a row or column
+insertion or deletion rewrite the references that point at the cells it
+moves: in the cell formulas of every worksheet, in conditional format and
+data validation formulas, and in defined names. It is off until called. A
+write with it on takes the one insertion or deletion and no other edit,
+and refuses anything else with "reference repair takes one insertion or
+deletion and no other edit per write". A formula it cannot read stops the
+write with "a cell formula could not be read for reference repair", "a
+defined name could not be read for reference repair" or "a rule formula
+could not be read for reference repair". Sheet names compare without
+regard to ASCII case only. A reference inside deleted rows or columns
+becomes `#REF!`, and a changed formula sets `fullCalcOnLoad`. It leaves as
+written chart series ranges, pivot cache sources, the `extLst` forms of
+conditional formats and data validations, references qualified with a
+sheet range or an external workbook, and the formulas of macro sheets;
+`Package::write_to_reporting` counts the first four, finding charts and
+pivot caches by the content types' `Override` elements alone. A data
+table's `r1` and `r2` are repaired as references
+(`specs/0055-reference-repair-rows-columns.md`). Excel has not yet checked
+a workbook written with the repair on; that check is Milestone 10's part 5.
 
 A cell edit on a table's header row changes the cell and not the table's
 column name; the two must be kept in step by the caller, or Excel repairs

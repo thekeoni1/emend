@@ -1,0 +1,900 @@
+//! The LibreOffice comparison of `specs/0055-reference-repair-rows-columns.md`,
+//! "P3: the LibreOffice comparison": three modes of `ref-survey`.
+//!
+//! - `--lo-generate <dir>` writes the four generated, fictional workbooks of
+//!   the sample: `gen-rule.xlsx` (a conditional format and a data validation
+//!   whose first cell row 2's deletion removes while their ranges survive,
+//!   ruling B 1), `gen-full.xlsx` (full-height and full-width areas, ruling
+//!   A 7), `gen-quoted.xlsx` (references from a second sheet and a defined
+//!   name to a first sheet whose name needs quotes) and `gen-shared.xlsx`
+//!   (a shared group that an edit at row 2 cuts, so it is unshared).
+//! - `--lo-prepare <corpus> <generated> <out>` picks the sample: for each
+//!   corpus workbook, the first worksheet the round trip writes on the row
+//!   axis (one row inserted at row 2 with the repair on, then deleted from
+//!   that output); for each generated workbook, its first sheet. For each
+//!   member it writes emend's two outputs, each on the input, with the
+//!   repair on: `<out>/emend/<id>-insert.xlsx` (one row inserted at row 2)
+//!   and `<out>/emend/<id>-delete.xlsx` (row 2 deleted), and one line of
+//!   `<out>/plan.tsv` per edit: the id, the input's file name (the id and
+//!   its extension), the sheet's position in the workbook's sheet order
+//!   from 0, the edit, and `written` or `refused`. `tools/ref-survey/lo/run.sh`
+//!   then has LibreOffice perform the same edits.
+//! - `--lo-compare <out>` reads each pair of outputs, emend's and
+//!   LibreOffice's (`<out>/lo/<id>-<edit>.xlsx`), and compares, for every
+//!   cell formula (shared members expanded), defined name and rule formula
+//!   present in both, the list of reference spans: each reference's
+//!   qualifier sheet name folded to upper case and unquoted, its text in
+//!   upper case with its `$` kept, and each `#REF!`.
+//!
+//! It prints ids, edits, keys, counts and booleans: never a formula's text, a
+//! sheet name, a defined name, a cell's content or a file name of the
+//! corpus. For a generated workbook alone, whose content is fictional, it
+//! prints each differing text's place and its two lists.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::{self, Cursor, Write};
+use std::path::Path;
+use std::process::ExitCode;
+
+use emend::package::{Package, SheetKind};
+use emend::refs::{self, Kind, Sheets};
+use quick_xml::Reader;
+use quick_xml::events::Event;
+use zip::ZipArchive;
+use zip::write::SimpleFileOptions;
+
+use crate::round_trip::{cell_of, shifted, translated};
+use crate::{Counts, add, attr, corpus_id, read_entry};
+
+/// The generated workbooks, by id.
+const GENERATED: &[&str] = &["gen-full", "gen-quoted", "gen-rule", "gen-shared"];
+
+const EDITS: &[&str] = &["insert", "delete"];
+
+/// The keys printed for each pair, in this order.
+const KEYS: &[&str] = &[
+    "emend_written",
+    "lo_written",
+    "compared",
+    "sheets_same_order",
+    "texts_compared",
+    "texts_equal",
+    "texts_differing",
+    "one_only",
+    "kind_removed_kept",
+    "kind_area_shape",
+    "kind_rule",
+    "kind_other",
+];
+
+fn usage() -> ExitCode {
+    let _ = writeln!(
+        io::stderr(),
+        "error: usage: ref-survey --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out>"
+    );
+    ExitCode::from(2)
+}
+
+pub fn generate_main(args: &[std::ffi::OsString]) -> ExitCode {
+    let [dir] = args else { return usage() };
+    let dir = Path::new(dir);
+    for id in GENERATED {
+        let bytes = match generated(id) {
+            Ok(bytes) => bytes,
+            Err(()) => {
+                let _ = writeln!(io::stderr(), "error: {id} could not be built");
+                return ExitCode::from(2);
+            }
+        };
+        if fs::write(dir.join(format!("{id}.xlsx")), bytes).is_err() {
+            let _ = writeln!(io::stderr(), "error: {id} could not be written");
+            return ExitCode::from(2);
+        }
+        let _ = writeln!(io::stdout(), "generated\t{id}");
+    }
+    ExitCode::SUCCESS
+}
+
+const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const RELS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+/// A workbook of `sheets` (name, worksheet body) with `names` (the inside of
+/// `<definedNames>`, or empty).
+fn workbook(sheets: &[(&str, &str)], names: &str) -> Result<Vec<u8>, ()> {
+    let mut overrides = String::new();
+    let mut entries = String::new();
+    let mut rels = String::new();
+    for (i, (name, _)) in sheets.iter().enumerate() {
+        let n = i + 1;
+        overrides.push_str(&format!(
+            "<Override PartName=\"/xl/worksheets/sheet{n}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+        ));
+        entries.push_str(&format!(
+            "<sheet name=\"{name}\" sheetId=\"{n}\" r:id=\"rId{n}\"/>"
+        ));
+        rels.push_str(&format!(
+            "<Relationship Id=\"rId{n}\" Type=\"{RELS}/worksheet\" Target=\"worksheets/sheet{n}.xml\"/>"
+        ));
+    }
+    let names = if names.is_empty() {
+        String::new()
+    } else {
+        format!("<definedNames>{names}</definedNames>")
+    };
+    let mut parts = vec![
+        (
+            "[Content_Types].xml".to_string(),
+            format!(
+                "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\
+                 <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\
+                 <Default Extension=\"xml\" ContentType=\"application/xml\"/>\
+                 <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
+                 {overrides}</Types>"
+            ),
+        ),
+        (
+            "_rels/.rels".to_string(),
+            format!(
+                "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
+                 <Relationship Id=\"rId1\" Type=\"{RELS}/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"
+            ),
+        ),
+        (
+            "xl/workbook.xml".to_string(),
+            format!(
+                "<workbook xmlns=\"{MAIN}\" xmlns:r=\"{RELS}\"><sheets>{entries}</sheets>{names}</workbook>"
+            ),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels".to_string(),
+            format!(
+                "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">{rels}</Relationships>"
+            ),
+        ),
+    ];
+    for (i, (_, body)) in sheets.iter().enumerate() {
+        parts.push((
+            format!("xl/worksheets/sheet{}.xml", i + 1),
+            format!("<worksheet xmlns=\"{MAIN}\">{body}</worksheet>"),
+        ));
+    }
+    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    for (name, data) in parts {
+        out.start_file(name, options).map_err(|_| ())?;
+        out.write_all(data.as_bytes()).map_err(|_| ())?;
+    }
+    Ok(out.finish().map_err(|_| ())?.into_inner())
+}
+
+/// Cells `(reference, formula)` in rows, each row's cells in order.
+fn rows(cells: &[(&str, &str)]) -> String {
+    let mut by_row: BTreeMap<i64, String> = BTreeMap::new();
+    for (reference, formula) in cells {
+        let (row, _) = cell_of(reference).unwrap_or((1, 1));
+        by_row
+            .entry(row)
+            .or_default()
+            .push_str(&format!("<c r=\"{reference}\">{formula}</c>"));
+    }
+    let mut out = String::from("<sheetData>");
+    for (row, cells) in by_row {
+        out.push_str(&format!("<row r=\"{row}\">{cells}</row>"));
+    }
+    out.push_str("</sheetData>");
+    out
+}
+
+fn generated(id: &str) -> Result<Vec<u8>, ()> {
+    let f = |text: &str| format!("<f>{text}</f>");
+    match id {
+        "gen-rule" => {
+            let body = rows(&[
+                ("A1", &f("SUM(A2:A6)")),
+                ("A2", "<v>1</v>"),
+                ("A3", "<v>2</v>"),
+                ("E2", "<v>3</v>"),
+            ]) + "<conditionalFormatting sqref=\"A2:A6\"><cfRule type=\"expression\" dxfId=\"0\" priority=\"1\">\
+                    <formula>A2&gt;B$1</formula></cfRule></conditionalFormatting>\
+                    <dataValidations count=\"2\">\
+                    <dataValidation type=\"list\" allowBlank=\"1\" sqref=\"C2:C6\"><formula1>$E$2:$E$5</formula1></dataValidation>\
+                    <dataValidation type=\"custom\" allowBlank=\"1\" sqref=\"D2:D6\"><formula1>D2&gt;C2</formula1></dataValidation>\
+                    </dataValidations>";
+            workbook(&[("Rules", &body)], "")
+        }
+        "gen-full" => {
+            let body = rows(&[
+                ("A1", &f("SUM(B:B)")),
+                ("B1", &f("SUM(2:3)")),
+                ("C1", &f("SUM(B1:B1048576)")),
+                ("D1", &f("SUM(A2:XFD2)")),
+                ("E1", &f("SUM(A3:XFD4)")),
+                ("F1", &f("SUM($A$1:$XFD$1048576)")),
+                ("B2", "<v>1</v>"),
+                ("B3", "<v>2</v>"),
+            ]);
+            workbook(&[("Full", &body)], "")
+        }
+        "gen-quoted" => {
+            let data = rows(&[("A1", "<v>1</v>"), ("A3", "<v>2</v>"), ("B2", "<v>3</v>")]);
+            let summary = rows(&[
+                ("A1", &f("'Data Set'!A3")),
+                ("A2", &f("SUM('Data Set'!B2:B5)")),
+                ("A3", &f("'Data Set'!$A$1+'Data Set'!A2")),
+            ]);
+            workbook(
+                &[("Data Set", &data), ("Summary", &summary)],
+                "<definedName name=\"Total\">'Data Set'!$C$4</definedName>\
+                 <definedName name=\"Band\">'Data Set'!$A$2:$A$9</definedName>",
+            )
+        }
+        "gen-shared" => {
+            let body = rows(&[
+                ("A1", "<f t=\"shared\" ref=\"A1:A4\" si=\"0\">B3*2</f>"),
+                ("A2", "<f t=\"shared\" si=\"0\"/>"),
+                ("A3", "<f t=\"shared\" si=\"0\"/>"),
+                ("A4", "<f t=\"shared\" si=\"0\"/>"),
+                ("B3", "<v>1</v>"),
+            ]);
+            workbook(&[("Shared", &body)], "")
+        }
+        _ => Err(()),
+    }
+}
+
+pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
+    let [corpus, generated_dir, out] = args else {
+        return usage();
+    };
+    let out = Path::new(out);
+    if fs::create_dir_all(out.join("emend")).is_err() {
+        let _ = writeln!(io::stderr(), "error: the output directory cannot be made");
+        return ExitCode::from(2);
+    }
+    let Ok(entries) = fs::read_dir(corpus) else {
+        let _ = writeln!(io::stderr(), "error: the corpus directory cannot be read");
+        return ExitCode::from(2);
+    };
+    let mut books: BTreeMap<String, (String, Vec<u8>)> = BTreeMap::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if let Some(id) = corpus_id(name) {
+            let Ok(bytes) = fs::read(entry.path()) else {
+                let _ = writeln!(io::stderr(), "error: a corpus file cannot be read");
+                return ExitCode::from(2);
+            };
+            books.insert(id, (name.to_string(), bytes));
+        }
+    }
+    let corpus_count = books.len();
+    for id in GENERATED {
+        let name = format!("{id}.xlsx");
+        let Ok(bytes) = fs::read(Path::new(generated_dir).join(&name)) else {
+            let _ = writeln!(io::stderr(), "error: {name} cannot be read");
+            return ExitCode::from(2);
+        };
+        books.insert((*id).to_string(), (name, bytes));
+    }
+    let mut plan = String::new();
+    let mut stdout = io::stdout().lock();
+    let (mut members, mut none) = (0u64, 0u64);
+    for (id, (name, input)) in &books {
+        let generated = id.starts_with("gen-");
+        let Some((position, part)) = sample(input, generated) else {
+            none += 1;
+            let _ = writeln!(stdout, "{id}\tsample\tnone");
+            continue;
+        };
+        members += 1;
+        for edit in EDITS {
+            let written = shifted(input, &part, false, *edit == "insert");
+            let status = match written {
+                Some((bytes, _)) => {
+                    if fs::write(out.join("emend").join(format!("{id}-{edit}.xlsx")), bytes)
+                        .is_err()
+                    {
+                        let _ = writeln!(io::stderr(), "error: an output cannot be written");
+                        return ExitCode::from(2);
+                    }
+                    "written"
+                }
+                None => "refused",
+            };
+            plan.push_str(&format!("{id}\t{name}\t{position}\t{edit}\t{status}\n"));
+            let _ = writeln!(stdout, "{id}\t{edit}\temend\t{status}");
+        }
+    }
+    if fs::write(out.join("plan.tsv"), plan).is_err() {
+        let _ = writeln!(io::stderr(), "error: the plan cannot be written");
+        return ExitCode::from(2);
+    }
+    let _ = writeln!(stdout, "summary\tcorpus_workbooks\t{corpus_count}");
+    let _ = writeln!(stdout, "summary\tgenerated_workbooks\t{}", GENERATED.len());
+    let _ = writeln!(stdout, "summary\tsample_members\t{members}");
+    let _ = writeln!(stdout, "summary\tno_sample\t{none}");
+    ExitCode::SUCCESS
+}
+
+/// The sample sheet's position in the workbook's sheet order and its part:
+/// a generated workbook's first sheet, or the first worksheet the round trip
+/// writes on the row axis.
+fn sample(input: &[u8], generated: bool) -> Option<(usize, Vec<u8>)> {
+    let mut package = Package::open(Cursor::new(input.to_vec())).ok()?;
+    let sheets: Vec<(SheetKind, Vec<u8>)> = package
+        .workbook()
+        .ok()?
+        .sheets
+        .iter()
+        .map(|sheet| (sheet.kind, sheet.part.clone()))
+        .collect();
+    for (position, (kind, part)) in sheets.into_iter().enumerate() {
+        if kind != SheetKind::Worksheet {
+            continue;
+        }
+        if generated {
+            return Some((position, part));
+        }
+        if let Some((first, _)) = shifted(input, &part, false, true)
+            && shifted(&first, &part, false, false).is_some()
+        {
+            return Some((position, part));
+        }
+    }
+    None
+}
+
+pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
+    let [out] = args else { return usage() };
+    let out = Path::new(out);
+    let Ok(plan) = fs::read_to_string(out.join("plan.tsv")) else {
+        let _ = writeln!(io::stderr(), "error: the plan cannot be read");
+        return ExitCode::from(2);
+    };
+    let mut stdout = io::stdout().lock();
+    let mut totals: BTreeMap<String, Counts> = BTreeMap::new();
+    let mut pairs = 0u64;
+    for line in plan.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [id, _, _, edit, status] = fields.as_slice() else {
+            let _ = writeln!(io::stderr(), "error: a plan line has the wrong form");
+            return ExitCode::from(2);
+        };
+        pairs += 1;
+        let mut counts = Counts::new();
+        let ours = out.join("emend").join(format!("{id}-{edit}.xlsx"));
+        let theirs = out.join("lo").join(format!("{id}-{edit}.xlsx"));
+        let emend = (*status == "written")
+            .then(|| fs::read(&ours).ok())
+            .flatten();
+        let lo = fs::read(&theirs).ok();
+        add(&mut counts, "emend_written", u64::from(emend.is_some()));
+        add(&mut counts, "lo_written", u64::from(lo.is_some()));
+        let mut lists = Vec::new();
+        if let (Some(emend), Some(lo)) = (&emend, &lo) {
+            match (places(emend), places(lo)) {
+                (Ok((a_order, a)), Ok((b_order, b))) => {
+                    add(&mut counts, "compared", 1);
+                    add(
+                        &mut counts,
+                        "sheets_same_order",
+                        u64::from(a_order == b_order),
+                    );
+                    compare(&a, &b, &mut counts, &mut lists);
+                }
+                _ => add(&mut counts, "unreadable", 1),
+            }
+        }
+        for key in KEYS.iter().copied().chain(["unreadable"]) {
+            let n = counts.get(key).copied().unwrap_or(0);
+            if key == "unreadable" && n == 0 {
+                continue;
+            }
+            let _ = writeln!(stdout, "{id}\t{edit}\t{key}\t{n}");
+            let group = if id.starts_with("gen-") {
+                "generated"
+            } else {
+                "corpus"
+            };
+            add(
+                totals.entry(format!("{group}\t{edit}")).or_default(),
+                key,
+                n,
+            );
+        }
+        if id.starts_with("gen-") {
+            for (place, a, b) in lists {
+                let _ = writeln!(stdout, "{id}\t{edit}\tlist\t{place}\temend=[{a}]\tlo=[{b}]");
+            }
+        }
+    }
+    for (group, counts) in &totals {
+        for key in KEYS.iter().copied().chain(["unreadable"]) {
+            let _ = writeln!(
+                stdout,
+                "total\t{group}\t{key}\t{}",
+                counts.get(key).copied().unwrap_or(0)
+            );
+        }
+    }
+    let _ = writeln!(stdout, "summary\tpairs\t{pairs}");
+    ExitCode::SUCCESS
+}
+
+/// A place a text is read from: a cell formula, a defined name or a rule
+/// formula, keyed by its sheet's name (never printed for the corpus).
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    Cell {
+        sheet: String,
+        cell: String,
+    },
+    Name {
+        name: String,
+        scope: Option<String>,
+    },
+    Rule {
+        sheet: String,
+        kind: String,
+        sqref: String,
+        slot: usize,
+    },
+}
+
+impl Place {
+    fn is_rule(&self) -> bool {
+        matches!(self, Place::Rule { .. })
+    }
+
+    /// A generated workbook's place as printed.
+    fn shown(&self) -> String {
+        match self {
+            Place::Cell { sheet, cell } => format!("cell {sheet}!{cell}"),
+            Place::Name { name, scope } => {
+                format!("name {name}@{}", scope.as_deref().unwrap_or("-"))
+            }
+            Place::Rule {
+                sheet,
+                kind,
+                sqref,
+                slot,
+            } => format!("rule {sheet} {kind} {sqref} #{slot}"),
+        }
+    }
+}
+
+/// One reference span or `#REF!`, normalised.
+#[derive(Clone, PartialEq, Eq)]
+struct Item {
+    text: String,
+    removed: bool,
+    form: Option<refs::Form>,
+}
+
+/// The reference list of a text, or `None` when the lexer cannot read it.
+fn items(text: &str) -> Option<Vec<Item>> {
+    let spans = refs::spans(text).ok()?;
+    let mut out = Vec::new();
+    for span in &spans {
+        let written = &text[span.range.clone()];
+        match &span.kind {
+            Kind::Reference(reference) => {
+                let (qualifier, rest) = match &span.qualifier {
+                    Some(q) => {
+                        let raw = &text[q.range.clone()];
+                        let name = if q.quoted && raw.len() >= 2 {
+                            raw[1..raw.len() - 1].replace("''", "'")
+                        } else {
+                            raw.to_string()
+                        };
+                        let name = match q.sheets {
+                            Sheets::Deleted => "#REF!".to_string(),
+                            _ => name.to_ascii_uppercase(),
+                        };
+                        let after = text[q.range.end..span.range.end].trim_start_matches('!');
+                        (Some(name), after)
+                    }
+                    None => (None, written),
+                };
+                let body = rest.to_ascii_uppercase();
+                let text = match qualifier {
+                    Some(q) => format!("{q}!{body}"),
+                    None => body,
+                };
+                out.push(Item {
+                    removed: false,
+                    form: Some(reference.form),
+                    text,
+                });
+            }
+            Kind::Text => {
+                for _ in written.to_ascii_uppercase().matches("#REF!") {
+                    out.push(Item {
+                        text: "#REF!".to_string(),
+                        removed: true,
+                        form: None,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(out)
+}
+
+fn shown(list: &Option<Vec<Item>>) -> String {
+    match list {
+        Some(list) => list
+            .iter()
+            .map(|i| i.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" "),
+        None => "unreadable".to_string(),
+    }
+}
+
+/// The two outputs' places against each other.
+fn compare(
+    a: &BTreeMap<Place, String>,
+    b: &BTreeMap<Place, String>,
+    counts: &mut Counts,
+    lists: &mut Vec<(String, String, String)>,
+) {
+    for (place, text) in a {
+        let Some(other) = b.get(place) else {
+            add(counts, "one_only", 1);
+            lists.push((place.shown(), shown(&items(text)), "absent".to_string()));
+            continue;
+        };
+        add(counts, "texts_compared", 1);
+        let (x, y) = (items(text), items(other));
+        if x.is_some() && x == y {
+            add(counts, "texts_equal", 1);
+            continue;
+        }
+        add(counts, "texts_differing", 1);
+        lists.push((place.shown(), shown(&x), shown(&y)));
+        let kind = match (&x, &y) {
+            _ if place.is_rule() => "kind_rule",
+            (Some(x), Some(y))
+                if x.iter().filter(|i| i.removed).count()
+                    != y.iter().filter(|i| i.removed).count() =>
+            {
+                "kind_removed_kept"
+            }
+            (Some(x), Some(y))
+                if x.len() == y.len()
+                    && x.iter().zip(y).any(|(p, q)| {
+                        p != q
+                            && [p.form, q.form].iter().any(|f| {
+                                matches!(
+                                    f,
+                                    Some(refs::Form::Area | refs::Form::Columns | refs::Form::Rows)
+                                )
+                            })
+                    }) =>
+            {
+                "kind_area_shape"
+            }
+            _ => "kind_other",
+        };
+        add(counts, kind, 1);
+    }
+    for (place, text) in b {
+        if !a.contains_key(place) {
+            add(counts, "one_only", 1);
+            lists.push((place.shown(), "absent".to_string(), shown(&items(text))));
+        }
+    }
+}
+
+/// A workbook's sheet names in order and its places' texts.
+#[allow(clippy::type_complexity)]
+fn places(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>), ()> {
+    let mut zip = ZipArchive::new(Cursor::new(data)).map_err(|_| ())?;
+    let book = read_entry(&mut zip, "xl/workbook.xml")?;
+    let rels = read_entry(&mut zip, "xl/_rels/workbook.xml.rels")?;
+    let mut targets: BTreeMap<String, String> = BTreeMap::new();
+    let mut reader = Reader::from_reader(rels.as_slice());
+    let mut buf = Vec::new();
+    loop {
+        match reader.read_event_into(&mut buf).map_err(|_| ())? {
+            Event::Start(e) | Event::Empty(e)
+                if e.local_name().as_ref().as_bytes() == b"Relationship" =>
+            {
+                if let (Some(id), Some(target)) = (attr(&e, b"Id"), attr(&e, b"Target")) {
+                    let part = match target.strip_prefix('/') {
+                        Some(absolute) => absolute.to_string(),
+                        None => format!("xl/{target}"),
+                    };
+                    targets.insert(id, part);
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    let mut order = Vec::new();
+    let mut sheets: Vec<(String, String)> = Vec::new();
+    let mut out = BTreeMap::new();
+    let mut reader = Reader::from_reader(book.as_slice());
+    let mut capture: Option<(String, Option<String>, String)> = None;
+    loop {
+        match reader.read_event_into(&mut buf).map_err(|_| ())? {
+            Event::Start(e) | Event::Empty(e) if e.local_name().as_ref().as_bytes() == b"sheet" => {
+                let name = attr(&e, b"name").unwrap_or_default();
+                order.push(name.to_ascii_uppercase());
+                if let Some(part) = attr(&e, b"id").and_then(|id| targets.get(&id).cloned()) {
+                    sheets.push((name, part));
+                }
+            }
+            Event::Start(e) if e.local_name().as_ref().as_bytes() == b"definedName" => {
+                capture = Some((
+                    attr(&e, b"name").unwrap_or_default().to_ascii_uppercase(),
+                    attr(&e, b"localSheetId"),
+                    String::new(),
+                ));
+            }
+            Event::Text(t) => {
+                if let Some(c) = capture.as_mut() {
+                    c.2.push_str(t.as_ref());
+                }
+            }
+            Event::CData(t) => {
+                if let Some(c) = capture.as_mut() {
+                    c.2.push_str(&AsRef::<str>::as_ref(&t).replace('&', "&amp;"));
+                }
+            }
+            Event::GeneralRef(r) => {
+                if let Some(c) = capture.as_mut() {
+                    c.2.push('&');
+                    c.2.push_str(r.as_ref());
+                    c.2.push(';');
+                }
+            }
+            Event::End(e) if e.local_name().as_ref().as_bytes() == b"definedName" => {
+                if let Some((name, scope, raw)) = capture.take() {
+                    let text = quick_xml::escape::unescape(&raw)
+                        .map_err(|_| ())?
+                        .into_owned();
+                    // A scope is the sheet's name, so both outputs key alike.
+                    let scope = scope
+                        .and_then(|i| i.parse::<usize>().ok())
+                        .and_then(|i| order.get(i).cloned());
+                    out.insert(Place::Name { name, scope }, text);
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    for (sheet, part) in sheets {
+        let Ok(bytes) = read_entry(&mut zip, &part) else {
+            continue;
+        };
+        sheet_places(&sheet.to_ascii_uppercase(), &bytes, &mut out)?;
+    }
+    Ok((order, out))
+}
+
+/// A shared formula's `si` and whether it is the master.
+type Group = Option<(String, bool)>;
+
+/// One worksheet's cell formulas and rule formulas.
+fn sheet_places(sheet: &str, data: &[u8], out: &mut BTreeMap<Place, String>) -> Result<(), ()> {
+    let mut reader = Reader::from_reader(data);
+    let mut buf = Vec::new();
+    let mut stack: Vec<Vec<u8>> = Vec::new();
+    let mut cell: Option<String> = None;
+    // The rule element open: its kind and sqref, and the next slot in it.
+    let mut rule: Option<(String, String, usize)> = None;
+    let mut capture: Option<(usize, Place, Group, String)> = None;
+    let mut masters: BTreeMap<String, ((i64, i64), String)> = BTreeMap::new();
+    let mut members: Vec<(String, String)> = Vec::new();
+    loop {
+        let event = reader.read_event_into(&mut buf).map_err(|_| ())?;
+        match event {
+            Event::Start(ref e) | Event::Empty(ref e) => {
+                let empty = matches!(event, Event::Empty(_));
+                let local = e.local_name().as_ref().as_bytes().to_vec();
+                let parent = stack.last().map(Vec::as_slice);
+                let in_ext = stack.iter().any(|n| n == b"extLst");
+                let mut place = None;
+                let mut group = None;
+                if in_ext {
+                } else if local == b"c" {
+                    cell = attr(e, b"r");
+                } else if local == b"f" && parent == Some(b"c") {
+                    if let Some(c) = cell.clone() {
+                        let shared = attr(e, b"t").as_deref() == Some("shared");
+                        group = attr(e, b"si")
+                            .filter(|_| shared)
+                            .map(|si| (si, attr(e, b"ref").is_some()));
+                        place = Some(Place::Cell {
+                            sheet: sheet.to_string(),
+                            cell: c.to_ascii_uppercase(),
+                        });
+                    }
+                } else if local == b"conditionalFormatting" || local == b"dataValidation" {
+                    let kind = String::from_utf8_lossy(&local).into_owned();
+                    rule = Some((
+                        kind,
+                        attr(e, b"sqref").unwrap_or_default().to_ascii_uppercase(),
+                        0,
+                    ));
+                } else if ((local == b"formula" && parent == Some(b"cfRule"))
+                    || ((local == b"formula1" || local == b"formula2")
+                        && parent == Some(b"dataValidation")))
+                    && let Some((kind, sqref, slot)) = rule.as_mut()
+                {
+                    place = Some(Place::Rule {
+                        sheet: sheet.to_string(),
+                        kind: kind.clone(),
+                        sqref: sqref.clone(),
+                        slot: *slot,
+                    });
+                    *slot += 1;
+                }
+                if empty {
+                    if let (Some(Place::Cell { cell, .. }), Some((si, false))) = (place, group) {
+                        members.push((cell, si));
+                    }
+                } else {
+                    stack.push(local);
+                    if let Some(place) = place {
+                        capture = Some((stack.len(), place, group, String::new()));
+                    }
+                }
+            }
+            Event::Text(ref t) => {
+                if let Some(c) = capture.as_mut() {
+                    c.3.push_str(t.as_ref());
+                }
+            }
+            Event::CData(ref t) => {
+                if let Some(c) = capture.as_mut() {
+                    c.3.push_str(&AsRef::<str>::as_ref(&t).replace('&', "&amp;"));
+                }
+            }
+            Event::GeneralRef(ref r) => {
+                if let Some(c) = capture.as_mut() {
+                    c.3.push('&');
+                    c.3.push_str(r.as_ref());
+                    c.3.push(';');
+                }
+            }
+            Event::End(_) => {
+                if let Some((depth, place, group, raw)) = capture.take() {
+                    if depth == stack.len() {
+                        let text = quick_xml::escape::unescape(&raw)
+                            .map_err(|_| ())?
+                            .into_owned();
+                        match (&place, group) {
+                            (Place::Cell { cell, .. }, Some((si, false))) if text.is_empty() => {
+                                members.push((cell.clone(), si));
+                            }
+                            (Place::Cell { cell, .. }, Some((si, true))) => {
+                                if let Some(at) = cell_of(cell) {
+                                    masters.insert(si, (at, text.clone()));
+                                }
+                                out.insert(place, text);
+                            }
+                            _ => {
+                                out.insert(place, text);
+                            }
+                        }
+                    } else {
+                        capture = Some((depth, place, group, raw));
+                    }
+                }
+                match stack.pop().as_deref() {
+                    Some(b"c") => cell = None,
+                    Some(b"conditionalFormatting") | Some(b"dataValidation") => rule = None,
+                    _ => {}
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+        buf.clear();
+    }
+    for (cell, si) in members {
+        let text = match (masters.get(&si), cell_of(&cell)) {
+            (Some(((row, col), master)), Some((r, c))) => {
+                translated(master, r - row, c - col).unwrap_or_else(|| "#UNTRANSLATABLE".into())
+            }
+            _ => "#NOMASTER".into(),
+        };
+        out.insert(
+            Place::Cell {
+                sheet: sheet.to_string(),
+                cell,
+            },
+            text,
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(text: &str) -> Vec<String> {
+        items(text).unwrap().into_iter().map(|i| i.text).collect()
+    }
+
+    #[test]
+    fn a_list_folds_the_sheet_name_and_the_reference_and_keeps_dollars() {
+        assert_eq!(
+            texts("SUM('Data Set'!b2:$B$5)+a1"),
+            ["DATA SET!B2:$B$5", "A1"]
+        );
+        assert_eq!(texts("'It''s'!A1"), ["IT'S!A1"]);
+        assert_eq!(texts("#REF!+#ref!A1"), ["#REF!", "#REF!!A1"]);
+    }
+
+    #[test]
+    fn the_generated_workbooks_open_and_each_has_a_sample_sheet() {
+        for id in GENERATED {
+            let bytes = generated(id).unwrap();
+            assert!(sample(&bytes, true).is_some(), "{id}");
+            let (_, places) = places(&bytes).unwrap();
+            assert!(!places.is_empty(), "{id}");
+        }
+        assert!(generated("gen-none").is_err());
+    }
+
+    #[test]
+    fn a_differing_list_is_counted_by_kind_and_a_one_sided_text_apart() {
+        let cell = |c: &str| Place::Cell {
+            sheet: "S".into(),
+            cell: c.into(),
+        };
+        let rule = Place::Rule {
+            sheet: "S".into(),
+            kind: "dataValidation".into(),
+            sqref: "A1".into(),
+            slot: 0,
+        };
+        let a = BTreeMap::from([
+            (cell("A1"), "B1:B9".to_string()),
+            (cell("A2"), "C3".to_string()),
+            (cell("A3"), "D4".to_string()),
+            (cell("A4"), "E5".to_string()),
+            (rule.clone(), "A1".to_string()),
+        ]);
+        let b = BTreeMap::from([
+            (cell("A1"), "B:B".to_string()),
+            (cell("A2"), "#REF!".to_string()),
+            (cell("A3"), "D5".to_string()),
+            (cell("A5"), "E5".to_string()),
+            (rule, "#REF!".to_string()),
+        ]);
+        let (mut counts, mut lists) = (Counts::new(), Vec::new());
+        compare(&a, &b, &mut counts, &mut lists);
+        let get = |k: &str| counts.get(k).copied().unwrap_or(0);
+        assert_eq!(
+            [
+                get("texts_compared"),
+                get("texts_equal"),
+                get("texts_differing"),
+                get("one_only")
+            ],
+            [4, 0, 4, 2]
+        );
+        assert_eq!(
+            [
+                get("kind_area_shape"),
+                get("kind_removed_kept"),
+                get("kind_other"),
+                get("kind_rule")
+            ],
+            [1, 1, 1, 1]
+        );
+        assert_eq!(lists.len(), 6);
+    }
+}

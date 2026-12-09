@@ -215,7 +215,12 @@ fn book(
 
 /// One write with the repair on: one row or column inserted (`insert`) or
 /// deleted at 2 in `part`. `None` when the write refuses.
-fn shifted(input: &[u8], part: &[u8], columns: bool, insert: bool) -> Option<(Vec<u8>, u64)> {
+pub(crate) fn shifted(
+    input: &[u8],
+    part: &[u8],
+    columns: bool,
+    insert: bool,
+) -> Option<(Vec<u8>, u64)> {
     let mut package = Package::open(Cursor::new(input.to_vec())).ok()?;
     package.set_reference_repair(true);
     let recorded = match (columns, insert) {
@@ -321,7 +326,7 @@ fn texts(data: &[u8]) -> Result<Texts, ()> {
 }
 
 /// A cell's `(row, column)` from its `r`.
-fn cell_of(reference: &str) -> Option<(i64, i64)> {
+pub(crate) fn cell_of(reference: &str) -> Option<(i64, i64)> {
     let split = reference.find(|c: char| c.is_ascii_digit())?;
     let (letters, digits) = reference.split_at(split);
     let mut col = 0i64;
@@ -457,7 +462,7 @@ fn read_part(name: &str, data: &[u8], out: &mut Texts) -> Result<(), ()> {
 /// A formula's text moved by `(dr, dc)`: each relative row or column of each
 /// reference moved, the rest as written; `None` when it cannot be read or
 /// leaves the grid.
-fn translated(text: &str, dr: i64, dc: i64) -> Option<String> {
+pub(crate) fn translated(text: &str, dr: i64, dc: i64) -> Option<String> {
     let spans = refs::spans(text).ok()?;
     let mut out = String::with_capacity(text.len());
     let mut at = 0usize;

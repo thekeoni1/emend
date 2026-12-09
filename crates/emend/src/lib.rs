@@ -27,6 +27,12 @@
 //! - `charts`: charts read, added, formatted and removed, and chartsheets.
 //! - `refs`: a formula's text split into spans, each reference in it reported.
 //!
+//! With `rowcol` and `refs` both on, `Package::set_reference_repair` makes
+//! a row or column insertion or deletion rewrite the references that point
+//! at the cells it moves, in cell formulas, rule formulas and defined names.
+//! It is off until called, and its documentation lists what it repairs, what
+//! it leaves as written and what it refuses.
+//!
 //! The acceptance instrument is the fidelity harness, not this crate's own
 //! reading of its output: a no-edit round trip is byte-identical to the
 //! input, and `tools/xlsx-diff` reports every entry `identical` with an

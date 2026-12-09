@@ -7330,7 +7330,35 @@ impl<R: Read + Seek> Package<R> {
     /// references that point at the cells it moves: in the cell formulas of
     /// every worksheet, the conditional format and data validation formulas,
     /// and the defined names. A write with the repair on takes the one
-    /// insertion or deletion and no other edit.
+    /// insertion or deletion and no other edit; a caller that wants more
+    /// writes twice. With the repair on and no insertion or deletion
+    /// recorded, a write takes any edits, as with it off.
+    ///
+    /// A reference is repaired when it names the shifted sheet: in that
+    /// sheet, one with no qualifier or qualified with the sheet's own name;
+    /// in other sheets and in defined names, one qualified with the shifted
+    /// sheet's name. Sheet names compare without regard to ASCII case only,
+    /// after a quoted name's doubled quotes are undone. A moved reference
+    /// keeps its `$` flags and its qualifier and is written with upper-case
+    /// column letters; a reference the edit does not move is copied as
+    /// written. A reference wholly inside deleted rows or columns becomes
+    /// `#REF!`, and an area partly inside is cut to what survives. A shared
+    /// formula group whose members would need different repairs is written
+    /// unshared. A data table's `r1` and `r2` are repaired as references.
+    /// When any formula text changes, the write sets `fullCalcOnLoad`;
+    /// cached values are left as they are. A changed text is written with
+    /// `&`, `<` and `>` escaped and a carriage return as `&#13;`.
+    ///
+    /// Left as written: chart series ranges, pivot cache sources, the
+    /// `extLst` forms of conditional formats and data validations,
+    /// references qualified with a sheet range or an external workbook,
+    /// and the formulas of macro sheets. [`Package::write_to_reporting`]
+    /// counts the first four kinds; it finds chart parts and pivot cache
+    /// definitions by the content types' `Override` elements alone.
+    ///
+    /// Excel has not yet checked a workbook written with the repair on
+    /// (Milestone 10, part 5). LibreOffice's comparison of the same edits
+    /// is `specs/0055-reference-repair-rows-columns.md`, P3.
     ///
     /// # Errors
     ///
@@ -7343,7 +7371,10 @@ impl<R: Read + Seek> Package<R> {
     /// read for reference repair", "a defined name could not be read for
     /// reference repair" or "a rule formula could not be read for reference
     /// repair", and a data table input cell the shift removes with "an
-    /// insertion or deletion removes a data table's input cell".
+    /// insertion or deletion removes a data table's input cell". A rule
+    /// formula whose first cell the shift moves off the grid is refused
+    /// with the shift's own message, and the pass over another worksheet
+    /// refuses what the shift refuses of a sheet's row order.
     #[cfg(all(feature = "rowcol", feature = "refs"))]
     pub fn set_reference_repair(&mut self, on: bool) {
         self.edits.repair = on;

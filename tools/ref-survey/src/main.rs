@@ -15,6 +15,8 @@
 //!
 //! With `--round-trip`, the round trip of
 //! `specs/0055-reference-repair-rows-columns.md` instead (`round_trip`).
+//! With `--lo-generate`, `--lo-prepare` or `--lo-compare`, that spec's P3
+//! comparison with LibreOffice (`lo`, and `lo/run.sh` beside this crate).
 //!
 //! Output: one line per count, `<id>\t<key>\t<count>`, for each count of a
 //! workbook that is not 0, then `total\t<key>\t<count>` for every key the
@@ -23,6 +25,7 @@
 //! not; 2 on a usage or directory error.
 
 mod functions;
+mod lo;
 mod round_trip;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,7 +39,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>]";
+const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out>";
 
 /// The places that hold a formula's text, whose spans are counted.
 const FORMULA_PLACES: &[&str] = &[
@@ -127,6 +130,12 @@ fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.first().is_some_and(|first| first == "--round-trip") {
         return round_trip::main(&args[1..]);
+    }
+    match args.first().and_then(|first| first.to_str()) {
+        Some("--lo-generate") => return lo::generate_main(&args[1..]),
+        Some("--lo-prepare") => return lo::prepare_main(&args[1..]),
+        Some("--lo-compare") => return lo::compare_main(&args[1..]),
+        _ => {}
     }
     let [dir] = args.as_slice() else {
         let _ = writeln!(io::stderr(), "error: {USAGE}");
