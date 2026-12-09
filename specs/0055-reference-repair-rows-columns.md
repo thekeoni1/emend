@@ -206,7 +206,7 @@ publish.
 |-------|------|-------|
 | P1 | the rule on one reference and on one formula, as a function with unit tests; the `Sheets` rename | DONE 2026-12-09 (doc a8318b1, code 7d017f3, record e2e7a5b, local) |
 | P2 | the switch, the write (cells, shared groups, defined names, rule formulas), the refusal, the report call; fixture tests; the corpus round trip; the size record | DONE 2026-12-09 (code 01214de, fix fdf4bea, record b4d04f1, local) |
-| P3 | the LibreOffice comparison over the sample; the README and crate documents for the switch | not started |
+| P3 | the LibreOffice comparison over the sample; the README and crate documents for the switch | DONE 2026-12-09 (code dcbec14, ef3e0cf, febf7e5, 606e059; record 836cf91; local) |
 | Close | the close-out push, carrying 2af43ff and this part's commits; the branch alone, no tag; the driver follows `specs/0054` ruling F | not started |
 
 Logs: `records/logs/m10p2-p1`, `-p2`, `-p3`, `-close`.
@@ -601,3 +601,94 @@ tool read members through their masters from the start.
    for planning and fail nothing.
 3. One dry run d3 follows, then a stop and a report. The logged
    run waits for planning's reading of these counts.
+
+## Planning ruling J at P3, before the logged run (2026-12-09)
+
+Given by message before the logged run and written here after the
+record commit. Planning read the runner and the macro in full and
+every driver line changed since the P2 driver (sha256 a753163f...
+at dry d3), checked its tools with its own `command -v`, and read
+dry d3: 241 as expected, 0 not, 0 findings.
+
+1. The logged run goes once.
+2. Every text present in one output only has a cause on
+   LibreOffice's side: it writes a formula `0` into a data
+   validation that has none (462 and 468 rule formulas, and 44
+   second formulas); it writes a boolean cell as a formula (40
+   and 39 cells, one workbook); it drops one defined name; and
+   12 and 6 rule formulas stand under a `sqref` that emend's
+   output does not hold, which a reading by shape put down to
+   LibreOffice splitting or joining validation ranges. None is a
+   reference emend repaired wrongly. The last group is named in
+   the record as not classified further.
+3. The two corpus rule formulas that differ on the deletion, and
+   the two generated ones, are ruling B 1's case (ruling H 5).
+4. The first commit of D (baacd4f), made while the gate's doc
+   step failed and amended after the fix, was local and never
+   reported as done. Accepted as disclosed.
+
+## Planning verification of P3's logged run (2026-12-09)
+
+From git, the log and the records, not from the report.
+
+- Three doc commits (66c5a2e, 11868b3, 136c294) and four code
+  commits: dcbec14 (rulings G 1 and G 2), ef3e0cf (the comparison
+  and the documents), febf7e5 (ruling H), 606e059 (ruling I, one
+  tool file).
+- Record commit 836cf91 (parent 606e059): seven files. The tree
+  is clean.
+- `gate.log` (13523 lines, sha256 2b255db9...): the driver's
+  sha256 is a753163f..., the one planning read; 194 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". The budget
+  is 456264; the repair costs 37576 over `rowcol`. Privacy: 7
+  commits, 0 findings.
+- The round trip's two outputs are byte for byte P2's.
+- The comparison, 82 pairs, every emend output opened by
+  LibreOffice (82 of 82). Corpus insertion: 263728 texts
+  compared, all equal. Corpus deletion: 263698 compared, 2
+  differing, both rule formulas, one in each of two workbooks.
+  Generated: 19 of 19 equal on the insertion, 16 of 18 on the
+  deletion, the two being ruling B 1's case.
+- One side only, corpus: 1 defined name on emend's side; 40 and
+  39 cells and 518 rule formulas on LibreOffice's.
+- The committed comparison output holds ids, keys and counts,
+  and reference lists for the generated workbooks alone
+  (planning checked every line's shape).
+- The independent check answered partly, yes, partly, partly. It
+  found that the cause key `lo_rule_emend_rule_no_formula` fires
+  whenever emend's output has a rule of the same sheet, kind and
+  `sqref`, with or without a formula. Its counts (462 and 468)
+  therefore show that emend holds the same rule element. They do
+  not show that the element has no formula; ruling J 2's sentence
+  on those texts rests on a development reading outside the log.
+  Ruling K takes this up.
+
+P3 is DONE (record 836cf91, local).
+
+## Planning ruling K before the close-out (2026-12-09)
+
+1. The cause key is corrected in the tool: it counts a
+   LibreOffice rule formula only when emend's output has the same
+   rule element and that element holds no formula in the same
+   slot. A rule element that holds one counts under a new key,
+   and "neither" becomes reachable. One test per key.
+2. The README's wording is corrected in three places: a
+   reference wholly inside deleted rows or columns becomes
+   `#REF!` and an area partly inside is cut; the report counts
+   sheet-range references and the `extLst` rules of the shifted
+   sheet; sparklines in `extLst` are among what is left as
+   written.
+3. The independent check's file in the P3 record names one path
+   under the home directory. A follow-up commit writes `<repo>`
+   in its place and says so in the record's README. History is
+   not rewritten.
+4. The close-out's pre mode runs the comparison once more with
+   the corrected key and prints the cause counts. It checks what
+   P3's driver checked of the comparison, and that the count
+   under the corrected key plus the new key equals 462 on the
+   insertion and 468 on the deletion.
+5. The close-out driver follows `specs/0054` ruling F: identities
+   piped into the hash with no command substitution, the push's
+   output written to a file the record holds, the range's count
+   checked in post mode. Its description of the msrv check gives
+   the counts it compares.
