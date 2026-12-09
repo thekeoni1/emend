@@ -78,6 +78,7 @@ const KEYS: &[&str] = &[
     "one_only_lo_rule",
     "cause_lo_rule_second_no_ref",
     "cause_lo_rule_emend_rule_no_formula",
+    "cause_lo_rule_emend_rule_has_formula",
     "cause_lo_rule_sqref_absent",
     "cause_lo_rule_neither",
     "cause_lo_cell_in_array",
@@ -735,15 +736,19 @@ fn causes(
                     slot: 0,
                 };
                 let no_ref = items(&b[place]).is_some_and(|list| list.is_empty());
+                let element = a_shape
+                    .rules
+                    .get(&(sheet.clone(), kind.clone(), sqref.clone()));
                 if *slot > 0 && no_ref && a.contains_key(&first) {
                     "cause_lo_rule_second_no_ref"
-                } else if a_shape
-                    .rules
-                    .contains(&(sheet.clone(), kind.clone(), sqref.clone()))
-                {
-                    // Emend's side has the rule itself with no formula in
-                    // it: a cause seen by shape, its own key (ruling I 2).
+                } else if element.is_some_and(|slots| slots.is_empty()) {
+                    // Emend's side has the same rule element and it holds
+                    // no formula at all, so none in this slot (ruling K 1).
                     "cause_lo_rule_emend_rule_no_formula"
+                } else if element.is_some_and(|slots| slots.contains(slot)) {
+                    // The same element holds a formula in this slot
+                    // (ruling K 1's new key).
+                    "cause_lo_rule_emend_rule_has_formula"
                 } else if !a.keys().any(|other| {
                     matches!(other, Place::Rule { sheet: s, kind: k, sqref: q, .. }
                         if s == sheet && k == kind && q == sqref)
@@ -797,7 +802,9 @@ type Array = (String, (i64, i64), (i64, i64));
 struct Shape {
     cells: std::collections::BTreeSet<(String, String)>,
     arrays: Vec<Array>,
-    rules: std::collections::BTreeSet<(String, String, String)>,
+    /// Every rule element by (sheet, kind, `sqref`), and the slots in it
+    /// that hold a formula element (ruling K 1).
+    rules: BTreeMap<(String, String, String), std::collections::BTreeSet<usize>>,
     booleans: std::collections::BTreeSet<(String, String)>,
     names: u64,
 }
@@ -976,7 +983,8 @@ fn sheet_places(
                     let sqref = attr(e, b"sqref").unwrap_or_default().to_ascii_uppercase();
                     shape
                         .rules
-                        .insert((sheet.to_string(), kind.clone(), sqref.clone()));
+                        .entry((sheet.to_string(), kind.clone(), sqref.clone()))
+                        .or_default();
                     rule = Some((kind, sqref, 0));
                 } else if ((local == b"formula" && parent == Some(b"cfRule"))
                     || ((local == b"formula1" || local == b"formula2")
@@ -989,6 +997,11 @@ fn sheet_places(
                         sqref: sqref.clone(),
                         slot: *slot,
                     });
+                    shape
+                        .rules
+                        .entry((sheet.to_string(), kind.clone(), sqref.clone()))
+                        .or_default()
+                        .insert(*slot);
                     *slot += 1;
                 }
                 if empty {
@@ -1222,9 +1235,10 @@ mod tests {
         shape.cells.insert(("S".into(), "C3".into()));
         shape.cells.insert(("S".into(), "K1".into()));
         shape.booleans.insert(("S".into(), "K1".into()));
-        shape
-            .rules
-            .insert(("S".into(), "dataValidation".into(), "F1".into()));
+        shape.rules.insert(
+            ("S".into(), "dataValidation".into(), "F1".into()),
+            Default::default(),
+        );
         let lo = Shape {
             names: 1,
             ..Shape::default()
@@ -1236,6 +1250,7 @@ mod tests {
             [
                 get("cause_lo_rule_second_no_ref"),
                 get("cause_lo_rule_emend_rule_no_formula"),
+                get("cause_lo_rule_emend_rule_has_formula"),
                 get("cause_lo_rule_sqref_absent"),
                 get("cause_lo_rule_neither"),
                 get("cause_lo_cell_in_array"),
@@ -1247,11 +1262,100 @@ mod tests {
                 get("cause_unlisted"),
             ],
             // Unlisted: LibreOffice's name Y and emend's D1 first formula.
-            [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2]
+            [1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 2]
         );
         let mut counts = Counts::new();
         causes(&a, &b, &shape, &lo, Some(1), &mut counts);
         assert_eq!(counts.get("cause_emend_name_not"), Some(&1));
+    }
+
+    /// The rule cause of one LibreOffice-only formula at `slot` of the data
+    /// validation `C1:C5`, given emend's places and the slots emend's
+    /// element holds (`None`: no such element).
+    fn rule_cause(
+        emend: &[(usize, &str)],
+        slots: Option<&[usize]>,
+        slot: usize,
+        text: &str,
+    ) -> Counts {
+        let rule = |q: &str, slot| Place::Rule {
+            sheet: "S".into(),
+            kind: "dataValidation".into(),
+            sqref: q.into(),
+            slot,
+        };
+        let a: BTreeMap<Place, String> = emend
+            .iter()
+            .map(|(s, t)| (rule("C1:C5", *s), t.to_string()))
+            .collect();
+        let b = BTreeMap::from([(rule("C1:C5", slot), text.to_string())]);
+        let mut shape = Shape::default();
+        if let Some(slots) = slots {
+            shape.rules.insert(
+                ("S".into(), "dataValidation".into(), "C1:C5".into()),
+                slots.iter().copied().collect(),
+            );
+        }
+        let mut counts = Counts::new();
+        causes(&a, &b, &shape, &Shape::default(), Some(0), &mut counts);
+        counts
+    }
+
+    fn only(counts: &Counts, key: &str) {
+        assert_eq!(counts.get(key), Some(&1), "{key}");
+        let rule_keys: u64 = counts
+            .iter()
+            .filter(|(k, _)| k.starts_with("cause_lo_rule_"))
+            .map(|(_, n)| n)
+            .sum();
+        assert_eq!(rule_keys, 1, "{key}: one rule cause only");
+    }
+
+    #[test]
+    fn the_rule_cause_second_no_ref() {
+        // Emend has the first formula; LibreOffice adds a second with no
+        // reference.
+        only(
+            &rule_cause(&[(0, "A1")], Some(&[0]), 1, "0"),
+            "cause_lo_rule_second_no_ref",
+        );
+    }
+
+    #[test]
+    fn the_rule_cause_emend_rule_no_formula() {
+        // Emend's element holds no formula; LibreOffice writes one.
+        only(
+            &rule_cause(&[], Some(&[]), 0, "0"),
+            "cause_lo_rule_emend_rule_no_formula",
+        );
+    }
+
+    #[test]
+    fn the_rule_cause_emend_rule_has_formula() {
+        // Emend's element holds a formula element in the same slot, which
+        // gives no place (two elements under one key, say).
+        only(
+            &rule_cause(&[], Some(&[0]), 0, "B2"),
+            "cause_lo_rule_emend_rule_has_formula",
+        );
+    }
+
+    #[test]
+    fn the_rule_cause_sqref_absent() {
+        only(
+            &rule_cause(&[], None, 0, "B2"),
+            "cause_lo_rule_sqref_absent",
+        );
+    }
+
+    #[test]
+    fn the_rule_cause_neither() {
+        // Emend's element holds its first formula only; LibreOffice's
+        // second holds a reference, so it is not the second-no-ref case.
+        only(
+            &rule_cause(&[(0, "A1")], Some(&[0]), 1, "B2"),
+            "cause_lo_rule_neither",
+        );
     }
 
     #[test]
