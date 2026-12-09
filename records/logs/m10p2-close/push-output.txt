@@ -1,0 +1,5 @@
+pre-push: scripts/privacy.sh --range 5eb9c809f9209197f4227ff66499e1bc09fb444f..eb6d4c298ad5c73c99b57b269a5f507c773f38af (refs/heads/main)
+privacy: 22 commit(s), 3247 blob(s) scanned, 0 finding(s)
+PASS privacy
+To https://github.com/thekeoni1/emend.git
+   5eb9c80..eb6d4c2  main -> main
