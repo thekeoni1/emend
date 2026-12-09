@@ -572,3 +572,32 @@ present in one output only, not yet broken down.
 7. The comparison's extra counts per id, the listing of both
    reference lists for generated workbooks, and the keying of a
    rule by sheet, kind, `sqref` and slot are accepted.
+
+## Planning ruling I at P3, after dry d2 (2026-12-09)
+
+Dry d2 ended all as expected. Texts present in one output only,
+on the corpus: 1 defined name on emend's side, 40 cell formulas
+(39 on the deletion) and 518 rule formulas on LibreOffice's side.
+Planning's guess that these were shared members was wrong; the
+tool read members through their masters from the start.
+
+1. The comparison compares two reference lists by text and by
+   the removed flag. The lexer's form is left out, so a
+   whole-axis area equals the short form LibreOffice writes
+   (ruling H 2 as meant).
+2. The comparison says why a text stands on one side only, by
+   shape and without content:
+   - a rule formula on LibreOffice's side: its slot is a second
+     formula holding no reference and emend's side has the same
+     rule's first formula; or no rule of that sheet and kind on
+     emend's side has its `sqref`; or neither;
+   - a cell formula on LibreOffice's side: the cell lies inside
+     the range of an array formula in emend's output; or emend's
+     output has the cell with no formula; or emend's output has
+     no such cell;
+   - a defined name on emend's side: LibreOffice's output holds
+     fewer defined names than the input by that count; or not.
+   The counts are printed per group and edit. They are findings
+   for planning and fail nothing.
+3. One dry run d3 follows, then a stop and a report. The logged
+   run waits for planning's reading of these counts.
