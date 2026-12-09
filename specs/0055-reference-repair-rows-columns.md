@@ -535,3 +535,40 @@ comparison.
   one-edit rule (C 1), the three refusal messages (D 1), ASCII
   case folding of sheet names (A 5), and that Excel has not yet
   checked the outputs (part 5).
+
+## Planning ruling H at P3, after dry d1 (2026-12-09)
+
+Dry d1 ended all as expected. The comparison over 82 pairs (37
+corpus members and 4 generated, two edits each): corpus insertion
+263728 texts compared and all equal; corpus deletion 263698
+compared, 2 differing, both rule formulas; 559 and 558 texts
+present in one output only, not yet broken down.
+
+1. An area, whole-column or whole-row reference that covers the
+   whole axis of the shift (row 1 to 1048576, or column A to XFD)
+   is left as written by an insertion and by a deletion. It means
+   "all of it" and still does. LibreOffice keeps such a reference
+   whole; emend cut it by the deleted count. The rule on one
+   reference changes for this case alone, with unit tests on both
+   axes.
+2. The comparison treats an area covering every column of its
+   rows as the whole-row form, and one covering every row of its
+   columns as the whole-column form. LibreOffice writes the short
+   form; the cells are the same.
+3. The comparison reads a shared member through its master: the
+   master's text with each relative component moved by the
+   member's offset, computed in the tool from the lexer's spans.
+   A member is then a text of its own on both sides.
+4. Texts present in one output only are counted by place (cell
+   formula, defined name, rule formula) and by side.
+5. Ruling B 1 stands. Where a rule's first cell is deleted and
+   its range survives, emend moves the formula to the new first
+   cell and LibreOffice writes `#REF!`. Part 5's Excel check
+   decides; the documents name the difference.
+6. The macro lifts a sheet's protection when it has no password,
+   on LibreOffice's side only, so the two protected corpus sheets
+   can be compared. Accepted. The runner writes the output of its
+   container removal into its log.
+7. The comparison's extra counts per id, the listing of both
+   reference lists for generated workbooks, and the keying of a
+   rule by sheet, kind, `sqref` and slot are accepted.
