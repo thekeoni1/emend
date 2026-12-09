@@ -228,3 +228,21 @@ signatures are accepted. The implementer raised seven cases.
 6. For P2 the implementer's proposal is taken: a sibling that also
    counts sheet-range references naming the sheet, as part 2's
    counting function does.
+
+## Planning ruling B at P1's second stop (2026-12-09)
+
+Planning read the fix commit 0597d12, the driver in full (538
+lines, sha256 9c44621e...) and the second dry log's counts (125
+as expected, 0 not, 0 findings).
+
+1. Ruling A 1's third condition meant at least one digit: one to
+   three ASCII letters followed by one or more ASCII digits and
+   nothing else. A name of letters alone, such as `Tax`, is no
+   reference and is written bare, unless another condition
+   quotes it (`R`, `C`, `RC`). Planning's wording left this open;
+   the implementer took the reading that quotes more, as ruling A
+   allowed, and asked.
+2. A letter and digits, such as `Q1` or `x2024`, reads as a cell
+   and stays quoted.
+3. The R1C1 reading as built is accepted, and so is the lexer
+   read-back test: all 70 changed texts are read.
