@@ -77,7 +77,7 @@
 - **"under ruling I 2's allowance" (draft line 250):** not in the spec. See question 1.
 - **"with no formula in it" (draft line 253):** disagrees with the code (`lo.rs:973-979`, `740-746`). See question 1.
 - **The image's Basic library (draft line 64):** "holds only `Corpus.Convert`" is not in a primary. `run.sh` only shows a `Corpus` library element (diff line 744).
-- **"byte for byte the P2 record's (the same sha256)" (draft lines 41-43):** true. Checked against `/home/dev/emend/records/logs/m10p2-p2/round-trip-*.txt`, which is in the repo but not in the listed primaries.
+- **"byte for byte the P2 record's (the same sha256)" (draft lines 41-43):** true. Checked against `<repo>/records/logs/m10p2-p2/round-trip-*.txt`, which is in the repo but not in the listed primaries.
 - **Size record:** 1103720, 1066272, and the files `size-m10p1-2026-12-09-e64878b.md` and `size-m10p2-2026-12-09-fdf4bea.md` are only in the repo's P2 and P1 size records, not in a listed primary. 37448 is in the spec (line 467). Every other figure matches gate.log:
   - lines 810, 832, 1004, 1029;
   - the build commands at lines 9128, 9167, 9195, 9223 and the size commands at lines 9144, 9172, 9200, 9228;

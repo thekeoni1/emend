@@ -148,18 +148,20 @@ deletion and no other edit per write". A formula it cannot read stops the
 write with "a cell formula could not be read for reference repair", "a
 defined name could not be read for reference repair" or "a rule formula
 could not be read for reference repair". Sheet names compare without
-regard to ASCII case only. A reference inside deleted rows or columns
-becomes `#REF!`, a reference covering the whole axis of the edit (rows 1 to
+regard to ASCII case only. A reference wholly inside deleted rows or
+columns becomes `#REF!` and an area partly inside is cut to what survives,
+a reference covering the whole axis of the edit (rows 1 to
 1048576, or columns A to XFD) is left as written, and a changed formula sets
 `fullCalcOnLoad`. A conditional format or data validation whose first cell
 is deleted while its range survives has its formula moved to the new first
 cell, where LibreOffice writes `#REF!`; part 5's Excel check decides. It
 leaves as written chart series ranges, pivot cache sources, the `extLst`
-forms of conditional formats and data validations, references qualified
-with a sheet range or an external workbook, and the formulas of macro
-sheets;
-`Package::write_to_reporting` counts the first four, finding charts and
-pivot caches by the content types' `Override` elements alone. A data
+forms of conditional formats, data validations and sparklines, references
+qualified with a sheet range or an external workbook, and the formulas of
+macro sheets. `Package::write_to_reporting` counts the chart parts and
+pivot caches that name the shifted sheet, finding them by the content
+types' `Override` elements alone, the `extLst` rules of the shifted sheet,
+and the references qualified with a sheet range. A data
 table's `r1` and `r2` are repaired as references
 (`specs/0055-reference-repair-rows-columns.md`). Excel has not yet checked
 a workbook written with the repair on; that check is Milestone 10's part 5.

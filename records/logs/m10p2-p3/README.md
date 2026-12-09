@@ -306,7 +306,12 @@ relayed), the phase's diff and commits, this README and the size record
 in draft, gate.log, comparison.txt and the round-trip files, with
 read-only access to the repository at 606e059 and planning's question on
 the documents put to it directly, is committed verbatim as
-`independent-check-1.md`, extracted from its transcript.
+`independent-check-1.md`, extracted from its transcript. After this
+record's commit 836cf91, the close-out's ruling K 3 commit changed that
+file's line 80 alone, writing a path under the home directory as
+`<repo>/...` because the record names no path outside the repository's
+roots; the files table's sha256 is the file's at 836cf91, and the file's
+sha256 after the change is 3fc839f6bab362bf5e3b67c9b5c9a28b3f3aa04c7ba2391d90b93be6c01b81d5.
 
 Its answers: question 1 PARTLY, question 2 YES (with the stale msrv
 label, disclosed above), question 3 PARTLY, question 4 PARTLY. After its
