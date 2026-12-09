@@ -13,6 +13,9 @@
 //! functions alone: never a formula's text, a sheet name, a table name, a
 //! defined name or a file name.
 //!
+//! With `--round-trip`, the round trip of
+//! `specs/0055-reference-repair-rows-columns.md` instead (`round_trip`).
+//!
 //! Output: one line per count, `<id>\t<key>\t<count>`, for each count of a
 //! workbook that is not 0, then `total\t<key>\t<count>` for every key the
 //! tool knows, 0 included, then the summary lines. Exit status 0 when every
@@ -20,6 +23,7 @@
 //! not; 2 on a usage or directory error.
 
 mod functions;
+mod round_trip;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -32,7 +36,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-const USAGE: &str = "usage: ref-survey <corpus directory>";
+const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>]";
 
 /// The places that hold a formula's text, whose spans are counted.
 const FORMULA_PLACES: &[&str] = &[
@@ -121,6 +125,9 @@ fn add(counts: &mut Counts, key: &str, n: u64) {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().is_some_and(|first| first == "--round-trip") {
+        return round_trip::main(&args[1..]);
+    }
     let [dir] = args.as_slice() else {
         let _ = writeln!(io::stderr(), "error: {USAGE}");
         return ExitCode::from(2);

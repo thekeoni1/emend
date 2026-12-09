@@ -639,6 +639,10 @@ fn shifts(
 ) -> Result<Shifted, String> {
     let file = File::open(second).map_err(|e| e.kind().to_string())?;
     let mut package = Package::open(BufReader::new(file)).map_err(|e| e.to_string())?;
+    // Built with `refs` as well, the reference repair's cost (specs/0055,
+    // ruling B 6): the same shifts with the switch on.
+    #[cfg(feature = "refs")]
+    package.set_reference_repair(true);
     package
         .insert_rows(sheet, row, 1)
         .map_err(|e| e.to_string())?;
@@ -647,6 +651,8 @@ fn shifts(
 
     let file = File::open(fourth).map_err(|e| e.kind().to_string())?;
     let mut package = Package::open(BufReader::new(file)).map_err(|e| e.to_string())?;
+    #[cfg(feature = "refs")]
+    package.set_reference_repair(true);
     package
         .delete_columns(sheet, column, 1)
         .map_err(|e| e.to_string())?;

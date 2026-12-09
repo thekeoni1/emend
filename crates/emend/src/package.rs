@@ -407,6 +407,27 @@
 //!   ruling 2,
 //!   `spans_moved_grown_cut_and_dropped_and_one_that_does_not_parse_refused`).
 //!
+//! The reference repair adds these
+//! (`specs/0055-reference-repair-rows-columns.md`, "Where references are
+//! read", rulings C 1 and D), the messages of the Cargo features `rowcol`
+//! and `refs` together, raised only with [`Package::set_reference_repair`]
+//! on; the first by the four shift calls and by the write, the rest by the
+//! write:
+//!
+//! - "reference repair takes one insertion or deletion and no other edit per write"
+//!   (`repair::a_second_shift_or_another_edit_is_refused_at_the_record`,
+//!   `edits_before_the_switch_or_through_a_call_that_returns_nothing_are_refused_at_the_write`).
+//! - "a cell formula could not be read for reference repair", also for a
+//!   shared master and a data table's `r1` or `r2`
+//!   (`repair::an_unreadable_formula_is_refused_by_where_it_stands`).
+//! - "a defined name could not be read for reference repair"
+//!   (`repair::an_unreadable_formula_is_refused_by_where_it_stands`).
+//! - "a rule formula could not be read for reference repair", for a
+//!   conditional format's or a data validation's formula
+//!   (`repair::an_unreadable_formula_is_refused_by_where_it_stands`).
+//! - "an insertion or deletion removes a data table's input cell"
+//!   (`repair::a_data_table_input_cell_the_shift_removes_is_refused`).
+//!
 //! Defined names add these (`specs/0019-names-links-properties-protection.md`,
 //! "Errors"), the Cargo feature `metadata`'s messages (decision 1 A: without
 //! the feature no call records a name edit and none of them is raised); the
@@ -2491,6 +2512,10 @@ pub use sheet_read::{
 };
 #[cfg(feature = "read")]
 pub use survey::{PartKinds, SheetParts};
+#[cfg(feature = "rowcol")]
+mod repair;
+#[cfg(all(feature = "rowcol", feature = "refs"))]
+pub use repair::RepairReport;
 #[cfg(test)]
 mod tests;
 
@@ -2518,7 +2543,13 @@ use crate::styles::{
 use crate::styles::{Color, color_element};
 use crate::xml::{BYTE_ORDER_MARK, Scope, Stream};
 #[cfg(feature = "rowcol")]
+use repair::{RepairPass, escaped_text};
+#[cfg(feature = "rowcol")]
 use translate::translated_formula;
+/// The open rule element a worksheet pass reads formulas in: its depth,
+/// whether it is a data validation, and its re-anchoring.
+#[cfg(feature = "rowcol")]
+type RuleAnchor = (usize, bool, Option<(i64, i64)>);
 
 /// The part every package must have, by exact bytes.
 pub const CONTENT_TYPES_PART: &[u8] = b"[Content_Types].xml";
@@ -3425,6 +3456,17 @@ struct Recorded {
     /// takes one per part and nothing else for it (decision 5).
     #[cfg(feature = "rowcol")]
     shifts: Vec<(Vec<u8>, AxisShift)>,
+    /// Whether the write repairs references through the shift
+    /// ([`Package::set_reference_repair`]).
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    repair: bool,
+    /// Whether the write counts what the repair left as written in parts it
+    /// does not otherwise read ([`Package::write_to_reporting`]).
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    reporting: bool,
+    /// The repair's counts, filled by the write.
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    report: RepairReport,
     /// The defined names added and removed, in record order
     /// (`specs/0019-names-links-properties-protection.md`, "Defined names").
     #[cfg(feature = "metadata")]
@@ -5313,6 +5355,11 @@ struct ChainRemovals {
 
 impl Recorded {
     fn is_empty(&self) -> bool {
+        self.no_shifts() && self.nothing_but_shifts()
+    }
+
+    /// Whether no edit other than an insertion or deletion is recorded.
+    fn nothing_but_shifts(&self) -> bool {
         self.rel_removals.is_empty()
             && self.rel_additions.is_empty()
             && self.override_removals.is_empty()
@@ -5331,7 +5378,6 @@ impl Recorded {
             && self.panes.is_empty()
             && self.merges.is_empty()
             && self.unmerges.is_empty()
-            && self.no_shifts()
             && self.no_name_edits()
             && self.no_link_edits()
             && self.no_rule_edits()
@@ -7276,6 +7322,48 @@ impl<R: Read + Seek> Package<R> {
         self.parts().shift(part, at, count, false, true)
     }
 
+    /// Switches the reference repair on or off for this package's write;
+    /// off until called (`specs/0055-reference-repair-rows-columns.md`, "The
+    /// switch"). The Cargo features `rowcol` and `refs`.
+    ///
+    /// With it on, the insertion or deletion the write performs rewrites the
+    /// references that point at the cells it moves: in the cell formulas of
+    /// every worksheet, the conditional format and data validation formulas,
+    /// and the defined names. A write with the repair on takes the one
+    /// insertion or deletion and no other edit.
+    ///
+    /// # Errors
+    ///
+    /// None at the call. [`Package::insert_rows`] and the other three
+    /// refuse a second shift, or a shift after another edit, with the
+    /// repair on: "reference repair takes one insertion or deletion and no
+    /// other edit per write"; the write refuses the same when the edits came
+    /// first or were recorded by a call that returns nothing, and refuses a
+    /// formula the repair cannot read with "a cell formula could not be
+    /// read for reference repair", "a defined name could not be read for
+    /// reference repair" or "a rule formula could not be read for reference
+    /// repair", and a data table input cell the shift removes with "an
+    /// insertion or deletion removes a data table's input cell".
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    pub fn set_reference_repair(&mut self, on: bool) {
+        self.edits.repair = on;
+    }
+
+    /// [`Package::write_to`], and the counts of what the reference repair
+    /// changed and left as written ([`RepairReport`]). It also reads the
+    /// chart parts and pivot cache definitions, which [`Package::write_to`]
+    /// does not. The Cargo features `rowcol` and `refs`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Package::write_to`].
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    pub fn write_to_reporting(mut self, mut out: impl Write) -> Result<RepairReport, Error> {
+        self.edits.reporting = true;
+        self.parts().write_to(&mut out)?;
+        Ok(self.edits.report)
+    }
+
     /// Records a defined name: `name` with the content `text`, for the whole
     /// workbook (`sheet` `None`) or for the sheet named `sheet` in
     /// [`Package::sheets`]'s list. The Cargo feature `metadata`
@@ -9188,6 +9276,10 @@ impl<'a> Parts<'a> {
         let last = u64::from(at) + u64::from(count);
         if at == 0 || count == 0 || last - 1 > u64::from(limit) {
             return Err(INDEX_OUT_OF_RANGE);
+        }
+        #[cfg(feature = "refs")]
+        if self.edits.repair && !self.edits.is_empty() {
+            return Err(repair::REPAIR_ALONE);
         }
         self.edits.shifts.push((
             part.to_vec(),
@@ -12018,6 +12110,9 @@ impl<'a> Parts<'a> {
 
     /// The body of [`Package::write_to`], over the writer as a trait object.
     fn write_to(mut self, out: &mut dyn Write) -> Result<(), Error> {
+        // With the reference repair on, the one shift alone (ruling C 1).
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        self.repair_alone()?;
         // A sheet copy's relationships and carried parts are recorded first,
         // so the parts the comments and tables below create take other names
         // (`specs/0028-images-and-comments-second-half.md`, "The copy").
@@ -12072,7 +12167,13 @@ impl<'a> Parts<'a> {
                 Some(index) => {
                     #[cfg(feature = "rowcol")]
                     let rewritten = match shift {
-                        Some(shift) => shift_worksheet(self.archive, index, &shift),
+                        Some(shift) => {
+                            self.shift_part(index, &shift, &part)
+                                .map(|(written, repaired)| {
+                                    changed_formula |= repaired;
+                                    written
+                                })
+                        }
                         None => rewrite_worksheet(self.archive, index, &work),
                     };
                     #[cfg(not(feature = "rowcol"))]
@@ -12098,7 +12199,7 @@ impl<'a> Parts<'a> {
                     let index = self.archive.entries().len() + slot;
                     #[cfg(feature = "rowcol")]
                     let rewritten = match shift {
-                        Some(shift) => shift_worksheet_from(BLANK_WORKSHEET, index, &shift),
+                        Some(shift) => shift_worksheet_from(BLANK_WORKSHEET, index, &shift, None),
                         None => rewrite_worksheet_from(BLANK_WORKSHEET, index, &work),
                     };
                     #[cfg(not(feature = "rowcol"))]
@@ -12129,6 +12230,12 @@ impl<'a> Parts<'a> {
             temporaries.push(temp);
             self.edits.part_additions[slot].1 = replacement;
         }
+        // The repair beyond the shifted sheet: the other worksheets and the
+        // defined names (`specs/0055-reference-repair-rows-columns.md`,
+        // ruling C 3), a formula change when it changes a text.
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        let repaired_names =
+            self.repair_beyond(&mut edits, &mut temporaries, &mut changed_formula)?;
         // A defined name added or removed is a formula change too
         // (`specs/0019-names-links-properties-protection.md`, decision 2 A).
         if changed_formula || self.edits.names_under_rule() {
@@ -12241,6 +12348,8 @@ impl<'a> Parts<'a> {
                 names: names.as_ref(),
                 #[cfg(feature = "metadata")]
                 protection,
+                #[cfg(all(feature = "rowcol", feature = "refs"))]
+                repaired_names: &repaired_names,
             };
             let (temp, replacement) = rewrite_workbook_part(self.archive, index, &book)?;
             temporaries.push(temp);
@@ -14321,6 +14430,11 @@ struct BookEdits<'a> {
     /// unprotect; and whether the part lacks the element.
     #[cfg(feature = "metadata")]
     protection: Option<(Option<BookLock>, bool)>,
+    /// `(ordinal, text)`: a defined name's text the reference repair
+    /// changed, by its ordinal among the root's `<definedName>` elements
+    /// (`specs/0055-reference-repair-rows-columns.md`, ruling C 3).
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    repaired_names: &'a [(usize, String)],
 }
 
 /// [`rewrite_workbook_part`] with no defined-name edit, the form the part 6
@@ -14339,6 +14453,8 @@ fn rewrite_workbook(
         names: None,
         #[cfg(feature = "metadata")]
         protection: None,
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        repaired_names: &[],
     };
     rewrite_workbook_part(archive, index, &edits)
 }
@@ -14441,6 +14557,10 @@ fn rewrite_workbook_part(
     let mut name_ordinal = 0usize;
     #[cfg(feature = "metadata")]
     let mut name_containers = 0usize;
+    // With the reference repair: whether a root `<definedNames>` is open,
+    // and the ordinal of the next `<definedName>` in it.
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    let (mut in_names, mut repair_ordinal) = (false, 0usize);
     while let Some(token) = stream.next()? {
         // A sheet element being read is kept whole, whatever it holds.
         if let Some(bytes) = current.as_mut() {
@@ -14511,6 +14631,34 @@ fn rewrite_workbook_part(
                         scope.end();
                         depth -= 1;
                         continue;
+                    }
+                }
+                // A defined name the reference repair changed: its start tag,
+                // the new text and its end tag (ruling C 3). A write with the
+                // repair records no sheet or name edit (ruling C 1).
+                #[cfg(all(feature = "rowcol", feature = "refs"))]
+                {
+                    if depth == 2 && ours && local == b"definedNames" && !empty {
+                        in_names = true;
+                    }
+                    if depth == 3 && in_names && ours && local == b"definedName" {
+                        let ordinal = repair_ordinal;
+                        repair_ordinal += 1;
+                        if !empty
+                            && let Some((_, text)) =
+                                edits.repaired_names.iter().find(|(at, _)| *at == ordinal)
+                        {
+                            let tag = token.raw.to_vec();
+                            let (_, end, _) = formula_body(&mut stream, &mut scope, index)?;
+                            let bytes = [tag, repair::repaired_text(text), end].concat();
+                            if inserting && !held.is_empty() {
+                                held.extend_from_slice(&bytes);
+                            } else {
+                                out.write_all(&bytes)?;
+                            }
+                            depth -= 1;
+                            continue;
+                        }
                     }
                 }
                 // The bytes this token writes: its own, or its start tag
@@ -14680,6 +14828,10 @@ fn rewrite_workbook_part(
                 }
             }
             Event::End(_) => {
+                #[cfg(all(feature = "rowcol", feature = "refs"))]
+                if depth == 2 {
+                    in_names = false;
+                }
                 #[cfg(feature = "metadata")]
                 if depth == 2
                     && region == Some(b"definedNames")
@@ -22911,61 +23063,22 @@ struct Shift {
     limit: u32,
 }
 
-/// What the shift rule does to an interval `[a, b]` on its axis.
+/// What the shift rule does to an interval, from the one copy of the
+/// arithmetic (`specs/0055-reference-repair-rows-columns.md`, ruling B 3).
 #[cfg(feature = "rowcol")]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Moved {
-    /// Unchanged or moved whole, to these bounds (which may pass the
-    /// grid).
-    Whole(u64, u64),
-    /// Grown by an insertion inside it, or cut by a deletion that
-    /// overlaps it, to these bounds.
-    Changed(u64, u64),
-    /// Wholly inside a deletion.
-    Gone,
-}
+use crate::shift::Moved;
 
 #[cfg(feature = "rowcol")]
 impl Shift {
     /// Where the index `i` goes, `None` when a deletion removes it. The
     /// answer may pass the grid; the caller refuses or clips.
     fn index(&self, i: u32) -> Option<u64> {
-        let (i, k, n) = (u64::from(i), u64::from(self.at), u64::from(self.count));
-        if i < k {
-            Some(i)
-        } else if self.insert {
-            Some(i + n)
-        } else if i < k + n {
-            None
-        } else {
-            Some(i - n)
-        }
+        crate::shift::index(self.insert, self.at, self.count, i)
     }
 
     /// What happens to the interval `[a, b]`, `a <= b`.
     fn interval(&self, a: u32, b: u32) -> Moved {
-        let (a, b) = (u64::from(a), u64::from(b));
-        let (k, n) = (u64::from(self.at), u64::from(self.count));
-        if b < k {
-            return Moved::Whole(a, b);
-        }
-        if self.insert {
-            return if a >= k {
-                Moved::Whole(a + n, b + n)
-            } else {
-                Moved::Changed(a, b + n)
-            };
-        }
-        let last = k + n - 1;
-        if a > last {
-            Moved::Whole(a - n, b - n)
-        } else if a >= k && b <= last {
-            Moved::Gone
-        } else {
-            let start = if a < k { a } else { k };
-            let end = if b > last { b - n } else { k - 1 };
-            Moved::Changed(start, end)
-        }
+        crate::shift::interval(self.insert, self.at, self.count, a, b)
     }
 
     /// An area's rows through the rule, clipped to the grid: `None` when the
@@ -23255,16 +23368,23 @@ fn shift_worksheet(
     archive: &mut Core,
     index: usize,
     shift: &AxisShift,
+    repair: Option<&mut RepairPass<'_>>,
 ) -> Result<(TempFile, Replacement, bool), Error> {
-    shift_worksheet_from(archive.read(index)?, index, shift)
+    shift_worksheet_from(archive.read(index)?, index, shift, repair)
 }
 
 /// [`shift_worksheet`]'s work on any reader of a worksheet's bytes.
 #[cfg(feature = "rowcol")]
+///
+/// With `repair`, every formula text the pass meets in a cell, a
+/// conditional format or a data validation goes through the reference
+/// repair (`specs/0055-reference-repair-rows-columns.md`), and the groups its
+/// first read chose are unshared; without it every formula text is copied.
 fn shift_worksheet_from(
     input: impl Read,
     index: usize,
     shift: &AxisShift,
+    mut repair: Option<&mut RepairPass<'_>>,
 ) -> Result<(TempFile, Replacement, bool), Error> {
     let (temp, file) = temp_for_part()?;
     let mut out = BufWriter::new(file);
@@ -23302,6 +23422,10 @@ fn shift_worksheet_from(
     // the start tag has been written, and the bytes held since the last
     // kept child (P2 ruling 8).
     let mut links: Option<LinksBuffer> = None;
+    // With the repair: the open conditional format (`false`) or data
+    // validation (`true`) whose formulas are read, its depth, and the move
+    // its formulas take first when its first cell changes (ruling B 1).
+    let mut rule_anchor: Option<RuleAnchor> = None;
 
     // Where a token's bytes go: nowhere inside a deleted row, the counted
     // container's content, the held hyperlinks bytes, or the output.
@@ -23327,6 +23451,9 @@ fn shift_worksheet_from(
                 scope.start(start)?;
                 let (namespace, local) = scope.resolve_element(start.name())?;
                 let ours = is_main(namespace);
+                if let Some(pass) = repair.as_deref_mut() {
+                    pass.count_x14(namespace, local);
+                }
                 if !root {
                     if !ours || local != b"worksheet" {
                         return Err(Error::Package("the worksheet part's root is not worksheet"));
@@ -23341,7 +23468,18 @@ fn shift_worksheet_from(
                         moved_formula |= reaches;
                         let name = start.name().into_inner().as_bytes().to_vec();
                         let group = shared_index(token.raw, index)?;
-                        match shifted_formula(token.raw, shift, dropping.is_some(), index)? {
+                        let mut shifted =
+                            shifted_formula(token.raw, shift, dropping.is_some(), index)?;
+                        // A group whose members the repair would not keep in
+                        // agreement is unshared too (ruling C 3).
+                        if dropping.is_none()
+                            && let (Some(pass), Some((si, true)), Shifted::Bytes(_)) =
+                                (repair.as_deref(), group, &shifted)
+                            && pass.unshares(si)
+                        {
+                            shifted = Shifted::Unshare;
+                        }
+                        match shifted {
                             Shifted::Bytes(bytes) => raw = bytes,
                             Shifted::Unshare => {
                                 // The master: `t`, `ref` and `si` go, its text
@@ -23353,6 +23491,11 @@ fn shift_worksheet_from(
                                     return Err(MEMBER_BEFORE_MASTER);
                                 }
                                 let tag = unshared_tag(token.raw, index)?;
+                                if dropping.is_none()
+                                    && let Some(pass) = repair.as_deref_mut()
+                                {
+                                    pass.count_unshared();
+                                }
                                 let text = if empty {
                                     emit!(&tag);
                                     scope.end();
@@ -23360,7 +23503,13 @@ fn shift_worksheet_from(
                                 } else {
                                     let (inner, end, text) =
                                         formula_body(&mut stream, &mut scope, index)?;
-                                    emit!(&[tag, inner, end].concat());
+                                    let body = match repair.as_deref_mut() {
+                                        Some(pass) if dropping.is_none() => pass
+                                            .cell(&text)?
+                                            .map_or(inner, |new| repair::repaired_text(&new)),
+                                        _ => inner,
+                                    };
+                                    emit!(&[tag, body, end].concat());
                                     text
                                 };
                                 masters.insert(si);
@@ -23384,14 +23533,19 @@ fn shift_worksheet_from(
                                     // this cell unless it carries text of its
                                     // own.
                                     let tag = unshared_tag(token.raw, index)?;
-                                    let translated = || {
-                                        translated_formula(
+                                    // The member's text, translated from the
+                                    // master and, with the repair, repaired.
+                                    let mut translated = || -> Result<Vec<u8>, Error> {
+                                        let moved = translated_formula(
                                             text,
                                             i64::from(cell_ref.row) - i64::from(from.row),
                                             i64::from(cell_ref.col) - i64::from(from.col),
-                                        )
-                                        .map(|text| {
-                                            escape(&text).replace('\r', "&#13;").into_bytes()
+                                        )?;
+                                        Ok(match repair.as_deref_mut() {
+                                            Some(pass) => {
+                                                escaped_text(&pass.cell(&moved)?.unwrap_or(moved))
+                                            }
+                                            None => escaped_text(&moved),
                                         })
                                     };
                                     let close = [b"</".as_slice(), &name, b">"].concat();
@@ -23404,7 +23558,15 @@ fn shift_worksheet_from(
                                         if own.is_empty() {
                                             [tag, translated()?, end].concat()
                                         } else {
-                                            [tag, inner, end].concat()
+                                            let body = match repair.as_deref_mut() {
+                                                Some(pass) => {
+                                                    pass.cell(&own)?.map_or(inner, |new| {
+                                                        repair::repaired_text(&new)
+                                                    })
+                                                }
+                                                None => inner,
+                                            };
+                                            [tag, body, end].concat()
                                         }
                                     };
                                     emit!(&written);
@@ -23416,6 +23578,23 @@ fn shift_worksheet_from(
                                 }
                             }
                             None => {}
+                        }
+                        // Any other formula of a kept cell: its text, and a
+                        // data table's `r1` and `r2`, through the repair.
+                        if dropping.is_none()
+                            && let Some(pass) = repair.as_deref_mut()
+                        {
+                            raw = pass.data_table(&raw, index)?;
+                            if !empty {
+                                let (inner, end, text) =
+                                    formula_body(&mut stream, &mut scope, index)?;
+                                let body = pass
+                                    .cell(&text)?
+                                    .map_or(inner, |new| repair::repaired_text(&new));
+                                emit!(&[raw, body, end].concat());
+                                depth -= 1;
+                                continue;
+                            }
                         }
                     }
                     emit!(&raw);
@@ -23565,6 +23744,16 @@ fn shift_worksheet_from(
                     };
                     match kept {
                         Some(raw) => {
+                            if local == b"dataValidation"
+                                && !empty
+                                && let Some(pass) = repair.as_deref()
+                            {
+                                rule_anchor = Some((
+                                    depth,
+                                    true,
+                                    pass.reanchor(shift, token.raw, &raw, index)?,
+                                ));
+                            }
                             buffer.kept += 1;
                             buffer.content.extend_from_slice(&raw);
                         }
@@ -23636,7 +23825,19 @@ fn shift_worksheet_from(
                         b"sqref"
                     };
                     match list_tag(token.raw, name, shift, index)? {
-                        Some(raw) => out.write_all(&raw)?,
+                        Some(raw) => {
+                            if local == b"conditionalFormatting"
+                                && !empty
+                                && let Some(pass) = repair.as_deref()
+                            {
+                                rule_anchor = Some((
+                                    depth,
+                                    false,
+                                    pass.reanchor(shift, token.raw, &raw, index)?,
+                                ));
+                            }
+                            out.write_all(&raw)?;
+                        }
                         None => {
                             if !empty {
                                 skip_element(&mut stream, &mut scope)?;
@@ -23646,6 +23847,26 @@ fn shift_worksheet_from(
                             continue;
                         }
                     }
+                } else if let Some((at, validation, anchor)) = rule_anchor
+                    && ours
+                    && !empty
+                    && if validation {
+                        depth == at + 1 && (local == b"formula1" || local == b"formula2")
+                    } else {
+                        depth == at + 2 && local == b"formula"
+                    }
+                    && let Some(pass) = repair.as_deref_mut()
+                {
+                    // A rule's formula: re-anchored when its first cell
+                    // changes, then repaired (ruling B 1).
+                    let tag = token.raw.to_vec();
+                    let (inner, end, text) = formula_body(&mut stream, &mut scope, index)?;
+                    let body = pass
+                        .rule(&text, anchor)?
+                        .map_or(inner, |new| repair::repaired_text(&new));
+                    emit!(&[tag, body, end].concat());
+                    depth -= 1;
+                    continue;
                 } else {
                     emit!(token.raw);
                 }
@@ -23655,6 +23876,9 @@ fn shift_worksheet_from(
                 }
             }
             Event::End(_) => {
+                if rule_anchor.is_some_and(|(at, _, _)| at == depth) {
+                    rule_anchor = None;
+                }
                 if cell.is_some_and(|(at, _)| at == depth) {
                     emit!(token.raw);
                     cell = None;

@@ -81,6 +81,8 @@ pub mod dates;
 pub mod package;
 #[cfg(feature = "refs")]
 pub mod refs;
+#[cfg(any(feature = "rowcol", feature = "refs"))]
+mod shift;
 pub mod styles;
 #[cfg(test)]
 mod testing;

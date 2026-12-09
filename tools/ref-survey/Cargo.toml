@@ -10,8 +10,10 @@ publish = false
 # workspace tool that is not packaged. It enables emend's `refs`, so the
 # gate compiles and tests that feature from Milestone 10 part 1 P2 on
 # (planning's ruling A 5). zip and quick-xml are pinned as the core pins them;
-# no crate is added to the workspace.
+# no crate is added to the workspace. Its round trip
+# (specs/0055-reference-repair-rows-columns.md, ruling B 7) enables `rowcol`
+# too.
 [dependencies]
-emend = { path = "../../crates/emend", features = ["refs"] }
+emend = { path = "../../crates/emend", features = ["refs", "rowcol"] }
 zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 quick-xml = { version = "=0.42.0", default-features = false }

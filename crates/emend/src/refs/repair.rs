@@ -21,7 +21,9 @@
 //! - Each span is repaired alone; the text between spans is copied.
 
 // Until the write of P2 calls it, only the tests below do.
-#![cfg_attr(not(test), allow(dead_code))]
+#![cfg_attr(not(feature = "rowcol"), allow(dead_code))]
+
+use crate::shift::Moved;
 
 use super::{
     Axis, Form, Kind, LAST_COLUMN, LAST_ROW, Qualifier, Reference, Sheets, Unreadable, spans,
@@ -68,14 +70,6 @@ enum Outcome {
     Removed,
 }
 
-/// What the shift rule does to an interval on its axis.
-enum Interval {
-    /// The new bounds, which may pass the grid.
-    To(u64, u64),
-    /// Wholly inside a deletion.
-    Gone,
-}
-
 impl Shift {
     /// The last index on the shift's axis.
     fn limit(&self) -> u64 {
@@ -88,42 +82,13 @@ impl Shift {
     /// Where the index `i` goes, `None` when a deletion removes it. The
     /// answer may pass the grid.
     fn index(&self, i: u32) -> Option<u64> {
-        let (i, k, n) = (u64::from(i), u64::from(self.at), u64::from(self.count));
-        if i < k {
-            Some(i)
-        } else if self.insert {
-            Some(i + n)
-        } else if i < k + n {
-            None
-        } else {
-            Some(i - n)
-        }
+        crate::shift::index(self.insert, self.at, self.count, i)
     }
 
-    /// What happens to the interval `[a, b]`, `a <= b`.
-    fn interval(&self, a: u32, b: u32) -> Interval {
-        let (a, b) = (u64::from(a), u64::from(b));
-        let (k, n) = (u64::from(self.at), u64::from(self.count));
-        if b < k {
-            return Interval::To(a, b);
-        }
-        if self.insert {
-            return if a >= k {
-                Interval::To(a + n, b + n)
-            } else {
-                Interval::To(a, b + n)
-            };
-        }
-        let last = k + n - 1;
-        if a > last {
-            Interval::To(a - n, b - n)
-        } else if a >= k && b <= last {
-            Interval::Gone
-        } else {
-            let start = if a < k { a } else { k };
-            let end = if b > last { b - n } else { k - 1 };
-            Interval::To(start, end)
-        }
+    /// What happens to the interval `[a, b]`, `a <= b`, by the one copy of
+    /// the arithmetic (ruling B 3).
+    fn interval(&self, a: u32, b: u32) -> Moved {
+        crate::shift::interval(self.insert, self.at, self.count, a, b)
     }
 }
 
@@ -147,7 +112,7 @@ fn outcome(reference: &Reference, shift: &Shift) -> Outcome {
             // interval's start.
             let (lo, hi) = if new[i] <= new[j] { (i, j) } else { (j, i) };
             match shift.interval(new[lo], new[hi]) {
-                Interval::To(a, b) if a <= limit => {
+                Moved::Whole(a, b) | Moved::Changed(a, b) if a <= limit => {
                     new[lo] = a as u32;
                     new[hi] = b.min(limit) as u32;
                 }
@@ -184,6 +149,21 @@ fn names_sheet(text: &str, qualifier: Option<&Qualifier>, sheet: &str, in_sheet:
     } else {
         written.eq_ignore_ascii_case(sheet)
     }
+}
+
+/// Whether any reference of `formula` is qualified with the sheet `sheet`,
+/// compared as [`repair`] compares it; an unqualified reference does not
+/// count (a chart's series range, ruling C 4).
+///
+/// # Errors
+///
+/// [`Unreadable`] when [`spans`] cannot read the text.
+pub(crate) fn names_sheet_in(formula: &str, sheet: &str) -> Result<bool, Unreadable> {
+    Ok(spans(formula)?.iter().any(|span| {
+        matches!(span.kind, Kind::Reference(_))
+            && span.qualifier.is_some()
+            && names_sheet(formula, span.qualifier.as_ref(), sheet, false)
+    }))
 }
 
 /// A column's letters for its number from 1.
@@ -245,6 +225,28 @@ pub(crate) fn repair(
     sheet: &str,
     in_sheet: bool,
 ) -> Result<Repaired, Unreadable> {
+    let mut ranges = 0;
+    repair_counting(formula, shift, sheet, in_sheet, &mut ranges)
+}
+
+/// [`repair`], adding to `ranges` the references the text qualifies with a
+/// sheet range, which are left as written (the report's count, ruling C 4).
+///
+/// # Errors
+///
+/// As [`repair`].
+pub(crate) fn repair_counting(
+    formula: &str,
+    shift: &Shift,
+    sheet: &str,
+    in_sheet: bool,
+    ranges: &mut u64,
+) -> Result<Repaired, Unreadable> {
+    // The caller refuses any other shift before it gets here (ruling B 4).
+    debug_assert!(
+        shift.at >= 1 && shift.count >= 1,
+        "a shift from 1, of at least 1"
+    );
     let mut out = String::new();
     let (mut changed, mut removed) = (0u32, 0u32);
     let mut copied = 0;
@@ -252,6 +254,13 @@ pub(crate) fn repair(
         let Kind::Reference(reference) = &span.kind else {
             continue;
         };
+        if span
+            .qualifier
+            .as_ref()
+            .is_some_and(|q| q.sheets == Sheets::Range)
+        {
+            *ranges += 1;
+        }
         if !names_sheet(formula, span.qualifier.as_ref(), sheet, in_sheet) {
             continue;
         }

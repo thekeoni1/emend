@@ -2361,6 +2361,10 @@ fn the_catalogue_and_the_source_hold_the_same_messages() {
     // edits.md`, "Errors"): the in-place chart edits, which raise through
     // the chart writer's constants.
     const CHART_EDIT: &str = include_str!("chart_edit.rs");
+    // Milestone 10 part 2 P2 adds the thirteenth
+    // (`specs/0055-reference-repair-rows-columns.md`, ruling D 1): the
+    // reference repair's messages, raised from `package`'s submodule.
+    const REPAIR: &str = include_str!("repair.rs");
 
     let (package_raised, package_calls, package_literals) = raised(PACKAGE);
     let (xml_raised, xml_calls, xml_literals) = raised(XML);
@@ -2374,7 +2378,8 @@ fn the_catalogue_and_the_source_hold_the_same_messages() {
     let (chart_raised, chart_calls, chart_literals) = raised(CHART);
     let (write_raised, write_calls, write_literals) = raised(CHART_WRITE);
     let (edit_raised, edit_calls, edit_literals) = raised(CHART_EDIT);
-    // Every `Error::Package(` in any of the twelve takes a literal. If one
+    let (repair_raised, repair_calls, repair_literals) = raised(REPAIR);
+    // Every `Error::Package(` in any of the thirteen takes a literal. If one
     // ever takes a variable the extractor cannot read it, and this is the
     // line that says so instead of the comparison quietly passing on a
     // subset.
@@ -2409,6 +2414,11 @@ fn the_catalogue_and_the_source_hold_the_same_messages() {
         ),
         "an Error::Package is raised with something other than a literal"
     );
+    // The thirteenth apart: a tuple compares twelve at most.
+    assert_eq!(
+        repair_calls, repair_literals,
+        "an Error::Package is raised with something other than a literal"
+    );
 
     // The catalogue lives in `package.rs`; `xml.rs`, `cells.rs`, `styles.rs`,
     // `styles/elements.rs`, `styles/read.rs`, `package/sheet_read.rs`,
@@ -2428,6 +2438,7 @@ fn the_catalogue_and_the_source_hold_the_same_messages() {
     raised_all.extend(chart_raised);
     raised_all.extend(write_raised);
     raised_all.extend(edit_raised);
+    raised_all.extend(repair_raised);
 
     assert!(
         !catalogue.is_empty() && !raised_all.is_empty(),
@@ -7549,6 +7560,8 @@ mod properties;
 mod protection;
 #[cfg(feature = "read")]
 mod readback;
+#[cfg(all(feature = "rowcol", feature = "refs"))]
+mod repair;
 #[cfg(feature = "richtext")]
 mod richtext;
 mod rowcol;
