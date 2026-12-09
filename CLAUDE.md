@@ -9,10 +9,15 @@
 A pure-Rust library for read-modify-write of Office Open XML
 spreadsheets: open an existing .xlsx, change what you were asked to
 change, hand the file back with everything else intact. The comparison
-point is openpyxl, and the definition is exact: like openpyxl, emend does
-NOT evaluate formulas (it stores formula strings and reads cached values),
-does NOT render, does NOT autofit, and does NOT fix up references on row
-or column insertion. Those limits are by design and are not gaps.
+point is openpyxl, and the CORE's definition is exact: like openpyxl, the
+core does NOT evaluate formulas (it stores formula strings and reads cached
+values), does NOT render, does NOT autofit, and does NOT fix up references
+on row or column insertion. In the core those limits are by design.
+
+From Milestone 10 (maintainer decision, 2026-12-08) reference repair,
+autofit and formula calculation are built on top of the core, each behind
+a Cargo feature that is off by default or in a separate crate. Rendering
+to PDF or images stays out.
 
 emend is built so that its core can be embedded in small, static,
 32-bit binaries with a strict size budget. That intended use shapes

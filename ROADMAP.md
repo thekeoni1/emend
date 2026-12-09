@@ -1515,6 +1515,57 @@ recommended options:
 | 2 | launch preparation, docs only (APPROVED 2026-11-14, "i agree with all your recs"): an `examples/` directory of two small programs that the gate compiles; a short CONTRIBUTING file (how to report a bug, what `specs/` and `records/` are); a draft announcement for the maintainer to edit and post. No issue templates | spec `specs/0052-launch-prep.md` APPROVED 2026-11-23 (decisions 1 to 3 A: examples in the repository alone, pull requests after an issue, the draft outside the repository); P1 DONE 2026-11-23 (code 3adfeb1, record b4f38ea); close-out DONE and PUSHED 2026-11-23 (7cf1b10; record ce847c5, local); the announcement draft with the maintainer; PART DONE |
 | 3 | release 0.1.2, the version the maintainer announces: the version, the CHANGELOG entry, the proof of equal output bytes, the tag, the push, the maintainer's publication from the laptop, the read-back | spec `specs/0053-release-0-1-2.md` (2026-11-23, under the milestone's decisions, no new one); P1 DONE 2026-11-24 (code 7622089, texts ba39a74, record 3c3de77, local; the budget 456264 at the 0.1.2 manifest); close-out DONE and PUSHED 2026-11-24 (8bc601f, tag `v0.1.2`; record 66d6512, local); 0.1.2 PUBLISHED and read back, P2 DONE 2026-11-26 (record 1f19701, local); the published files' modes (`specs/0053` ruling C 4) ACCEPTED by the maintainer 2026-11-26, no 0.1.3; part 3 DONE |
 
+## Milestone 10: 0.2.0, reference repair and autofit (APPROVED 2026-12-08)
+
+Theme chosen by the maintainer 2026-12-08 ("i agree with all
+recommendations. design change is fine now that we can build up off
+of what we have"): before the announcement, emend gains what its
+definition excluded until now. References are repaired when rows,
+columns or sheets move, and column widths can be fitted to their
+content. Formula calculation follows as its own milestone. The
+core's definition stands; `CLAUDE.md` "What emend is" was amended
+the same day. Decisions taken 2026-12-08, each the recommended
+option:
+
+1. The definition changes: repair, autofit and calculation are
+   built on the core, each off by default or in a separate crate,
+   with no new dependency in the core.
+2. "Rendering" means autofit. No HTML export in this milestone; no
+   PDF or image output.
+3. Calculation: the function set is chosen by counting what the
+   corpus uses; a formula with an unsupported function keeps its
+   cached value and is reported. It is Milestone 11, released as
+   0.3.0 in a separate crate.
+4. The announcement follows 0.2.0 and does not wait for
+   calculation.
+5. The outputs of repair and autofit are opened in desktop Excel
+   once before the release, and that check gates the publish.
+
+Planning's refinement of the outline, 2026-12-08: repair needs
+every reference in a formula found and rewritten in place, which a
+reference lexer does; the full expression parser is built with
+calculation in Milestone 11.
+
+| Part | Scope | Status |
+|---|---|---|
+| 1 | the reference survey over the corpus and the reference lexer, proven by an identity round trip over every corpus formula (`specs/0054-reference-lexer.md`, APPROVED 2026-12-08, decisions 1 and 2 A) | P1 briefed 2026-12-08 |
+| 2 | repair on row and column insertion and deletion: cell formulas, defined names, conditional formats, data validations, chart series, tables, anchors | not started |
+| 3 | repair on sheet rename, move and removal | not started |
+| 4 | autofit of column widths from an embedded width table, behind a feature | not started |
+| 5 | the Excel check, the documents ("Out of scope" rewritten), the release of 0.2.0 and its read-back, with file modes compared | not started |
+
+Limits stated at approval: a deleted target becomes `#REF!`;
+references from other workbooks into the edited one are not
+repaired; text-built references (`INDIRECT`) are not touched;
+autofit is close to Excel's width and not pixel-identical; row
+heights for wrapped text are not fitted in this milestone.
+
+## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, not scoped)
+
+A separate crate. The function set is chosen from Milestone 10
+part 1's survey. The oracle is the cached value Excel stored in
+each corpus workbook. Scoped after Milestone 10's release.
+
 ## Unscoped
 
 Listed so they are not lost. Scoping any of them needs the maintainer's
