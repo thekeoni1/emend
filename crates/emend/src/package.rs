@@ -410,7 +410,7 @@
 //! The reference repair adds these
 //! (`specs/0055-reference-repair-rows-columns.md`, "Where references are
 //! read", rulings C 1 and D), the messages of the Cargo features `rowcol`
-//! and `refs` together, raised only with [`Package::set_reference_repair`]
+//! and `refs` together, raised only with `Package::set_reference_repair`
 //! on; the first by the four shift calls and by the write, the rest by the
 //! write:
 //!
