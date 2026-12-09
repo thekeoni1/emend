@@ -1,0 +1,10 @@
+agreement	15205770ae5c	members	154	agree	154	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	3084c0591814	members	139	agree	139	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	6e0be3d0f2b1	members	86	agree	86	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	75387404b8af	members	108	agree	108	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	90a5b01f9541	members	6	agree	6	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	91d2bdffa46a	members	3	agree	3	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	f3a462783621	members	38	agree	38	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	f9efcac9808f	members	7	agree	7	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	total	workbooks	39	unreadable	0	members	541	agree	541	differ	0	both_refuse	0	with_own_text	0	no_master	0	sheets_not_read	0
+agreement	whole	yes
