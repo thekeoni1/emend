@@ -749,28 +749,129 @@ fn a_name_that_starts_with_a_digit_is_quoted() {
 }
 
 #[test]
-fn a_name_that_reads_as_a_cell_reference_is_written_as_the_rule_says() {
-    // The spec's rule is the lexer's reading of `<name>!A1`: the lexer reads
-    // `A1!A1`, `XFD1!A1` and `R1C1!A1` each as one reference whose unquoted
-    // qualifier is the whole name, so the rule writes these bare. This
-    // differs from Excel, which is believed to quote a sheet name that reads
-    // as an A1 or R1C1 reference; the P1 report raises it for planning.
+fn a_name_that_reads_as_a_cell_reference_or_a_boolean_is_quoted() {
+    // Ruling A 1: a name the lexer reads as one bare qualifier is still
+    // quoted when it reads as an A1 or R1C1 reference or a boolean.
     for (name, written) in [
-        ("A1", "A1!B2"),
-        ("XFD1", "XFD1!B2"),
-        ("R1C1", "R1C1!B2"),
-        ("TRUE", "TRUE!B2"),
-    ] {
-        check_rename("Data", name, &[("Data!B2", Some((written, 1)))]);
-    }
-    // A name the lexer cannot read so is quoted.
-    for (name, written) in [
+        ("A1", "'A1'!B2"),
+        ("XFD1", "'XFD1'!B2"),
+        ("R1C1", "'R1C1'!B2"),
+        ("TRUE", "'TRUE'!B2"),
         ("My Plan", "'My Plan'!B2"),
         ("x-y", "'x-y'!B2"),
         ("A1:B2", "'A1:B2'!B2"),
     ] {
         check_rename("Data", name, &[("Data!B2", Some((written, 1)))]);
     }
+}
+
+#[test]
+fn the_quoting_rule_name_by_name() {
+    // Each condition of ruling A 1 and its nearest bare neighbour: `true`
+    // means written bare.
+    let cases: &[(&str, bool)] = &[
+        // The lexer's test and the character test.
+        ("Plan", true),
+        ("Plan_2024", true),
+        ("_x", true),
+        ("My Plan", false),
+        ("a.b", false),
+        ("Q?", false),
+        ("a\\b", false),
+        ("x-y", false),
+        ("Bob's", false),
+        ("\u{20ac}uro", false),
+        ("Plan\u{a0}A", false),
+        ("Tag\u{1f600}", false),
+        // Letters past ASCII are alphanumeric: bare.
+        ("Donn\u{e9}es", true),
+        ("\u{c9}t\u{e9}", true),
+        ("\u{30c7}\u{30fc}\u{30bf}", true),
+        // A first character that is numeric is quoted, past ASCII too.
+        ("2024", false),
+        ("1st", false),
+        ("\u{0663}x", false),
+        // One letter and digits reads as a cell: quoted (below).
+        ("x_2024", true),
+        // One to three ASCII letters followed only by ASCII digits, the
+        // grid aside; the reading that quotes more counts no digit too.
+        ("A1", false),
+        ("XFD1", false),
+        ("XFE1", false),
+        ("ZZZ99999999", false),
+        ("ab12", false),
+        ("Q", false),
+        ("Tax", false),
+        ("A_1", true),
+        ("ABCD1", true),
+        ("Taxes", true),
+        ("A1B", true),
+        // The R1C1 forms, without regard to ASCII case.
+        ("R", false),
+        ("C", false),
+        ("RC", false),
+        ("r2", false),
+        ("C30", false),
+        ("R1C1", false),
+        ("r1c", false),
+        ("RC5", false),
+        ("R10C20", false),
+        ("R1D1x", true),
+        ("RCxy", true),
+        ("Rows", true),
+        ("Col1A", true),
+        // The booleans, without regard to ASCII case.
+        ("TRUE", false),
+        ("false", false),
+        ("TRUEx", true),
+        ("Falsey", true),
+    ];
+    for &(name, want) in cases {
+        assert_eq!(bare(name), want, "{name}");
+        let written = qualifier_text(name);
+        if want {
+            assert_eq!(written, name, "{name}");
+        } else {
+            assert_eq!(written, format!("'{}'", name.replace('\'', "''")), "{name}");
+        }
+    }
+}
+
+#[test]
+fn every_text_either_rule_changes_is_read_by_the_lexer() {
+    // Ruling A 2: the qualified name and the qualified error literal on a
+    // removal included.
+    let formulas = [
+        "Data!A1",
+        "'Data'!$B$2:C9",
+        "SUM(Data!A:A)+Data!3:4",
+        "Data!Rate*2",
+        "Data!#REF!",
+        "Data!A1+Other!B2&\"Data!A1\"",
+        "Data!Rate+'[1]Data'!A1",
+    ];
+    let names = [
+        "Plan", "My Plan", "A1", "R1C1", "TRUE", "Bob's", "2024", "Tax", "a.b",
+    ];
+    let mut checked = 0;
+    for formula in formulas {
+        let mut texts = Vec::new();
+        for new in names {
+            texts.push(rename_qualifiers(formula, "Data", new));
+        }
+        texts.push(remove_qualifiers(formula, "Data"));
+        for got in texts {
+            let Ok(Requalified::Changed { text, .. }) = got else {
+                panic!("{formula}: expected a change, got {got:?}");
+            };
+            assert!(
+                spans(&text).is_ok(),
+                "{formula} -> {text}: the lexer cannot read it"
+            );
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, formulas.len() * (names.len() + 1));
 }
 
 #[test]

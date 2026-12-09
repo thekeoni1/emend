@@ -318,11 +318,32 @@ pub(crate) enum Requalified {
     },
 }
 
-/// Whether the lexer reads `<name>!A1` as one reference whose unquoted
-/// qualifier is the whole name, one sheet of no other workbook: then a
-/// rename writes the name bare (`specs/0056`, "The rule on a rename").
+/// Whether a rename writes the sheet name `name` bare (`specs/0056`, "The
+/// rule on a rename", narrowed by ruling A 1). All of these must hold:
+///
+/// - the lexer reads `<name>!A1` as one reference whose unquoted qualifier
+///   is the whole name, one sheet of no other workbook;
+/// - every character is `_` or alphanumeric by [`char::is_alphanumeric`],
+///   and the first is not numeric;
+/// - it is not one to three ASCII letters followed only by ASCII digits
+///   ([`reads_as_a1`]);
+/// - it is not an R1C1 form ([`reads_as_r1c1`]);
+/// - without regard to ASCII case it is not `TRUE` or `FALSE`.
 #[cfg_attr(not(test), allow(dead_code))]
 fn bare(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if first.is_numeric()
+        || !name.chars().all(|c| c == '_' || c.is_alphanumeric())
+        || reads_as_a1(name)
+        || reads_as_r1c1(name)
+        || name.eq_ignore_ascii_case("TRUE")
+        || name.eq_ignore_ascii_case("FALSE")
+    {
+        return false;
+    }
     let probe = format!("{name}!A1");
     let Ok(spans) = spans(&probe) else {
         return false;
@@ -342,8 +363,50 @@ fn bare(name: &str) -> bool {
     )
 }
 
+/// Whether `name` is one to three ASCII letters followed only by ASCII
+/// digits (`A1`, `XFD1`, `ZZZ99999999`), whatever the grid (ruling A 1).
+/// The reading that quotes more is taken: no digit at all also counts, so
+/// `Q` and `Tax` read so.
+#[cfg_attr(not(test), allow(dead_code))]
+fn reads_as_a1(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    let letters = bytes.iter().take_while(|b| b.is_ascii_alphabetic()).count();
+    (1..=3).contains(&letters) && bytes[letters..].iter().all(u8::is_ascii_digit)
+}
+
+/// Whether `name`, without regard to ASCII case, is an R1C1 form (ruling A
+/// 1): `R`, `C` or `RC`; `R` or `C` followed only by digits; `R`, digits,
+/// `C` and digits or nothing; `RC` and digits. Together: `R`, digits or
+/// none, then `C` and digits or none, or nothing more; or `C` and digits
+/// or none.
+#[cfg_attr(not(test), allow(dead_code))]
+fn reads_as_r1c1(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    let digits = |from: usize| {
+        from + bytes[from..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count()
+    };
+    let end = match bytes.first().map(u8::to_ascii_uppercase) {
+        Some(b'R') => {
+            let i = digits(1);
+            if bytes.get(i).map(u8::to_ascii_uppercase) == Some(b'C') {
+                digits(i + 1)
+            } else {
+                i
+            }
+        }
+        Some(b'C') => digits(1),
+        _ => return false,
+    };
+    end == bytes.len()
+}
+
 /// A sheet's name as a qualifier writes it: bare when [`bare`] says so,
-/// otherwise between apostrophes with each apostrophe in it doubled.
+/// otherwise between apostrophes with each apostrophe in it doubled, so a
+/// name that reads as a cell reference, an R1C1 reference or a boolean, or
+/// holds a character other than `_` or an alphanumeric one, is quoted.
 #[cfg_attr(not(test), allow(dead_code))]
 fn qualifier_text(name: &str) -> String {
     if bare(name) {
@@ -390,15 +453,19 @@ fn requalify(formula: &str, sheet: &str, with: &str) -> Result<Requalified, Unre
 ///
 /// A qualifier names the renamed sheet when it names one sheet, of no other
 /// workbook, whose name equals `old` without regard to ASCII case once a
-/// quoted name's doubled quotes are undone; it is rewritten to `new`,
-/// written bare when the lexer reads `<new>!A1` as one reference whose
-/// unquoted qualifier is the whole name, otherwise quoted with each
-/// apostrophe doubled. The qualifier of any span is read so, a reference's,
-/// a name's, a function's, a structured reference's or an error literal's.
+/// quoted name's doubled quotes are undone; it is rewritten to `new`.
+/// `new` is written bare when [`bare`] holds (the lexer reads `<new>!A1` as
+/// one reference whose unquoted qualifier is the whole name, the name is
+/// `_` and alphanumeric characters not starting with a numeric one, and it
+/// reads as no A1 or R1C1 reference and no boolean; ruling A 1), and
+/// otherwise between apostrophes with each apostrophe doubled. The
+/// qualifier of any span is read so, a reference's, a name's, a function's,
+/// a structured reference's or an error literal's.
 /// Everything else is copied byte for byte: an unqualified span, a sheet
 /// range, an external workbook's qualifier, a deleted sheet's, the text
 /// after each `!`, and all text. A qualifier already written as the rule
-/// would write it is not counted as rewritten.
+/// would write it is neither rewritten nor counted: the count is of
+/// qualifiers whose bytes changed (ruling A 5).
 ///
 /// # Errors
 ///
