@@ -205,7 +205,7 @@ publish.
 | Phase | Work | State |
 |-------|------|-------|
 | P1 | the rule on one reference and on one formula, as a function with unit tests; the `Sheets` rename | DONE 2026-12-09 (doc a8318b1, code 7d017f3, record e2e7a5b, local) |
-| P2 | the switch, the write (cells, shared groups, defined names, rule formulas), the refusal, the report call; fixture tests; the corpus round trip; the size record | not started |
+| P2 | the switch, the write (cells, shared groups, defined names, rule formulas), the refusal, the report call; fixture tests; the corpus round trip; the size record | DONE 2026-12-09 (code 01214de, fix fdf4bea, record b4d04f1, local) |
 | P3 | the LibreOffice comparison over the sample; the README and crate documents for the switch | not started |
 | Close | the close-out push, carrying 2af43ff and this part's commits; the branch alone, no tag; the driver follows `specs/0054` ruling F | not started |
 
@@ -413,3 +413,125 @@ set in the same write as the shift.
    formulas; a rule formula moved off the grid by ruling B 1 is
    refused with the shift's own message; a changed formula text
    is written with `&`, `<` and `>` escaped and nothing else.
+
+## Planning ruling F at P2 (2026-12-09)
+
+Given by message before the logged run and written here after the
+record commit. Planning read the write's diff (`package.rs`, 338
+lines), `package/repair.rs` in full (832 lines), the head of
+`shift.rs`, and the driver in full (597 lines, sha256 add1d47d...
+at dry d1), checked its 31 tools with its own `command -v`, and
+read dry d1: 144 as expected, 7 not, 0 findings.
+
+1. Five of d1's seven "no" lines were the driver's list of test
+   names, one name short. Two were a real defect: a doc comment
+   linked `Package::set_reference_repair`, which does not exist
+   without `rowcol` and `refs`, so `cargo doc` failed with no
+   feature and with `refs` alone. The gate's own doc step builds
+   with every feature and did not see it.
+2. The link becomes plain text in a fix commit on top of the
+   code commit; nothing is amended. The driver gains the missing
+   name, the fix commit in its chain, and loses the one
+   `2>/dev/null` in its harness loop. One dry run d2 follows; if
+   it ends all as expected with 0 findings, the logged run goes
+   once without another stop.
+3. The two commits rebuilt with `git commit-tree` to add a rule
+   GN line (3f10205 to 5ee5485, fede693 to 01214de) were local,
+   had the same trees, and are accepted as disclosed.
+4. `edge_removed` counts any differing text whose input holds a
+   reference at the last row or column of the axis. Accepted; the
+   record names how many of them the insertion removed.
+5. The repair's cost is recorded as measured: the `rowcol` probe
+   with `refs` and the switch on, less the same probe without
+   `refs`.
+
+## Planning verification of P2's logged run (2026-12-09)
+
+From git, the log and the records, not from the report.
+
+- Four doc commits (fd2f083, ac2b41a, 44361f5, 5ee5485), the code
+  commit 01214de (eleven files) and the fix commit fdf4bea (one
+  doc comment line of `package.rs`).
+- The driver changed after d1 by ruling F 2's three items and
+  nothing else (planning's own diff); its sha256 is 1a323b8a....
+- Record commit b4d04f1 (parent fdf4bea): six files. The tree is
+  clean.
+- `gate.log` (10172 lines, sha256 8370882a...): 156 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". 705 tests
+  with `refs` and `rowcol` and 1305 with every feature on each
+  target. The format probe is 989480 and the budget 456264. The
+  repair costs 37448 section bytes over `rowcol`. Privacy: 6
+  commits, 0 findings.
+- The round trip over 39 workbooks. Rows: 112 sheets tried, 68
+  written, 44 refused; 267903 texts compared, 267903 equal.
+  Columns: 112 tried, 69 written, 43 refused; 268208 compared,
+  268207 equal, 1 under `edge_removed`. Other differences 0 and
+  groups unshared 0 on both axes. Every refused sheet is refused
+  with the repair off too. The two committed outputs hold 39 ids
+  each and nothing but ids, keys and counts (planning checked
+  every line's shape).
+- The harness over the 137 first outputs: no entry outside the
+  worksheets, the workbook part, the content types, the
+  workbook's relationships and the calculation chain differs.
+- The independent check answered partly, no double write found,
+  partly, partly. Ruling G takes up what it left.
+
+P2 is DONE (code 01214de, fix fdf4bea, record b4d04f1, local).
+
+## Planning ruling G before P3 (2026-12-09)
+
+From the independent check of P2. P3 does these before its
+comparison.
+
+1. `groups_unshared` also counts a group the shift itself
+   unshares because its master's row or column is deleted.
+2. Fixture tests are added for: `chart_parts` and `pivot_caches`
+   each counting 1 and 0; a group the shift unshares, with the
+   repair on; a shared member that carries its own text; another
+   worksheet with no reference to the shifted sheet, whose entry
+   is byte-identical to its input.
+3. Chart parts and pivot cache definitions are found by the
+   content types' `Override` elements alone. Accepted; the
+   documents say so.
+4. With the switch on and no shift recorded, a write takes any
+   edits, as with the switch off. Confirmed.
+5. A changed text is written with `&`, `<` and `>` escaped and a
+   carriage return as `&#13;`; a member of an unshared group goes
+   through the existing full escape. Ruling E 4's wording is
+   corrected by this.
+6. P3's driver closes three holes: each per-file harness output
+   must hold at least one entry line; the comparison of sheets
+   refused with and without the repair has a control and
+   requires both values to be digits; the round trip's first
+   outputs kept on disk are named in the driver's header.
+
+## P3: the LibreOffice comparison
+
+- The sample: for each corpus workbook, the first worksheet the
+  round trip wrote on the row axis, and four generated
+  workbooks: a rule whose first cell is deleted while its range
+  survives (ruling B 1), a full-height and a full-width area
+  under a deletion (ruling A 7), a cross-sheet reference with a
+  quoted name, and a shared group that must be unshared.
+- For each, two edits, each on the input: one row inserted at
+  row 2; row 2 deleted. emend writes with the repair on. The
+  pinned LibreOffice image performs the same edit by macro,
+  headless, with no network, and saves.
+- The comparison reads both outputs with `tools/ref-survey`: for
+  every formula cell, defined name and rule formula present in
+  both, the list of reference spans (qualifier's sheet name
+  folded to upper case, reference text in upper case, `$` kept).
+  It prints per id: texts compared, texts with equal lists, texts
+  differing, texts present in one output only; and nothing else.
+- Every emend output of the sample opens in LibreOffice headless
+  without error.
+- A difference is a finding. The phase does not fail on findings;
+  it records their counts by kind (removed against kept, area
+  shape, rule formula, other) and planning rules on each kind
+  before the close-out.
+- The documents: the README's "Out of scope by design" paragraph
+  and the crate documentation describe the switch, what it
+  repairs, what it leaves as written (rulings C 4, E 4, G 3), the
+  one-edit rule (C 1), the three refusal messages (D 1), ASCII
+  case folding of sheet names (A 5), and that Excel has not yet
+  checked the outputs (part 5).
