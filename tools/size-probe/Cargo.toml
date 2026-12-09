@@ -83,6 +83,10 @@ copy = ["emend", "xml", "emend/copy"]
 # alone (specs/0034-charts-read.md, "Size and packaging"), built with its
 # own feature set as the read probe is.
 charts = ["emend", "xml", "emend/charts"]
+# Enables emend's own `refs` feature, for probe-emend-refs-write-xml alone
+# (specs/0054-reference-lexer.md, "Acceptance"), built with its own feature
+# set as the rowcol probe is.
+refs = ["emend", "xml", "emend/refs"]
 
 [[bin]]
 name = "probe-zip"
@@ -227,3 +231,8 @@ required-features = ["copy", "comments"]
 name = "probe-emend-charts-write-xml"
 path = "src/bin/probe-emend-charts-write-xml.rs"
 required-features = ["charts"]
+
+[[bin]]
+name = "probe-emend-refs-write-xml"
+path = "src/bin/probe-emend-refs-write-xml.rs"
+required-features = ["refs"]

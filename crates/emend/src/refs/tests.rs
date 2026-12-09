@@ -1,0 +1,481 @@
+//! The lexer against fictional formulas (`specs/0054-reference-lexer.md`,
+//! "Acceptance": each span kind, each qualifier kind, the grid rule at both
+//! edges and each unreadable input). Every expected value is written out
+//! here, never computed by the code under test; the identity test joins the
+//! spans of every formula in this file.
+
+use super::*;
+
+/// Every formula a test below reads, for the identity and coverage tests.
+const FORMULAS: &[&str] = &[
+    "A1+$B$2",
+    "SUM(b2:$D$4)",
+    "A:C",
+    "$B:$B",
+    "2:4",
+    "$7:$7",
+    "Sheet1!A1",
+    "'Q1 Plan'!$C$3",
+    "'Bob''s'!A1",
+    "First:Last!B2",
+    "'Jan 1:Dec 2'!A1",
+    "[1]Data!A1",
+    "'[2]Q1 Plan'!$A$1:$B$9",
+    "[1]!Rate*2",
+    "#REF!A1+#REF!",
+    "Data!#REF!",
+    "Data!Rate",
+    "Sales[Amount]",
+    "Sales[[#This Row],[Amount]]",
+    "[@Amount]*2",
+    "Sales[Price'[usd']]",
+    "Rate*_xlfn.XLOOKUP(A1,B:B,C:C)",
+    "LOG10(100)",
+    "IF(TRUE,\"A1\",#DIV/0!)+#N/A",
+    "1.5E+3*2",
+    "XFD1048576",
+    "XFE1+A1048577",
+    "XFD:XFD",
+    "1048576:1048576",
+    "1048577:1048577",
+    "A0+ABCD1",
+    "'\u{dc}bersicht'!A1+Donn\u{e9}es!B2",
+    "SUM(A1 B1:C2)",
+    "{1,2;3,4}",
+    "",
+];
+
+/// The span texts in order.
+fn texts<'a>(formula: &'a str, spans: &[Span]) -> Vec<&'a str> {
+    spans.iter().map(|s| &formula[s.range.clone()]).collect()
+}
+
+fn lex(formula: &str) -> Vec<Span> {
+    spans(formula).expect("the fixture is readable")
+}
+
+fn component(axis: Axis, index: u32, absolute: bool, range: Range<usize>) -> Component {
+    Component {
+        axis,
+        index,
+        absolute,
+        range,
+    }
+}
+
+fn col(index: u32, absolute: bool, range: Range<usize>) -> Component {
+    component(Axis::Column, index, absolute, range)
+}
+
+fn row(index: u32, absolute: bool, range: Range<usize>) -> Component {
+    component(Axis::Row, index, absolute, range)
+}
+
+fn reference(span: &Span) -> &Reference {
+    match &span.kind {
+        Kind::Reference(reference) => reference,
+        other => panic!("not a reference: {other:?}"),
+    }
+}
+
+fn qualifier(
+    range: Range<usize>,
+    quoted: bool,
+    workbook: Option<u32>,
+    sheets: Sheets,
+) -> Qualifier {
+    Qualifier {
+        range,
+        quoted,
+        workbook,
+        sheets,
+    }
+}
+
+#[test]
+fn joined_spans_are_the_input_for_every_formula_here() {
+    let mut read = 0;
+    for formula in FORMULAS {
+        let spans = lex(formula);
+        let mut at = 0;
+        for span in &spans {
+            assert_eq!(span.range.start, at, "a gap or an overlap in {formula:?}");
+            assert!(
+                span.range.end > span.range.start,
+                "an empty span in {formula:?}"
+            );
+            at = span.range.end;
+        }
+        assert_eq!(at, formula.len(), "the spans stop short in {formula:?}");
+        let joined: String = texts(formula, &spans).concat();
+        assert_eq!(joined, *formula);
+        read += 1;
+    }
+    assert_eq!(read, 35);
+}
+
+#[test]
+fn every_kind_and_every_qualifier_kind_appears_in_the_fixtures() {
+    let (mut cell, mut area, mut columns, mut rows) = (false, false, false, false);
+    let (mut structured, mut name, mut function, mut text) = (false, false, false, false);
+    let (mut one, mut range, mut none, mut deleted, mut external) =
+        (false, false, false, false, false);
+    for formula in FORMULAS {
+        for span in lex(formula) {
+            match &span.kind {
+                Kind::Reference(r) => match r.form {
+                    Form::Cell => cell = true,
+                    Form::Area => area = true,
+                    Form::Columns => columns = true,
+                    Form::Rows => rows = true,
+                },
+                Kind::Structured { .. } => structured = true,
+                Kind::Name => name = true,
+                Kind::Function => function = true,
+                Kind::Text => text = true,
+            }
+            if let Some(q) = &span.qualifier {
+                external |= q.workbook.is_some();
+                match q.sheets {
+                    Sheets::One => one = true,
+                    Sheets::Range => range = true,
+                    Sheets::None => none = true,
+                    Sheets::Deleted => deleted = true,
+                }
+            }
+        }
+    }
+    assert_eq!(
+        [cell, area, columns, rows, structured, name, function, text],
+        [true; 8]
+    );
+    assert_eq!([one, range, none, deleted, external], [true; 5]);
+}
+
+#[test]
+fn a_cell_relative_and_absolute() {
+    let f = "A1+$B$2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["A1", "+", "$B$2"]);
+    assert_eq!(
+        reference(&s[0]),
+        &Reference {
+            form: Form::Cell,
+            components: vec![col(1, false, 0..1), row(1, false, 1..2)],
+        }
+    );
+    assert_eq!(s[1].kind, Kind::Text);
+    assert_eq!(
+        reference(&s[2]).components,
+        [col(2, true, 4..5), row(2, true, 6..7)]
+    );
+    assert!(s.iter().all(|span| span.qualifier.is_none()));
+}
+
+#[test]
+fn an_area_in_a_function_case_as_written() {
+    let f = "SUM(b2:$D$4)";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["SUM", "(", "b2:$D$4", ")"]);
+    assert_eq!(s[0].kind, Kind::Function);
+    let r = reference(&s[2]);
+    assert_eq!(r.form, Form::Area);
+    assert_eq!(
+        r.components,
+        [
+            col(2, false, 4..5),
+            row(2, false, 5..6),
+            col(4, true, 8..9),
+            row(4, true, 10..11),
+        ]
+    );
+    assert_eq!(&f[4..5], "b");
+}
+
+#[test]
+fn whole_columns_and_whole_rows() {
+    let r = lex("A:C");
+    assert_eq!(r.len(), 1);
+    assert_eq!(
+        reference(&r[0]),
+        &Reference {
+            form: Form::Columns,
+            components: vec![col(1, false, 0..1), col(3, false, 2..3)],
+        }
+    );
+    assert_eq!(
+        reference(&lex("$B:$B")[0]).components,
+        [col(2, true, 1..2), col(2, true, 4..5)]
+    );
+    let r = lex("2:4");
+    assert_eq!(r.len(), 1);
+    assert_eq!(
+        reference(&r[0]),
+        &Reference {
+            form: Form::Rows,
+            components: vec![row(2, false, 0..1), row(4, false, 2..3)],
+        }
+    );
+    assert_eq!(
+        reference(&lex("$7:$7")[0]).components,
+        [row(7, true, 1..2), row(7, true, 4..5)]
+    );
+}
+
+#[test]
+fn an_unquoted_sheet() {
+    let f = "Sheet1!A1";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["Sheet1!A1"]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..6, false, None, Sheets::One))
+    );
+    assert_eq!(
+        reference(&s[0]).components,
+        [col(1, false, 7..8), row(1, false, 8..9)]
+    );
+}
+
+#[test]
+fn a_quoted_sheet() {
+    let f = "'Q1 Plan'!$C$3";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["'Q1 Plan'!$C$3"]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..9, true, None, Sheets::One))
+    );
+    assert_eq!(reference(&s[0]).form, Form::Cell);
+}
+
+#[test]
+fn a_quoted_sheet_with_an_escaped_quote() {
+    let f = "'Bob''s'!A1";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["'Bob''s'!A1"]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..8, true, None, Sheets::One))
+    );
+}
+
+#[test]
+fn a_sheet_range_unquoted_and_quoted() {
+    let f = "First:Last!B2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..10, false, None, Sheets::Range))
+    );
+    let f = "'Jan 1:Dec 2'!A1";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..13, true, None, Sheets::Range))
+    );
+}
+
+#[test]
+fn an_external_workbook_unquoted_quoted_and_without_a_sheet() {
+    let f = "[1]Data!A1";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..7, false, Some(1), Sheets::One))
+    );
+    let f = "'[2]Q1 Plan'!$A$1:$B$9";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..12, true, Some(2), Sheets::One))
+    );
+    assert_eq!(reference(&s[0]).form, Form::Area);
+    let f = "[1]!Rate*2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["[1]!Rate", "*2"]);
+    assert_eq!(s[0].kind, Kind::Name);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..3, false, Some(1), Sheets::None))
+    );
+}
+
+#[test]
+fn a_deleted_sheet_and_a_qualified_error() {
+    let f = "#REF!A1+#REF!";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["#REF!A1", "+#REF!"]);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..4, false, None, Sheets::Deleted))
+    );
+    assert_eq!(reference(&s[0]).form, Form::Cell);
+    assert_eq!(s[1].kind, Kind::Text);
+    assert_eq!(s[1].qualifier, None);
+    let f = "Data!#REF!";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Text);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..4, false, None, Sheets::One))
+    );
+}
+
+#[test]
+fn a_qualified_name() {
+    let f = "Data!Rate";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Name);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..4, false, None, Sheets::One))
+    );
+}
+
+#[test]
+fn structured_references_kept_whole() {
+    let f = "Sales[Amount]";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Structured { table: Some(0..5) });
+    let f = "Sales[[#This Row],[Amount]]";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Structured { table: Some(0..5) });
+    let f = "[@Amount]*2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["[@Amount]", "*2"]);
+    assert_eq!(s[0].kind, Kind::Structured { table: None });
+    let f = "Sales[Price'[usd']]";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Structured { table: Some(0..5) });
+}
+
+#[test]
+fn names_and_function_names() {
+    let f = "Rate*_xlfn.XLOOKUP(A1,B:B,C:C)";
+    let s = lex(f);
+    assert_eq!(
+        texts(f, &s),
+        [
+            "Rate",
+            "*",
+            "_xlfn.XLOOKUP",
+            "(",
+            "A1",
+            ",",
+            "B:B",
+            ",",
+            "C:C",
+            ")"
+        ]
+    );
+    assert_eq!(s[0].kind, Kind::Name);
+    assert_eq!(s[2].kind, Kind::Function);
+    assert_eq!(reference(&s[6]).form, Form::Columns);
+    // A cell's letters and digits before `(` are a function's name.
+    let f = "LOG10(100)";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["LOG10", "(100)"]);
+    assert_eq!(s[0].kind, Kind::Function);
+}
+
+#[test]
+fn text_holds_strings_errors_numbers_and_booleans() {
+    let f = "IF(TRUE,\"A1\",#DIV/0!)+#N/A";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["IF", "(TRUE,\"A1\",#DIV/0!)+#N/A"]);
+    assert_eq!(s[1].kind, Kind::Text);
+    let f = "1.5E+3*2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Text);
+    let f = "{1,2;3,4}";
+    assert_eq!(texts(f, &lex(f)), [f]);
+    let f = "SUM(A1 B1:C2)";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["SUM", "(", "A1", " ", "B1:C2", ")"]);
+    assert!(lex("").is_empty());
+}
+
+#[test]
+fn the_grid_rule_at_its_last_column_and_row() {
+    let f = "XFD1048576";
+    let s = lex(f);
+    assert_eq!(
+        reference(&s[0]).components,
+        [col(16384, false, 0..3), row(1_048_576, false, 3..10)]
+    );
+    let r = lex("XFD:XFD");
+    assert_eq!(
+        reference(&r[0]).components,
+        [col(16384, false, 0..3), col(16384, false, 4..7)]
+    );
+    let r = lex("1048576:1048576");
+    assert_eq!(
+        reference(&r[0]).components,
+        [row(1_048_576, false, 0..7), row(1_048_576, false, 8..15)]
+    );
+}
+
+#[test]
+fn the_grid_rule_one_past_each_edge_gives_a_name() {
+    let f = "XFE1+A1048577";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["XFE1", "+", "A1048577"]);
+    assert_eq!(s[0].kind, Kind::Name);
+    assert_eq!(s[2].kind, Kind::Name);
+    let f = "1048577:1048577";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), [f]);
+    assert_eq!(s[0].kind, Kind::Text);
+    // A row from 0 and a column of four letters are not on the grid either.
+    let f = "A0+ABCD1";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["A0", "+", "ABCD1"]);
+    assert_eq!([&s[0].kind, &s[2].kind], [&Kind::Name, &Kind::Name]);
+}
+
+#[test]
+fn sheets_named_past_ascii() {
+    let f = "'\u{dc}bersicht'!A1+Donn\u{e9}es!B2";
+    let s = lex(f);
+    assert_eq!(
+        texts(f, &s),
+        ["'\u{dc}bersicht'!A1", "+", "Donn\u{e9}es!B2"]
+    );
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..12, true, None, Sheets::One))
+    );
+    assert_eq!(
+        s[2].qualifier,
+        Some(qualifier(16..24, false, None, Sheets::One))
+    );
+}
+
+#[test]
+fn each_unreadable_input_is_refused_with_the_one_message() {
+    for formula in [
+        "\"unclosed",
+        "A1&\"x\"\"",
+        "'Q1 Plan!A1",
+        "'Q1 Plan'A1",
+        "Sales[Amount",
+        "[@Amount",
+        "Sales[Price']",
+        "Data!",
+        "'Q1 Plan'!+1",
+    ] {
+        assert_eq!(spans(formula), Err(Unreadable), "{formula:?}");
+    }
+    assert_eq!(Unreadable.to_string(), "a formula could not be read");
+}

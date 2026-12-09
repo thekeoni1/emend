@@ -100,3 +100,8 @@ copy = []
 # its own, measured beside the core as `read` is; the drawing walk it shares
 # with `images` is gated on either (P1 ruling A).
 charts = []
+# The reference lexer of specs/0054-reference-lexer.md (decisions 1 and 2 A):
+# a formula's text split into spans, each reference in it reported as written,
+# and in later parts the repair of references. Off by default, with no
+# dependency of its own, measured beside the core as `rowcol` is.
+refs = []

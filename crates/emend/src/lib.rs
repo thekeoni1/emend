@@ -25,6 +25,7 @@
 //! - `read`: a cell's format and a sheet's formats and settings, read back.
 //! - `copy`: a worksheet copied within its workbook.
 //! - `charts`: charts read, added, formatted and removed, and chartsheets.
+//! - `refs`: a formula's text split into spans, each reference in it reported.
 //!
 //! The acceptance instrument is the fidelity harness, not this crate's own
 //! reading of its output: a no-edit round trip is byte-identical to the
@@ -78,6 +79,8 @@ pub mod cells;
 #[cfg(feature = "dates")]
 pub mod dates;
 pub mod package;
+#[cfg(feature = "refs")]
+pub mod refs;
 pub mod styles;
 #[cfg(test)]
 mod testing;
