@@ -150,7 +150,7 @@ report, STOP.
 |---|---|---|
 | P1 | the lexer under `refs` with its tests on both targets; the size record | DONE 2026-12-08 (doc d049619, code 26f1e66, record 6f9da5e, local) |
 | P2 | the survey tool; the identity and agreement runs over the corpus; the survey record | DONE 2026-12-09 (code e4f2ed9 and e64878b, record 4de3225, local) |
-| Close | the close-out push, carrying 66d6512, 150ccca, 1f19701 and bab1e82 and this part's commits; the branch alone, no tag; the range scan | not started |
+| Close | the close-out push, carrying 66d6512, 150ccca, 1f19701 and bab1e82 and this part's commits; the branch alone, no tag; the range scan | DONE and PUSHED 2026-12-09 (5eb9c80; record 2af43ff local) |
 
 Logs: `records/logs/m10p1-p1`, `records/logs/m10p1-p2`,
 `records/logs/m10p1-close`.
@@ -357,3 +357,74 @@ P2 is DONE (code e4f2ed9 and e64878b, record 4de3225, local).
    pre mode; no probe changes.
 2. The message of e64878b stays as it is; this ruling is the
    correction on record.
+
+## Planning ruling E at the close-out (2026-12-09)
+
+Given by message before the logged pre run and written here after
+the record commit. Planning read the close-out driver in full (543
+lines, sha256 19660655...), checked its 25 tools with its own
+`command -v`, and read dry1: 128 as expected, 1 not, 0 findings.
+
+1. Dry1's one "no" was a control whose fixture began with "---";
+   `printf` read it as an option and wrote nothing, and the
+   inherited "written as meant" check passed on two empty sides.
+   The fix (`printf --`, the file required non-empty, the one
+   empty fixture written and checked apart) is accepted. Every
+   check of the repository passed in dry1.
+2. One dry run dry2 of the fixed driver follows; if it ends all
+   as expected with 0 findings, the logged pre run goes once
+   without another stop.
+3. Planning's word for the push of `main` alone (no tag, no
+   force) at 5eb9c80 holds if the logged pre run ends all as
+   expected. The push also needs the maintainer's authorisation
+   typed in the implementing session.
+
+## Planning verification of the close-out (2026-12-09)
+
+From git, the remote, the logs and the records, not from the
+report.
+
+- Doc commit 97b1fc2 and ruling D 1's commit 5eb9c80, whose diff
+  is doc comment lines of one file.
+- `pre.log` (1028 lines, sha256 9c29924e...): the driver's sha256
+  is 19660655..., the one planning read; 129 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". The range is
+  the 13 commits; 0 of 13 identities differ from 8bc601f's; the
+  privacy scan read 13 commits with 0 findings; the gate's nine
+  steps pass; the format probe is 989480, the budget 456264 and
+  the `refs` probe 996220.
+- The maintainer typed the authorisation in the implementing
+  session. One push of `main`, no tag, no force. Planning's own
+  `git ls-remote` reads `main` at 5eb9c80 and the three tags
+  v0.1.0, v0.1.1 and v0.1.2.
+- `post.log` (658 lines, sha256 c9545bcd...): 55 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0"; the ci run
+  48332140727 and the msrv run 48332141016 concluded success;
+  privacy 13 commits, 0 findings.
+- Record commit 2af43ff (parent 5eb9c80), local: five files under
+  `records/logs/m10p1-close`, each sha256 as reported. The tree is
+  clean.
+- The independent check answered yes, partly, partly. Ruling F
+  answers what it left.
+
+Part 1 is DONE and PUSHED (5eb9c80). The record 2af43ff and this
+section go with the next push.
+
+## Planning ruling F after the close-out (2026-12-09)
+
+1. The driver's identity reader passed git's output through a
+   command substitution, which drops the NUL separators; the log
+   holds 16 "ignored null byte" warnings. The hash was over the
+   four fields run together. Planning read the driver and missed
+   it. The result stands: 13 of 13 equal 8bc601f's, and the
+   privacy scan reads the identities itself. The next close-out
+   driver pipes git's output straight into the hash and checks
+   that its log holds no such warning.
+2. The push's output was quoted in the README from the session.
+   From the next close-out the push command writes its output to
+   a file that the record commit holds.
+3. Post mode printed the range's count and did not check it. The
+   next driver checks it against the expected number.
+4. The function list's doc comment names the clause in its first
+   line and says in its second sentence that the list was written
+   from memory. Accepted as it reads.
