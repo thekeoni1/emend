@@ -187,3 +187,44 @@ Hyperlink locations are planning's addition under decision 1 A's
 Sheet-range references, `extLst` rule blocks, chartex parts,
 tables' and pivot tables' own parts, sheet copy, and calculation
 (Milestone 11).
+
+## Planning ruling A at P1's first stop (2026-12-09)
+
+Planning read the code commit 2004cec and the dry log's counts
+(118 as expected, 0 not, 0 findings). The functions and their
+signatures are accepted. The implementer raised seven cases.
+
+1. The quoting rule is narrowed. A name that reads as a cell
+   reference, written bare, makes a formula a spreadsheet program
+   reads another way, and a quoted name is always read as a name.
+   The new name is written bare only when all of these hold, and
+   is quoted otherwise:
+   - the lexer's test of "The rule on a rename" passes;
+   - every character is `_` or alphanumeric by Rust's
+     `char::is_alphanumeric`, and the first is not numeric;
+   - it is not one to three ASCII letters followed only by ASCII
+     digits (`A1`, `XFD1`, `ZZZ99999999`), whatever the grid;
+   - without regard to ASCII case it is not `R`, `C` or `RC`, nor
+     `R` or `C` followed only by digits, nor `R`, digits, `C` and
+     digits or nothing (`R1C1`, `R1C`), nor `RC` and digits;
+   - without regard to ASCII case it is not `TRUE` or `FALSE`.
+   So a name with `.`, `?`, `\`, a space, a symbol or an emoji is
+   quoted, and a name of letters past ASCII is bare. This answers
+   cases 1, 2 and 3. Where Excel differs it is in quoting more or
+   less than this, never in meaning; part 5 compares.
+2. Case 4. A qualifier is rewritten on every kind of span, as
+   built. A test is added: every text either rule changes is read
+   by the lexer, the qualified name and the qualified error
+   literal included. If the lexer cannot read one of them, the
+   implementer stops and reports it. What Excel writes for a
+   qualified name on a removal goes to part 5.
+3. Case 5 stands as the spec has it: ASCII case alone. It joins
+   the limits the README states at P3.
+4. Case 6: a workbook index of 0 is another workbook to the rule
+   and is left as written. Accepted.
+5. Case 7: a qualifier whose bytes the rule would not change is
+   not counted. Accepted; the report's count is of qualifiers
+   whose bytes changed, and the documents say so.
+6. For P2 the implementer's proposal is taken: a sibling that also
+   counts sheet-range references naming the sheet, as part 2's
+   counting function does.
