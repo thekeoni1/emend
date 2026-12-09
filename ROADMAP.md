@@ -1549,7 +1549,7 @@ calculation in Milestone 11.
 | Part | Scope | Status |
 |---|---|---|
 | 1 | the reference survey over the corpus and the reference lexer, proven by an identity round trip over every corpus formula (`specs/0054-reference-lexer.md`, APPROVED 2026-12-08, decisions 1 and 2 A) | P1 DONE 2026-12-08 (doc d049619, code 26f1e66, record 6f9da5e, local; 19 lexer tests on both targets, the budget unchanged at 456264, `refs` costs 6820 section bytes); P2 DONE 2026-12-09 (code e4f2ed9 and e64878b, record 4de3225, local; identity 264910 of 264910 formula texts, agreement 541 of 541 shared members, `refs` costs 6740); DONE and PUSHED 2026-12-09 (5eb9c80; record 2af43ff local) |
-| 2 | repair on row and column insertion and deletion: cell formulas, defined names, conditional formats, data validations (`specs/0055`, APPROVED 2026-12-09, decisions 1 to 4 A); chart series left and reported, taken by a later part (maintainer, 2026-12-09) | P1 briefed |
+| 2 | repair on row and column insertion and deletion: cell formulas, defined names, conditional formats, data validations (`specs/0055`, APPROVED 2026-12-09, decisions 1 to 4 A); chart series left and reported, taken by a later part (maintainer, 2026-12-09) | P1 DONE 2026-12-09 (doc a8318b1, code 7d017f3, record e2e7a5b, local; the rule as a function, 34 `refs` tests on both targets, budget 456264); P2 briefed |
 | 3 | repair on sheet rename, move and removal | not started |
 | 4 | autofit of column widths from an embedded width table, behind a feature | not started |
 | 5 | the Excel check, the documents ("Out of scope" rewritten), the release of 0.2.0 and its read-back, with file modes compared | not started |

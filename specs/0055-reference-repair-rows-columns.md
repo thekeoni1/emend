@@ -204,7 +204,7 @@ publish.
 
 | Phase | Work | State |
 |-------|------|-------|
-| P1 | the rule on one reference and on one formula, as a function with unit tests; the `Sheets` rename | not started |
+| P1 | the rule on one reference and on one formula, as a function with unit tests; the `Sheets` rename | DONE 2026-12-09 (doc a8318b1, code 7d017f3, record e2e7a5b, local) |
 | P2 | the switch, the write (cells, shared groups, defined names, rule formulas), the refusal, the report call; fixture tests; the corpus round trip; the size record | not started |
 | P3 | the LibreOffice comparison over the sample; the README and crate documents for the switch | not started |
 | Close | the close-out push, carrying 2af43ff and this part's commits; the branch alone, no tag; the driver follows `specs/0054` ruling F | not started |
@@ -234,3 +234,100 @@ views, print areas held outside defined names, `extLst` rule
 blocks, references inside text that a function turns into a
 reference (INDIRECT, OFFSET's arguments), sheet rename, move and
 removal (part 3), and calculation (Milestone 11).
+
+## Planning ruling A at P1 (2026-12-09)
+
+Given by message before the logged run and written here after the
+record commit. Planning read the repair module (289 lines), the
+driver in full (475 lines, sha256 5ea7f2fe... at dry d1) and its
+two launchers, checked its 30 tools with its own `command -v`,
+and read dry d1: 106 as expected, 1 not, 0 findings.
+
+1. Dry d1's one "no" was the driver's own empty fixture, refused
+   by the fixture helper that now requires content. The driver
+   writes that file with `: >` and checks it is 0 bytes, as the
+   part 1 close-out driver does. Nothing else changes. One dry
+   run d2 follows; if it ends all as expected with 0 findings,
+   the logged run goes once without another stop.
+2. The signature is accepted as proposed: `Shift`, `Repaired` and
+   `repair`, each `pub(crate)`, with `changed` and `removed`
+   counted apart.
+3. Accepted as built: an area cut to one row or column keeps the
+   area form; reversed corners keep their written places; an
+   interval an insertion moves wholly past the grid becomes
+   `#REF!` and one that grows past it is clipped.
+4. A reference written in lower case is copied as written when
+   unchanged and written in upper case when changed. P2's corpus
+   round trip counts a difference that is only the case of a
+   moved reference apart from other differences, and that count
+   is no failure.
+5. Sheet names compare without regard to ASCII case only. The
+   documents say so in P3.
+6. Open at P1 and ruled in B 1: a conditional format or data
+   validation whose first cell is deleted while its range
+   survives.
+7. Open for part 5's Excel check: whether Excel shortens a
+   full-height or full-width area on a deletion.
+
+## Planning verification of P1's logged run (2026-12-09)
+
+From git, the log and the records, not from the report.
+
+- Doc commit a8318b1 (parent 2af43ff): three files. Code commit
+  7d017f3: five files; `refs.rs` gains the rename and one module
+  line; `repair.rs` and its tests are new; `package.rs`, the
+  package directory, every manifest and `Cargo.lock` unchanged.
+- The driver changed after d1 by the one fixture line of ruling
+  A 1 (planning's own diff); its sha256 is c52fe527....
+- Record commit e2e7a5b (parent 7d017f3): four files, each sha256
+  as reported. The tree is clean.
+- `gate.log` (5941 lines, sha256 e5d6bd34...): 107 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0"; no warning
+  line. 34 `refs` tests and 579 crate tests with `refs` on each
+  target; msrv 545, 1281, 545, 1281. The format probe is 989480
+  and the budget 456264; the `refs` probe is 996220, since no
+  caller outside the tests links the repair yet. Privacy: 2
+  commits, 0 findings.
+- The independent check answered yes, yes, partly. Its notes on
+  the shift's unchecked preconditions and on two test gaps are
+  taken up in ruling B 4 and 5.
+
+P1 is DONE (doc a8318b1, code 7d017f3, record e2e7a5b, local).
+
+## Planning ruling B before P2 (2026-12-09)
+
+1. Rule formulas and their first cell. A conditional format's or
+   data validation's formula is written for the top-left cell of
+   the first range of its `sqref`. When the shift leaves that
+   cell where the new `sqref`'s first range begins, the formula
+   takes the rule as any formula of the sheet does. When it does
+   not (the cell is deleted and the range survives, or the first
+   range goes and a later one leads), the formula is first moved
+   by `translated_formula` from the old first cell to the cell
+   that will lead, in the coordinates before the shift, and then
+   takes the rule. A rule whose `sqref` empties is dropped with
+   its formula, as today. Part 5's Excel check decides whether
+   this is what Excel writes.
+2. With the repair on, a write takes one shift in the whole
+   workbook. A second shift recorded for another sheet is refused
+   when recorded: "reference repair takes one insertion or
+   deletion per write". With the repair off nothing changes.
+3. There is one copy of the shift arithmetic. P2 chooses which
+   module holds it and removes the other, with the tests of both
+   kept.
+4. `Shift`'s preconditions (`at` from 1, `count` at least 1) are
+   guaranteed by the caller, which already refuses other values,
+   and stated with a `debug_assert!` in `repair`.
+5. P2 adds the column-axis tests the check missed: qualifiers
+   under a column insertion, and an area with mixed `$`.
+6. The cost of the repair is measured by a probe that links a
+   shift with the switch on, against the same probe without
+   `refs`. No expected value is ruled; the format probe stays
+   989480 and the budget 456264.
+7. The corpus round trip is a mode of `tools/ref-survey`. It reads
+   the corpus by id, holds each first output in memory as the
+   second write's input, and prints ids, counts and booleans
+   only: per workbook, sheets tried, sheets the shift refused,
+   formula texts compared, texts equal, texts differing only in
+   the case of a moved reference, other differences, groups
+   unshared.
