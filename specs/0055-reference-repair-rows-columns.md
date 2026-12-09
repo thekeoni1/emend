@@ -207,7 +207,7 @@ publish.
 | P1 | the rule on one reference and on one formula, as a function with unit tests; the `Sheets` rename | DONE 2026-12-09 (doc a8318b1, code 7d017f3, record e2e7a5b, local) |
 | P2 | the switch, the write (cells, shared groups, defined names, rule formulas), the refusal, the report call; fixture tests; the corpus round trip; the size record | DONE 2026-12-09 (code 01214de, fix fdf4bea, record b4d04f1, local) |
 | P3 | the LibreOffice comparison over the sample; the README and crate documents for the switch | DONE 2026-12-09 (code dcbec14, ef3e0cf, febf7e5, 606e059; record 836cf91; local) |
-| Close | the close-out push, carrying 2af43ff and this part's commits; the branch alone, no tag; the driver follows `specs/0054` ruling F | not started |
+| Close | the close-out push, carrying 2af43ff and this part's commits; the branch alone, no tag; the driver follows `specs/0054` ruling F | DONE and PUSHED 2026-12-09 (eb6d4c2; record 797163c local) |
 
 Logs: `records/logs/m10p2-p1`, `-p2`, `-p3`, `-close`.
 
@@ -692,3 +692,87 @@ P3 is DONE (record 836cf91, local).
    output written to a file the record holds, the range's count
    checked in post mode. Its description of the msrv check gives
    the counts it compares.
+
+## Planning ruling L at the close-out (2026-12-09)
+
+Given by message before the logged pre run and written here after
+the record commit. Planning read every line of the close-out
+driver that differs from part 1's, which it had read in full
+(782 lines, sha256 368e9c62...), checked its tools with its own
+`command -v`, and read dry1: 219 as expected, 2 not, 0 findings.
+
+1. Dry1's two "no" lines were the driver's own: the identity
+   control left out the newline git ends its output with, and the
+   open check wrote its output to the path of the directory it
+   then made. Both fixes are accepted. Every check of the
+   repository passed, the open check apart, which did not run.
+2. With the corrected key, the 462 and 468 rule formulas on
+   LibreOffice's side stand where emend's output has the same
+   rule element with no formula in that slot; none stands where
+   emend's element holds one, and none falls to "neither". The
+   log now backs ruling J 2's sentence.
+3. One dry run dry2 follows; if it ends all as expected with 0
+   findings, the logged pre run goes once without another stop.
+4. Planning's word for the push of `main` alone (no tag, no
+   force) at eb6d4c2, 22 commits, holds if the logged pre run
+   ends all as expected, HEAD is still eb6d4c2 and the tree is
+   clean. The push also needs the maintainer's authorisation
+   typed in the implementing session.
+
+## Planning ruling M at the close-out, after the push (2026-12-09)
+
+The push was made and verified. The record commit 884c37e, local,
+failed the privacy scan: the driver's identity control holds a
+planted string of two addresses at example.invalid run together,
+and the email pattern reads the join as an address at another
+domain. The string is the driver's own fixture and holds nothing
+private. The scan is right by its rule and is not changed.
+
+1. 884c37e is replaced, never having been pushed. In the record's
+   copies of the driver and of the two logs, the one line that
+   holds the planted string has a marker written between its two
+   addresses, so that each reads as an address at
+   example.invalid. No other byte changes. The record's README
+   gives each file's sha256 before and after and says why. The
+   unaltered files stay in the phase directory.
+2. From now on a record's files pass the hygiene and privacy
+   checks before the record commit is made, and a driver's
+   fixtures are written so that the scan passes them.
+3. Ruling K 1 said "no formula in the same slot". The tool counts
+   the corrected key when emend's rule element holds no formula
+   at all, and an element with a formula in another slot only
+   falls to "neither". Accepted as built; both read 0.
+
+## Planning verification of the close-out (2026-12-09)
+
+From git, the remote, the logs and the records, not from the
+report.
+
+- The doc commit 23d21b2, ruling K 1's commit fcdf3b2 (one tool
+  file) and ruling K 2 and K 3's commit eb6d4c2.
+- The logged pre run (4671 lines; as run, sha256 75b1c69b...):
+  the driver's sha256 is 368e9c62..., the one planning read; 221
+  lines end "as-expected", none ends "no"; "FINDING lines: 0".
+  The range is the 22 commits; 0 of 22 identities differ from
+  5eb9c80's, hashed with their separators; privacy 22 commits, 0
+  findings; the budget is 456264; LibreOffice opened 82 of 82;
+  corpus insertion 0 texts differing, deletion 2; the two keys
+  sum to 462 and 468.
+- The maintainer typed the authorisation in the implementing
+  session. One push of `main`, no tag, no force; its output is in
+  the record. Planning's own `git ls-remote` reads `main` at
+  eb6d4c2 and the three tags.
+- The post run: 61 lines end "as-expected", none ends "no"; the
+  range's count is checked at 22; the ci run 48422279447 and the
+  msrv run 48422279458 concluded success; privacy 22 commits, 0
+  findings.
+- The record commit 797163c (parent eb6d4c2), local, replaces
+  884c37e by ruling M: six files; the driver copy and the two
+  logs each differ from the files as run by one line (planning's
+  own diff against the kept originals). Planning's own privacy
+  scan over eb6d4c2..797163c: 1 commit, 0 findings.
+- The scan had flagged all three files; the first report showed
+  two because its output was cut by `tail`.
+
+Part 2 is DONE and PUSHED (eb6d4c2). The record 797163c and
+these sections go with the next push.
