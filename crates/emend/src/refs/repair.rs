@@ -363,15 +363,17 @@ fn bare(name: &str) -> bool {
     )
 }
 
-/// Whether `name` is one to three ASCII letters followed only by ASCII
-/// digits (`A1`, `XFD1`, `ZZZ99999999`), whatever the grid (ruling A 1).
-/// The reading that quotes more is taken: no digit at all also counts, so
-/// `Q` and `Tax` read so.
+/// Whether `name` is one to three ASCII letters followed by one or more
+/// ASCII digits and nothing else (`A1`, `XFD1`, `ZZZ99999999`), whatever
+/// the grid (ruling A 1 as ruling B reads it). Letters alone, as `Q` or
+/// `Tax`, do not.
 #[cfg_attr(not(test), allow(dead_code))]
 fn reads_as_a1(name: &str) -> bool {
     let bytes = name.as_bytes();
     let letters = bytes.iter().take_while(|b| b.is_ascii_alphabetic()).count();
-    (1..=3).contains(&letters) && bytes[letters..].iter().all(u8::is_ascii_digit)
+    (1..=3).contains(&letters)
+        && bytes.len() > letters
+        && bytes[letters..].iter().all(u8::is_ascii_digit)
 }
 
 /// Whether `name`, without regard to ASCII case, is an R1C1 form (ruling A

@@ -793,15 +793,18 @@ fn the_quoting_rule_name_by_name() {
         ("\u{0663}x", false),
         // One letter and digits reads as a cell: quoted (below).
         ("x_2024", true),
-        // One to three ASCII letters followed only by ASCII digits, the
-        // grid aside; the reading that quotes more counts no digit too.
+        // One to three ASCII letters followed by one or more ASCII digits,
+        // the grid aside (ruling B); letters alone are bare.
         ("A1", false),
         ("XFD1", false),
         ("XFE1", false),
         ("ZZZ99999999", false),
         ("ab12", false),
-        ("Q", false),
-        ("Tax", false),
+        ("Q1", false),
+        ("Q", true),
+        ("Tax", true),
+        ("Sum", true),
+        ("Abc", true),
         ("A_1", true),
         ("ABCD1", true),
         ("Taxes", true),
