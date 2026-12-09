@@ -4,6 +4,7 @@ members = [
     "crates/emend",
     "tools/emend-copy",
     "tools/passthrough",
+    "tools/ref-survey",
     "tools/size-probe",
     "tools/xlsx-diff",
 ]

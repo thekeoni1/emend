@@ -87,6 +87,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ref-survey"
+version = "0.1.0"
+dependencies = [
+ "emend",
+ "quick-xml",
+ "zip",
+]
+
+[[package]]
 name = "size-probe"
 version = "0.1.0"
 dependencies = [

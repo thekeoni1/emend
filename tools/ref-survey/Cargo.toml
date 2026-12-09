@@ -1,0 +1,17 @@
+[package]
+name = "ref-survey"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The reference survey of specs/0054-reference-lexer.md, "The survey": a
+# workspace tool that is not packaged. It enables emend's `refs`, so the
+# gate compiles and tests that feature from Milestone 10 part 1 P2 on
+# (planning's ruling A 5). zip and quick-xml are pinned as the core pins them;
+# no crate is added to the workspace.
+[dependencies]
+emend = { path = "../../crates/emend", features = ["refs"] }
+zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+quick-xml = { version = "=0.42.0", default-features = false }
