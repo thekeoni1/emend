@@ -30,7 +30,9 @@
 //!   member is read through its master: the master's text with each
 //!   relative component moved by the member's offset, from the lexer's
 //!   spans (ruling H 3). A text present in one output only is counted by
-//!   its place and side (ruling H 4).
+//!   its place and side (ruling H 4), and by its cause, read from shape
+//!   alone (ruling I 2); `--lo-prepare` writes `<out>/names.tsv`, each
+//!   member's count of defined names in the input, for that.
 //!
 //! It prints ids, edits, keys, counts and booleans: never a formula's text, a
 //! sheet name, a defined name, a cell's content or a file name of the
@@ -74,6 +76,17 @@ const KEYS: &[&str] = &[
     "one_only_lo_cell",
     "one_only_lo_name",
     "one_only_lo_rule",
+    "cause_lo_rule_second_no_ref",
+    "cause_lo_rule_emend_rule_no_formula",
+    "cause_lo_rule_sqref_absent",
+    "cause_lo_rule_neither",
+    "cause_lo_cell_in_array",
+    "cause_lo_cell_emend_boolean",
+    "cause_lo_cell_no_formula",
+    "cause_lo_cell_absent",
+    "cause_emend_name_fewer_in_lo",
+    "cause_emend_name_not",
+    "cause_unlisted",
     "kind_removed_kept",
     "kind_area_shape",
     "kind_rule",
@@ -290,6 +303,7 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
         books.insert((*id).to_string(), (name, bytes));
     }
     let mut plan = String::new();
+    let mut names = String::new();
     let mut stdout = io::stdout().lock();
     let (mut members, mut none) = (0u64, 0u64);
     for (id, (name, input)) in &books {
@@ -300,6 +314,11 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
             continue;
         };
         members += 1;
+        // The input's defined names, for the causes (ruling I 2).
+        match book(input) {
+            Ok((_, _, shape)) => names.push_str(&format!("{id}\t{}\n", shape.names)),
+            Err(()) => names.push_str(&format!("{id}\t-\n")),
+        }
         for edit in EDITS {
             let written = shifted(input, &part, false, *edit == "insert");
             let status = match written {
@@ -318,7 +337,9 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
             let _ = writeln!(stdout, "{id}\t{edit}\temend\t{status}");
         }
     }
-    if fs::write(out.join("plan.tsv"), plan).is_err() {
+    if fs::write(out.join("plan.tsv"), plan).is_err()
+        || fs::write(out.join("names.tsv"), names).is_err()
+    {
         let _ = writeln!(io::stderr(), "error: the plan cannot be written");
         return ExitCode::from(2);
     }
@@ -364,6 +385,14 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
         let _ = writeln!(io::stderr(), "error: the plan cannot be read");
         return ExitCode::from(2);
     };
+    let input_names: BTreeMap<String, u64> = fs::read_to_string(out.join("names.tsv"))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| {
+            let (id, n) = line.split_once('\t')?;
+            Some((id.to_string(), n.parse().ok()?))
+        })
+        .collect();
     let mut stdout = io::stdout().lock();
     let mut totals: BTreeMap<String, Counts> = BTreeMap::new();
     let mut pairs = 0u64;
@@ -385,8 +414,8 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
         add(&mut counts, "lo_written", u64::from(lo.is_some()));
         let mut lists = Vec::new();
         if let (Some(emend), Some(lo)) = (&emend, &lo) {
-            match (places(emend), places(lo)) {
-                (Ok((a_order, a)), Ok((b_order, b))) => {
+            match (book(emend), book(lo)) {
+                (Ok((a_order, a, a_shape)), Ok((b_order, b, b_shape))) => {
                     add(&mut counts, "compared", 1);
                     add(
                         &mut counts,
@@ -394,6 +423,14 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
                         u64::from(a_order == b_order),
                     );
                     compare(&a, &b, &mut counts, &mut lists);
+                    causes(
+                        &a,
+                        &b,
+                        &a_shape,
+                        &b_shape,
+                        input_names.get(*id).copied(),
+                        &mut counts,
+                    );
                 }
                 _ => add(&mut counts, "unreadable", 1),
             }
@@ -486,12 +523,22 @@ impl Place {
 }
 
 /// One reference span or `#REF!`, normalised.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 struct Item {
     text: String,
     removed: bool,
     form: Option<refs::Form>,
 }
+
+/// Two items are equal by their text and removed flag; the lexer's form is
+/// left out, so a whole-axis area equals its short form (ruling I 1).
+impl PartialEq for Item {
+    fn eq(&self, other: &Self) -> bool {
+        self.text == other.text && self.removed == other.removed
+    }
+}
+
+impl Eq for Item {}
 
 /// The reference list of a text, or `None` when the lexer cannot read it.
 fn items(text: &str) -> Option<Vec<Item>> {
@@ -658,9 +705,125 @@ fn compare(
     }
 }
 
+/// Why each text stands on one side only, by shape and never content
+/// (ruling I 2): `a` emend's places, `b` LibreOffice's, `input_names` the
+/// input's count of defined names when it was read.
+fn causes(
+    a: &BTreeMap<Place, String>,
+    b: &BTreeMap<Place, String>,
+    a_shape: &Shape,
+    b_shape: &Shape,
+    input_names: Option<u64>,
+    counts: &mut Counts,
+) {
+    let emend_only_names = a
+        .keys()
+        .filter(|place| matches!(place, Place::Name { .. }) && !b.contains_key(*place))
+        .count() as u64;
+    for place in b.keys().filter(|place| !a.contains_key(*place)) {
+        let key = match place {
+            Place::Rule {
+                sheet,
+                kind,
+                sqref,
+                slot,
+            } => {
+                let first = Place::Rule {
+                    sheet: sheet.clone(),
+                    kind: kind.clone(),
+                    sqref: sqref.clone(),
+                    slot: 0,
+                };
+                let no_ref = items(&b[place]).is_some_and(|list| list.is_empty());
+                if *slot > 0 && no_ref && a.contains_key(&first) {
+                    "cause_lo_rule_second_no_ref"
+                } else if a_shape
+                    .rules
+                    .contains(&(sheet.clone(), kind.clone(), sqref.clone()))
+                {
+                    // Emend's side has the rule itself with no formula in
+                    // it: a cause seen by shape, its own key (ruling I 2).
+                    "cause_lo_rule_emend_rule_no_formula"
+                } else if !a.keys().any(|other| {
+                    matches!(other, Place::Rule { sheet: s, kind: k, sqref: q, .. }
+                        if s == sheet && k == kind && q == sqref)
+                }) {
+                    "cause_lo_rule_sqref_absent"
+                } else {
+                    "cause_lo_rule_neither"
+                }
+            }
+            Place::Cell { sheet, cell } => {
+                if a_shape.in_array(sheet, cell) {
+                    "cause_lo_cell_in_array"
+                } else if a_shape.booleans.contains(&(sheet.clone(), cell.clone())) {
+                    // A boolean value cell where LibreOffice writes a
+                    // formula: a cause seen by shape, its own key.
+                    "cause_lo_cell_emend_boolean"
+                } else if a_shape.cells.contains(&(sheet.clone(), cell.clone())) {
+                    "cause_lo_cell_no_formula"
+                } else {
+                    "cause_lo_cell_absent"
+                }
+            }
+            Place::Name { .. } => "cause_unlisted",
+        };
+        add(counts, key, 1);
+    }
+    for place in a.keys().filter(|place| !b.contains_key(*place)) {
+        let key = match place {
+            Place::Name { .. } => {
+                if input_names
+                    .is_some_and(|n| n >= b_shape.names && n - b_shape.names == emend_only_names)
+                {
+                    "cause_emend_name_fewer_in_lo"
+                } else {
+                    "cause_emend_name_not"
+                }
+            }
+            _ => "cause_unlisted",
+        };
+        add(counts, key, 1);
+    }
+}
+
+/// An array formula's sheet and its range's two corners, `(row, column)`.
+type Array = (String, (i64, i64), (i64, i64));
+
+/// What a workbook holds besides its texts, read for the causes of a text
+/// on one side only (ruling I 2): every cell element by sheet, the ranges of
+/// array formulas by sheet, and the count of defined names.
+#[derive(Default)]
+struct Shape {
+    cells: std::collections::BTreeSet<(String, String)>,
+    arrays: Vec<Array>,
+    rules: std::collections::BTreeSet<(String, String, String)>,
+    booleans: std::collections::BTreeSet<(String, String)>,
+    names: u64,
+}
+
+impl Shape {
+    fn in_array(&self, sheet: &str, cell: &str) -> bool {
+        let Some((r, c)) = cell_of(cell) else {
+            return false;
+        };
+        self.arrays.iter().any(|(s, (r1, c1), (r2, c2))| {
+            s == sheet && (*r1..=*r2).contains(&r) && (*c1..=*c2).contains(&c)
+        })
+    }
+}
+
 /// A workbook's sheet names in order and its places' texts.
+#[cfg(test)]
 #[allow(clippy::type_complexity)]
 fn places(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>), ()> {
+    book(data).map(|(order, places, _)| (order, places))
+}
+
+/// The sheet names, the places' texts and the workbook's [`Shape`] (`places` reads the first two).
+#[allow(clippy::type_complexity)]
+fn book(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>, Shape), ()> {
+    let mut shape = Shape::default();
     let mut zip = ZipArchive::new(Cursor::new(data)).map_err(|_| ())?;
     let book = read_entry(&mut zip, "xl/workbook.xml")?;
     let rels = read_entry(&mut zip, "xl/_rels/workbook.xml.rels")?;
@@ -725,6 +888,7 @@ fn places(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>), ()> {
             }
             Event::End(e) if e.local_name().as_ref().as_bytes() == b"definedName" => {
                 if let Some((name, scope, raw)) = capture.take() {
+                    shape.names += 1;
                     let text = quick_xml::escape::unescape(&raw)
                         .map_err(|_| ())?
                         .into_owned();
@@ -744,16 +908,21 @@ fn places(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>), ()> {
         let Ok(bytes) = read_entry(&mut zip, &part) else {
             continue;
         };
-        sheet_places(&sheet.to_ascii_uppercase(), &bytes, &mut out)?;
+        sheet_places(&sheet.to_ascii_uppercase(), &bytes, &mut out, &mut shape)?;
     }
-    Ok((order, out))
+    Ok((order, out, shape))
 }
 
 /// A shared formula's `si` and whether it is the master.
 type Group = Option<(String, bool)>;
 
 /// One worksheet's cell formulas and rule formulas.
-fn sheet_places(sheet: &str, data: &[u8], out: &mut BTreeMap<Place, String>) -> Result<(), ()> {
+fn sheet_places(
+    sheet: &str,
+    data: &[u8],
+    out: &mut BTreeMap<Place, String>,
+    shape: &mut Shape,
+) -> Result<(), ()> {
     let mut reader = Reader::from_reader(data);
     let mut buf = Vec::new();
     let mut stack: Vec<Vec<u8>> = Vec::new();
@@ -776,7 +945,22 @@ fn sheet_places(sheet: &str, data: &[u8], out: &mut BTreeMap<Place, String>) -> 
                 if in_ext {
                 } else if local == b"c" {
                     cell = attr(e, b"r");
+                    if let Some(c) = &cell {
+                        let key = (sheet.to_string(), c.to_ascii_uppercase());
+                        if attr(e, b"t").as_deref() == Some("b") {
+                            shape.booleans.insert(key.clone());
+                        }
+                        shape.cells.insert(key);
+                    }
                 } else if local == b"f" && parent == Some(b"c") {
+                    if attr(e, b"t").as_deref() == Some("array")
+                        && let Some(range) = attr(e, b"ref")
+                    {
+                        let (a, b) = range.split_once(':').unwrap_or((&range, &range));
+                        if let (Some(a), Some(b)) = (cell_of(a), cell_of(b)) {
+                            shape.arrays.push((sheet.to_string(), a, b));
+                        }
+                    }
                     if let Some(c) = cell.clone() {
                         let shared = attr(e, b"t").as_deref() == Some("shared");
                         group = attr(e, b"si")
@@ -789,11 +973,11 @@ fn sheet_places(sheet: &str, data: &[u8], out: &mut BTreeMap<Place, String>) -> 
                     }
                 } else if local == b"conditionalFormatting" || local == b"dataValidation" {
                     let kind = String::from_utf8_lossy(&local).into_owned();
-                    rule = Some((
-                        kind,
-                        attr(e, b"sqref").unwrap_or_default().to_ascii_uppercase(),
-                        0,
-                    ));
+                    let sqref = attr(e, b"sqref").unwrap_or_default().to_ascii_uppercase();
+                    shape
+                        .rules
+                        .insert((sheet.to_string(), kind.clone(), sqref.clone()));
+                    rule = Some((kind, sqref, 0));
                 } else if ((local == b"formula" && parent == Some(b"cfRule"))
                     || ((local == b"formula1" || local == b"formula2")
                         && parent == Some(b"dataValidation")))
@@ -983,6 +1167,91 @@ mod tests {
             assert!(!places.is_empty(), "{id}");
         }
         assert!(generated("gen-none").is_err());
+    }
+
+    #[test]
+    fn a_whole_axis_area_equals_its_short_form_in_the_comparison() {
+        let cell = Place::Cell {
+            sheet: "S".into(),
+            cell: "A1".into(),
+        };
+        let a = BTreeMap::from([(cell.clone(), "SUM(B1:B1048576)".to_string())]);
+        let b = BTreeMap::from([(cell, "SUM(B:B)".to_string())]);
+        let (mut counts, mut lists) = (Counts::new(), Vec::new());
+        compare(&a, &b, &mut counts, &mut lists);
+        assert_eq!(counts.get("texts_equal"), Some(&1));
+        assert_eq!(counts.get("texts_differing"), None);
+        assert!(lists.is_empty());
+    }
+
+    #[test]
+    fn a_text_on_one_side_only_is_counted_by_its_cause() {
+        let cell = |c: &str| Place::Cell {
+            sheet: "S".into(),
+            cell: c.into(),
+        };
+        let rule = |q: &str, slot| Place::Rule {
+            sheet: "S".into(),
+            kind: "dataValidation".into(),
+            sqref: q.into(),
+            slot,
+        };
+        let name = |n: &str| Place::Name {
+            name: n.into(),
+            scope: None,
+        };
+        let a = BTreeMap::from([
+            (rule("C1", 0), "A1".to_string()),
+            (rule("D1", 0), "A1".to_string()),
+            (name("X"), "S!A1".to_string()),
+        ]);
+        let b = BTreeMap::from([
+            (rule("C1", 0), "A1".to_string()),
+            (rule("C1", 1), "0".to_string()),
+            (rule("D1", 1), "B2".to_string()),
+            (rule("E1", 0), "0".to_string()),
+            (cell("B2"), "A1".to_string()),
+            (cell("C3"), "A1".to_string()),
+            (cell("H9"), "A1".to_string()),
+            (cell("K1"), "TRUE()".to_string()),
+            (rule("F1", 0), "0".to_string()),
+            (name("Y"), "S!A1".to_string()),
+        ]);
+        let mut shape = Shape::default();
+        shape.arrays.push(("S".into(), (1, 1), (2, 2)));
+        shape.cells.insert(("S".into(), "C3".into()));
+        shape.cells.insert(("S".into(), "K1".into()));
+        shape.booleans.insert(("S".into(), "K1".into()));
+        shape
+            .rules
+            .insert(("S".into(), "dataValidation".into(), "F1".into()));
+        let lo = Shape {
+            names: 1,
+            ..Shape::default()
+        };
+        let mut counts = Counts::new();
+        causes(&a, &b, &shape, &lo, Some(2), &mut counts);
+        let get = |k: &str| counts.get(k).copied().unwrap_or(0);
+        assert_eq!(
+            [
+                get("cause_lo_rule_second_no_ref"),
+                get("cause_lo_rule_emend_rule_no_formula"),
+                get("cause_lo_rule_sqref_absent"),
+                get("cause_lo_rule_neither"),
+                get("cause_lo_cell_in_array"),
+                get("cause_lo_cell_emend_boolean"),
+                get("cause_lo_cell_no_formula"),
+                get("cause_lo_cell_absent"),
+                get("cause_emend_name_fewer_in_lo"),
+                get("cause_emend_name_not"),
+                get("cause_unlisted"),
+            ],
+            // Unlisted: LibreOffice's name Y and emend's D1 first formula.
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2]
+        );
+        let mut counts = Counts::new();
+        causes(&a, &b, &shape, &lo, Some(1), &mut counts);
+        assert_eq!(counts.get("cause_emend_name_not"), Some(&1));
     }
 
     #[test]
