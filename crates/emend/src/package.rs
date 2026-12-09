@@ -23491,9 +23491,10 @@ fn shift_worksheet_from(
                                     return Err(MEMBER_BEFORE_MASTER);
                                 }
                                 let tag = unshared_tag(token.raw, index)?;
-                                if dropping.is_none()
-                                    && let Some(pass) = repair.as_deref_mut()
-                                {
+                                // Counted whether or not the master's own
+                                // row is kept: the group's members are
+                                // written unshared either way (ruling G 1).
+                                if let Some(pass) = repair.as_deref_mut() {
                                     pass.count_unshared();
                                 }
                                 let text = if empty {

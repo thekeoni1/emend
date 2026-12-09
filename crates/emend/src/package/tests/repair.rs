@@ -451,3 +451,159 @@ fn the_report_counts_what_changed_and_what_was_left() {
     };
     assert_eq!(report, want);
 }
+
+// --- ruling G 2 ---
+
+/// `parts` with `name` added and its content type overridden as `kind`.
+fn with_part(mut parts: Parts, name: &str, kind: &str, bytes: String) -> Parts {
+    let types = part_text(&parts, b"[Content_Types].xml").replace(
+        "</Types>",
+        &format!("<Override PartName=\"/{name}\" ContentType=\"{kind}\"/></Types>"),
+    );
+    set(&mut parts, b"[Content_Types].xml", types);
+    parts.push((name.as_bytes().to_vec(), bytes.into_bytes()));
+    parts
+}
+
+const CHART: &str = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
+const PIVOT_CACHE: &str =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml";
+
+fn chart_naming(sheet: &str) -> String {
+    format!(
+        "{DECLARATION}\n<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">\
+         <c:chart><c:plotArea><c:barChart><c:ser><c:val><c:numRef><c:f>{sheet}!$B$2:$B$9</c:f>\
+         </c:numRef></c:val></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"
+    )
+}
+
+fn cache_naming(sheet: &str) -> String {
+    format!(
+        "{DECLARATION}\n<pivotCacheDefinition xmlns=\"{MAIN_NS}\"><cacheSource type=\"worksheet\">\
+         <worksheetSource ref=\"A1:B9\" sheet=\"{sheet}\"/></cacheSource></pivotCacheDefinition>"
+    )
+}
+
+/// The report of a write with the repair on and one row inserted in `S1`.
+fn report_of(parts: Parts) -> RepairReport {
+    let (_, mut package) = opened(parts);
+    package.set_reference_repair(true);
+    package.insert_rows(S1, 2, 1).expect("recorded");
+    let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    package.write_to_reporting(Vec::new()).expect("written")
+}
+
+#[test]
+fn chart_parts_and_pivot_caches_naming_the_shifted_sheet_are_counted() {
+    let base = || two("<sheetData/>", "<sheetData/>", "");
+    let named = with_part(
+        with_part(base(), "xl/charts/chart1.xml", CHART, chart_naming("S1")),
+        "xl/pivotCache/pivotCacheDefinition1.xml",
+        PIVOT_CACHE,
+        cache_naming("S1"),
+    );
+    let report = report_of(named);
+    assert_eq!((report.chart_parts, report.pivot_caches), (1, 1));
+    let other = with_part(
+        with_part(base(), "xl/charts/chart1.xml", CHART, chart_naming("S2")),
+        "xl/pivotCache/pivotCacheDefinition1.xml",
+        PIVOT_CACHE,
+        cache_naming("S2"),
+    );
+    let report = report_of(other);
+    assert_eq!((report.chart_parts, report.pivot_caches), (0, 0));
+    // write_to reads neither: the parts pass through.
+    let parts = with_part(base(), "xl/charts/chart1.xml", CHART, chart_naming("S1"));
+    let out = repaired(parts.clone(), rows_in(2, 1));
+    assert_untouched(&out, &parts, &[S1, WORKBOOK]);
+}
+
+#[test]
+fn a_group_the_shift_unshares_is_repaired_and_counted() {
+    // The deletion of row 2 cuts the group A1:A3: the shift unshares it.
+    let one = "<sheetData>\
+               <row r=\"1\"><c r=\"A1\"><f t=\"shared\" ref=\"A1:A3\" si=\"0\">B5</f></c></row>\
+               <row r=\"2\"><c r=\"A2\"><f t=\"shared\" si=\"0\"/></c></row>\
+               <row r=\"3\"><c r=\"A3\"><f t=\"shared\" si=\"0\"/></c></row>\
+               </sheetData>";
+    let (_, mut package) = opened(two(one, "<sheetData/>", ""));
+    package.set_reference_repair(true);
+    package.delete_rows(S1, 2, 1).expect("recorded");
+    let mut out = Vec::new();
+    let report = {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        package.write_to_reporting(&mut out).expect("written")
+    };
+    assert_eq!(
+        text_of_part(&out, S1),
+        worksheet(
+            "<sheetData>\
+             <row r=\"1\"><c r=\"A1\"><f>B4</f></c></row>\
+             <row r=\"2\"><c r=\"A2\"><f>B6</f></c></row>\
+             </sheetData>"
+        )
+    );
+    assert_eq!(report.groups_unshared, 1);
+}
+
+#[test]
+fn a_group_whose_master_row_is_deleted_is_counted_unshared() {
+    // Ruling G 1: the master's row goes, its members stay, unshared.
+    let one = "<sheetData>\
+               <row r=\"2\"><c r=\"A2\"><f t=\"shared\" ref=\"A2:A4\" si=\"0\">B5</f></c></row>\
+               <row r=\"3\"><c r=\"A3\"><f t=\"shared\" si=\"0\"/></c></row>\
+               <row r=\"4\"><c r=\"A4\"><f t=\"shared\" si=\"0\"/></c></row>\
+               </sheetData>";
+    let (_, mut package) = opened(two(one, "<sheetData/>", ""));
+    package.set_reference_repair(true);
+    package.delete_rows(S1, 2, 1).expect("recorded");
+    let mut out = Vec::new();
+    let report = {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        package.write_to_reporting(&mut out).expect("written")
+    };
+    assert_eq!(
+        text_of_part(&out, S1),
+        worksheet(
+            "<sheetData>\
+             <row r=\"2\"><c r=\"A2\"><f>B5</f></c></row>\
+             <row r=\"3\"><c r=\"A3\"><f>B6</f></c></row>\
+             </sheetData>"
+        )
+    );
+    assert_eq!(report.groups_unshared, 1);
+}
+
+#[test]
+fn a_shared_member_carrying_its_own_text_is_repaired() {
+    // Kept shared: the member's own text is repaired as the master's is.
+    let one = "<sheetData><row r=\"1\">\
+               <c r=\"A1\"><f t=\"shared\" ref=\"A1:B1\" si=\"0\">A5</f></c>\
+               <c r=\"B1\"><f t=\"shared\" si=\"0\">B5</f></c>\
+               </row></sheetData>";
+    let parts = two(one, "<sheetData/>", "");
+    let off = plain(parts.clone(), rows_in(3, 1));
+    let out = repaired(parts, rows_in(3, 1));
+    assert_only(
+        &out,
+        &off,
+        S1,
+        &[(">A5</f>", ">A6</f>"), (">B5</f>", ">B6</f>")],
+    );
+    // Unshared by the shift: the member keeps its own text, repaired.
+    let one = "<sheetData>\
+               <row r=\"1\"><c r=\"A1\"><f t=\"shared\" ref=\"A1:A3\" si=\"0\">B5</f></c></row>\
+               <row r=\"2\"><c r=\"A2\"><f t=\"shared\" si=\"0\"/></c></row>\
+               <row r=\"3\"><c r=\"A3\"><f t=\"shared\" si=\"0\">B7</f></c></row>\
+               </sheetData>";
+    let out = repaired(two(one, "<sheetData/>", ""), rows_out(2, 1));
+    assert_eq!(
+        text_of_part(&out, S1),
+        worksheet(
+            "<sheetData>\
+             <row r=\"1\"><c r=\"A1\"><f>B4</f></c></row>\
+             <row r=\"2\"><c r=\"A2\"><f>B6</f></c></row>\
+             </sheetData>"
+        )
+    );
+}
