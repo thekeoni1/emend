@@ -1548,7 +1548,7 @@ calculation in Milestone 11.
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | the reference survey over the corpus and the reference lexer, proven by an identity round trip over every corpus formula (`specs/0054-reference-lexer.md`, APPROVED 2026-12-08, decisions 1 and 2 A) | P1 briefed 2026-12-08 |
+| 1 | the reference survey over the corpus and the reference lexer, proven by an identity round trip over every corpus formula (`specs/0054-reference-lexer.md`, APPROVED 2026-12-08, decisions 1 and 2 A) | P1 DONE 2026-12-08 (doc d049619, code 26f1e66, record 6f9da5e, local; 19 lexer tests on both targets, the budget unchanged at 456264, `refs` costs 6820 section bytes); P2 briefed |
 | 2 | repair on row and column insertion and deletion: cell formulas, defined names, conditional formats, data validations, chart series, tables, anchors | not started |
 | 3 | repair on sheet rename, move and removal | not started |
 | 4 | autofit of column widths from an embedded width table, behind a feature | not started |

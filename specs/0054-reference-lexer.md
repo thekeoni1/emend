@@ -148,7 +148,7 @@ report, STOP.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the lexer under `refs` with its tests on both targets; the size record | not started |
+| P1 | the lexer under `refs` with its tests on both targets; the size record | DONE 2026-12-08 (doc d049619, code 26f1e66, record 6f9da5e, local) |
 | P2 | the survey tool; the identity and agreement runs over the corpus; the survey record | not started |
 | Close | the close-out push, carrying 66d6512, 150ccca, 1f19701 and bab1e82 and this part's commits; the branch alone, no tag; the range scan | not started |
 
@@ -178,3 +178,100 @@ Logs: `records/logs/m10p1-p1`, `records/logs/m10p1-p2`,
 Any repair (parts 2 and 3). Autofit (part 4). Evaluation, operator
 precedence and argument structure (Milestone 11). R1C1 text.
 Changes to `translate.rs` or to any shipped call.
+
+## Planning ruling A at P1 (2026-12-08)
+
+Given by message before the logged run and written here after the
+record commit, so the tree stayed clean for the run. Planning read
+`refs.rs` (662 lines) and the driver (sha256 d7d62c6e...) in full,
+checked the 30 tools with its own `command -v`, and read dry d1:
+90 as expected, 2 not, both the environment line.
+
+1. The public shape is accepted as proposed: the module
+   `emend::refs`, `spans`, `Span`, `Kind`, `Reference`, `Form`,
+   `Component`, `Axis`, `Qualifier`, `Sheets`, `Unreadable`, public
+   and documented, the structs and enums `#[non_exhaustive]`. The
+   survey tool and the size probe must call it. Nothing is
+   published before 0.2.0, so part 2 may still change it. Part 2
+   renames `Sheets::None`, which reads as `Option`'s, to a name
+   of its own.
+2. `Unreadable` stays a type of its own in this part. How a repair
+   surfaces it is part 2's.
+3. The nine cases the spec did not name are accepted as coded:
+   `#REF!` in a sheet's place is a qualifier; a qualified error
+   literal is text with a qualifier; `[1]!Name` names no sheet; a
+   qualifier may stand before a function or a structured
+   reference; `TRUE` and `FALSE` are text; `'` escapes a byte in a
+   structured reference; a leading zero or a fourth letter makes a
+   name; a quoted sheet without `!` and a qualifier with nothing
+   after it are unreadable; a quoted path form carries no workbook
+   index. One limit is recorded for P2's survey to count: a quoted
+   qualifier whose path holds `:` and no bracket reads as a sheet
+   range.
+4. The environment line stands as written. The keepalive task had
+   stopped; planning started it. The root's propagation is the
+   maintainer's to set. The logged run starts only when both read
+   right.
+5. `scripts/check.sh` does not compile `refs` in P1, since no
+   workspace member enables it; the driver's own steps cover it
+   (tests on both targets, clippy and doc in three feature sets,
+   `scripts/msrv.sh` with every feature: 1245 + 19 = 1264). From
+   P2 the survey tool enables it. `emend-copy` is not changed.
+6. The size record is a file `records/size-m10p1-<date>-<sha>` in
+   the form of the last one, committed with the record.
+7. The earlier phases' target directories are listed and not
+   removed. They wait for a cleanup the maintainer names.
+
+## Planning verification of P1's logged run (2026-12-08)
+
+From git, the log and the records, not from the report.
+
+- Doc commit d049619 (parent bab1e82): `CLAUDE.md`, `ROADMAP.md`
+  and this spec, each blob's sha256 the one planning printed.
+- Code commit 26f1e66 (parent d049619): six files; the feature
+  `refs = []`; `lib.rs` gains three lines; `refs.rs`, its tests,
+  and the probe `probe-emend-refs-write-xml`. `translate.rs` and
+  `Cargo.lock` unchanged.
+- Record commit 6f9da5e (parent 26f1e66): four files, each
+  sha256 as its message names it. The tree is clean.
+- `gate.log` (5742 lines, sha256 f3026c70...): the script's sha256
+  is d7d62c6e..., the driver planning read; 92 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0"; "script exit
+  status: 0". The environment line reads shared and one keepalive.
+  The gate's nine steps pass. 19 lexer tests and 564 crate tests
+  with `refs` on each target. `scripts/msrv.sh`: 545, 1264, 545,
+  1264. The format probe is 989480 and the budget 456264, 2488
+  under the ceiling; the `refs` probe is 996300, so `refs` costs
+  6820 section bytes. Privacy: 2 commits, 0 findings.
+- The independent check answered yes, partly, partly. Its notes:
+  the record files are outside the log's scans (the record
+  commit's own privacy scan covers them, 0 findings); the size
+  record's citations were corrected before the commit, disclosed
+  in the README.
+
+P1 is DONE (doc d049619, code 26f1e66, record 6f9da5e, local).
+
+## Planning ruling B before P2 (2026-12-08)
+
+1. The probe's doc comment says the format work runs before the
+   lexer; the code lexes first. P2 corrects the comment. The
+   probe's bytes do not change, and P2's gate shows the `refs`
+   probe still at 996300.
+2. P2 adds tests for three edges the check found: a quoted
+   qualifier that is a workbook index alone (`'[1]'!Name`), which
+   must read as naming no sheet and is corrected to; an index
+   with no `!` after it, which stays a structured reference; and
+   `XFE:XFE`, one past the last column, which is two names around
+   a `:`.
+3. A token led by a digit past the grid (`1048577:1048577`) is
+   text. Accepted: no identifier starts with a digit.
+4. The survey's list of built-in function names is written from
+   the function list of ECMA-376 Part 1 (18.17.7), which the
+   record names as its source. A name with the `_xlfn.` or
+   `_xlws.` prefix is counted under its bare name when that is in
+   the list, with a separate count of prefixed uses. Every other
+   name is "other".
+5. The survey reads the corpus by the ids the existing records
+   use, takes the corpus directory from its command line, and
+   prints nothing but ids, counts, booleans and listed function
+   names. Its record passes the privacy gate.
