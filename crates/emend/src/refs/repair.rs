@@ -26,7 +26,7 @@
 use crate::shift::Moved;
 
 use super::{
-    Axis, Form, Kind, LAST_COLUMN, LAST_ROW, Qualifier, Reference, Sheets, Unreadable, spans,
+    Axis, Form, Kind, LAST_COLUMN, LAST_ROW, Qualifier, Reference, Sheets, Span, Unreadable, spans,
 };
 
 /// One insertion or deletion of `count` rows or columns at `at` (counted
@@ -299,6 +299,132 @@ pub(crate) fn repair_counting(
         changed,
         removed,
     })
+}
+
+/// What [`rename_qualifiers`] or [`remove_qualifiers`] did to a formula
+/// (`specs/0056-reference-repair-sheets.md`, P1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+// Until the write of P2 calls the two rules, only the tests below do.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) enum Requalified {
+    /// No qualifier changed: the caller keeps the input text.
+    Unchanged,
+    /// At least one qualifier changed.
+    Changed {
+        /// The new text.
+        text: String,
+        /// Qualifiers rewritten.
+        qualifiers: u32,
+    },
+}
+
+/// Whether the lexer reads `<name>!A1` as one reference whose unquoted
+/// qualifier is the whole name, one sheet of no other workbook: then a
+/// rename writes the name bare (`specs/0056`, "The rule on a rename").
+#[cfg_attr(not(test), allow(dead_code))]
+fn bare(name: &str) -> bool {
+    let probe = format!("{name}!A1");
+    let Ok(spans) = spans(&probe) else {
+        return false;
+    };
+    matches!(
+        spans.as_slice(),
+        [Span {
+            range,
+            qualifier: Some(Qualifier {
+                range: written,
+                quoted: false,
+                workbook: None,
+                sheets: Sheets::One,
+            }),
+            kind: Kind::Reference(_),
+        }] if *range == (0..probe.len()) && *written == (0..name.len())
+    )
+}
+
+/// A sheet's name as a qualifier writes it: bare when [`bare`] says so,
+/// otherwise between apostrophes with each apostrophe in it doubled.
+#[cfg_attr(not(test), allow(dead_code))]
+fn qualifier_text(name: &str) -> String {
+    if bare(name) {
+        name.to_owned()
+    } else {
+        format!("'{}'", name.replace('\'', "''"))
+    }
+}
+
+/// Each qualifier of `formula` that names the sheet `sheet`, as [`repair`]
+/// compares it, replaced with `with`; every other byte copied as written.
+#[cfg_attr(not(test), allow(dead_code))]
+fn requalify(formula: &str, sheet: &str, with: &str) -> Result<Requalified, Unreadable> {
+    let mut out = String::new();
+    let mut qualifiers = 0u32;
+    let mut copied = 0;
+    for span in spans(formula)? {
+        let Some(qualifier) = span.qualifier.as_ref() else {
+            continue;
+        };
+        if !names_sheet(formula, Some(qualifier), sheet, false) {
+            continue;
+        }
+        if formula[qualifier.range.clone()] == *with {
+            continue;
+        }
+        out.push_str(&formula[copied..qualifier.range.start]);
+        out.push_str(with);
+        copied = qualifier.range.end;
+        qualifiers += 1;
+    }
+    if qualifiers == 0 {
+        return Ok(Requalified::Unchanged);
+    }
+    out.push_str(&formula[copied..]);
+    Ok(Requalified::Changed {
+        text: out,
+        qualifiers,
+    })
+}
+
+/// A formula's text after the sheet `old` is renamed `new`
+/// (`specs/0056-reference-repair-sheets.md`, "The rule on a rename").
+///
+/// A qualifier names the renamed sheet when it names one sheet, of no other
+/// workbook, whose name equals `old` without regard to ASCII case once a
+/// quoted name's doubled quotes are undone; it is rewritten to `new`,
+/// written bare when the lexer reads `<new>!A1` as one reference whose
+/// unquoted qualifier is the whole name, otherwise quoted with each
+/// apostrophe doubled. The qualifier of any span is read so, a reference's,
+/// a name's, a function's, a structured reference's or an error literal's.
+/// Everything else is copied byte for byte: an unqualified span, a sheet
+/// range, an external workbook's qualifier, a deleted sheet's, the text
+/// after each `!`, and all text. A qualifier already written as the rule
+/// would write it is not counted as rewritten.
+///
+/// # Errors
+///
+/// [`Unreadable`] when [`spans`] cannot read the text.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn rename_qualifiers(
+    formula: &str,
+    old: &str,
+    new: &str,
+) -> Result<Requalified, Unreadable> {
+    requalify(formula, old, &qualifier_text(new))
+}
+
+/// A formula's text after the sheet `removed` is removed
+/// (`specs/0056-reference-repair-sheets.md`, "The rule on a removal"): each
+/// qualifier naming it, read as [`rename_qualifiers`] reads one, is
+/// rewritten to `#REF`, so `Sheet2!A1` reads `#REF!A1`, which the lexer
+/// reads back as a deleted sheet's qualifier. Everything else is copied
+/// byte for byte.
+///
+/// # Errors
+///
+/// [`Unreadable`] when [`spans`] cannot read the text.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) fn remove_qualifiers(formula: &str, removed: &str) -> Result<Requalified, Unreadable> {
+    requalify(formula, removed, "#REF")
 }
 
 #[cfg(test)]

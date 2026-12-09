@@ -625,3 +625,286 @@ fn insertion_changes_what_the_round_trip_restores() {
         })
     );
 }
+
+// The rename and removal rules on one formula
+// (`specs/0056-reference-repair-sheets.md`, "Acceptance", first bullet).
+// Every expected text is written out here, never computed by the code under
+// test.
+
+/// What a sheet rule expects: `None` the formula unchanged, `Some((text,
+/// qualifiers))` the new text and the count of qualifiers rewritten.
+type Requal<'a> = Option<(&'a str, u32)>;
+
+fn expect(got: Result<Requalified, Unreadable>, expected: Requal, formula: &str) {
+    let want = match expected {
+        None => Requalified::Unchanged,
+        Some((text, qualifiers)) => Requalified::Changed {
+            text: text.to_owned(),
+            qualifiers,
+        },
+    };
+    assert_eq!(got, Ok(want), "{formula}");
+}
+
+fn check_rename(old: &str, new: &str, cases: &[(&str, Requal)]) {
+    for &(formula, expected) in cases {
+        expect(rename_qualifiers(formula, old, new), expected, formula);
+    }
+}
+
+fn check_remove(removed: &str, cases: &[(&str, Requal)]) {
+    for &(formula, expected) in cases {
+        expect(remove_qualifiers(formula, removed), expected, formula);
+    }
+}
+
+#[test]
+fn a_rename_from_bare_to_bare() {
+    check_rename(
+        "Data",
+        "Plan",
+        &[
+            ("Data!A1", Some(("Plan!A1", 1))),
+            ("SUM(Data!$B$2:C9)*2", Some(("SUM(Plan!$B$2:C9)*2", 1))),
+            ("Data!A:A", Some(("Plan!A:A", 1))),
+            ("Data!3:4", Some(("Plan!3:4", 1))),
+            // The text after the `!` is copied byte for byte, letter case
+            // and `$` included.
+            ("Data!$b$2:c9", Some(("Plan!$b$2:c9", 1))),
+        ],
+    );
+}
+
+#[test]
+fn a_rename_from_bare_to_quoted_and_from_quoted_to_bare() {
+    check_rename(
+        "Data",
+        "My Plan",
+        &[
+            ("Data!A1", Some(("'My Plan'!A1", 1))),
+            ("'Data'!A1", Some(("'My Plan'!A1", 1))),
+        ],
+    );
+    check_rename(
+        "My Data",
+        "Plan",
+        &[
+            ("'My Data'!A1+1", Some(("Plan!A1+1", 1))),
+            ("'my data'!B2", Some(("Plan!B2", 1))),
+        ],
+    );
+    check_rename(
+        "Old Name",
+        "New Name",
+        &[("'Old Name'!C3", Some(("'New Name'!C3", 1)))],
+    );
+}
+
+#[test]
+fn a_name_with_an_apostrophe() {
+    // To a name with one: written quoted, the apostrophe doubled.
+    check_rename("Data", "Bob's", &[("Data!A1", Some(("'Bob''s'!A1", 1)))]);
+    // From one: the doubled quote undone before the comparison.
+    check_rename("Bob's", "Plan", &[("'Bob''s'!A1", Some(("Plan!A1", 1)))]);
+    check_rename("Bob's", "Al's", &[("'BOB''S'!A1", Some(("'Al''s'!A1", 1)))]);
+}
+
+#[test]
+fn ascii_case_and_only_ascii_case() {
+    check_rename(
+        "Data",
+        "Plan",
+        &[
+            ("data!A1", Some(("Plan!A1", 1))),
+            ("DATA!A1", Some(("Plan!A1", 1))),
+            ("'dAtA'!A1", Some(("Plan!A1", 1))),
+        ],
+    );
+    // Letters past ASCII compare as written: no case folding for them.
+    check_rename(
+        "\u{c9}t\u{e9}",
+        "Plan",
+        &[
+            ("\u{c9}t\u{e9}!A1", Some(("Plan!A1", 1))),
+            ("\u{e9}t\u{e9}!A1", None),
+        ],
+    );
+    // A case-only rename rewrites a qualifier that differs from the new
+    // name; one already written as the new name is not counted.
+    check_rename(
+        "data",
+        "Data",
+        &[
+            ("data!A1+Data!B2", Some(("Data!A1+Data!B2", 1))),
+            ("Data!A1", None),
+        ],
+    );
+}
+
+#[test]
+fn a_name_that_starts_with_a_digit_is_quoted() {
+    check_rename("Data", "2024", &[("Data!A1", Some(("'2024'!A1", 1)))]);
+    check_rename("Data", "1st", &[("Data!A1", Some(("'1st'!A1", 1)))]);
+    check_rename("2024", "Plan", &[("'2024'!A1", Some(("Plan!A1", 1)))]);
+}
+
+#[test]
+fn a_name_that_reads_as_a_cell_reference_is_written_as_the_rule_says() {
+    // The spec's rule is the lexer's reading of `<name>!A1`: the lexer reads
+    // `A1!A1`, `XFD1!A1` and `R1C1!A1` each as one reference whose unquoted
+    // qualifier is the whole name, so the rule writes these bare. This
+    // differs from Excel, which is believed to quote a sheet name that reads
+    // as an A1 or R1C1 reference; the P1 report raises it for planning.
+    for (name, written) in [
+        ("A1", "A1!B2"),
+        ("XFD1", "XFD1!B2"),
+        ("R1C1", "R1C1!B2"),
+        ("TRUE", "TRUE!B2"),
+    ] {
+        check_rename("Data", name, &[("Data!B2", Some((written, 1)))]);
+    }
+    // A name the lexer cannot read so is quoted.
+    for (name, written) in [
+        ("My Plan", "'My Plan'!B2"),
+        ("x-y", "'x-y'!B2"),
+        ("A1:B2", "'A1:B2'!B2"),
+    ] {
+        check_rename("Data", name, &[("Data!B2", Some((written, 1)))]);
+    }
+}
+
+#[test]
+fn every_qualified_span_is_renamed_and_each_kind_left_as_written() {
+    check_rename(
+        "Data",
+        "Plan",
+        &[
+            // A name, an error literal and a function carry the qualifier
+            // too.
+            ("Data!Rate*2", Some(("Plan!Rate*2", 1))),
+            ("Data!#REF!", Some(("Plan!#REF!", 1))),
+            // Left as written: no qualifier, another sheet, a sheet range,
+            // an external workbook, a deleted sheet, and text.
+            ("A1+B2", None),
+            ("Other!A1", None),
+            ("Data:Other!A1", None),
+            ("'Data:Other'!A1", None),
+            ("[1]Data!A1", None),
+            ("'[1]Data'!A1", None),
+            ("#REF!A1", None),
+            ("\"Data!A1\"&Other!A1", None),
+            // A name that only starts like the sheet's is another sheet.
+            ("Data2!A1", None),
+            ("'Data '!A1", None),
+        ],
+    );
+}
+
+#[test]
+fn a_formula_naming_the_sheet_twice() {
+    check_rename(
+        "Data",
+        "My Plan",
+        &[
+            (
+                "Data!A1+'Data'!B2*data!C3",
+                Some(("'My Plan'!A1+'My Plan'!B2*'My Plan'!C3", 3)),
+            ),
+            // A qualifier of another sheet between them is copied as written.
+            (
+                "Data!A1+'other sheet'!A1+Data!B2",
+                Some(("'My Plan'!A1+'other sheet'!A1+'My Plan'!B2", 2)),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn an_unreadable_formula_is_refused_by_both_rules() {
+    for formula in ["'Data!A1", "\"open", "Data!"] {
+        assert_eq!(
+            rename_qualifiers(formula, "Data", "Plan"),
+            Err(Unreadable),
+            "{formula}"
+        );
+        assert_eq!(
+            remove_qualifiers(formula, "Data"),
+            Err(Unreadable),
+            "{formula}"
+        );
+    }
+}
+
+#[test]
+fn a_removal_writes_ref_in_the_qualifiers_place() {
+    check_remove(
+        "Data",
+        &[
+            ("Data!A1", Some(("#REF!A1", 1))),
+            ("SUM(Data!$B$2:C9)", Some(("SUM(#REF!$B$2:C9)", 1))),
+            ("'My Data'!A1", None),
+            ("'data'!A:A+DATA!3:4", Some(("#REF!A:A+#REF!3:4", 2))),
+            ("Data!Rate", Some(("#REF!Rate", 1))),
+            // Each kind left as written.
+            ("A1+B2", None),
+            ("Other!A1", None),
+            ("Data:Other!A1", None),
+            ("[1]Data!A1", None),
+            ("#REF!A1", None),
+            ("\"Data!A1\"", None),
+        ],
+    );
+    check_remove(
+        "My Data",
+        &[("'My Data'!A1+Other!B2", Some(("#REF!A1+Other!B2", 1)))],
+    );
+    check_remove("Bob's", &[("'Bob''s'!A1", Some(("#REF!A1", 1)))]);
+}
+
+#[test]
+fn a_removed_qualifier_reads_back_as_the_deleted_sheet_kind() {
+    for formula in ["Data!A1", "'Data'!B2:C3", "SUM(data!A:A)", "Data!3:4"] {
+        let Ok(Requalified::Changed { text, .. }) = remove_qualifiers(formula, "Data") else {
+            panic!("{formula}: expected a change");
+        };
+        let read = spans(&text).expect("the new text reads");
+        let qualified: Vec<_> = read.iter().filter_map(|s| s.qualifier.as_ref()).collect();
+        assert_eq!(qualified.len(), 1, "{text}");
+        assert_eq!(qualified[0].sheets, Sheets::Deleted, "{text}");
+        assert!(
+            read.iter()
+                .any(|s| matches!(s.kind, Kind::Reference(_)) && s.qualifier.is_some()),
+            "{text}: the reference keeps its qualifier"
+        );
+    }
+}
+
+#[test]
+fn a_rename_and_back_gives_the_input_where_its_quoting_is_the_rules() {
+    // (formula, old, new, whether the input's own quoting of `old` is what
+    // the rule writes, and if not the text the round trip gives).
+    let cases: &[(&str, &str, &str, Option<&str>)] = &[
+        ("Data!A1+Other!B2", "Data", "My Plan", None),
+        ("SUM('My Data'!A:A)", "My Data", "Plan", None),
+        ("'Bob''s'!A1*Bob!B2", "Bob's", "Al", None),
+        ("Data!$A$1:$B$9&\"Data!A1\"", "Data", "2024", None),
+        ("'2024'!A1", "2024", "x-y", None),
+        ("Data!Rate+'[1]Data'!A1", "Data", "Plan", None),
+        // Quoted where the rule writes it bare: the round trip writes it
+        // bare.
+        ("'Data'!A1", "Data", "My Plan", Some("Data!A1")),
+        // Letter case: the round trip writes the old name as given.
+        ("data!A1", "Data", "Plan", Some("Data!A1")),
+    ];
+    for &(formula, old, new, differs) in cases {
+        let there = match rename_qualifiers(formula, old, new) {
+            Ok(Requalified::Changed { text, .. }) => text,
+            other => panic!("{formula}: {other:?}"),
+        };
+        let back = match rename_qualifiers(&there, new, old) {
+            Ok(Requalified::Changed { text, .. }) => text,
+            other => panic!("{there}: {other:?}"),
+        };
+        assert_eq!(back, differs.unwrap_or(formula), "{formula} -> {there}");
+    }
+}
