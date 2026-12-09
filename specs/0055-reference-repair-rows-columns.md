@@ -387,3 +387,29 @@ set in the same write as the shift.
 3. Ruling C 2 holds where a call can refuse: the four shift
    calls. An edit recorded through a call that returns nothing is
    refused at write time, with the same message.
+
+## Planning ruling E at P2, before the dry run (2026-12-09)
+
+1. The round trip is not reversible for a reference the insertion
+   pushes off the grid: it becomes `#REF!` and the deletion cannot
+   bring it back. One defined name in the corpus holds such a
+   reference on the column axis. The tool counts a text whose
+   input holds a reference the insertion removes under its own
+   key, `edge_removed`, apart from other differences. The driver
+   checks that other differences are exactly 0 on both axes and
+   prints `edge_removed`.
+2. Ruling D 2 is replaced. Widening the workbook's reading of
+   defined names changed a refusal with the switch off, so the
+   reading stays under `metadata`. With the repair on the write
+   reads the names' texts in a reader of its own; the workbook
+   pass's replacement of a name's text compiles under
+   `all(rowcol, refs)`. Names are tested with `metadata` on and
+   off.
+3. `tools/ref-survey` enables `rowcol` beside `refs`.
+4. Accepted as built, and named in P3's documents: macro sheets
+   are not repaired; the repair-only pass over another worksheet
+   refuses what the shift pass refuses of a sheet's row order; a
+   data table's `r1` and `r2` count as references and not as
+   formulas; a rule formula moved off the grid by ruling B 1 is
+   refused with the shift's own message; a changed formula text
+   is written with `&`, `<` and `>` escaped and nothing else.
