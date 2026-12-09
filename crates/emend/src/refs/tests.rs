@@ -121,7 +121,7 @@ fn joined_spans_are_the_input_for_every_formula_here() {
 fn every_kind_and_every_qualifier_kind_appears_in_the_fixtures() {
     let (mut cell, mut area, mut columns, mut rows) = (false, false, false, false);
     let (mut structured, mut name, mut function, mut text) = (false, false, false, false);
-    let (mut one, mut range, mut none, mut deleted, mut external) =
+    let (mut one, mut range, mut no_sheet, mut deleted, mut external) =
         (false, false, false, false, false);
     for formula in FORMULAS {
         for span in lex(formula) {
@@ -142,7 +142,7 @@ fn every_kind_and_every_qualifier_kind_appears_in_the_fixtures() {
                 match q.sheets {
                     Sheets::One => one = true,
                     Sheets::Range => range = true,
-                    Sheets::None => none = true,
+                    Sheets::NoSheet => no_sheet = true,
                     Sheets::Deleted => deleted = true,
                 }
             }
@@ -152,7 +152,7 @@ fn every_kind_and_every_qualifier_kind_appears_in_the_fixtures() {
         [cell, area, columns, rows, structured, name, function, text],
         [true; 8]
     );
-    assert_eq!([one, range, none, deleted, external], [true; 5]);
+    assert_eq!([one, range, no_sheet, deleted, external], [true; 5]);
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn an_external_workbook_unquoted_quoted_and_without_a_sheet() {
     assert_eq!(s[0].kind, Kind::Name);
     assert_eq!(
         s[0].qualifier,
-        Some(qualifier(0..3, false, Some(1), Sheets::None))
+        Some(qualifier(0..3, false, Some(1), Sheets::NoSheet))
     );
 }
 
@@ -317,7 +317,7 @@ fn a_quoted_workbook_index_alone_names_no_sheet() {
     assert_eq!(s[0].kind, Kind::Name);
     assert_eq!(
         s[0].qualifier,
-        Some(qualifier(0..5, true, Some(1), Sheets::None))
+        Some(qualifier(0..5, true, Some(1), Sheets::NoSheet))
     );
 }
 

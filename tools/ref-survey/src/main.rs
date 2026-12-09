@@ -528,7 +528,7 @@ fn lex(place: &'static str, text: &str, counts: &mut Counts) {
                 match q.sheets {
                     Sheets::One => "qualifier.sheet",
                     Sheets::Range => "qualifier.sheet_range",
-                    Sheets::None => "qualifier.no_sheet",
+                    Sheets::NoSheet => "qualifier.no_sheet",
                     Sheets::Deleted => "qualifier.deleted",
                     _ => "qualifier.other",
                 },

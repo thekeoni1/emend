@@ -160,7 +160,7 @@ pub enum Sheets {
     /// A range of sheets, as `First:Last!A1`.
     Range,
     /// No sheet: a workbook's own name, as `[1]!Rate`.
-    None,
+    NoSheet,
     /// Excel's `#REF!` where a deleted sheet's name was, as `#REF!A1`.
     Deleted,
 }
@@ -459,7 +459,7 @@ fn quoted_qualifier(bytes: &[u8], start: usize) -> Result<(Qualifier, usize), Un
         .filter(|&(_, after)| after == sheet_from)
         .map(|(index, _)| index);
     let sheets = if workbook.is_some() && sheet_from == inner.len() {
-        Sheets::None
+        Sheets::NoSheet
     } else if inner[sheet_from..].contains(&b':') {
         Sheets::Range
     } else {
@@ -501,7 +501,7 @@ fn external_index(bytes: &[u8], start: usize) -> Option<(u32, usize)> {
 /// the index of the `!`.
 fn unquoted_sheets(bytes: &[u8], start: usize) -> Option<(Sheets, usize)> {
     match bytes.get(start) {
-        Some(b'!') => return Some((Sheets::None, start)),
+        Some(b'!') => return Some((Sheets::NoSheet, start)),
         Some(&b) if ident_start(b) => {}
         _ => return None,
     }
@@ -659,6 +659,8 @@ fn reference_at(bytes: &[u8], i: usize) -> Option<(Reference, usize)> {
     }
     None
 }
+
+pub(crate) mod repair;
 
 #[cfg(test)]
 mod tests;

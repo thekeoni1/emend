@@ -1,0 +1,289 @@
+//! The repair of a formula's references after an insertion or deletion of
+//! rows or columns (`specs/0055-reference-repair-rows-columns.md`, "The rule
+//! on one reference" and "Which references name the shifted sheet").
+//!
+//! [`repair`] reads a formula's text with [`spans`], applies the shift rule
+//! of `specs/0018-rows-and-columns.md` to each reference that names the
+//! shifted sheet, and returns the new text, or that nothing changed. It
+//! does no I/O and knows no package: the caller says which sheet was
+//! shifted and whether the formula lives in it.
+//!
+//! - `$` changes nothing: an absolute component follows its cell as a
+//!   relative one does, and keeps its `$`.
+//! - A reference the rule leaves unchanged is copied as written, byte for
+//!   byte. A changed one is written with upper-case column letters, its `$`
+//!   flags and its qualifier as written.
+//! - A reference wholly inside a deletion, or a cell an insertion moves past
+//!   the grid, becomes `#REF!`, after its qualifier when it has one. An
+//!   interval partly inside a deletion is cut; one an insertion grows or
+//!   moves past the grid's edge is clipped to it, and one moved wholly past
+//!   it becomes `#REF!`.
+//! - Each span is repaired alone; the text between spans is copied.
+
+// Until the write of P2 calls it, only the tests below do.
+#![cfg_attr(not(test), allow(dead_code))]
+
+use super::{
+    Axis, Form, Kind, LAST_COLUMN, LAST_ROW, Qualifier, Reference, Sheets, Unreadable, spans,
+};
+
+/// One insertion or deletion of `count` rows or columns at `at` (counted
+/// from 1) on `axis`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Shift {
+    /// The axis the rows or columns are on.
+    pub(crate) axis: Axis,
+    /// The first row or column inserted or deleted, from 1.
+    pub(crate) at: u32,
+    /// How many are inserted or deleted, at least 1.
+    pub(crate) count: u32,
+    /// An insertion when true, a deletion when false.
+    pub(crate) insert: bool,
+}
+
+/// What [`repair`] did to a formula.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Repaired {
+    /// No reference changed: the caller keeps the input text.
+    Unchanged,
+    /// At least one reference changed.
+    Changed {
+        /// The repaired text.
+        text: String,
+        /// References moved, grown or cut, and written anew.
+        changed: u32,
+        /// References written as `#REF!`.
+        removed: u32,
+    },
+}
+
+/// What the rule does to one reference.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Outcome {
+    /// Every component as it was.
+    Unchanged,
+    /// The new index of each component, in the order written.
+    Moved(Vec<u32>),
+    /// Wholly deleted, or moved wholly past the grid.
+    Removed,
+}
+
+/// What the shift rule does to an interval on its axis.
+enum Interval {
+    /// The new bounds, which may pass the grid.
+    To(u64, u64),
+    /// Wholly inside a deletion.
+    Gone,
+}
+
+impl Shift {
+    /// The last index on the shift's axis.
+    fn limit(&self) -> u64 {
+        u64::from(match self.axis {
+            Axis::Column => LAST_COLUMN,
+            Axis::Row => LAST_ROW,
+        })
+    }
+
+    /// Where the index `i` goes, `None` when a deletion removes it. The
+    /// answer may pass the grid.
+    fn index(&self, i: u32) -> Option<u64> {
+        let (i, k, n) = (u64::from(i), u64::from(self.at), u64::from(self.count));
+        if i < k {
+            Some(i)
+        } else if self.insert {
+            Some(i + n)
+        } else if i < k + n {
+            None
+        } else {
+            Some(i - n)
+        }
+    }
+
+    /// What happens to the interval `[a, b]`, `a <= b`.
+    fn interval(&self, a: u32, b: u32) -> Interval {
+        let (a, b) = (u64::from(a), u64::from(b));
+        let (k, n) = (u64::from(self.at), u64::from(self.count));
+        if b < k {
+            return Interval::To(a, b);
+        }
+        if self.insert {
+            return if a >= k {
+                Interval::To(a + n, b + n)
+            } else {
+                Interval::To(a, b + n)
+            };
+        }
+        let last = k + n - 1;
+        if a > last {
+            Interval::To(a - n, b - n)
+        } else if a >= k && b <= last {
+            Interval::Gone
+        } else {
+            let start = if a < k { a } else { k };
+            let end = if b > last { b - n } else { k - 1 };
+            Interval::To(start, end)
+        }
+    }
+}
+
+/// The shift rule on one reference: a cell is an index on each axis, an
+/// area an interval on each, whole columns an interval on the column axis
+/// and whole rows one on the row axis. A component on the other axis is
+/// untouched.
+fn outcome(reference: &Reference, shift: &Shift) -> Outcome {
+    let limit = shift.limit();
+    let on_axis: Vec<usize> = (0..reference.components.len())
+        .filter(|&i| reference.components[i].axis == shift.axis)
+        .collect();
+    let mut new: Vec<u32> = reference.components.iter().map(|c| c.index).collect();
+    match (reference.form, on_axis.as_slice()) {
+        (Form::Cell, &[i]) => match shift.index(new[i]) {
+            Some(to) if to <= limit => new[i] = to as u32,
+            _ => return Outcome::Removed,
+        },
+        (Form::Area | Form::Columns | Form::Rows, &[i, j]) => {
+            // Written corners may be in either order; the lower takes the
+            // interval's start.
+            let (lo, hi) = if new[i] <= new[j] { (i, j) } else { (j, i) };
+            match shift.interval(new[lo], new[hi]) {
+                Interval::To(a, b) if a <= limit => {
+                    new[lo] = a as u32;
+                    new[hi] = b.min(limit) as u32;
+                }
+                _ => return Outcome::Removed,
+            }
+        }
+        // Whole columns on a row shift, whole rows on a column shift.
+        _ => return Outcome::Unchanged,
+    }
+    if reference
+        .components
+        .iter()
+        .zip(&new)
+        .all(|(c, &to)| c.index == to)
+    {
+        Outcome::Unchanged
+    } else {
+        Outcome::Moved(new)
+    }
+}
+
+/// Whether a span with this qualifier names the shifted sheet `sheet`.
+fn names_sheet(text: &str, qualifier: Option<&Qualifier>, sheet: &str, in_sheet: bool) -> bool {
+    let Some(qualifier) = qualifier else {
+        return in_sheet;
+    };
+    if qualifier.workbook.is_some() || qualifier.sheets != Sheets::One {
+        return false;
+    }
+    let written = &text[qualifier.range.clone()];
+    if qualifier.quoted {
+        let inner = &written[1..written.len() - 1];
+        inner.replace("''", "'").eq_ignore_ascii_case(sheet)
+    } else {
+        written.eq_ignore_ascii_case(sheet)
+    }
+}
+
+/// A column's letters for its number from 1.
+fn push_column(out: &mut String, mut index: u32) {
+    let mut letters = [0u8; 3];
+    let mut at = letters.len();
+    while index > 0 {
+        index -= 1;
+        at -= 1;
+        letters[at] = b'A' + (index % 26) as u8;
+        index /= 26;
+    }
+    for &b in &letters[at..] {
+        out.push(char::from(b));
+    }
+}
+
+/// A moved reference written anew: each component with its `$`, columns in
+/// upper case, `:` between an area's corners and between whole columns or
+/// rows.
+fn push_reference(out: &mut String, reference: &Reference, new: &[u32]) {
+    // The index of the component the `:` is written before, if any.
+    let colon = match reference.form {
+        Form::Cell => None,
+        Form::Area => Some(2),
+        Form::Columns | Form::Rows => Some(1),
+    };
+    for (n, (component, &index)) in reference.components.iter().zip(new).enumerate() {
+        if colon == Some(n) {
+            out.push(':');
+        }
+        if component.absolute {
+            out.push('$');
+        }
+        match component.axis {
+            Axis::Column => push_column(out, index),
+            Axis::Row => out.push_str(&index.to_string()),
+        }
+    }
+}
+
+/// A formula's text repaired for one shift.
+///
+/// `sheet` is the shifted sheet's name as the workbook part holds it, and
+/// `in_sheet` whether the formula is a cell or rule formula of that sheet. A
+/// reference names the shifted sheet when it has no qualifier and
+/// `in_sheet` is true, or when its qualifier names one sheet, of no other
+/// workbook, whose name equals `sheet` without regard to ASCII case once a
+/// quoted name's doubled quotes are undone. Every other span is copied as
+/// written: a sheet range, an external workbook, a deleted sheet's
+/// qualifier, a structured reference, a name, a function's name and text.
+///
+/// # Errors
+///
+/// [`Unreadable`] when [`spans`] cannot read the text.
+pub(crate) fn repair(
+    formula: &str,
+    shift: &Shift,
+    sheet: &str,
+    in_sheet: bool,
+) -> Result<Repaired, Unreadable> {
+    let mut out = String::new();
+    let (mut changed, mut removed) = (0u32, 0u32);
+    let mut copied = 0;
+    for span in spans(formula)? {
+        let Kind::Reference(reference) = &span.kind else {
+            continue;
+        };
+        if !names_sheet(formula, span.qualifier.as_ref(), sheet, in_sheet) {
+            continue;
+        }
+        let moved = match outcome(reference, shift) {
+            Outcome::Unchanged => continue,
+            Outcome::Moved(new) => Some(new),
+            Outcome::Removed => None,
+        };
+        let body = span
+            .qualifier
+            .as_ref()
+            .map_or(span.range.start, |q| q.range.end + 1);
+        out.push_str(&formula[copied..body]);
+        if let Some(new) = moved {
+            push_reference(&mut out, reference, &new);
+            changed += 1;
+        } else {
+            out.push_str("#REF!");
+            removed += 1;
+        }
+        copied = span.range.end;
+    }
+    if changed == 0 && removed == 0 {
+        return Ok(Repaired::Unchanged);
+    }
+    out.push_str(&formula[copied..]);
+    Ok(Repaired::Changed {
+        text: out,
+        changed,
+        removed,
+    })
+}
+
+#[cfg(test)]
+mod tests;
