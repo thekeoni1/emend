@@ -149,7 +149,7 @@ report, STOP.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the lexer under `refs` with its tests on both targets; the size record | DONE 2026-12-08 (doc d049619, code 26f1e66, record 6f9da5e, local) |
-| P2 | the survey tool; the identity and agreement runs over the corpus; the survey record | not started |
+| P2 | the survey tool; the identity and agreement runs over the corpus; the survey record | DONE 2026-12-09 (code e4f2ed9 and e64878b, record 4de3225, local) |
 | Close | the close-out push, carrying 66d6512, 150ccca, 1f19701 and bab1e82 and this part's commits; the branch alone, no tag; the range scan | not started |
 
 Logs: `records/logs/m10p1-p1`, `records/logs/m10p1-p2`,
@@ -275,3 +275,85 @@ P1 is DONE (doc d049619, code 26f1e66, record 6f9da5e, local).
    use, takes the corpus directory from its command line, and
    prints nothing but ids, counts, booleans and listed function
    names. Its record passes the privacy gate.
+
+
+## Planning ruling C at P2 (2026-12-08)
+
+Given by message before the logged run and written here after the
+record commit. Planning read the survey (658 lines), the agreement
+test (225 lines) and the driver in full, checked the 30 tools with
+its own `command -v`, and read dry d2: 124 as expected, 0 not, 1
+FINDING.
+
+1. Ruling B 1 was wrong to expect the `refs` probe at 996300. The
+   correction ruling B 2 asked for changes the lexer's code, and
+   the probe reads 996220, 80 section bytes less. The driver takes
+   996220 as its expected value, a check and no longer a finding,
+   and adds a check that the agreement's `sheets_not_read` is 0.
+   Nothing else in the driver changes. One dry run follows; if
+   it ends all as expected with 0 findings, the logged run goes
+   once without another stop. The size record of this phase gives
+   the cost of `refs` as 6740.
+2. The agreement test inside the crate, reading its directory
+   from `EMEND_AGREEMENT_CORPUS` and skipping when it is unset, is
+   accepted. `translated_formula` stays `pub(crate)`.
+3. The function list was written from memory of the standard's
+   clause, with no copy at hand. Accepted for this survey: a
+   missing name moves a count to "other" (207 of 6568 calls) and
+   changes no identity or agreement result. Milestone 11 checks
+   the list against the standard before it chooses its set.
+4. Before any code, a `head` of the corpus manifest printed the
+   start of one original name into the implementing session's
+   output. It reached no file, log, record, test or commit. The
+   manifest is read only through a reader that prints ids,
+   extensions and sizes.
+5. The driver was checked with `bash -n` and the dry runs;
+   `shellcheck` is not installed. Accepted.
+
+## Planning verification of P2's logged run (2026-12-09)
+
+From git, the log and the records, not from the report.
+
+- The implementing session closed during dry run d3, in its first
+  second; the run was interrupted and its directory is kept. A
+  new session ran d4 with the same driver (126 as expected, 0
+  findings) and then the logged run, once.
+- The driver's sha256 is d885118c...; planning diffed it against
+  the d2 copy (d45f4bd7...) and found the two changes of ruling
+  C 1 and nothing else.
+- Record commit 4de3225 (parent e64878b): six files, each sha256
+  as its message names it. The tree is clean.
+- `gate.log` (6458 lines, sha256 1a42d07b...): run on e64878b
+  with the driver above; 126 lines end "as-expected", none ends
+  "no"; "FINDING lines: 0"; "gate log checks all as expected:
+  yes".
+- Identity: 264910 formula texts read, 264910 equal. Lexer errors
+  0. Ruling A 3's count is 0.
+- Agreement: 39 workbooks, 541 shared members, 541 agree, 0
+  differ, 0 sheets not read.
+- Size: the format probe is 989480 and the budget 456264, 2488
+  under the ceiling; the `refs` probe is 996220, so `refs` costs
+  6740 section bytes.
+- The survey's record holds 39 ids, three tab-separated fields a
+  line, nothing but ids, keys, counts and listed function names;
+  planning checked the shape of every line. Its summary lines
+  equal the log's. Privacy: 3 commits, 0 findings.
+- The survey output and the agreement lines are committed as
+  `.txt`, because the repository ignores and refuses the
+  tab-separated extension. Accepted.
+- The independent check answered yes, yes, partly. It found that
+  the function list's doc comment and the message of e64878b name
+  the standard as the list's source, where ruling C 3 records
+  that it was written from memory. Ruling D answers it.
+
+P2 is DONE (code e4f2ed9 and e64878b, record 4de3225, local).
+
+## Planning ruling D at the close-out (2026-12-09)
+
+1. The doc comment of `tools/ref-survey/src/functions.rs` is
+   corrected to say the list was written from memory of the
+   standard's clause and is checked against the standard in
+   Milestone 11. A comment-only commit before the close-out's
+   pre mode; no probe changes.
+2. The message of e64878b stays as it is; this ruling is the
+   correction on record.
