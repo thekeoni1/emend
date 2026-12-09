@@ -1,8 +1,9 @@
-//! Excel's built-in function names, as ECMA-376 Part 1, 18.17.7
-//! ("Predefined Function Definitions") lists them (`specs/0054`, planning's
-//! ruling B 4). Written from the standard's list for this tool, sorted, in
-//! upper case. A name outside this list is counted as "other" and never
-//! printed.
+//! Excel's built-in function names, the list of ECMA-376 Part 1, 18.17.7
+//! ("Predefined Function Definitions") (`specs/0054`, planning's ruling
+//! B 4). Written from memory of that clause, with no copy of the standard
+//! at hand (ruling C 3); Milestone 11 checks the list against the standard
+//! (ruling D 1). Sorted, in upper case. A name outside this list is counted
+//! as "other" and never printed.
 
 /// The names, sorted for a binary search.
 pub const BUILT_IN: &[&str] = &[
