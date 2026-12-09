@@ -24,7 +24,13 @@
 //!   cell formula (shared members expanded), defined name and rule formula
 //!   present in both, the list of reference spans: each reference's
 //!   qualifier sheet name folded to upper case and unquoted, its text in
-//!   upper case with its `$` kept, and each `#REF!`.
+//!   upper case with its `$` kept, and each `#REF!`. An area over every
+//!   column of its rows is read in the whole-row form, and one over every
+//!   row of its columns in the whole-column form (ruling H 2). A shared
+//!   member is read through its master: the master's text with each
+//!   relative component moved by the member's offset, from the lexer's
+//!   spans (ruling H 3). A text present in one output only is counted by
+//!   its place and side (ruling H 4).
 //!
 //! It prints ids, edits, keys, counts and booleans: never a formula's text, a
 //! sheet name, a defined name, a cell's content or a file name of the
@@ -38,13 +44,13 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use emend::package::{Package, SheetKind};
-use emend::refs::{self, Kind, Sheets};
+use emend::refs::{self, Axis, Kind, Sheets};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 use zip::ZipArchive;
 use zip::write::SimpleFileOptions;
 
-use crate::round_trip::{cell_of, shifted, translated};
+use crate::round_trip::{cell_of, letters, shifted, translated};
 use crate::{Counts, add, attr, corpus_id, read_entry};
 
 /// The generated workbooks, by id.
@@ -62,6 +68,12 @@ const KEYS: &[&str] = &[
     "texts_equal",
     "texts_differing",
     "one_only",
+    "one_only_emend_cell",
+    "one_only_emend_name",
+    "one_only_emend_rule",
+    "one_only_lo_cell",
+    "one_only_lo_name",
+    "one_only_lo_rule",
     "kind_removed_kept",
     "kind_area_shape",
     "kind_rule",
@@ -424,7 +436,7 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
 
 /// A place a text is read from: a cell formula, a defined name or a rule
 /// formula, keyed by its sheet's name (never printed for the corpus).
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Place {
     Cell {
         sheet: String,
@@ -443,6 +455,15 @@ enum Place {
 }
 
 impl Place {
+    /// The place's kind as a count's key ends (ruling H 4).
+    fn key(&self) -> &'static str {
+        match self {
+            Place::Cell { .. } => "cell",
+            Place::Name { .. } => "name",
+            Place::Rule { .. } => "rule",
+        }
+    }
+
     fn is_rule(&self) -> bool {
         matches!(self, Place::Rule { .. })
     }
@@ -497,7 +518,7 @@ fn items(text: &str) -> Option<Vec<Item>> {
                     }
                     None => (None, written),
                 };
-                let body = rest.to_ascii_uppercase();
+                let body = whole_form(reference).unwrap_or_else(|| rest.to_ascii_uppercase());
                 let text = match qualifier {
                     Some(q) => format!("{q}!{body}"),
                     None => body,
@@ -523,6 +544,52 @@ fn items(text: &str) -> Option<Vec<Item>> {
     Some(out)
 }
 
+/// An area covering every column of its rows in the whole-row form, and
+/// one covering every row of its columns in the whole-column form, each
+/// component's `$` kept (ruling H 2); `None` for any other reference.
+fn whole_form(reference: &refs::Reference) -> Option<String> {
+    if reference.form != refs::Form::Area {
+        return None;
+    }
+    let on = |axis: Axis| -> Vec<&refs::Component> {
+        reference
+            .components
+            .iter()
+            .filter(|c| c.axis == axis)
+            .collect()
+    };
+    let (columns, rows) = (on(Axis::Column), on(Axis::Row));
+    let [c1, c2] = columns.as_slice() else {
+        return None;
+    };
+    let [r1, r2] = rows.as_slice() else {
+        return None;
+    };
+    let whole = |a: &refs::Component, b: &refs::Component, last: u32| {
+        a.index.min(b.index) == 1 && a.index.max(b.index) == last
+    };
+    let dollar = |c: &refs::Component| if c.absolute { "$" } else { "" };
+    if whole(c1, c2, 16_384) {
+        Some(format!(
+            "{}{}:{}{}",
+            dollar(r1),
+            r1.index,
+            dollar(r2),
+            r2.index
+        ))
+    } else if whole(r1, r2, 1_048_576) {
+        Some(format!(
+            "{}{}:{}{}",
+            dollar(c1),
+            letters(i64::from(c1.index)),
+            dollar(c2),
+            letters(i64::from(c2.index))
+        ))
+    } else {
+        None
+    }
+}
+
 fn shown(list: &Option<Vec<Item>>) -> String {
     match list {
         Some(list) => list
@@ -544,6 +611,7 @@ fn compare(
     for (place, text) in a {
         let Some(other) = b.get(place) else {
             add(counts, "one_only", 1);
+            add(counts, &format!("one_only_emend_{}", place.key()), 1);
             lists.push((place.shown(), shown(&items(text)), "absent".to_string()));
             continue;
         };
@@ -584,6 +652,7 @@ fn compare(
     for (place, text) in b {
         if !a.contains_key(place) {
             add(counts, "one_only", 1);
+            add(counts, &format!("one_only_lo_{}", place.key()), 1);
             lists.push((place.shown(), "absent".to_string(), shown(&items(text))));
         }
     }
@@ -835,6 +904,74 @@ mod tests {
         );
         assert_eq!(texts("'It''s'!A1"), ["IT'S!A1"]);
         assert_eq!(texts("#REF!+#ref!A1"), ["#REF!", "#REF!!A1"]);
+    }
+
+    #[test]
+    fn an_area_over_a_whole_axis_reads_as_the_short_form() {
+        assert_eq!(texts("SUM(B1:b1048576)"), ["B:B"]);
+        assert_eq!(texts("SUM($B$1048576:$C$1)"), ["$B:$C"]);
+        assert_eq!(texts("A3:XFD3+'x'!$A$4:$XFD5"), ["3:3", "X!$4:5"]);
+        assert_eq!(texts("$A$1:$XFD$1048576"), ["$1:$1048576"]);
+        // One short of the whole axis stays an area.
+        assert_eq!(texts("B1:B1048575+A3:XFC3"), ["B1:B1048575", "A3:XFC3"]);
+    }
+
+    #[test]
+    fn a_shared_member_reads_as_the_crate_writes_it_alone() {
+        // Two groups below an insertion at row 2: the first moves whole and
+        // stays shared (the crate's agreement); the second reaches above
+        // the edit and is unshared. The same cells written with each
+        // member's own text go through the same edit; the tool's reading of
+        // the shared output must equal the crate's own per-cell repair.
+        let shared = rows(&[
+            ("A5", "<f t=\"shared\" ref=\"A5:A7\" si=\"0\">B5*2+$C$1</f>"),
+            ("A6", "<f t=\"shared\" si=\"0\"/>"),
+            ("A7", "<f t=\"shared\" si=\"0\"/>"),
+            ("C5", "<f t=\"shared\" ref=\"C5:C7\" si=\"1\">D1+D5</f>"),
+            ("C6", "<f t=\"shared\" si=\"1\"/>"),
+            ("C7", "<f t=\"shared\" si=\"1\"/>"),
+        ]);
+        let plain = rows(&[
+            ("A5", "<f>B5*2+$C$1</f>"),
+            ("A6", "<f>B6*2+$C$1</f>"),
+            ("A7", "<f>B7*2+$C$1</f>"),
+            ("C5", "<f>D1+D5</f>"),
+            ("C6", "<f>D2+D6</f>"),
+            ("C7", "<f>D3+D7</f>"),
+        ]);
+        let part = b"xl/worksheets/sheet1.xml";
+        let mut read = Vec::new();
+        for body in [shared, plain] {
+            let input = workbook(&[("S", &body)], "").unwrap();
+            let (output, _) = shifted(&input, part, false, true).unwrap();
+            let sheet = {
+                let mut zip = ZipArchive::new(Cursor::new(output.as_slice())).unwrap();
+                String::from_utf8(read_entry(&mut zip, "xl/worksheets/sheet1.xml").unwrap())
+                    .unwrap()
+            };
+            read.push((places(&output).unwrap().1, sheet));
+        }
+        let ((shared, shared_xml), (plain, _)) = (&read[0], &read[1]);
+        assert_eq!(
+            shared_xml.matches("si=\"0\"").count(),
+            3,
+            "the first group stays shared"
+        );
+        assert_eq!(
+            shared_xml.matches("si=\"1\"").count(),
+            0,
+            "the second group is unshared"
+        );
+        assert_eq!(shared.len(), 6);
+        assert_eq!(shared, plain);
+        let cell = |c: &str| Place::Cell {
+            sheet: "S".into(),
+            cell: c.into(),
+        };
+        assert_eq!(shared[&cell("A8")], "B8*2+$C$1");
+        assert_eq!(shared[&cell("C6")], "D1+D6");
+        assert_eq!(shared[&cell("C7")], "D3+D7");
+        assert_eq!(shared[&cell("C8")], "D4+D8");
     }
 
     #[test]

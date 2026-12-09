@@ -497,7 +497,7 @@ pub(crate) fn translated(text: &str, dr: i64, dc: i64) -> Option<String> {
     Some(out)
 }
 
-fn letters(mut n: i64) -> String {
+pub(crate) fn letters(mut n: i64) -> String {
     let mut out = Vec::new();
     while n > 0 {
         let d = (n - 1) % 26;

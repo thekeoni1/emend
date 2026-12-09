@@ -95,7 +95,8 @@ impl Shift {
 /// The shift rule on one reference: a cell is an index on each axis, an
 /// area an interval on each, whole columns an interval on the column axis
 /// and whole rows one on the row axis. A component on the other axis is
-/// untouched.
+/// untouched. An interval that covers the whole axis is left as written
+/// (ruling H 1).
 fn outcome(reference: &Reference, shift: &Shift) -> Outcome {
     let limit = shift.limit();
     let on_axis: Vec<usize> = (0..reference.components.len())
@@ -111,6 +112,12 @@ fn outcome(reference: &Reference, shift: &Shift) -> Outcome {
             // Written corners may be in either order; the lower takes the
             // interval's start.
             let (lo, hi) = if new[i] <= new[j] { (i, j) } else { (j, i) };
+            // An interval over the whole axis means all of it, and still
+            // does: left as written by an insertion and a deletion
+            // (ruling H 1).
+            if new[lo] == 1 && u64::from(new[hi]) == limit {
+                return Outcome::Unchanged;
+            }
             match shift.interval(new[lo], new[hi]) {
                 Moved::Whole(a, b) | Moved::Changed(a, b) if a <= limit => {
                     new[lo] = a as u32;

@@ -43,7 +43,9 @@ exec soffice -env:UserInstallation=file:///tmp/lo-profile --headless --norestore
     </dev/null >"$log.stdout" 2>"$log.stderr"
   rc=$?
   if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-    podman rm -f --time 0 "$cname" >/dev/null 2>&1
+    # The removal's output goes to the pair's log (ruling H 6).
+    podman rm -f --time 0 "$cname" >"$log.rm" 2>&1
+    echo "exit $?" >>"$log.rm"
     outcome=timeout
   elif [ "$rc" -ge 125 ] && [ "$rc" -le 127 ]; then
     outcome=podman

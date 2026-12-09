@@ -7342,7 +7342,12 @@ impl<R: Read + Seek> Package<R> {
     /// keeps its `$` flags and its qualifier and is written with upper-case
     /// column letters; a reference the edit does not move is copied as
     /// written. A reference wholly inside deleted rows or columns becomes
-    /// `#REF!`, and an area partly inside is cut to what survives. A shared
+    /// `#REF!`, and an area partly inside is cut to what survives. A
+    /// reference that covers the whole axis of the edit (rows 1 to 1048576,
+    /// or columns A to XFD) is left as written. A conditional format or data
+    /// validation whose first cell is deleted while its range survives has
+    /// its formula moved to the new first cell; LibreOffice writes `#REF!`
+    /// there instead, and the Excel check of part 5 decides. A shared
     /// formula group whose members would need different repairs is written
     /// unshared. A data table's `r1` and `r2` are repaired as references.
     /// When any formula text changes, the write sets `fullCalcOnLoad`;

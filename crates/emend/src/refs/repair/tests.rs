@@ -140,7 +140,8 @@ fn row_deletion() {
             ("A5:B8", moved("A5:B6")),
             ("A6:B9", moved("A5:B7")),
             ("A7:B9", moved("A5:B7")),
-            ("A1:B1048576", moved("A1:B1048574")),
+            // The whole axis stays whole (ruling H 1).
+            ("A1:B1048576", None),
             ("$A$3:$B$8", moved("$A$3:$B$6")),
             ("B8:A3", moved("B6:A3")),
             // Whole rows.
@@ -151,7 +152,7 @@ fn row_deletion() {
             ("6:7", moved("5:5")),
             ("7:7", moved("5:5")),
             ("$7:$9", moved("$5:$7")),
-            ("1:1048576", moved("1:1048574")),
+            ("1:1048576", None),
             // Whole columns are untouched by a row shift.
             ("A:C", None),
         ],
@@ -226,7 +227,7 @@ fn column_deletion() {
             ("B1:E5", moved("B1:C5")),
             ("C1:D5", GONE),
             ("D1:F5", moved("C1:D5")),
-            ("A1:XFD1", moved("A1:XFB1")),
+            ("A1:XFD1", None),
             ("A:B", None),
             ("B:D", moved("B:B")),
             ("C:D", GONE),
@@ -250,7 +251,7 @@ fn deletion_from_the_first_index() {
             ("A4", moved("A1")),
             ("A1:A3", GONE),
             ("A2:A9", moved("A1:A6")),
-            ("1:1048576", moved("1:1048573")),
+            ("1:1048576", None),
         ],
     );
     check(
@@ -263,6 +264,75 @@ fn deletion_from_the_first_index() {
             ("A:B", moved("A:A")),
             ("A:A", GONE),
         ],
+    );
+}
+
+#[test]
+fn an_interval_over_the_whole_axis_is_left_as_written() {
+    // Ruling H 1: on each axis, by an insertion and a deletion, with and
+    // without `$`, in the area, whole-row and whole-column forms; and an
+    // interval one short of the whole axis still takes the rule.
+    for insert in [true, false] {
+        check(
+            rows(insert, 2, 1),
+            SHEET,
+            true,
+            &[
+                ("A1:B1048576", None),
+                ("$A$1:$B$1048576", None),
+                ("B1048576:A1", None),
+                ("1:1048576", None),
+                ("$1:$1048576", None),
+                ("A1:XFD1048576", None),
+                ("$A$1:$XFD$1048576", None),
+                ("Data!A1:A1048576", None),
+            ],
+        );
+        check(
+            columns(insert, 2, 1),
+            SHEET,
+            true,
+            &[
+                ("A1:XFD1", None),
+                ("$A$1:$XFD$3", None),
+                ("A:XFD", None),
+                ("$A:$XFD", None),
+                ("A1:XFD1048576", None),
+                ("$A$1:$XFD$1048576", None),
+            ],
+        );
+    }
+    check(
+        rows(false, 2, 1),
+        SHEET,
+        true,
+        &[
+            ("A1:B1048575", moved("A1:B1048574")),
+            ("A2:B1048576", moved("A2:B1048575")),
+            ("1:1048575", moved("1:1048574")),
+            ("$2:$1048576", moved("$2:$1048575")),
+        ],
+    );
+    check(
+        rows(true, 2, 1),
+        SHEET,
+        true,
+        &[
+            ("A1:B1048575", moved("A1:B1048576")),
+            ("2:1048576", moved("3:1048576")),
+        ],
+    );
+    check(
+        columns(false, 2, 1),
+        SHEET,
+        true,
+        &[("A1:XFC1", moved("A1:XFB1")), ("$B:$XFD", moved("$B:$XFC"))],
+    );
+    check(
+        columns(true, 2, 1),
+        SHEET,
+        true,
+        &[("A:XFC", moved("A:XFD")), ("B1:XFD1", moved("C1:XFD1"))],
     );
 }
 
