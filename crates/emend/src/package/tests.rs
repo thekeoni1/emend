@@ -704,6 +704,64 @@ fn workbook_options_take_the_first() {
 // ----------------------------------------------------------------- errors
 
 #[test]
+fn a_part_whose_root_is_not_closed_is_refused_by_a_reader_and_a_rewrite() {
+    // `specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2 and 4: the
+    // stream refuses an element open at the end of the input, so a reader of
+    // the whole part and a rewrite of it each refuse with `Error::Xml`, where
+    // before they read or wrote it as if it were closed.
+    let unclosed = format!("{DECLARATION}\n<worksheet xmlns=\"{MAIN_NS}\"><sheetData/>");
+    let mut parts = smallest();
+    set(&mut parts, SHEET, unclosed);
+    let mut reader = package(parts.clone());
+    let cells: Result<Vec<_>, _> = reader.cells(SHEET).expect("the part is found").collect();
+    assert_xml(cells.expect_err("the cells of an unclosed worksheet were read"));
+
+    let mut rewrite = package(parts.clone());
+    rewrite.set_cell(
+        SHEET,
+        CellRef::parse(b"A1").expect("A1"),
+        Value::Number(1.0),
+    );
+    let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut out = Vec::new();
+    assert_xml(
+        rewrite
+            .write_to(&mut out)
+            .expect_err("an unclosed worksheet was rewritten"),
+    );
+
+    // The workbook part, read whole by `workbook`, likewise.
+    let mut parts = smallest();
+    set(
+        &mut parts,
+        b"xl/workbook.xml",
+        format!(
+            "{DECLARATION}\n<workbook xmlns=\"{MAIN_NS}\" xmlns:r=\"{ATTR_NS}\">\
+             <sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets>"
+        ),
+    );
+    assert_xml(
+        package(parts)
+            .workbook()
+            .expect_err("an unclosed workbook part was read"),
+    );
+
+    // The control: the same parts closed are read and rewritten.
+    let mut closed = smallest_package();
+    let cells: Result<Vec<_>, _> = closed.cells(SHEET).expect("found").collect();
+    assert!(cells.expect("closed cells").is_empty());
+    closed.set_cell(
+        SHEET,
+        CellRef::parse(b"A1").expect("A1"),
+        Value::Number(1.0),
+    );
+    let mut out = Vec::new();
+    closed
+        .write_to(&mut out)
+        .expect("a closed worksheet is rewritten");
+}
+
+#[test]
 fn open_reads_no_xml() {
     let mut parts = smallest();
     // A root tag with no closing bracket: not well-formed, and refused before

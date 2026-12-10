@@ -469,17 +469,57 @@ fn a_reader_failure_is_io_and_not_xml() {
 // ------------------------------------------------- the accepted limits
 
 #[test]
-fn the_three_accepted_classes_are_accepted_and_reconstruct() {
+fn the_two_accepted_classes_are_accepted_and_reconstruct() {
     // The module's Limits, from P1 ruling 2. Each is not well-formed XML, and
     // each must still come back byte for byte, because this layer's contract
     // is fidelity and not validation.
-    assert_eq!(reconstructs(b"<a>"), 1);
-    assert_eq!(reconstructs(b"<a>hi"), 2);
     assert_eq!(reconstructs(b"<a>&foo;</a>"), 3);
     assert_eq!(reconstructs(b"<a/><b/>"), 2);
     assert_eq!(reconstructs(b"text before <a/> and after"), 3);
-    // A `<` in text followed by a later `>` is read as a tag, not refused.
-    assert_eq!(reconstructs(b"<a>x < y</a>"), 3);
+    // A `<` in text followed by a later `>` is read as a tag, so the root's
+    // end tag is inside it and the root is still open at the end of the
+    // input: since ruling A 2 of `specs/0058` that is refused, after the
+    // three tokens before the end.
+    assert!(matches!(refusal(b"<a>x < y</a>"), Error::Xml(INDEX)));
+}
+
+#[test]
+fn an_element_open_at_the_end_of_the_input_is_refused() {
+    // `specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2 and 4: an
+    // unclosed root, an unclosed child inside a closed-looking prefix, and
+    // text after an open element are each `Error::Xml`, at the end of the
+    // input and not before it: every token up to the end comes back.
+    for (part, tokens) in [
+        (b"<a>".as_slice(), 1usize),
+        (b"<a>hi", 2),
+        (b"<sst><si><t>x</t></si>", 6),
+        (b"<a><b>", 2),
+        (b"<a><b/><c>x</c>", 5),
+    ] {
+        let mut stream = Stream::new(part, INDEX).expect("new");
+        let mut seen = 0usize;
+        let err = loop {
+            match stream.next() {
+                Ok(Some(_)) => seen += 1,
+                Ok(None) => panic!("{part:?} was read to its end without a refusal"),
+                Err(err) => break err,
+            }
+        };
+        assert!(matches!(err, Error::Xml(INDEX)), "{part:?}: got {err:?}");
+        assert_eq!(seen, tokens, "{part:?}: the tokens before the end");
+        // The stream is done: asking again is the end, not a new error.
+        assert!(
+            matches!(stream.next(), Ok(None)),
+            "{part:?}: read past the refusal"
+        );
+        assert!(matches!(refusal(part), Error::Xml(INDEX)), "{part:?}");
+    }
+    // The same documents closed are read to their end and reconstruct.
+    assert_eq!(reconstructs(b"<a></a>"), 2);
+    assert_eq!(reconstructs(b"<a>hi</a>"), 3);
+    assert_eq!(reconstructs(b"<sst><si><t>x</t></si></sst>"), 7);
+    assert_eq!(reconstructs(b"<a><b/><c>x</c></a>"), 6);
+    assert_eq!(reconstructs(b"<a/>"), 1);
 }
 
 #[test]

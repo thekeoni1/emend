@@ -184,6 +184,36 @@ fn the_tables_of_a_part_with_two_and_of_one_with_none_are_read() {
 }
 
 #[test]
+fn an_unclosed_table_part_is_refused_whole_and_its_head_still_read() {
+    // `specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2 and 4: the
+    // table read, which reads the part to its end, refuses a root left open;
+    // `part_ref`, which returns at the root's start tag, never reaches the end
+    // and still answers.
+    let open = format!(
+        "{DECLARATION}\n<table xmlns=\"{MAIN_NS}\" id=\"1\" name=\"T\" displayName=\"T\" \
+         ref=\"A1:B3\"><tableColumns count=\"2\"><tableColumn id=\"1\" name=\"x\"/>\
+         <tableColumn id=\"2\" name=\"y\"/></tableColumns>"
+    );
+    let parts = with_tables(
+        sheet_r("<sheetData/><tableParts count=\"1\"><tablePart r:id=\"rId1\"/></tableParts>"),
+        Some(&table_rel("rId1", "../tables/table1.xml")),
+        &[("xl/tables/table1.xml", open)],
+    );
+    let (_, mut package) = opened(parts);
+    assert_xml(
+        package
+            .tables(SHEET)
+            .expect_err("an unclosed table part was read"),
+    );
+    let index = package
+        .archive
+        .index_of(b"xl/tables/table1.xml")
+        .expect("the table part");
+    let head = part_ref(&mut package.archive.core, index, false).expect("the head is read");
+    assert_eq!(head.as_deref(), Some(b"A1:B3".as_slice()));
+}
+
+#[test]
 fn a_read_refuses_a_part_or_relationship_it_cannot_read() {
     let message = "a table part or its relationship cannot be read";
     let root = |attributes: &str| {

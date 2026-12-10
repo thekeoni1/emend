@@ -14057,9 +14057,10 @@ fn rewrite_part(
             }
         }
     }
-    // A part whose root never ends has nowhere to put an addition. The parser
-    // refuses an unclosed root before this, so this is the belt on top of the
-    // braces: an addition is never silently dropped.
+    // A part whose root never ends has nowhere to put an addition. The stream
+    // refuses an unclosed root before this (`Stream::next`, `specs/0058`
+    // ruling A 2), so this is the belt on top of the braces: an addition is
+    // never silently dropped.
     if !added && !additions.is_empty() {
         return Err(Error::Xml(index));
     }

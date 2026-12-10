@@ -33,7 +33,8 @@
 //! - [`Error::Xml`], carrying the entry's index: the part's bytes are not
 //!   well-formed XML as `quick-xml` reads it (see Limits for what that
 //!   includes), or they are not UTF-8 anywhere, in markup or in text, since
-//!   0.42 decodes text as `str`. Rendered as "not well-formed XML or not
+//!   0.42 decodes text as `str`, or the input ends with an element still
+//!   open (`specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2). Rendered as "not well-formed XML or not
 //!   UTF-8 (entry N)". The message carries the index and NEVER a position or
 //!   any bytes: the bytes either side of a parse error are content.
 //! - [`Error::Io`] when the underlying reader fails, so a failing disk is
@@ -54,14 +55,21 @@
 //! # Limits
 //!
 //! The parser runs with the crate's defaults: no trimming, end names checked,
-//! empty elements not expanded, a dangling `&` refused. Three classes that
-//! XML calls not well-formed are ACCEPTED by those defaults, measured and
-//! ruled in `specs/0009-package-layer.md`, "Planning rulings during P1",
-//! item 2:
+//! empty elements not expanded, a dangling `&` refused. Two classes that XML
+//! calls not well-formed are ACCEPTED by those defaults, measured and ruled
+//! in `specs/0009-package-layer.md`, "Planning rulings during P1", item 2:
 //!
-//! - an element left open at the end of the input (`<a>`, `<a>hi`);
 //! - an unknown entity in text (`<a>&foo;</a>`, a general reference event);
 //! - more than one root element (`<a/><b/>`), and text before or after one.
+//!
+//! A third that item named, an element left open at the end of the input
+//! (`<a>`, `<a>hi`), the parser accepts too; [`Stream::next`] refuses it. It
+//! counts the elements open, which is 0 at a part's first byte, and at the
+//! end of the input with one still open returns [`Error::Xml`], the error a
+//! reader gives for a part that ends inside an element
+//! (`specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2). Every reader
+//! and rewriter of a whole part therefore refuses an unclosed root; a reader
+//! that stops at an early element never reaches the end and is unchanged.
 //!
 //! A fourth joined them in P1 ruling 4, found by this module's own binary-part
 //! test: a character XML forbids that is valid UTF-8 is accepted and
@@ -73,8 +81,7 @@
 //! `Xml` error above reports.
 //!
 //! A null rewrite of such a part still reproduces it byte for byte, which is
-//! this layer's contract; whether a package part with an unclosed root is
-//! refused is the package parsers' question in part 2 P2, not this module's.
+//! this layer's contract.
 //!
 //! Two more limits of the mechanism:
 //!
@@ -190,6 +197,8 @@ pub struct Stream<R: Read> {
     /// The input position after the last token returned.
     seen: u64,
     done: bool,
+    /// The elements started and not yet ended: 0 at the part's first byte.
+    open: u64,
 }
 
 impl<R: Read> Stream<R> {
@@ -225,6 +234,7 @@ impl<R: Read> Stream<R> {
             origin,
             seen: origin,
             done: false,
+            open: 0,
         })
     }
 
@@ -237,6 +247,9 @@ impl<R: Read> Stream<R> {
     }
 
     /// The next token, or `None` at the end of the input.
+    ///
+    /// The end of the input with an element still open is [`Error::Xml`], not
+    /// `None` (see the module's Limits).
     ///
     /// Not [`Iterator::next`], and it cannot be: a [`Token`] borrows the
     /// stream until the following call, which the standard trait's item type
@@ -259,9 +272,17 @@ impl<R: Read> Stream<R> {
                 return Err(parse_error(err, index));
             }
         };
-        if matches!(event, Event::Eof) {
-            self.done = true;
-            return Ok(None);
+        match event {
+            Event::Eof => {
+                self.done = true;
+                if self.open > 0 {
+                    return Err(Error::Xml(index));
+                }
+                return Ok(None);
+            }
+            Event::Start(_) => self.open += 1,
+            Event::End(_) => self.open = self.open.saturating_sub(1),
+            _ => {}
         }
         let end = self.origin + self.reader.buffer_position();
         self.reader.get_mut().get_mut().release_to(from);
