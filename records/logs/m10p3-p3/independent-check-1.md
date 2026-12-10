@@ -13,7 +13,7 @@ check" in `README.md`).
 
 **Independent check, M10 part 3 P3**
 
-I read only the six files in `/home/dev/.cache/emend-build/m10p3-p3/check1/`. Besides read-only grep, awk, sed and wc, I ran sha256sum and cmp, which change nothing. Both hashes match the draft's table: gate.log is c53ef7b1... and comparison.txt is 7cd63362.... comparison.txt is byte-identical to gate.log lines 10480 to 16041.
+I read only the six files in `<home>/.cache/emend-build/m10p3-p3/check1/`. Besides read-only grep, awk, sed and wc, I ran sha256sum and cmp, which change nothing. Both hashes match the draft's table: gate.log is c53ef7b1... and comparison.txt is 7cd63362.... comparison.txt is byte-identical to gate.log lines 10480 to 16041.
 
 **1. Does the diff do what the spec (with ruling G) says, and nothing else? Verdict: partly (mostly yes).**
 

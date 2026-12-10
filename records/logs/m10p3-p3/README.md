@@ -26,6 +26,13 @@ into the spec after this record commit.
 | comparison.txt | the comparison's stdout: per member and edit each key's count, the totals per group and edit, the list lines of the generated members, the summary | 7cd633627a6ddaa2ba2b47ea82312be3fc2677e0d500f42807455cb1936b53e4 |
 | independent-check-1.md | the independent check's answer, verbatim, under a short header | d5ec9c5a6050e4945167f01e622f773c6cfb13c7f1706d4bdc22af2eb6b17c25 |
 
+The close-out wrote line 16 of `independent-check-1.md`, the checker's
+directory, with `<home>` for the home directory (ruling I 2), so the
+file's sha256 is no longer the table's
+d5ec9c5a6050e4945167f01e622f773c6cfb13c7f1706d4bdc22af2eb6b17c25 (the
+record commit 6994fb0) but
+f7a94010d8640d86a74cfb864e9a2d74b37d2501fc2cbc94f924a636b02afedf.
+
 The size record this phase adds is
 `records/size-m10p3-2026-12-10-2e1090a.md`.
 

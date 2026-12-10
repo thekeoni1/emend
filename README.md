@@ -189,6 +189,18 @@ was also removed: of 112 tried, 99 were written and 13 refused, and
 LibreOffice opened all 99 outputs
 (`records/logs/m10p3-p2/README.md`).
 
+LibreOffice made the same edits for comparison, on part 2's sample of
+37 corpus workbooks and 5 generated ones, one sheet each. Of the 84
+renames and removals, emend wrote 69 and refused 15 removals, which
+LibreOffice was not asked to make, and LibreOffice opened all 69 of
+emend's outputs. On the corpus renames, 263757 of 263773 texts compared
+were equal. The other 16 are hyperlink locations: emend writes the new
+name, and LibreOffice keeps a sheet name its workbook no longer holds.
+LibreOffice does not write back 21 other locations at all. On the corpus
+removals, 2232 of 2403 texts were equal, and all 171 others differ the
+same way: LibreOffice writes `#REF!` for the whole reference, where
+emend keeps the cell after `#REF!` (`records/logs/m10p3-p3/README.md`).
+
 The sheet repair has these limits. As above, sheet names compare without
 regard to ASCII case only. A reference qualified with a sheet range
 (`Jan:Mar!A1`) is left as written and counted. On a removal, chart series
