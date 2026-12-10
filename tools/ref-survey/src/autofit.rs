@@ -13,7 +13,9 @@
 //!   whose report then counts that column's cells; the width that fit gives
 //!   is compared with the first. For each compared column a line
 //!   `<id> column <n> <kind> <substituted|named> <characters|none>
-//!   <difference>` says what set the fitted width (ruling H 3): each of the
+//!   <difference>` says what set the fitted width (ruling H 3); `<n>` is the
+//!   column's ordinal among the workbook's compared columns, counted from 1
+//!   in the order they are compared, and not its column number. Each of the
 //!   column's cells is fitted alone, and the widest one's kind (`string`,
 //!   `number_rendered`, `number_estimated`, `boolean`, `other`), whether its
 //!   font was substituted, and the characters measured (a string's longest
@@ -49,9 +51,12 @@
 //! within 5 digit widths:
 //! never a sheet name, a cell's content, a format code, a font name or a
 //! refusal's message. `total` lines sum every workbook; `small` lines sum
-//! the workbooks whose fit counts at most 1,000,000 cells (the report's
-//! five buckets, merged, wrapped, rotated, unread and measured, summed), so the two scale workbooks of the corpus are left
-//! out of them.
+//! the workbooks counting at most 1,000,000 cells in the report's five
+//! buckets (merged, wrapped, rotated, unread and measured, summed). In
+//! `--autofit-fit` and `--autofit-write` those are the cells of the
+//! workbook's fit, so the two scale workbooks of the corpus are left out.
+//! In `--autofit-compare` they are the cells of the workbook's compared
+//! columns alone, each column fitted by itself, and not the workbook's.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -849,9 +854,9 @@ fn cut_cols(data: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     let mut reader = Reader::from_reader(data);
     let mut buf = Vec::new();
     let mut depth = 0usize;
-    let mut found: Option<(usize, usize)> = None;
+    let mut found: Option<(u64, u64)> = None;
     loop {
-        let before = usize::try_from(reader.buffer_position()).ok()?;
+        let before = reader.buffer_position();
         let event = reader.read_event_into(&mut buf).ok()?;
         match event {
             Event::Start(e) => {
@@ -874,7 +879,7 @@ fn cut_cols(data: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
                             _ => {}
                         }
                     }
-                    let after = usize::try_from(reader.buffer_position()).ok()?;
+                    let after = reader.buffer_position();
                     found = Some((before, after));
                 } else {
                     depth += 1;
@@ -885,7 +890,7 @@ fn cut_cols(data: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
                     if found.is_some() {
                         return None;
                     }
-                    let after = usize::try_from(reader.buffer_position()).ok()?;
+                    let after = reader.buffer_position();
                     found = Some((before, after));
                 }
             }
@@ -897,6 +902,8 @@ fn cut_cols(data: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     }
     Some(match found {
         Some((start, end)) => {
+            let start = usize::try_from(start).ok()?;
+            let end = usize::try_from(end).ok()?;
             let mut rest = data[..start].to_vec();
             rest.extend_from_slice(&data[end..]);
             (rest, data[start..end].to_vec())
