@@ -694,9 +694,9 @@ pub(crate) fn compare(
 /// `kind_qualifier_neither`); and, where emend's alone does, each of
 /// LibreOffice's qualifiers that differ by what they name: a deleted sheet
 /// (`kind_qualifier_lo_deleted`), a sheet its workbook holds
-/// (`kind_qualifier_lo_present`) or one it does not, as the renamed
-/// sheet's old name (`kind_qualifier_lo_absent`) (`specs/0056`, P3 point
-/// 4).
+/// (`kind_qualifier_lo_present`) or a sheet its workbook does not hold
+/// (`kind_qualifier_lo_absent`); the count does not test which sheet that
+/// is (`specs/0056`, P3 point 4, and ruling I 1).
 pub(crate) fn compare_with(
     a: &BTreeMap<Place, String>,
     b: &BTreeMap<Place, String>,
