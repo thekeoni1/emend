@@ -429,3 +429,47 @@ P2 is DONE. Nothing is pushed.
    report's counts, and the limits (ASCII case, sheet ranges,
    charts and hyperlinks on a removal, cached names in chart
    parts, quoting may differ from Excel's in style).
+
+## Planning ruling G at P3's stop (2026-12-09)
+
+Planning read the four commits (the runner, the macro, the README
+and the crate documents in full; the comparison tool's printing),
+the driver's lines against P2's (758 lines, sha256 a70fbac0...)
+and the dry log's counts: 173 as expected, 2 not, 0 findings. The
+figures below are the dry run's and are the implementer's until
+the logged run.
+
+1. The plain removal rule has no caller but the tests. It is
+   compiled for tests alone and carries no allowance.
+2. The dry run's two failures are the driver's own: a phrase read
+   across a line break, and a count of lines where a sum of totals
+   was meant. Both fixes are accepted.
+3. The README says "texts compared" and names what they are; the
+   count holds formulas, names, hyperlink locations, chart series
+   and pivot sources, and the word "formula" alone is too narrow.
+4. The runner's copy to a writable path for a rename and a
+   removal is accepted: LibreOffice opens a file on the read-only
+   mount read-only and then leaves a sheet's name as it was
+   without an error. Part 2's two edits build the command they
+   built before, which the driver checks.
+5. Findings on the comparison, none of them a change to emend:
+   - a rename's cell formulas, names and rule formulas agree but
+     for hyperlink locations. LibreOffice does not rewrite a
+     location: it keeps the old name or does not write the
+     location back. emend rewrites it, by decision 1;
+   - on a removal LibreOffice writes `#REF!` for the whole
+     reference where emend writes `#REF!A3`. Decision 2 stands;
+   - on a removal LibreOffice points a chart's series at a sheet
+     that remains; emend leaves the series as written and counts
+     the chart part, by the spec;
+   - the rule and cell texts on one side alone have part 2's
+     causes.
+   Each goes to part 5, where Excel is the measure.
+6. Chart series on one side alone and present on both workbooks
+   have no tested cause yet. The tool gains counts that test one:
+   per side, the series that name the renamed sheet's new name,
+   and of the series on one side alone, those that do. If none on
+   one side alone names it, the rename's series agree and the rest
+   is LibreOffice's rewriting of chart parts. Planning rules on
+   the counts at the next stop.
+7. The other decisions the implementer listed are accepted.
