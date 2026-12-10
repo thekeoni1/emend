@@ -197,3 +197,94 @@ Row heights, wrapped text, rich text runs measured run by run,
 the filter button's allowance, fonts beyond the two families,
 kerning and hinting, rendering to any image, and calculation
 (Milestone 11).
+
+## Planning ruling A at P1's stop (2026-12-10)
+
+Read: the doc commit ffa815a, the uncommitted tree, the table's
+head, the two tools' manifests and the lock file's entry.
+
+1. U+00AD in Carlito, which has no glyph for it, takes the
+   face's hyphen advance, as Liberation Sans's own does. Kept.
+2. The reader `ttf-parser` 0.25.1 (MIT or Apache-2.0, nothing
+   under it as built) is accepted for the tool alone.
+3. The table holds advance widths read from the fonts and no
+   font software. Its head comment and the record are the
+   licence note in the source; the README names the two families
+   and their licence at P3.
+4. The corpus gives 12 `bestFit` columns. P3 compares those and
+   the README gives the count. No generated workbook stands in
+   for Excel's widths: none can be made here. The claim of
+   closeness to Excel rests on part 5's Excel check, which gains
+   autofit's items.
+5. Most corpus cells use a font outside the five names. Before
+   the fallback is ruled on, the survey counts default fonts,
+   value cells and the `bestFit` columns' cells against a longer
+   fixed list of public font names, written in the tool; a name
+   outside the list is still counted and never printed.
+6. A font size is read as a number: "10.0" is 10.
+7. The list of rendered formats is wider in the proposal than
+   decision 2's wording; it goes to the maintainer.
+8. The driver is written after these rulings. It holds a control
+   that fails when a survey rule is broken.
+
+## Decision 5 (maintainer, 2026-12-10) and ruling B
+
+5. The rendered formats. **A (taken):** the wider list, answered
+   in the planning session after P1's survey. B: the narrow list
+   of the spec's first wording.
+
+Ruling B, the list under decision 5 A:
+
+- Rendered built-ins: 0, 1 to 4, 9, 10, 14 to 22, 37 to 40, 45
+  to 47, and 49, where a number shows as General.
+- Rendered custom codes: those the survey's rule classes
+  general, fixed, percent and datetime, through one reader of a
+  format code: quoted and escaped text written as it is; a
+  colour or locale bracket ignored; a currency bracket writing
+  its symbol; `_x` taking x's width; `*x` taking none; the
+  section chosen by the value's sign.
+- Estimated and counted: fraction, scientific, text, a code
+  mixing General with other parts, every other code, elapsed
+  time brackets, a condition bracket, and built-ins 5 to 8, 11
+  to 13, 27 to 36, 41 to 44, 48 and 50 to 58.
+- Month and day names and the AM and PM marks are written in
+  English whatever the locale bracket says.
+- A code the reader cannot follow is estimated, never an error.
+
+## Decision 6 (maintainer, 2026-12-10) and ruling C
+
+6. The families in the table. **A (taken):** five open families,
+   answered in the planning session after the survey's font
+   figures. B: DejaVu Sans added alone. C: the two of decision 1.
+
+Ruling C, the table and the names under decision 6 A. It
+replaces the two-family text of "The width table"; the rest of
+that section holds.
+
+- Families, each regular and bold: Carlito, Liberation Sans,
+  Liberation Serif, Liberation Mono, DejaVu Sans. The first four
+  come from the two packages already fetched; DejaVu Sans from
+  the package `fonts-dejavu-core`, fetched and recorded the same
+  way, its licence text quoted in the record as the others are.
+  A licence that is not permissive is a stop.
+- Names measured with a family's table and not counted as
+  substituted, compared without regard to ASCII case:
+  Carlito: Calibri, Carlito.
+  Liberation Sans: Arial, Helvetica, Liberation Sans.
+  Liberation Serif: Times New Roman, Times, Liberation Serif.
+  Liberation Mono: Courier New, Courier, Liberation Mono.
+  DejaVu Sans: DejaVu Sans, Bitstream Vera Sans.
+- Names measured with a family's table and counted as
+  substituted:
+  Carlito: Calibri Light, Aptos, Aptos Narrow.
+  Liberation Sans: Helvetica Neue, Arial Narrow.
+  Liberation Serif: Cambria, Georgia.
+  Liberation Mono: Consolas.
+  DejaVu Sans: Verdana, Tahoma.
+- Any other name, and a font with no name: Liberation Sans's
+  table, counted as substituted.
+- A character a face has no glyph for is reported at the stop
+  with what the tool wrote for it, as U+00AD was.
+- The README says at P3 that Aptos Narrow, a current default of
+  Excel, is measured with Carlito's widths, and part 5's Excel
+  check measures how far that is off.
