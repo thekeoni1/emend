@@ -206,6 +206,17 @@ fn print(
     for key in keys {
         let _ = writeln!(out, "total\t{prefix}.{key}\t{}", get(key));
     }
+    // The refusals by message, summed over the corpus (ruling D 2).
+    let mut refusals = Counts::new();
+    for (_, counts) in per_book {
+        for (key, n) in counts.iter().filter(|(key, _)| key.starts_with(REFUSAL)) {
+            add(&mut refusals, key, *n);
+        }
+    }
+    for (key, n) in &refusals {
+        let (place, message) = key[REFUSAL.len()..].split_once('|').unwrap_or(("", ""));
+        let _ = writeln!(out, "refusal\t{prefix}.{place}\t{message}\t{n}");
+    }
     let _ = writeln!(out, "summary\tworkbooks\t{}", per_book.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
     let ok = !per_book.is_empty() && whole(&get);
@@ -245,8 +256,9 @@ pub fn rename_main(args: &[std::ffi::OsString]) -> ExitCode {
         per_book.push((id.clone(), counts));
     }
     print("rn", RENAME_KEYS, &per_book, other_files, |get| {
+        // Ruling D 1: case only counted apart, no other difference.
         get("other_differences") == 0
-            && get("case_only") == 0
+            && get("texts_equal") + get("quoting_only") + get("case_only") == get("texts_compared")
             && get("texts_compared") > 0
             && get("sheets_tried")
                 == get("sheets_written")
@@ -298,17 +310,38 @@ fn sheet_names(input: &[u8]) -> Result<Vec<String>, ()> {
         .collect())
 }
 
-/// One write with the repair on after `edit`; `None` when the call or the
-/// write refuses, `Some(Err)` marking which.
+/// The prefix of a refusal's count key: `refusal|<place>|<message>`.
+const REFUSAL: &str = "refusal|";
+
+/// A refusal's message as printed: the core's own fixed text for a package
+/// or unsupported error (a `&'static str`, which names nothing of a
+/// workbook), and the error's kind alone for any other.
+fn message(error: &emend::Error) -> String {
+    match error {
+        emend::Error::Package(text) | emend::Error::Unsupported(text) => (*text).to_string(),
+        emend::Error::Io(_) => "(an I/O error)".to_string(),
+        _ => "(an error of the archive)".to_string(),
+    }
+}
+
+/// Counts a refusal at `place` by its message.
+fn refused(counts: &mut Counts, place: &str, error: &emend::Error) {
+    add(counts, &format!("{REFUSAL}{place}|{}", message(error)), 1);
+}
+
+/// One write with the repair on after `edit`; on a refusal, whether the
+/// call refused (`true`) or the write (`false`), with the error.
 fn written(
     input: &[u8],
     edit: impl FnOnce(&mut Package<Cursor<Vec<u8>>>) -> Result<(), emend::Error>,
-) -> Result<(Vec<u8>, RepairReport), bool> {
-    let mut package = Package::open(Cursor::new(input.to_vec())).map_err(|_| true)?;
+) -> Result<(Vec<u8>, RepairReport), (bool, emend::Error)> {
+    let mut package = Package::open(Cursor::new(input.to_vec())).map_err(|e| (true, e))?;
     package.set_reference_repair(true);
-    edit(&mut package).map_err(|_| true)?;
+    edit(&mut package).map_err(|e| (true, e))?;
     let mut out = Vec::new();
-    let report = package.write_to_reporting(&mut out).map_err(|_| false)?;
+    let report = package
+        .write_to_reporting(&mut out)
+        .map_err(|e| (false, e))?;
     Ok((out, report))
 }
 
@@ -318,16 +351,24 @@ fn rename_book(id: &str, path: &Path, keep: Option<&Path>, counts: &mut Counts) 
     let before = all_texts(&input)?;
     for (n, name) in names.iter().enumerate() {
         add(counts, "sheets_tried", 1);
-        let Ok((first, report)) = written(&input, |p| p.rename_sheet(name, FIXED)) else {
-            add(counts, "sheets_refused_first", 1);
-            continue;
+        let (first, report) = match written(&input, |p| p.rename_sheet(name, FIXED)) {
+            Ok(done) => done,
+            Err((_, error)) => {
+                add(counts, "sheets_refused_first", 1);
+                refused(counts, "first", &error);
+                continue;
+            }
         };
         if let Some(keep) = keep {
             fs::write(keep.join(format!("{id}-{n}.xlsx")), &first).map_err(|_| ())?;
         }
-        let Ok((second, _)) = written(&first, |p| p.rename_sheet(FIXED, name)) else {
-            add(counts, "sheets_refused_second", 1);
-            continue;
+        let second = match written(&first, |p| p.rename_sheet(FIXED, name)) {
+            Ok((second, _)) => second,
+            Err((_, error)) => {
+                add(counts, "sheets_refused_second", 1);
+                refused(counts, "second", &error);
+                continue;
+            }
         };
         add(counts, "sheets_written", 1);
         add(counts, "qualifiers_renamed", report.qualifiers_renamed);
@@ -448,12 +489,14 @@ fn removal_book(id: &str, path: &Path, keep: &Path, counts: &mut Counts) -> Resu
         add(counts, "sheets_tried", 1);
         let (output, report) = match written(&input, |p| p.remove_sheet(name)) {
             Ok(done) => done,
-            Err(true) => {
+            Err((true, error)) => {
                 add(counts, "refused_at_call", 1);
+                refused(counts, "call", &error);
                 continue;
             }
-            Err(false) => {
+            Err((false, error)) => {
                 add(counts, "refused_at_write", 1);
+                refused(counts, "write", &error);
                 continue;
             }
         };
