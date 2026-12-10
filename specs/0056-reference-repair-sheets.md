@@ -302,3 +302,24 @@ P1 is DONE. Nothing is pushed.
 5. With `refs` off, or the switch off, every existing test's
    output is unchanged, and the format probe and the budget are
    as they are.
+
+## Planning ruling D on P2's corpus runs (2026-12-09)
+
+The implementer asked before building the driver's checks. The
+figures are its own, from a run that is not the logged one.
+
+1. A text that differs from the input only in the ASCII case of
+   the renamed sheet's name is counted apart as `case_only`,
+   printed, and is no failure. The rule matches without regard to
+   ASCII case and writes the new name as given, so the way back
+   writes the sheet's own case. The driver checks that equal,
+   quoting only and case only sum to the texts compared and that
+   no text differs otherwise.
+2. A sheet the core will not rename back, because its own name is
+   one the core refuses as a new name, is counted as refused at
+   the second call, printed, and is no failure. The driver checks
+   tried = written + refused at the first call + refused at the
+   second, and that each refusal's message is one the core gave
+   before this part. That the core refuses to give a sheet back a
+   name it accepts on reading is recorded here as a finding for
+   a later part; nothing changes now.
