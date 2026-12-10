@@ -167,7 +167,7 @@ cost; planning rules then.
 
 | Phase | Work | State |
 |-------|------|-------|
-| P1 | the tool and the committed table with its record; the corpus survey of fonts, number formats, `bestFit` columns, wrapped and merged cells | not started |
+| P1 | the tool and the committed table with its record; the corpus survey of fonts, number formats, `bestFit` columns, wrapped and merged cells | DONE 2026-12-10 (code 1b0a6c0, record 3ee66b2 local) |
 | P2 | the feature: measuring, rendering, the calls, the report, the tests, the size record | not started |
 | P3 | the corpus comparison against `bestFit` widths; LibreOffice opens the outputs; the README and crate documents | not started |
 | Close | the close-out push, carrying 65fe9fd and this part's commits; the branch alone, no tag | not started |
@@ -288,3 +288,94 @@ that section holds.
 - The README says at P3 that Aptos Narrow, a current default of
   Excel, is measured with Carlito's widths, and part 5's Excel
   check measures how far that is off.
+
+## Planning ruling D, the word for P1's logged run (2026-12-10)
+
+Given by message before the run and written here after the
+record commit. Planning read the doc commit 2355d04 and the code
+commit 1b0a6c0, the driver (sha256 47629197...) and the table's
+generator (sha256 efefaed1...) in full, and the second dry run:
+102 as expected, 0 not, 0 findings; the table regenerated equal
+to the committed one (51476 bytes, sha256 cf3b2c12...).
+
+1. DejaVu Sans's licence, the Bitstream Vera licence with the
+   DejaVu changes in the public domain, is permissive. The
+   face's own note on glyphs from Arev is recorded in the log
+   and the record's README says so.
+2. The first dry run's two failures were the driver's own key
+   grammar; the fix is accepted.
+3. The report gave one hash from memory and corrected it
+   unasked. A hash is printed before it is written.
+4. One logged run at 1b0a6c0 with the driver as read. Then the
+   record: README, log, driver, generator, the survey's output,
+   one independent check, files scanned before the commit.
+
+## Planning verification of P1 (2026-12-10)
+
+Read from the record commit 3ee66b2 and its six files.
+
+- The log is the driver's as ruled on (sha256 47629197...), run
+  once from 17:43:39Z to 17:52:11Z: 102 as expected, 0 not, 0
+  findings, all as expected. The table regenerated from the
+  recorded faces is the committed one (51476 bytes, sha256
+  cf3b2c12...).
+- The survey's file holds ids, counts and names of the fixed
+  list alone: every key that is not lower case is one of the 26
+  names or the cell type's own spelling.
+- The record's files hold no path under a home directory. The
+  privacy scan over 65fe9fd..3ee66b2: 4 commits, 3256 blobs, 0
+  findings. The message ends with the one trailer line.
+- The independent check answered yes, partly, partly. Its points
+  left for planning:
+  the tool depends on the crate with `autofit` on, so a build of
+  the whole workspace compiles the feature in. Accepted, as
+  `ref-survey` does it; the feature-off sets stay covered by the
+  no-feature clippy, doc and MSRV runs, and P2's size record
+  shows the probe without the feature unchanged.
+  The survey's name list lacks Times, Courier and Bitstream Vera
+  Sans of ruling C. They are added in P2; the survey is run
+  again at P3.
+- The implementing session reported two slips of its own, a hash
+  from memory and a hash of an empty input; neither reached a
+  commit.
+
+P1 is DONE. Local and unpushed: 65fe9fd, ffa815a, 2355d04,
+1b0a6c0, 3ee66b2.
+
+## P2: the brief's points (planning, 2026-12-10)
+
+1. The module `autofit` becomes public behind the feature. Its
+   parts: the table (P1), the name map of ruling C, the reader
+   of a format code and the renderers of ruling B, General, the
+   measure, the three calls and `text_width`.
+2. Pixels. A face's advance in pixels at a size in points is
+   advance x size x 96 / 72 / units per em. The maximum digit
+   width is the default font's digit advance in pixels rounded
+   to the nearest whole pixel, a half up. A text's width is the
+   sum of its characters' advances in pixels, rounded up. The
+   tests assert 7 for Calibri 11 and for Arial 10.
+3. A font's size is read as a number. A font with no size takes
+   the default font's; a default font with none takes 11.
+4. A bold font uses the bold face. An italic one uses the face
+   of its weight.
+5. Dates. A serial is converted with `dates`, in the workbook's
+   date system. A serial `dates` refuses is measured as General.
+6. A string's text is measured as it is stored: no trimming. A
+   character below U+0020 other than a line break counts
+   nothing.
+7. The report's counts are `u64`. A column's cells are counted
+   once each; the widest cell alone sets the width.
+8. `autofit_column` and `autofit_columns` record widths as
+   `set_column_width` does and are edits like it: with the
+   repair switch on, the one-edit rule of `specs/0055` treats
+   them as it treats `set_column_width`.
+9. Errors. A column outside `1..=16384` and a part that is not
+   in the input are refused with the messages the core already
+   uses for them. A malformed worksheet is the error `cells`
+   gives.
+10. At the stop: what seeing pending edits would cost, the
+    size record (the probe without the feature unchanged at
+    989480, budget 456264; the feature's cost over it), and
+    every place the spec's rules were ambiguous in code.
+11. No corpus run in P2. Fixture workbooks are generated and
+    fictional.
