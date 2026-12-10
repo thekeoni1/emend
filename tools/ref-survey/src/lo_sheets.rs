@@ -13,8 +13,10 @@
 //!   `sheet_runs::FIXED`) and `<out>/emend/<id>-remove.xlsx` (the sheet
 //!   removed), each from the input, and one line of `<out>/plan.tsv` per
 //!   edit: the id, the input's file name, the sheet's position from 0, the
-//!   edit, and `written` or `refused`. A refusal's message is never
-//!   written or printed. `tools/ref-survey/lo/run.sh` then has LibreOffice
+//!   edit, and `written` or `refused`. A refusal's message goes to
+//!   `<out>/refusals.tsv` (the id, the edit, where it came: `open`, `call`
+//!   or `write`, and the message) and is never printed; stdout says
+//!   `<id> <edit> refused_at <where>`. `tools/ref-survey/lo/run.sh` then has LibreOffice
 //!   perform the same edits, and skips an edit emend refused.
 //! - `--lo-sheets-compare <out>` compares each pair as `--lo-compare` does
 //!   (cell formulas, defined names and rule formulas, by their reference
@@ -187,19 +189,27 @@ fn sheet_book() -> Result<Vec<u8>, ()> {
     )
 }
 
-/// emend's output of `edit` on the sheet at `position`, the repair on;
-/// `None` when the call or the write refuses.
-fn edited(input: &[u8], position: usize, edit: &str) -> Option<Vec<u8>> {
-    let mut package = Package::open(Cursor::new(input.to_vec())).ok()?;
-    let name = package.workbook().ok()?.sheets.get(position)?.name.clone();
+/// emend's output of `edit` on the sheet at `position`, the repair on; on
+/// a refusal, where it came (`open`, `call` or `write`) and its message,
+/// which the caller writes to a file and never prints (`specs/0056` ruling
+/// E 1).
+fn edited(input: &[u8], position: usize, edit: &str) -> Result<Vec<u8>, (&'static str, String)> {
+    let refused = |place: &'static str| move |e: emend::Error| (place, e.to_string());
+    let mut package = Package::open(Cursor::new(input.to_vec())).map_err(refused("open"))?;
+    let workbook = package.workbook().map_err(refused("open"))?;
+    let Some(sheet) = workbook.sheets.get(position) else {
+        return Err(("open", "no sheet at the position".to_string()));
+    };
+    let name = sheet.name.clone();
     package.set_reference_repair(true);
     match edit {
-        "rename" => package.rename_sheet(&name, FIXED).ok()?,
-        _ => package.remove_sheet(&name).ok()?,
+        "rename" => package.rename_sheet(&name, FIXED),
+        _ => package.remove_sheet(&name),
     }
+    .map_err(refused("call"))?;
     let mut out = Vec::new();
-    package.write_to(&mut out).ok()?;
-    Some(out)
+    package.write_to(&mut out).map_err(refused("write"))?;
+    Ok(out)
 }
 
 pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
@@ -239,6 +249,7 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
     }
     let mut plan = String::new();
     let mut names = String::new();
+    let mut refusals = String::new();
     let mut stdout = io::stdout().lock();
     let (mut members, mut none) = (0u64, 0u64);
     for (id, (name, input)) in &books {
@@ -254,7 +265,7 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
         }
         for edit in EDITS {
             let status = match edited(input, position, edit) {
-                Some(bytes) => {
+                Ok(bytes) => {
                     if fs::write(out.join("emend").join(format!("{id}-{edit}.xlsx")), bytes)
                         .is_err()
                     {
@@ -263,7 +274,11 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
                     }
                     "written"
                 }
-                None => "refused",
+                Err((place, message)) => {
+                    refusals.push_str(&format!("{id}\t{edit}\t{place}\t{message}\n"));
+                    let _ = writeln!(stdout, "{id}\t{edit}\trefused_at\t{place}");
+                    "refused"
+                }
             };
             plan.push_str(&format!("{id}\t{name}\t{position}\t{edit}\t{status}\n"));
             let _ = writeln!(stdout, "{id}\t{edit}\temend\t{status}");
@@ -271,6 +286,7 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
     }
     if fs::write(out.join("plan.tsv"), plan).is_err()
         || fs::write(out.join("names.tsv"), names).is_err()
+        || fs::write(out.join("refusals.tsv"), refusals).is_err()
     {
         let _ = writeln!(io::stderr(), "error: the plan cannot be written");
         return ExitCode::from(2);
@@ -626,6 +642,10 @@ mod tests {
             ["'ZQ RENAMED''S'!$A$1:$A$3", "'ZQ RENAMED''S'!$B$1"].map(|s| lo::shown(&lo::items(s)))
         );
         let removed = edited(&bytes, 0, "remove").unwrap();
+        // A workbook of one sheet: the core refuses the removal at the call.
+        let single = lo::generated("gen-full").unwrap();
+        assert_eq!(edited(&single, 0, "remove").unwrap_err().0, "call");
+        assert_eq!(edited(&single, 9, "rename").unwrap_err().0, "open");
         let (order, _, _) = lo::book_with(&removed, true).unwrap();
         assert_eq!(order, ["PLAN"]);
         // The chart is left as written on a removal, naming the removed sheet.
