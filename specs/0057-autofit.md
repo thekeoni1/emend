@@ -169,7 +169,7 @@ cost; planning rules then.
 |-------|------|-------|
 | P1 | the tool and the committed table with its record; the corpus survey of fonts, number formats, `bestFit` columns, wrapped and merged cells | DONE 2026-12-10 (code 1b0a6c0, record 3ee66b2 local) |
 | P2 | the feature: measuring, rendering, the calls, the report, the tests, the size record | DONE 2026-12-10 (code 391f31b and e38e794, record 4524dee local) |
-| P3 | the corpus comparison against `bestFit` widths; LibreOffice opens the outputs; the README and crate documents | not started |
+| P3 | the corpus comparison against `bestFit` widths; LibreOffice opens the outputs; the README and crate documents | DONE 2026-12-10 (code 240dfab to 1a617da, record b5acf56 local) |
 | Close | the close-out push, carrying 65fe9fd and this part's commits; the branch alone, no tag | not started |
 
 Logs: `records/logs/m10p4-p1`, `-p2`, `-p3`, `-close`.
@@ -567,3 +567,52 @@ run: 150 as expected, 1 not, 0 findings.
    fit's and the write's outputs as the log holds them, the
    survey's file, one independent check, files scanned before
    the commit.
+
+## Planning verification of P3 (2026-12-10)
+
+Read from the record commit b5acf56 and its eight files.
+
+- The log is the driver's (sha256 0924b497...), which differs
+  from the one read at the third stop in the expected cost, the
+  commit chain and the file lists, as ruling I 3 allowed. Run
+  once from 21:27:00Z to 21:38:16Z at 1a617da: 158 as expected,
+  0 not, 0 findings, all as expected.
+- From the log: the 12 column lines as reported at the third
+  stop; 37 outputs, in none an entry other than the fitted sheet
+  differing, 35 differing in `<cols>` alone and 2 identical;
+  LibreOffice opened 37 of 37; the feature's costs 103276 and
+  53220, checked.
+- The record's files hold no path under a home directory and no
+  corpus file name: every workbook name in them is a 12-hex id
+  or a fixture's. The privacy scan over 4524dee..b5acf56: 9
+  commits, 3282 blobs, 0 findings. The message ends with the one
+  trailer line.
+- The independent check answered partly, yes, partly. Its points
+  left for planning go to the close-out (ruling J 1) or stand:
+  no control plants a refusal by the workbook read, accepted;
+  the long feature line in the README is as its neighbours are;
+  the size record's four clauses rest on the implementing
+  session's measurement outside the logged run, as it says.
+
+P3 is DONE. Local and unpushed: 65fe9fd through b5acf56, 20
+commits on origin's 6062613.
+
+## Planning ruling J, the close-out (2026-12-10)
+
+1. One commit before the driver: in the comparison tool, the
+   documentation says that a column line's number is the
+   column's ordinal within its workbook and what the small lines
+   mean in the compare mode, and the byte positions of the
+   `<cols>` cut are `u64`. No output of the tool changes.
+2. The close-out driver is built from part 3's, without
+   LibreOffice: the range from 6062613 as an exact list with its
+   count, each message and tree, the identities, the close-out's
+   commits, the privacy scan over the range, the gate, the
+   documents' builds, the sizes (989480, 456264, and the
+   feature's two costs), the remote. Pre and post modes.
+3. Dry run, a stop, planning's word, one logged pre run. The
+   push is of `main` alone, no tag, no force, and needs
+   planning's word and the maintainer's authorisation typed in
+   the implementing session.
+4. After the push: the runs of the pushed commit, the post mode
+   once, the record under `records/logs/m10p4-close`.
