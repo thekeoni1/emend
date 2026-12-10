@@ -162,7 +162,7 @@ them.
 |-------|------|-------|
 | P1 | the two rules on one formula, as functions with unit tests | DONE 2026-12-09 (code 127f321, record 093b745 local) |
 | P2 | the write for a rename and a removal; the one-edit rule widened; the report's counts; fixture tests; the two corpus runs; the size record | DONE 2026-12-09 (code 63a5d3d, record ab05c0c local) |
-| P3 | the LibreOffice comparison for both edits; the README and crate documents | not started |
+| P3 | the LibreOffice comparison for both edits; the README and crate documents | DONE 2026-12-09 (code 2e1090a, record 6994fb0 local) |
 | Close | the close-out push, carrying 797163c and this part's commits; the branch alone, no tag | not started |
 
 Logs: `records/logs/m10p3-p1`, `-p2`, `-p3`, `-close`.
@@ -473,3 +473,84 @@ the logged run.
    is LibreOffice's rewriting of chart parts. Planning rules on
    the counts at the next stop.
 7. The other decisions the implementer listed are accepted.
+
+## Planning ruling H, the word for P3's logged run (2026-12-09)
+
+Given by message after the second dry run and written here after
+the record commit. Planning read the three commits of ruling G
+and the driver's diff against the version it had read (sha256
+943d2ab5...), and the dry log: 185 as expected, 0 not, 0
+findings.
+
+1. Ruling G 6 is answered by the tool's counts: on a rename 25
+   corpus series name the new name on each side and 2 generated,
+   and no series on one side alone names it. The rename's series
+   agree. The series on one side alone are LibreOffice's writing
+   of chart parts and are no finding against emend.
+2. The logged run goes once with the driver unchanged, then the
+   record: README, the driver, the log, the comparison's output
+   without the refusals file, the size record, one independent
+   check, the record's files scanned before the record commit.
+3. No push. P3's commits go with part 3's close-out.
+
+## Planning verification of P3 (2026-12-09)
+
+From git, the log and the record, not from the report.
+
+- Seven commits on ab05c0c: the doc commit d1fb239, the code
+  d776e33, the documents ef1b1c0, the refusals fix 5e67d63,
+  ruling G's doc 3e469d3, the README wording 034921a and the
+  series counts 2e1090a.
+- The logged run (16463 lines, sha256 c53ef7b1...): the driver's
+  sha256 is 943d2ab5..., the one planning read; 185 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". The budget
+  is 456264. LibreOffice opened 69 of 69 emend outputs. No
+  refusal's message stands in the log.
+- The comparison, 42 members, 69 pairs written on both sides and
+  15 removals the core refuses skipped:
+  - corpus rename: 263773 texts compared, 263757 equal, 16
+    differing, all hyperlink locations where emend names the new
+    name and LibreOffice a sheet its workbook does not hold; 25
+    series name the new name on each side, none on one side
+    alone;
+  - corpus removal: 2403 compared, 2232 equal, 171 differing, all
+    the kept cell after `#REF!`; one series on emend's side names
+    the removed sheet;
+  - generated: rename 24 of 24 equal; removal 1 of 9, the 8 of
+    the same kind;
+  - texts on one side alone carry part 2's causes and the 21
+    corpus hyperlink locations LibreOffice does not write.
+- The record commit 6994fb0 (parent 2e1090a): six files; the
+  comparison's corpus lines are an id, an edit, a key and a count,
+  and no list line is a corpus member's. One line of the check
+  file holds a path under the home directory (ruling I 2).
+- The independent check answers partly, yes and partly; the
+  README was corrected after it where a figure disagreed, which
+  the README says.
+
+P3 is DONE. Nothing is pushed.
+
+## Planning ruling I, the close-out (2026-12-09)
+
+1. On the check's points left for planning: the note on a
+   location that cannot be read belongs in the field's
+   documentation, as the brief said, and the verification of P2
+   above named the README loosely. The comparison's documentation
+   of `kind_qualifier_lo_absent` is corrected to what the code
+   tests, a qualifier naming no sheet of LibreOffice's workbook;
+   a comment alone, so no comparison is run again. The qualifier
+   classification running on a removal, where it counted 0, is
+   accepted.
+2. The check file's one path under the home directory is written
+   `<home>`, as `specs/0055` ruling K 3 did, in a commit that
+   changes that one line and says so in the record's README.
+3. The README gains the comparison's result for a rename and a
+   removal, each figure from `records/logs/m10p3-p3`, and no
+   claim about Excel.
+4. The close-out driver is built from part 2's, without the
+   LibreOffice comparison: the range from eb6d4c2 as an exact
+   list with its count, each message and tree, the identities,
+   the close-out's commits, the privacy scan over the range, the
+   gate, the documents' builds, the sizes, the remote. Pre and
+   post modes; the push needs planning's word and the
+   maintainer's authorisation typed in the implementing session.
