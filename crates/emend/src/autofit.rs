@@ -56,12 +56,12 @@
 //! # Measured
 //!
 //! Over the 39 workbooks of the private test corpus, `autofit_columns` ran
-//! on all 112 worksheets and refused none. The 12 columns whose stored
-//! width carries `bestFit` were each fitted and compared with that width:
-//! 1 within half a digit width, 5 more within 1, 4 more within 5 and 2
-//! more than 5 apart, a signed mean of +12.895 digit widths, and -0.437
-//! over the 10 within 5. A stored width may be older than the cells beside
-//! it. On part 2's sample of 37 workbooks, one sheet each, LibreOffice
+//! on all 112 worksheets and refused none. The corpus holds 12 columns
+//! whose stored width carries `bestFit`; fitted and compared with that
+//! width, 6 came within 1 digit width, 4 more within 5, and 2 were more
+//! than 5 apart, each fitted to a long string in a substituted font. Of the
+//! 153 cells measured in them, 101 are in a substituted font. A stored
+//! width may be older than the cells beside it. On part 2's sample of 37 workbooks, one sheet each, LibreOffice
 //! opened every output of `autofit_columns`, and each output's other
 //! entries were byte-identical to its input's
 //! (`records/logs/m10p4-p3/README.md`). Excel has not checked a fitted

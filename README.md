@@ -248,14 +248,14 @@ formats are rendered; any other format is estimated from the length of
 its code. Month and day names are English.
 
 Over the 39 workbooks of the private test corpus, `autofit_columns` ran
-on all 112 worksheets and refused none. The 12 columns whose stored width
-carries `bestFit` were each fitted and compared with that width, in digit
-widths: 1 came within half a digit width, 5 more within 1, 4 more within
-5, and 2 were more than 5 apart; 5 fitted wider and 7 narrower. The
-signed mean of the differences is +12.895, and -0.437 over the 10 within
-5. A stored width may be older than the cells beside it. Of those
-columns' 155 cells with a value, 2 are merged; of the 153 measured, 101
-are in a substituted font and 31 in an estimated format. On part 2's
+on all 112 worksheets and refused none. The corpus holds 12 columns whose
+stored width carries `bestFit`. Each was fitted and compared with that
+width, in digit widths: 6 came within 1, 4 more within 5, and 2 were more
+than 5 apart; 5 fitted wider and 7 narrower. The 2 far apart are each
+fitted to a long string in a substituted font, and fitted wider. A stored
+width may be older than the cells beside it. Of those columns' 155 cells
+with a value, 2 are merged; of the 153 measured, 101 are in a substituted
+font and 31 in an estimated format. On part 2's
 sample of 37 corpus workbooks, one sheet each, `autofit_columns` was
 written and LibreOffice opened every output. In 35 the fitted sheet
 differed from its input in its `<cols>` element alone, every other entry

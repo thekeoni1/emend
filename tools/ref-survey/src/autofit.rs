@@ -11,7 +11,14 @@
 //!   that column's cells alone (every other `<c>` taken out, nothing else
 //!   changed), opened again, and fitted with `Package::autofit_columns`,
 //!   whose report then counts that column's cells; the width that fit gives
-//!   is compared with the first.
+//!   is compared with the first. For each compared column a line
+//!   `<id> column <n> <kind> <substituted|named> <characters|none>
+//!   <difference>` says what set the fitted width (ruling H 3): each of the
+//!   column's cells is fitted alone, and the widest one's kind (`string`,
+//!   `number_rendered`, `number_estimated`, `boolean`, `other`), whether its
+//!   font was substituted, and the characters measured (a string's longest
+//!   line, a boolean's or another kind's text; `none` for a number, whose
+//!   rendered text is the crate's), with the column's signed difference.
 //! - `--autofit-fit <corpus>` (point 3): `Package::autofit_columns` on every
 //!   worksheet of every workbook, each on a package opened afresh, nothing
 //!   written. A refusal is counted by the call that refused, found by
@@ -52,9 +59,9 @@ use std::io::{self, Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use emend::Error;
 use emend::autofit::AutofitReport;
 use emend::package::{Package, SheetKind};
+use emend::{Cell, CellKind, Error};
 use quick_xml::events::Event;
 use quick_xml::{Reader, Writer};
 use zip::ZipArchive;
@@ -374,6 +381,17 @@ fn column_of(reference: &str) -> Option<u32> {
 /// The worksheet with every `<c>` outside the column `column` taken out;
 /// `None` when a cell has no `r` or the part does not parse.
 fn one_column(data: &[u8], column: u32) -> Option<Vec<u8>> {
+    keep_cells(data, |r| column_of(r) == Some(column))
+}
+
+/// The worksheet with every `<c>` but the one at `reference` taken out.
+fn one_cell(data: &[u8], reference: &str) -> Option<Vec<u8>> {
+    keep_cells(data, |r| r == reference)
+}
+
+/// The worksheet with every `<c>` whose `r` `keep` refuses taken out;
+/// `None` when a cell has no `r` or the part does not parse.
+fn keep_cells(data: &[u8], keep: impl Fn(&str) -> bool) -> Option<Vec<u8>> {
     let mut reader = Reader::from_reader(data);
     let mut writer = Writer::new(Vec::new());
     let mut buf = Vec::new();
@@ -392,8 +410,7 @@ fn one_column(data: &[u8], column: u32) -> Option<Vec<u8>> {
         }
         match &event {
             Event::Start(e) | Event::Empty(e) if e.local_name().as_ref().as_bytes() == b"c" => {
-                let at = column_of(&attr(e, b"r")?)?;
-                if at != column {
+                if !keep(&attr(e, b"r")?) {
                     if matches!(event, Event::Start(_)) {
                         skipping = 1;
                     }
@@ -415,7 +432,16 @@ fn alone(input: &[u8], part: &[u8], column: u32) -> Option<(AutofitReport, Optio
     let name = std::str::from_utf8(part).ok()?;
     let mut zip = ZipArchive::new(Cursor::new(input)).ok()?;
     let data = read_entry(&mut zip, name).ok()?;
-    let filtered = one_column(&data, column)?;
+    refit(input, part, column, one_column(&data, column)?)
+}
+
+/// The fit of the column in the package with the part's bytes replaced.
+fn refit(
+    input: &[u8],
+    part: &[u8],
+    column: u32,
+    filtered: Vec<u8>,
+) -> Option<(AutofitReport, Option<f64>)> {
     let mut package = open(input)?;
     package.replace_part(
         part,
@@ -427,6 +453,92 @@ fn alone(input: &[u8], part: &[u8], column: u32) -> Option<(AutofitReport, Optio
     let width = fitted.fitted_column_width(part, column).ok()?;
     let report = fitted.autofit_columns(part).ok()?;
     Some((report, width))
+}
+
+/// The A1 text of a cell reference.
+fn a1(row: u32, mut column: u32) -> String {
+    let mut letters = Vec::new();
+    while column > 0 {
+        let digit = u8::try_from((column - 1) % 26).unwrap_or(0);
+        letters.push(b'A' + digit);
+        column = (column - 1) / 26;
+    }
+    letters.reverse();
+    format!("{}{row}", String::from_utf8_lossy(&letters))
+}
+
+/// The cell that set a column's fitted width: its kind, whether its font
+/// was substituted, and the characters measured when the tool can count
+/// them (a string's longest line, a boolean's or another kind's text; a
+/// number's rendered text is the crate's and is not counted).
+struct Widest {
+    kind: &'static str,
+    substituted: bool,
+    chars: Option<usize>,
+}
+
+fn longest_line(text: &str) -> usize {
+    text.split(['\n', '\r'])
+        .map(|line| line.chars().count())
+        .max()
+        .unwrap_or(0)
+}
+
+/// Each cell of the column fitted alone, the sheet holding that cell and
+/// nothing else of its cells; the widest one, the first among equals.
+fn widest(input: &[u8], part: &[u8], column: u32) -> Option<Widest> {
+    let name = std::str::from_utf8(part).ok()?;
+    let mut zip = ZipArchive::new(Cursor::new(input)).ok()?;
+    let data = read_entry(&mut zip, name).ok()?;
+    let mut package = open(input)?;
+    let strings = package.shared_strings().ok()?;
+    let cells: Vec<Cell> = package
+        .cells(part)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|cell| cell.reference.col == column)
+        .collect();
+    let mut best: Option<(f64, Widest)> = None;
+    for cell in cells {
+        let reference = a1(cell.reference.row, cell.reference.col);
+        let Some((report, Some(width))) = refit(input, part, column, one_cell(&data, &reference)?)
+        else {
+            continue;
+        };
+        if best.as_ref().is_some_and(|(w, _)| *w >= width) {
+            continue;
+        }
+        let value = cell.value.as_deref().unwrap_or("");
+        let (kind, chars) = if report.estimated > 0 {
+            ("number_estimated", None)
+        } else {
+            match cell.kind {
+                CellKind::Number => ("number_rendered", None),
+                CellKind::SharedString => (
+                    "string",
+                    value
+                        .parse::<u32>()
+                        .ok()
+                        .and_then(|i| strings.get(i))
+                        .map(longest_line),
+                ),
+                CellKind::InlineString | CellKind::FormulaString => {
+                    ("string", Some(longest_line(value)))
+                }
+                CellKind::Boolean => ("boolean", Some(if value == "1" { 4 } else { 5 })),
+                CellKind::Error | CellKind::Date => ("other", Some(longest_line(value))),
+            }
+        };
+        best = Some((
+            width,
+            Widest {
+                kind,
+                substituted: report.substituted > 0,
+                chars,
+            },
+        ));
+    }
+    best.map(|(_, w)| w)
 }
 
 pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
@@ -455,6 +567,13 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
         "compare.alone_unusable",
         "compare.alone_width_agrees",
         "compare.alone_width_differs",
+        "compare.widest.string",
+        "compare.widest.number_rendered",
+        "compare.widest.number_estimated",
+        "compare.widest.boolean",
+        "compare.widest.other",
+        "compare.widest.substituted",
+        "compare.widest.unfound",
     ]
     .iter()
     .map(|k| (*k).to_string())
@@ -478,6 +597,7 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
         };
         let mut counts = Counts::new();
         let mut id_sum = 0.0f64;
+        let mut ordinal = 0u32;
         let mut cells = 0u64;
         let listed = open(&input).and_then(|mut p| worksheets(&mut p));
         let Some((parts, _)) = listed else {
@@ -542,6 +662,27 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
                         "equal"
                     };
                     add(&mut counts, &format!("compare.{side}"), 1);
+                    ordinal += 1;
+                    match widest(&input, &part, column) {
+                        Some(w) => {
+                            add(&mut counts, &format!("compare.widest.{}", w.kind), 1);
+                            if w.substituted {
+                                add(&mut counts, "compare.widest.substituted", 1);
+                            }
+                            let _ = writeln!(
+                                out,
+                                "{id}\tcolumn\t{ordinal}\t{}\t{}\t{}\t{difference:.3}",
+                                w.kind,
+                                if w.substituted {
+                                    "substituted"
+                                } else {
+                                    "named"
+                                },
+                                w.chars.map_or("none".to_string(), |n| n.to_string()),
+                            );
+                        }
+                        None => add(&mut counts, "compare.widest.unfound", 1),
+                    }
                     match alone(&input, &part, column) {
                         Some((report, width)) => {
                             let agrees = width == Some(fitted);
@@ -848,6 +989,21 @@ mod tests {
                       <col min=\"3\" max=\"3\" width=\"4\"/><col min=\"4\" max=\"4\" bestFit=\"true\"/>\
                       <col min=\"5\" max=\"5\" width=\"7\" bestFit=\"0\"/></cols><sheetData/></w>";
         assert_eq!(best_fit_cols(sheet).expect("read"), vec![(1, 2, 9.5)]);
+    }
+
+    #[test]
+    fn a1_writes_the_reference_and_one_cell_keeps_that_cell_alone() {
+        assert_eq!(a1(1, 1), "A1");
+        assert_eq!(a1(9, 26), "Z9");
+        assert_eq!(a1(1, 27), "AA1");
+        assert_eq!(a1(5, 16384), "XFD5");
+        let sheet = b"<w><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"A10\"><v>2</v></c>\
+                      </row></sheetData></w>";
+        assert_eq!(
+            one_cell(sheet, "A1").expect("kept"),
+            b"<w><sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c></row></sheetData></w>"
+        );
+        assert_eq!(longest_line("ab\ncdef\r\nx"), 4);
     }
 
     #[test]
