@@ -1,0 +1,17 @@
+[package]
+name = "width-table"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The width table's maker (specs/0057-autofit.md, "The width table"): a
+# workspace tool that is not packaged. It reads the regular and bold faces of
+# the five families of ruling C and prints the table as Rust source. Its one
+# dependency is the pure-Rust font reader ttf-parser (MIT OR Apache-2.0, no
+# dependency of its own with these features); the crate `emend` links none of
+# it. It enables emend's `autofit` so the gate compiles the table's module.
+[dependencies]
+emend = { path = "../../crates/emend", features = ["autofit"] }
+ttf-parser = { version = "=0.25.1", default-features = false, features = ["std"] }

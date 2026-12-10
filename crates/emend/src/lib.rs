@@ -82,6 +82,8 @@
 #![deny(missing_docs)]
 
 pub mod archive;
+#[cfg(feature = "autofit")]
+mod autofit;
 pub mod cells;
 #[cfg(feature = "dates")]
 pub mod dates;
