@@ -83,6 +83,10 @@ copy = ["emend", "xml", "emend/copy"]
 # alone (specs/0034-charts-read.md, "Size and packaging"), built with its
 # own feature set as the read probe is.
 charts = ["emend", "xml", "emend/charts"]
+# Enables emend's own `autofit` feature, which turns on `dates` and `read`,
+# for probe-emend-autofit-write-xml and probe-emend-readautofit-write-xml
+# alone (specs/0057-autofit.md, ruling E), each built with this set alone.
+autofit = ["emend", "xml", "emend/autofit"]
 # Enables emend's own `refs` feature, for probe-emend-refs-write-xml alone
 # (specs/0054-reference-lexer.md, "Acceptance"), built with its own feature
 # set as the rowcol probe is.
@@ -236,3 +240,13 @@ required-features = ["charts"]
 name = "probe-emend-refs-write-xml"
 path = "src/bin/probe-emend-refs-write-xml.rs"
 required-features = ["refs"]
+
+[[bin]]
+name = "probe-emend-autofit-write-xml"
+path = "src/bin/probe-emend-autofit-write-xml.rs"
+required-features = ["autofit"]
+
+[[bin]]
+name = "probe-emend-readautofit-write-xml"
+path = "src/bin/probe-emend-readautofit-write-xml.rs"
+required-features = ["autofit"]

@@ -13584,7 +13584,8 @@ const SHEETS_NOT_SHEETS: Error =
 const SHEET_ADDED_TO_PREFIXED: Error =
     Error::Package("a sheet cannot be added to a prefixed workbook");
 const SHEET_EDIT_STALE: Error = Error::Package("a sheet edit no longer applies at the write");
-const INDEX_OUT_OF_RANGE: Error = Error::Package("a row or column index or count is out of range");
+pub(crate) const INDEX_OUT_OF_RANGE: Error =
+    Error::Package("a row or column index or count is out of range");
 const SIZE_OUT_OF_RANGE: Error = Error::Package("a column width or a row height is out of range");
 const FREEZE_AT_A1: Error = Error::Package("a freeze at A1 freezes nothing");
 const MERGE_ONE_CELL: Error = Error::Package("a merge needs more than one cell");

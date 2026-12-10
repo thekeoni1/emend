@@ -90,8 +90,9 @@ use zip::ZipArchive;
 const USAGE: &str = "usage: autofit-survey <corpus directory>";
 
 /// The font names that print, in the spelling printed: a fixed list of
-/// public names (`specs/0057-autofit.md`, ruling A 5).
-const FONT_NAMES: [&str; 26] = [
+/// public names (`specs/0057-autofit.md`, ruling A 5), with the three of
+/// ruling C that P2 adds: Times, Courier and Bitstream Vera Sans.
+const FONT_NAMES: [&str; 29] = [
     "Calibri",
     "Carlito",
     "Arial",
@@ -118,6 +119,9 @@ const FONT_NAMES: [&str; 26] = [
     "Open Sans",
     "Roboto",
     "Helvetica Neue",
+    "Times",
+    "Courier",
+    "Bitstream Vera Sans",
 ];
 
 /// The East Asian wide ranges, inclusive.
@@ -1189,6 +1193,13 @@ mod tests {
         assert_eq!(font_class(Some("calibri light")), "Calibri Light");
         assert_eq!(font_class(Some("CAMBRIA")), "Cambria");
         assert_eq!(font_class(Some("Helvetica Neue")), "Helvetica Neue");
+        assert_eq!(font_class(Some("times")), "Times");
+        assert_eq!(font_class(Some("COURIER")), "Courier");
+        assert_eq!(
+            font_class(Some("Bitstream Vera Sans")),
+            "Bitstream Vera Sans"
+        );
+        assert_eq!(font_class(Some("Times New Roman")), "Times New Roman");
         assert_eq!(font_class(Some("Calibri  Light")), "other");
         assert_eq!(font_class(Some("Gill Sans")), "other");
         assert_eq!(font_class(Some("")), "other");

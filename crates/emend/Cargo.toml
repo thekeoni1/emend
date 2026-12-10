@@ -108,5 +108,6 @@ refs = []
 # The column autofit of specs/0057-autofit.md (decision 4 A): a column's width
 # fitted to what its cells show, from a table of advance widths the crate
 # embeds. Off by default, with no dependency outside the crate; it turns on
-# `dates`. Measured beside the core as `refs` is.
-autofit = ["dates"]
+# `dates` and `read`, whose one styles reader gives the fonts, alignments and
+# merged areas it measures (ruling E). Measured beside the core as `refs` is.
+autofit = ["dates", "read"]

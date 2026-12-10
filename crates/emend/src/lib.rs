@@ -6,8 +6,9 @@
 //! charts, pivot tables, macros and formatting you never looked at are still
 //! there.
 //!
-//! emend has the scope of Python's openpyxl and the same limits: it does not
-//! evaluate formulas, render, or autofit.
+//! emend's core has the scope of Python's openpyxl and the same limits: it
+//! does not evaluate formulas, render, or autofit. Reference repair and
+//! column autofit are features built on top of it.
 //!
 //! The core (open, read, edit, write back) depends on `zip` and `quick-xml`
 //! and nothing else. Everything heavier is a Cargo feature, off by default,
@@ -26,6 +27,8 @@
 //! - `copy`: a worksheet copied within its workbook.
 //! - `charts`: charts read, added, formatted and removed, and chartsheets.
 //! - `refs`: a formula's text split into spans, each reference in it reported.
+//! - `autofit`: a column's width fitted to what its cells show; it turns on
+//!   `dates` and `read`.
 //!
 //! With `rowcol` and `refs` both on, `Package::set_reference_repair` makes
 //! a row or column insertion or deletion rewrite the references that point
@@ -83,7 +86,7 @@
 
 pub mod archive;
 #[cfg(feature = "autofit")]
-mod autofit;
+pub mod autofit;
 pub mod cells;
 #[cfg(feature = "dates")]
 pub mod dates;
