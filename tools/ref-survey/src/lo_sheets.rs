@@ -80,6 +80,10 @@ const SHEET_KEYS: &[&str] = &[
     "series_lo_only_dangling",
     "series_lo_only_present",
     "series_lo_none",
+    "series_emend_new",
+    "series_lo_new",
+    "series_emend_only_new",
+    "series_lo_only_new",
     "lo_skipped",
 ];
 
@@ -388,32 +392,64 @@ fn dangling(text: &str, order: &[String]) -> bool {
     })
 }
 
+/// Whether a series formula has a qualifier naming `sheet` (upper case), as
+/// normalised. An unreadable formula names none.
+fn names_sheet(text: &str, sheet: &str) -> bool {
+    lo::items(text).is_some_and(|list| {
+        list.iter()
+            .any(|item| item.text.rsplit_once('!').is_some_and(|(q, _)| q == sheet))
+    })
+}
+
 /// The two sides' series lists, each sorted, against each other by their
 /// shown form: equal as a multiset's common part, the rest one side's only,
 /// each of those counted as dangling (it names a sheet its own workbook,
-/// of sheet order `a_order` or `b_order`, does not hold) or present.
+/// of sheet order `a_order` or `b_order`, does not hold) or present. On a
+/// rename (`renamed`, the new name in upper case, not empty), also per
+/// side the series naming the new name, and of each side's own those that
+/// do (`specs/0056` ruling G 6).
 fn compare_series(
     a: &[(String, String)],
     b: &[(String, String)],
     a_order: &[String],
     b_order: &[String],
+    renamed: &str,
     counts: &mut Counts,
 ) {
     add(counts, "series_emend", a.len() as u64);
     add(counts, "series_lo", b.len() as u64);
+    let new = |item: &(String, String)| !renamed.is_empty() && names_sheet(&item.1, renamed);
+    add(
+        counts,
+        "series_emend_new",
+        a.iter().filter(|i| new(i)).count() as u64,
+    );
+    add(
+        counts,
+        "series_lo_new",
+        b.iter().filter(|i| new(i)).count() as u64,
+    );
     let mut rest: Vec<&(String, String)> = b.iter().collect();
     let mut equal = 0u64;
     for item in a {
         if let Some(at) = rest.iter().position(|other| other.0 == item.0) {
             rest.remove(at);
             equal += 1;
-        } else if dangling(&item.1, a_order) {
+            continue;
+        }
+        if new(item) {
+            add(counts, "series_emend_only_new", 1);
+        }
+        if dangling(&item.1, a_order) {
             add(counts, "series_emend_only_dangling", 1);
         } else {
             add(counts, "series_emend_only_present", 1);
         }
     }
     for item in &rest {
+        if new(item) {
+            add(counts, "series_lo_only_new", 1);
+        }
         if dangling(&item.1, b_order) {
             add(counts, "series_lo_only_dangling", 1);
         } else {
@@ -537,7 +573,14 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
                             add(&mut counts, "link_emend_new", links_naming(&a, &renamed));
                             add(&mut counts, "link_lo_new", links_naming(&b, &renamed));
                         }
-                        compare_series(&a_series, &b_series, &a_order, &b_order, &mut counts);
+                        compare_series(
+                            &a_series,
+                            &b_series,
+                            &a_order,
+                            &b_order,
+                            &renamed,
+                            &mut counts,
+                        );
                         let shown = |list: Vec<(String, String)>| -> Vec<String> {
                             list.into_iter().map(|(shown, _)| shown).collect()
                         };
@@ -660,7 +703,7 @@ mod tests {
         let order = ["DATA".to_string(), "PLAN".to_string()];
         let a = [item("Data!A1"), item("Data!A1"), item("Gone!B1")];
         let b = [item("Data!A1"), item("Plan!C1")];
-        compare_series(&a, &b, &order, &order, &mut counts);
+        compare_series(&a, &b, &order, &order, "", &mut counts);
         let got: Vec<u64> = [
             "series_emend",
             "series_lo",
@@ -680,7 +723,7 @@ mod tests {
         // does not; LibreOffice's Plan!C1 does.
         assert_eq!(got, [3, 2, 1, 2, 1, 0, 1, 1, 0, 1]);
         let mut counts = Counts::new();
-        compare_series(&a, &[], &order, &order, &mut counts);
+        compare_series(&a, &[], &order, &order, "", &mut counts);
         assert_eq!(counts.get("series_lo_none"), Some(&1));
         // A deleted qualifier and an unreadable text are not dangling.
         assert!(!dangling("#REF!A1", &order));
@@ -786,6 +829,54 @@ mod tests {
         lo::compare(&a, &b, &mut counts, &mut Vec::new());
         assert_eq!(counts.get("kind_qualifier"), None);
         assert_eq!(counts.get("kind_other"), Some(&2));
+    }
+
+    #[test]
+    fn series_naming_the_new_name_are_counted_on_a_rename() {
+        let item = |text: &str| (series_item(text), text.to_string());
+        let renamed = FIXED.to_ascii_uppercase();
+        let order = [renamed.clone(), "PLAN".to_string()];
+        // emend names the new name twice, once where LibreOffice agrees
+        // and once alone; LibreOffice keeps the old name once.
+        let a = [
+            item("'Zq Renamed''s'!$A$1:$A$3"),
+            item("'Zq Renamed''s'!$B$1"),
+            item("Plan!$C$1"),
+        ];
+        let b = [
+            item("'Zq Renamed''s'!$A$1:$A$3"),
+            item("Data!$B$1"),
+            item("Plan!$C$1"),
+        ];
+        let get = |counts: &Counts| -> Vec<u64> {
+            [
+                "series_emend_new",
+                "series_lo_new",
+                "series_emend_only_new",
+                "series_lo_only_new",
+            ]
+            .iter()
+            .map(|k| counts.get(*k).copied().unwrap_or(0))
+            .collect()
+        };
+        let mut counts = Counts::new();
+        compare_series(&a, &b, &order, &order, &renamed, &mut counts);
+        assert_eq!(get(&counts), [2, 1, 1, 0]);
+        assert!(counts.keys().all(|key| keys().any(|k| k == key)));
+        // LibreOffice's side alone naming it.
+        let mut counts = Counts::new();
+        compare_series(&b, &a, &order, &order, &renamed, &mut counts);
+        assert_eq!(get(&counts), [1, 2, 0, 1]);
+        // A removal: none of the four.
+        let mut counts = Counts::new();
+        compare_series(&a, &b, &order, &order, "", &mut counts);
+        assert_eq!(get(&counts), [0, 0, 0, 0]);
+        // The generated gen-sheet's rename: emend's two series name it.
+        let renamed_book = edited(&sheet_book().unwrap(), 0, "rename").unwrap();
+        let mut counts = Counts::new();
+        let own = series(&renamed_book).unwrap();
+        compare_series(&own, &[], &order, &order, &renamed, &mut counts);
+        assert_eq!(get(&counts), [2, 0, 2, 0]);
     }
 
     #[test]
