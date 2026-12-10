@@ -46,7 +46,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out> | --lo-sheets-generate <dir> | --lo-sheets-prepare <corpus> <generated> <out> | --lo-sheets-compare <out> | --rename-round-trip <corpus directory> <refusals file> [<keep directory>] | --removal <corpus directory> <keep directory> <refusals file> | --autofit-compare <corpus> | --autofit-fit <corpus> | --autofit-write <corpus> <out> | --cols-alone <input> <output> <part>";
+const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out> | --lo-sheets-generate <dir> | --lo-sheets-prepare <corpus> <generated> <out> | --lo-sheets-compare <out> | --rename-round-trip <corpus directory> <refusals file> [<keep directory>] | --removal <corpus directory> <keep directory> <refusals file> | --sheet-name-rules <corpus directory> | --autofit-compare <corpus> | --autofit-fit <corpus> | --autofit-write <corpus> <out> | --cols-alone <input> <output> <part>";
 
 /// The places that hold a formula's text, whose spans are counted.
 const FORMULA_PLACES: &[&str] = &[
@@ -147,6 +147,7 @@ fn main() -> ExitCode {
         Some("--lo-sheets-compare") => return lo_sheets::compare_main(&args[1..]),
         Some("--rename-round-trip") => return sheet_runs::rename_main(&args[1..]),
         Some("--removal") => return sheet_runs::removal_main(&args[1..]),
+        Some("--sheet-name-rules") => return sheet_runs::name_rules_main(&args[1..]),
         Some("--autofit-compare") => return autofit::compare_main(&args[1..]),
         Some("--autofit-fit") => return autofit::fit_main(&args[1..]),
         Some("--autofit-write") => return autofit::write_main(&args[1..]),

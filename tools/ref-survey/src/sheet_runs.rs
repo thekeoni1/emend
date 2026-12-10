@@ -743,6 +743,100 @@ fn more_texts(name: &str, kind: PartKind, data: &[u8], out: &mut Texts) -> Resul
     Ok(())
 }
 
+// ------------------------------------------------ sheet names as new names
+
+/// The rules `rename_sheet` checks a new name against, each with the message
+/// of the error the core gives for it (`specs/0058`, P1, finding 1).
+const NAME_RULES: &[(&str, &str)] = &[
+    ("empty", "a sheet name is empty"),
+    ("long", "a sheet name is longer than 31 characters"),
+    ("character", "a sheet name holds a character Excel refuses"),
+    (
+        "apostrophe",
+        "a sheet name starts or ends with an apostrophe",
+    ),
+    ("history", "a sheet name is the reserved name History"),
+    ("in_use", "a sheet name is already in use"),
+    ("not_xml", "a text holds a character XML cannot carry"),
+];
+
+/// The key a rename's refusal is counted under: the rule whose message the
+/// error carries, or `other`. The message itself is never printed.
+fn name_rule(error: &emend::Error) -> &'static str {
+    match error {
+        emend::Error::Package(text) => NAME_RULES
+            .iter()
+            .find(|(_, message)| message == text)
+            .map_or("other", |(key, _)| key),
+        _ => "other",
+    }
+}
+
+/// `ref-survey --sheet-name-rules <corpus>`: for every sheet of every corpus
+/// workbook, on a package opened afresh, `rename_sheet` from the sheet's own
+/// name to that same name: the core checks the name as a new name, its own
+/// position excepted, and nothing is written. Each sheet is counted as
+/// accepted or under the rule that refused it. Prints ids, rule keys and
+/// counts: never a sheet name or a refusal's message.
+pub fn name_rules_main(args: &[std::ffi::OsString]) -> ExitCode {
+    let [dir] = args else {
+        let _ = writeln!(
+            io::stderr(),
+            "error: usage: ref-survey --sheet-name-rules <corpus directory>"
+        );
+        return ExitCode::from(2);
+    };
+    let (books, other_files) = match corpus(dir) {
+        Ok(found) => found,
+        Err(code) => return code,
+    };
+    let mut keys: Vec<String> = ["sheets", "accepted", "refused"]
+        .iter()
+        .map(|key| (*key).to_string())
+        .collect();
+    keys.extend(NAME_RULES.iter().map(|(key, _)| format!("refused.{key}")));
+    keys.push("refused.other".to_string());
+    keys.push("workbook_unreadable".to_string());
+    let mut totals = Counts::new();
+    let mut out = io::stdout().lock();
+    for (id, path) in &books {
+        let mut counts = Counts::new();
+        match fs::read(path).map_err(|_| ()).and_then(|input| {
+            let names = sheet_names(&input)?;
+            Ok((input, names))
+        }) {
+            Ok((input, names)) => {
+                for name in &names {
+                    add(&mut counts, "sheets", 1);
+                    let result = Package::open(Cursor::new(input.clone()))
+                        .and_then(|mut package| package.rename_sheet(name, name));
+                    match result {
+                        Ok(()) => add(&mut counts, "accepted", 1),
+                        Err(error) => {
+                            add(&mut counts, "refused", 1);
+                            add(&mut counts, &format!("refused.{}", name_rule(&error)), 1);
+                        }
+                    }
+                }
+            }
+            Err(()) => add(&mut counts, "workbook_unreadable", 1),
+        }
+        for key in &keys {
+            if let Some(n) = counts.get(key).copied().filter(|n| *n > 0) {
+                let _ = writeln!(out, "{id}\tname.{key}\t{n}");
+                add(&mut totals, key, n);
+            }
+        }
+    }
+    for key in &keys {
+        let n = totals.get(key).copied().unwrap_or(0);
+        let _ = writeln!(out, "total\tname.{key}\t{n}");
+    }
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    ExitCode::SUCCESS
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -786,5 +880,17 @@ mod tests {
         assert!(!naming("#REF!A1+Other!B2", "Data"));
         assert!(!naming("[1]Data!A1+'Data:Other'!A1", "Data"));
         assert!(!naming("\"open", "Data"));
+    }
+
+    #[test]
+    fn name_rule_keys_each_message_and_nothing_else() {
+        for (key, message) in NAME_RULES {
+            assert_eq!(name_rule(&emend::Error::Package(message)), *key);
+        }
+        assert_eq!(name_rule(&emend::Error::Package("a sheet name")), "other");
+        assert_eq!(
+            name_rule(&emend::Error::Unsupported(NAME_RULES[0].1)),
+            "other"
+        );
     }
 }
