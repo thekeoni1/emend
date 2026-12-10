@@ -537,3 +537,33 @@ below. No word for the logged run yet.
 5. The shared strings reader taking a part with an unclosed root
    is core behaviour of long standing; recorded as a finding for
    a later part, not changed here.
+
+## Planning ruling I, P3's third stop and the word (2026-12-10)
+
+Read: the six commits on 4524dee, the README's changes, the
+change of ruling H 2 with its test, the driver's lines against
+P2's (sha256 77441c56...), the 12 column lines and the third dry
+run: 150 as expected, 1 not, 0 findings.
+
+1. The two far-off columns are each fitted to a long string, of
+   141 and 92 characters, in a substituted font. No estimate set
+   any of the 12 widths, so the estimate's rule stands. The four
+   columns of rendered numbers in a named font are each 0.848 of
+   a digit width narrower than Excel left them; that goes on
+   part 5's Excel check list as the padding of a number.
+2. The one failure is a true difference: the change of ruling H
+   2 moved the feature's cost over a build with `read` from
+   53172 to 53220. The documents cite this phase's figures from
+   a new size record measured at aefd5db, the crate's last code
+   change, committed with the documents' correction. The cost
+   over the core is cited from the same record.
+3. After this ruling's doc commit and that correction: the
+   driver's expected cost, commit chain and file lists follow
+   and nothing else of it changes; one dry run; if it ends all
+   as expected with 0 findings, the logged run goes once without
+   another stop. Planning's word holds on those terms. Any other
+   outcome is a stop.
+4. Then the record: README, log, driver, the comparison's, the
+   fit's and the write's outputs as the log holds them, the
+   survey's file, one independent check, files scanned before
+   the commit.
