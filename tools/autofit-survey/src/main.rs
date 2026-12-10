@@ -55,8 +55,10 @@
 //! 4. `percent`: it contains `%`;
 //! 5. `fraction`: it contains `/`;
 //! 6. `text`: it contains `@` and none of `0 # ?`;
-//! 7. `fixed`: every character is one of `0 # ? , . ; - + ( )` or a space,
-//!    and at least one of `0 # ?` is present;
+//! 7. `fixed`: every character is one of `0 # ? , . ;`, one of the signs
+//!    `$ - + ( ) : ! ^ & ' ~ { } < > =`, a space, or the euro, pound or yen
+//!    sign (`specs/0057-autofit.md`, ruling F 2), and at least one of
+//!    `0 # ?` is present;
 //! 8. `other`: anything else.
 //!
 //! Each code, and each number cell in a custom format, is also counted by
@@ -401,7 +403,31 @@ fn classify(code: &str) -> (&'static str, Vec<&'static str>) {
         && bare.chars().all(|c| {
             matches!(
                 c,
-                '0' | '#' | '?' | ',' | '.' | ';' | '-' | '+' | '(' | ')' | ' '
+                '0' | '#'
+                    | '?'
+                    | ','
+                    | '.'
+                    | ';'
+                    | '$'
+                    | '-'
+                    | '+'
+                    | '('
+                    | ')'
+                    | ':'
+                    | '!'
+                    | '^'
+                    | '&'
+                    | '\''
+                    | '~'
+                    | '{'
+                    | '}'
+                    | '<'
+                    | '>'
+                    | '='
+                    | ' '
+                    | '\u{20ac}'
+                    | '\u{a3}'
+                    | '\u{a5}'
             )
         })
     {
@@ -1235,6 +1261,11 @@ mod tests {
         assert_eq!(classify("\"days\" 0").0, "fixed");
         assert_eq!(classify("0 \\d").0, "fixed");
         assert_eq!(classify("[$EUR-409]#,##0").0, "fixed");
+        assert_eq!(classify("$#,##0.00;($#,##0.00)").0, "fixed");
+        assert_eq!(classify("\u{20ac}#,##0").0, "fixed");
+        assert_eq!(classify("\u{a3}0.00").0, "fixed");
+        assert_eq!(classify("\u{a5}#,##0").0, "fixed");
+        assert_eq!(classify("[Red]General").0, "general_mixed");
         assert_eq!(classify("0 x").0, "other");
         assert_eq!(classify("").0, "other");
         let (_, flags) = classify("#,##0_);[Red]\"x\"(#,##0)");
@@ -1272,7 +1303,7 @@ mod tests {
     }
 
     const STYLES: &str = r#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="&quot;x&quot;0"/></numFmts>
+<numFmts count="3"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="&quot;x&quot;0"/><numFmt numFmtId="166" formatCode="$#,##0"/></numFmts>
 <fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Gill Sans"/></font><font><sz val="10"/></font></fonts>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0"/></cellStyleXfs>
 <cellXfs count="4"><xf numFmtId="0" fontId="0"/><xf numFmtId="164" fontId="1"><alignment wrapText="1"/></xf><xf numFmtId="14" fontId="2"><alignment textRotation="90" indent="2"/></xf><xf numFmtId="165" fontId="0"/></cellXfs>
@@ -1313,9 +1344,12 @@ mod tests {
         assert_eq!(get("cols.bestfit_width.cells.font.no_style"), 0);
         assert_eq!(get("font.defined.none"), 1);
         assert_eq!(get("font.defined.Arial"), 0, "a dxf's font is not counted");
-        assert_eq!(get("numfmt.custom.defined"), 2);
+        assert_eq!(get("numfmt.custom.defined"), 3);
         assert_eq!(get("numfmt.custom.class.percent"), 1);
-        assert_eq!(get("numfmt.custom.class.fixed"), 1);
+        // "x"0 and, by ruling F 2, $#,##0.
+        assert_eq!(get("numfmt.custom.class.fixed"), 2);
+        assert_eq!(get("numfmt.custom.class.fixed.flags.none"), 1);
+        assert_eq!(get("numfmt.custom.class.other"), 0);
         assert_eq!(get("numfmt.custom.class.percent.flags.none"), 1);
         assert_eq!(get("numfmt.custom.class.fixed.flags.literal"), 1);
         assert_eq!(get("font.defined.other_distinct"), 1);

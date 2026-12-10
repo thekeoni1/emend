@@ -438,9 +438,15 @@ impl<R: Read + Seek> Package<R> {
             true => Some(self.styles()?.clone()),
             false => None,
         };
+        // A workbook with no styles part is measured as Calibri 11, the font
+        // Excel gives such a file (ruling F 3).
         let default_font = match &styles {
             Some(styles) => styles.default_font()?,
-            None => Font::default(),
+            None => Font {
+                name: Some("Calibri".to_owned()),
+                size: Some(11.0),
+                ..Font::default()
+            },
         };
         let strings = self.shared_strings()?;
         let digit = Measure::of(&default_font, &default_font).max_digit_width();
@@ -564,7 +570,8 @@ fn shows(cell: &Cell) -> Option<Value<'_>> {
 /// The format a cell with style `index` is measured in: cell format
 /// `index`'s font, number format and alignment; for a cell with no style in
 /// a part with no cell format, and in a workbook with no styles part, the
-/// default font, General and no alignment.
+/// default font (Calibri 11 for the latter, ruling F 3), General and no
+/// alignment.
 fn resolve(
     styles: Option<&Styles>,
     index: u32,
@@ -1115,6 +1122,52 @@ mod tests {
             .fitted_column_width(b"xl/worksheets/sheet9.xml", 1)
             .expect_err("refused");
         assert!(matches!(refused, Error::Package("no such part")));
+    }
+
+    #[test]
+    fn a_workbook_with_no_styles_part_is_measured_as_calibri_11() {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut package = fixture(|p| {
+            p.remove_relationship(b"xl/workbook.xml", b"rId2");
+            p.remove_override(b"/xl/styles.xml");
+            p.remove_part(b"xl/styles.xml");
+            p.set_cell(SHEET, at(1, 1), CellValue::Text("0000000000".into()));
+        });
+        assert!(package.workbook().expect("workbook").styles.is_none());
+        // Ten digits of Carlito 11 over a maximum digit width of 7: the
+        // string column's width (ruling F 3).
+        let width = package.fitted_column_width(SHEET, 1).expect("fit");
+        assert_eq!(width, Some(11.425_781_25));
+        let report = package.autofit_columns(SHEET).expect("autofit");
+        assert_eq!(
+            report,
+            AutofitReport {
+                columns_set: 1,
+                cells_measured: 1,
+                substituted: 0,
+                ..AutofitReport::default()
+            }
+        );
+    }
+
+    #[test]
+    fn a_currency_code_is_rendered_and_not_estimated() {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut package = fixture(|p| {
+            let style = styled(
+                p,
+                &Style {
+                    number_format: Some(NumberFormat::Code("$#,##0.00".into())),
+                    ..Style::default()
+                },
+            );
+            p.set_cell(SHEET, at(1, 1), CellValue::Number(1234.5));
+            p.set_cell_style(SHEET, at(1, 1), Some(style));
+        });
+        let width = package.fitted_column_width(SHEET, 1).expect("fit");
+        assert_eq!(width, Some(text_width("$1,234.50", &calibri(), &calibri())));
+        let report = package.autofit_columns(SHEET).expect("autofit");
+        assert_eq!((report.cells_measured, report.estimated), (1, 0));
     }
 
     #[test]

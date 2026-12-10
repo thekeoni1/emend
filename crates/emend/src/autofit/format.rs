@@ -123,8 +123,9 @@ fn estimate(value: f64, code: Option<&str>) -> Shown {
 /// with no literal, padding or bracket), `general_mixed`, `datetime` (any of
 /// `y m d h s`, `am/pm`, `a/p`, or an elapsed-time bracket), `scientific`
 /// (`e+` or `e-`), `percent`, `fraction` (`/`), `text` (`@` with none of
-/// `0 # ?`), `fixed` (only `0 # ? , . ; - + ( )` and spaces, with at least
-/// one of `0 # ?`), `other`.
+/// `0 # ?`), `fixed` (only `0 # ? , . ;`, the reader's plain literals
+/// `$ - + ( ) : ! ^ & ' ~ { } < > =` and the space, and the euro, pound and
+/// yen signs, with at least one of `0 # ?`; ruling F 2), `other`.
 pub(crate) fn class(code: &str) -> &'static str {
     let mut bare = String::new();
     let (mut literal, mut padding, mut bracket, mut elapsed) = (false, false, false, false);
@@ -186,12 +187,9 @@ pub(crate) fn class(code: &str) -> &'static str {
     } else if bare.contains('@') && !digits {
         "text"
     } else if digits
-        && bare.chars().all(|c| {
-            matches!(
-                c,
-                '0' | '#' | '?' | ',' | '.' | ';' | '-' | '+' | '(' | ')' | ' '
-            )
-        })
+        && bare
+            .chars()
+            .all(|c| matches!(c, '0' | '#' | '?' | ',' | '.' | ';') || plain_literal(c))
     {
         "fixed"
     } else {
@@ -403,7 +401,8 @@ fn is_date_section(section: &str) -> bool {
 }
 
 /// The characters a number or date section may hold unquoted and writes as
-/// they are.
+/// they are: the signs Excel takes unquoted, the euro, pound and yen signs
+/// among them (ruling F 2).
 fn plain_literal(c: char) -> bool {
     matches!(
         c,
@@ -423,6 +422,9 @@ fn plain_literal(c: char) -> bool {
             | '>'
             | '='
             | ' '
+            | '\u{20ac}'
+            | '\u{a3}'
+            | '\u{a5}'
     )
 }
 
@@ -1219,6 +1221,13 @@ mod tests {
         assert_eq!(code("[$-409]mmmmm", 45000.0), text("M"));
         assert_eq!(code("h:mm a/p", 0.75), text("6:00 p"));
         assert_eq!(code("[Color10]d-mmm-yyyy", 45000.0), text("15-Mar-2023"));
+        // Ruling F 2: a sign Excel takes unquoted renders.
+        assert_eq!(code("$#,##0", 1234.0), text("$1,234"));
+        assert_eq!(code("$#,##0.00;($#,##0.00)", -5.0), text("($5.00)"));
+        assert_eq!(code("\u{20ac}#,##0", 7.0), text("\u{20ac}7"));
+        assert_eq!(code("\u{a3}0.00", 7.0), text("\u{a3}7.00"));
+        assert_eq!(code("\u{a5}#,##0", 1000.0), text("\u{a5}1,000"));
+        assert_eq!(code("0.0%;($0.0%)", -0.5), text("($50.0%)"));
     }
 
     #[test]
@@ -1237,7 +1246,6 @@ mod tests {
         assert_eq!(code("\"n=\"General", 7.0), est("7", 11));
         assert_eq!(code("[>100]0;0.00", 7.0), est("7", 7));
         assert_eq!(code("[h]:mm", 1.5), est("1.5", 6));
-        assert_eq!(code("$#,##0", 7.0), est("7", 6));
         assert_eq!(code("0.00 \u{fffd}", 7.0), est("7", 6));
     }
 
@@ -1255,7 +1263,12 @@ mod tests {
             ("0.00E+00", "scientific"),
             ("# ?/?", "fraction"),
             ("@", "text"),
-            ("$#,##0", "other"),
+            ("$#,##0", "fixed"),
+            ("\u{20ac}#,##0.00", "fixed"),
+            ("\u{a3}0;(\u{a3}0)", "fixed"),
+            ("\u{a5}#,##0", "fixed"),
+            ("#,##0 x", "other"),
+            ("[Red]General", "general_mixed"),
         ] {
             assert_eq!(class(code), expected, "{code}");
         }
