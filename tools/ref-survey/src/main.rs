@@ -42,7 +42,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out> | --rename-round-trip <corpus directory> [<keep directory>] | --removal <corpus directory> <keep directory>";
+const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out> | --rename-round-trip <corpus directory> <refusals file> [<keep directory>] | --removal <corpus directory> <keep directory> <refusals file>";
 
 /// The places that hold a formula's text, whose spans are counted.
 const FORMULA_PLACES: &[&str] = &[

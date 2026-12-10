@@ -104,7 +104,7 @@ fn corpus(dir: &std::ffi::OsStr) -> Result<(BTreeMap<String, PathBuf>, u64), Exi
 fn usage() -> ExitCode {
     let _ = writeln!(
         io::stderr(),
-        "error: usage: ref-survey --rename-round-trip <corpus directory> [<keep directory>] | --rename-round-trip --compare <sheet> <input> <second> | --removal <corpus directory> <keep directory> | --removal --check <sheet> <part> <input> <output>"
+        "error: usage: ref-survey --rename-round-trip <corpus directory> <refusals file> [<keep directory>] | --rename-round-trip --compare <sheet> <input> <second> | --removal <corpus directory> <keep directory> <refusals file> | --removal --check <sheet> <part> <input> <output>"
     );
     ExitCode::from(2)
 }
@@ -185,10 +185,16 @@ fn removal_check_main(args: &[std::ffi::OsString]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Prints each workbook's counts and the totals, then the summary.
+/// Prints each workbook's counts and the totals, then per place of
+/// `places` the count of refusals, then the summary. The refusals by place
+/// and message, summed over the corpus, go to the file `refusals` alone,
+/// one line `<place>\t<message>\t<count>` each (ruling E 1): a message of
+/// the name rules can say which name it refuses, so no message is printed.
 fn print(
     prefix: &str,
     keys: &[&str],
+    places: &[&str],
+    refusals_file: &Path,
     per_book: &[(String, Counts)],
     other_files: u64,
     whole: impl Fn(&dyn Fn(&str) -> u64) -> bool,
@@ -206,16 +212,26 @@ fn print(
     for key in keys {
         let _ = writeln!(out, "total\t{prefix}.{key}\t{}", get(key));
     }
-    // The refusals by message, summed over the corpus (ruling D 2).
     let mut refusals = Counts::new();
     for (_, counts) in per_book {
         for (key, n) in counts.iter().filter(|(key, _)| key.starts_with(REFUSAL)) {
             add(&mut refusals, key, *n);
         }
     }
+    let mut lines = String::new();
+    let mut by_place = Counts::new();
     for (key, n) in &refusals {
         let (place, message) = key[REFUSAL.len()..].split_once('|').unwrap_or(("", ""));
-        let _ = writeln!(out, "refusal\t{prefix}.{place}\t{message}\t{n}");
+        lines.push_str(&format!("{prefix}.{place}\t{message}\t{n}\n"));
+        add(&mut by_place, place, *n);
+    }
+    if fs::write(refusals_file, lines).is_err() {
+        let _ = writeln!(io::stderr(), "error: the refusals file cannot be written");
+        return ExitCode::from(2);
+    }
+    for place in places {
+        let n = by_place.get(*place).copied().unwrap_or(0);
+        let _ = writeln!(out, "refused\t{prefix}.{place}\t{n}");
     }
     let _ = writeln!(out, "summary\tworkbooks\t{}", per_book.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
@@ -232,15 +248,16 @@ fn print(
     }
 }
 
-/// `ref-survey --rename-round-trip <corpus> [<keep>]`: `keep`, when given,
+/// `ref-survey --rename-round-trip <corpus> <refusals> [<keep>]`: the
+/// refusals by message go to the file `refusals`; `keep`, when given,
 /// receives each first output as `<id>-<n>.xlsx`.
 pub fn rename_main(args: &[std::ffi::OsString]) -> ExitCode {
     if args.first().is_some_and(|first| first == "--compare") {
         return rename_compare_main(&args[1..]);
     }
-    let (dir, keep) = match args {
-        [dir] => (dir, None),
-        [dir, keep] => (dir, Some(PathBuf::from(keep))),
+    let (dir, refusals, keep) = match args {
+        [dir, refusals] => (dir, refusals, None),
+        [dir, refusals, keep] => (dir, refusals, Some(PathBuf::from(keep))),
         _ => return usage(),
     };
     let (books, other_files) = match corpus(dir) {
@@ -255,25 +272,36 @@ pub fn rename_main(args: &[std::ffi::OsString]) -> ExitCode {
         }
         per_book.push((id.clone(), counts));
     }
-    print("rn", RENAME_KEYS, &per_book, other_files, |get| {
-        // Ruling D 1: case only counted apart, no other difference.
-        get("other_differences") == 0
-            && get("texts_equal") + get("quoting_only") + get("case_only") == get("texts_compared")
-            && get("texts_compared") > 0
-            && get("sheets_tried")
-                == get("sheets_written")
-                    + get("sheets_refused_first")
-                    + get("sheets_refused_second")
-            && get("workbook_unreadable") == 0
-    })
+    let places = ["first", "second"];
+    print(
+        "rn",
+        RENAME_KEYS,
+        &places,
+        Path::new(refusals),
+        &per_book,
+        other_files,
+        |get| {
+            // Ruling D 1: case only counted apart, no other difference.
+            get("other_differences") == 0
+                && get("texts_equal") + get("quoting_only") + get("case_only")
+                    == get("texts_compared")
+                && get("texts_compared") > 0
+                && get("sheets_tried")
+                    == get("sheets_written")
+                        + get("sheets_refused_first")
+                        + get("sheets_refused_second")
+                && get("workbook_unreadable") == 0
+        },
+    )
 }
 
-/// `ref-survey --removal <corpus> <keep>`.
+/// `ref-survey --removal <corpus> <keep> <refusals>`: the refusals by
+/// message go to the file `refusals`.
 pub fn removal_main(args: &[std::ffi::OsString]) -> ExitCode {
     if args.first().is_some_and(|first| first == "--check") {
         return removal_check_main(&args[1..]);
     }
-    let [dir, keep] = args else {
+    let [dir, keep, refusals] = args else {
         return usage();
     };
     let (books, other_files) = match corpus(dir) {
@@ -289,14 +317,23 @@ pub fn removal_main(args: &[std::ffi::OsString]) -> ExitCode {
         }
         per_book.push((id.clone(), counts));
     }
-    print("rm", REMOVAL_KEYS, &per_book, other_files, |get| {
-        get("texts_lost") == 0
-            && get("qualifiers_naming_removed") == 0
-            && get("removals_written") > 0
-            && get("sheets_tried")
-                == get("removals_written") + get("refused_at_call") + get("refused_at_write")
-            && get("workbook_unreadable") == 0
-    })
+    let places = ["call", "write"];
+    print(
+        "rm",
+        REMOVAL_KEYS,
+        &places,
+        Path::new(refusals),
+        &per_book,
+        other_files,
+        |get| {
+            get("texts_lost") == 0
+                && get("qualifiers_naming_removed") == 0
+                && get("removals_written") > 0
+                && get("sheets_tried")
+                    == get("removals_written") + get("refused_at_call") + get("refused_at_write")
+                && get("workbook_unreadable") == 0
+        },
+    )
 }
 
 /// The names of a workbook's sheets, in order.
@@ -313,7 +350,7 @@ fn sheet_names(input: &[u8]) -> Result<Vec<String>, ()> {
 /// The prefix of a refusal's count key: `refusal|<place>|<message>`.
 const REFUSAL: &str = "refusal|";
 
-/// A refusal's message as printed: the core's own fixed text for a package
+/// A refusal's message as written to the refusals file: the core's own fixed text for a package
 /// or unsupported error (a `&'static str`, which names nothing of a
 /// workbook), and the error's kind alone for any other.
 fn message(error: &emend::Error) -> String {
