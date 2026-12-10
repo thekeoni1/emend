@@ -181,10 +181,12 @@ rename changed, and the hyperlink locations left as written
 (`specs/0056-reference-repair-sheets.md`). Over the 39 workbooks of the
 private test corpus, each sheet was renamed to a name that needs quotes
 and holds an apostrophe, then back: of 112 tried, 111 were written and 1
-was refused on the way back, and of 277379 formula texts compared,
-277371 came back equal and 8 differed only in the ASCII case of the
-sheet's name. Each sheet was also removed: of 112 tried, 99 were written
-and 13 refused, and LibreOffice opened all 99 outputs
+was refused on the way back. Of 277379 texts compared (cell, conditional
+format and data validation formulas, defined names, hyperlink locations,
+chart series formulas and pivot cache sources), 277371 came back equal
+and 8 differed only in the ASCII case of the sheet's name. Each sheet
+was also removed: of 112 tried, 99 were written and 13 refused, and
+LibreOffice opened all 99 outputs
 (`records/logs/m10p3-p2/README.md`).
 
 The sheet repair has these limits. As above, sheet names compare without
