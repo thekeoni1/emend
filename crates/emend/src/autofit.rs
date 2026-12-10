@@ -20,6 +20,11 @@
 //! and counted as substituted. An italic font is measured with the face of
 //! its weight.
 //!
+//! Carlito and the three Liberation families are under the SIL Open Font
+//! License 1.1; DejaVu Sans is under the Bitstream Vera licence, its own
+//! changes in the public domain. The table holds advance widths and no font
+//! software (`records/logs/m10p4-p1/README.md`).
+//!
 //! # What is measured
 //!
 //! A cell's text is what it shows: a string's longest line, `TRUE` or
@@ -44,7 +49,26 @@
 //! Not measured, and counted in the [`AutofitReport`]: a cell merged across
 //! more than one column, a cell whose format wraps or rotates its text, and
 //! a value that does not read as its type. A formula with no cached value,
-//! and a cell with no value, shows nothing and is passed over.
+//! and a cell with no value, shows nothing and is passed over. Row heights
+//! are not fitted.
+//!
+//! # Measured
+//!
+//! Over the 39 workbooks of the private test corpus, `autofit_columns` ran
+//! on all 112 worksheets and refused none. The 12 columns whose stored
+//! width carries `bestFit` were each fitted and compared with that width:
+//! 1 within half a digit width, 5 more within 1, 4 more within 5 and 2
+//! more than 5 apart, a signed mean of +12.895 digit widths, and -0.437
+//! over the 10 within 5. A stored width may be older than the cells beside
+//! it. On part 2's sample of 37 workbooks, one sheet each, LibreOffice
+//! opened every output of `autofit_columns`, and each output's other
+//! entries were byte-identical to its input's
+//! (`records/logs/m10p4-p3/README.md`). Excel has not checked a fitted
+//! width; that is Milestone 10's part 5.
+//!
+//! The feature costs 103276 section bytes over the core probe, `read` and
+//! `dates` coming with it, and 53172 over a build that has `read`
+//! (`records/size-m10p4-2026-12-10-e38e794.md`).
 //!
 //! # Pending edits
 //!

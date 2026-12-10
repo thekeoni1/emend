@@ -12,8 +12,9 @@ publish = false
 # (planning's ruling A 5). zip and quick-xml are pinned as the core pins them;
 # no crate is added to the workspace. Its round trip
 # (specs/0055-reference-repair-rows-columns.md, ruling B 7) enables `rowcol`
-# too.
+# too. The autofit comparison (specs/0057-autofit.md, P3 points 2 to 4)
+# enables `autofit`.
 [dependencies]
-emend = { path = "../../crates/emend", features = ["refs", "rowcol"] }
+emend = { path = "../../crates/emend", features = ["refs", "rowcol", "autofit"] }
 zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 quick-xml = { version = "=0.42.0", default-features = false }

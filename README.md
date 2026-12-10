@@ -32,9 +32,11 @@ streams: a round trip of a 1159829654-byte workbook peaked at
 7872 kB of memory
 (`records/compare-m6p6-2026-10-24-d88f735.md`).
 
-emend has the scope of Python's openpyxl and the same limits: it
-does not evaluate formulas, render, or autofit. See "Out of scope
-by design" below, and "What has been measured" for the comparison.
+emend's core has the scope of Python's openpyxl and the same
+limits: it does not evaluate formulas, render, or autofit.
+Reference repair and column autofit are features built on top of
+it. See "Out of scope by design" below, and "What has been
+measured" for the comparison.
 
 ## Example
 
@@ -84,6 +86,7 @@ and tools use the pinned 1.98.1.
 - `read`, the typed reads of `specs/0027-read-back.md`, widened by `specs/0032-read-breadth-styles.md` and `specs/0033-read-breadth-survey.md`: 113528 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `copy`, the worksheet copy of `specs/0028-images-and-comments-second-half.md`: 13452 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `charts`, the chart reads and writes of `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md` and `specs/0036-charts-write-second-set.md`, with the chartsheets, chart kinds and formatting, analytic chart elements and chart text and in-place edits of `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md` and `specs/0041-chart-text-and-edits.md`: 166680 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
+- `autofit`, the column autofit of `specs/0057-autofit.md`, which turns on `dates` and `read`: 103276 over the core probe, and 53172 over a build that has `read` (`records/size-m10p4-2026-12-10-e38e794.md`).
 
 The core itself writes and reads gradient fills and named styles, `specs/0042-gradient-fills-and-named-styles.md`, with no feature; the size record's `probe-emend-fullstyles-write-xml` adds a gradient fill and a named style among its styles (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 
@@ -195,7 +198,7 @@ renames and removals, emend wrote 69 and refused 15 removals, which
 LibreOffice was not asked to make, and LibreOffice opened all 69 of
 emend's outputs. On the corpus renames, 263757 of 263773 texts compared
 were equal. The other 16 are hyperlink locations: emend writes the new
-name, and LibreOffice keeps a sheet name its workbook no longer holds.
+name, and LibreOffice keeps a sheet name its workbook does not hold.
 LibreOffice does not write back 21 other locations at all. On the corpus
 removals, 2232 of 2403 texts were equal, and all 171 others differ the
 same way: LibreOffice writes `#REF!` for the whole reference, where
@@ -212,6 +215,53 @@ which may differ from Excel's in style. The `extLst` forms of rules and
 chartex parts are left. The repair needs the features `rowcol` and `refs`
 together; with `refs` alone it repairs nothing. Excel has not yet checked
 a workbook written with the repair on; that check is Milestone 10's part 5.
+
+Column autofit is built on top of the core too. With the feature
+`autofit`, `Package::fitted_column_width` returns the width that fits a
+column to what its cells show, `Package::autofit_column` sets it, and
+`Package::autofit_columns` sets every column that holds a measured cell
+and returns an `AutofitReport` of what it counted. `autofit::text_width`
+measures one text. Each cell's text is measured from a table of advance
+widths in the crate, taken from the regular and bold faces of five
+families: Carlito and Liberation Sans, Serif and Mono, under the SIL Open
+Font License 1.1, and DejaVu Sans, under the Bitstream Vera licence with
+its changes in the public domain. The table holds widths and no font
+software. Calibri and Carlito are measured with Carlito; Arial, Helvetica
+and Liberation Sans with Liberation Sans; Times New Roman, Times and
+Liberation Serif with Liberation Serif; Courier New, Courier and
+Liberation Mono with Liberation Mono; DejaVu Sans and Bitstream Vera Sans
+with DejaVu Sans. Calibri Light, Aptos and Aptos Narrow are measured with
+Carlito's widths, Helvetica Neue and Arial Narrow with Liberation Sans's,
+Cambria and Georgia with Liberation Serif's, Consolas with Liberation
+Mono's, and Verdana and Tahoma with DejaVu Sans's; these, and any other
+name, which is measured with Liberation Sans, are counted as substituted.
+A column's width is the widest cell's pixels plus 5 over the default
+font's maximum digit width, truncated to 1/256, as ECMA-376 gives it
+(`specs/0057-autofit.md`).
+
+The fit has these limits. It reads the worksheet as the input holds it,
+so a cell or style edit not yet written is not seen: write, open and fit,
+or use `text_width`. A cell merged across columns, a wrapped cell and a
+rotated one are not measured; the report counts them. Row heights are not
+fitted. General and the fixed, thousands, percent, currency, date and time
+formats are rendered; any other format is estimated from the length of
+its code. Month and day names are English.
+
+Over the 39 workbooks of the private test corpus, `autofit_columns` ran
+on all 112 worksheets and refused none. The 12 columns whose stored width
+carries `bestFit` were each fitted and compared with that width, in digit
+widths: 1 came within half a digit width, 5 more within 1, 4 more within
+5, and 2 were more than 5 apart; 5 fitted wider and 7 narrower. The
+signed mean of the differences is +12.895, and -0.437 over the 10 within
+5. A stored width may be older than the cells beside it. Of those
+columns' 155 cells with a value, 2 are merged; of the 153 measured, 101
+are in a substituted font and 31 in an estimated format. On part 2's
+sample of 37 corpus workbooks, one sheet each, `autofit_columns` was
+written and LibreOffice opened every output. In 35 the fitted sheet
+differed from its input in its `<cols>` element alone, every other entry
+byte-identical; in the other 2 no column was set and the output was
+identical (`records/logs/m10p4-p3/README.md`). Excel has not yet checked
+a fitted width; that check is Milestone 10's part 5.
 
 A cell edit on a table's header row changes the cell and not the table's
 column name; the two must be kept in step by the caller, or Excel repairs
