@@ -163,7 +163,7 @@ them.
 | P1 | the two rules on one formula, as functions with unit tests | DONE 2026-12-09 (code 127f321, record 093b745 local) |
 | P2 | the write for a rename and a removal; the one-edit rule widened; the report's counts; fixture tests; the two corpus runs; the size record | DONE 2026-12-09 (code 63a5d3d, record ab05c0c local) |
 | P3 | the LibreOffice comparison for both edits; the README and crate documents | DONE 2026-12-09 (code 2e1090a, record 6994fb0 local) |
-| Close | the close-out push, carrying 797163c and this part's commits; the branch alone, no tag | not started |
+| Close | the close-out push, carrying 797163c and this part's commits; the branch alone, no tag | DONE and PUSHED 2026-12-10 (6062613; ci 48551685886, msrv 48551686201; record 65fe9fd local) |
 
 Logs: `records/logs/m10p3-p1`, `-p2`, `-p3`, `-close`.
 
@@ -554,3 +554,63 @@ P3 is DONE. Nothing is pushed.
    gate, the documents' builds, the sizes, the remote. Pre and
    post modes; the push needs planning's word and the
    maintainer's authorisation typed in the implementing session.
+
+## Planning ruling J at the close-out (2026-12-09)
+
+Given by message before the logged pre run and written here
+after the record commit. Planning read the three close-out
+commits, the driver's lines against part 2's as run and its fix
+(sha256 0d997ba3...), checked its tools, and read the first dry
+run: 210 as expected, 1 not, 0 findings.
+
+1. The one failure was the driver's own: a check that some line
+   changed looked for a space after the sign. The fix is
+   accepted. Ruling I 1's comment is in the comparison's own
+   file, where the documentation is, and not in the file the
+   brief named; accepted.
+2. One dry run more; if it ends all as expected with 0 findings,
+   the logged pre run goes once without another stop.
+3. Planning's word for the push of `main` alone (no tag, no
+   force) at 6062613, 26 commits from eb6d4c2, holds if the
+   logged pre run ends all as expected, HEAD is still 6062613 and
+   the tree is clean. The push also needs the maintainer's
+   authorisation typed in the implementing session.
+4. After the push: the runs of the pushed commit, the post mode
+   once, then the record under `records/logs/m10p3-close` with
+   the driver as run, both logs, the push's output and the
+   independent check, scanned before the commit.
+
+## Planning verification of the close-out (2026-12-10)
+
+Read from the remote, the record commit 65fe9fd and its six
+files, not from the report.
+
+- The remote's `main` is 6062613 and its tags are v0.1.0, v0.1.1
+  and v0.1.2, no other. The push's output shows
+  `eb6d4c2..6062613  main -> main` after the hook's scan of 26
+  commits and 3277 blobs with 0 findings.
+- The runs of 6062613: ci 48551685886 and msrv 48551686201, both
+  success.
+- The driver in the record is the one ruled on (sha256
+  0d997ba3...). The pre log: 211 as expected, 0 not, 0 findings,
+  all as expected. The post log: 61 as expected, 0 not, 0
+  findings, all as expected.
+- The record's files hold no path under a home directory (the
+  four matches of the word are the driver's own check of that)
+  and no U+2014. The privacy scan over 6062613..65fe9fd: 1
+  commit, 3238 blobs, 0 findings. The commit's message ends with
+  the one trailer line.
+- The independent check answered partly, yes, partly. Its two
+  points on the README's comparison paragraph:
+  (a) "keeps a sheet name its workbook no longer holds" says
+  more than the count tests (ruling I 1). It is reworded to
+  "does not hold" in the next commit that touches the README;
+  no push for it alone.
+  (b) "one sheet each" stands: the comparison's file holds 42
+  ids, each with one rename and one removal, and the driver's
+  documentation says one sheet per member.
+  The check's other items rest on the dry logs and the session,
+  as the record's README says.
+
+Part 3 is DONE and PUSHED. The record 65fe9fd is local and goes
+with the next push.
