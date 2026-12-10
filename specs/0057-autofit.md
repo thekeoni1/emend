@@ -379,3 +379,12 @@ P1 is DONE. Local and unpushed: 65fe9fd, ffa815a, 2355d04,
     every place the spec's rules were ambiguous in code.
 11. No corpus run in P2. Fixture workbooks are generated and
     fictional.
+
+## Planning ruling E in P2 (2026-12-10)
+
+The measuring needs a format's font and alignment, the default
+font and a sheet's merged areas, which the crate reads with the
+feature `read` alone. The feature is `autofit = ["dates",
+"read"]`: one reader of styles, not two. It adds no dependency
+outside the crate. The size record gives the feature's cost
+twice: over the core, and over a build that has `read`.
