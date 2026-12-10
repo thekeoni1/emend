@@ -142,9 +142,10 @@ and `refs`, `Package::set_reference_repair(true)` makes a row or column
 insertion or deletion rewrite the references that point at the cells it
 moves: in the cell formulas of every worksheet, in conditional format and
 data validation formulas, and in defined names. It is off until called. A
-write with it on takes the one insertion or deletion and no other edit,
-and refuses anything else with "reference repair takes one insertion or
-deletion and no other edit per write". A formula it cannot read stops the
+write with it on takes one insertion, deletion, rename or removal and no
+other edit, and refuses anything else with "reference repair takes one
+insertion, deletion, rename or removal and no other edit per write"; a
+caller that wants more writes again. A formula it cannot read stops the
 write with "a cell formula could not be read for reference repair", "a
 defined name could not be read for reference repair" or "a rule formula
 could not be read for reference repair". Sheet names compare without
@@ -163,14 +164,49 @@ pivot caches that name the shifted sheet, finding them by the content
 types' `Override` elements alone, the `extLst` rules of the shifted sheet,
 and the references qualified with a sheet range. A data
 table's `r1` and `r2` are repaired as references
-(`specs/0055-reference-repair-rows-columns.md`). Excel has not yet checked
+(`specs/0055-reference-repair-rows-columns.md`).
+
+With the repair on, `Package::rename_sheet` rewrites each qualifier that
+names the sheet to the new name: in the cell, conditional format and
+data validation formulas of every worksheet, in defined names, in each
+hyperlink location that reads as one reference, in chart series formulas
+(`c:f`) and in the `sheet` of a pivot cache's `worksheetSource`. A rename
+sets no `fullCalcOnLoad`. `Package::remove_sheet` rewrites each such
+qualifier in the formulas and defined names that remain to `#REF`, so
+`Data!A1` reads `#REF!A1`, and sets `fullCalcOnLoad` when a text changed.
+A move repairs nothing. The `RepairReport` that
+`Package::write_to_reporting` returns counts the qualifiers renamed or
+removed, the chart formulas, pivot sources and hyperlink locations a
+rename changed, and the hyperlink locations left as written
+(`specs/0056-reference-repair-sheets.md`). Over the 39 workbooks of the
+private test corpus, each sheet was renamed to a name that needs quotes
+and holds an apostrophe, then back: of 112 tried, 111 were written and 1
+was refused on the way back, and of 277379 formula texts compared,
+277371 came back equal and 8 differed only in the ASCII case of the
+sheet's name. Each sheet was also removed: of 112 tried, 99 were written
+and 13 refused, and LibreOffice opened all 99 outputs
+(`records/logs/m10p3-p2/README.md`).
+
+The sheet repair has these limits. As above, sheet names compare without
+regard to ASCII case only. A reference qualified with a sheet range
+(`Jan:Mar!A1`) is left as written and counted. On a removal, chart series
+and hyperlink locations that name the sheet are left as written; the
+report counts the chart parts and the locations. A cached copy of a
+sheet's name in a chart part, outside its series formulas, is left on a
+rename. The new name is quoted by the rule of `specs/0056`, ruling A 1,
+which may differ from Excel's in style. The `extLst` forms of rules and
+chartex parts are left. The repair needs the features `rowcol` and `refs`
+together; with `refs` alone it repairs nothing. Excel has not yet checked
 a workbook written with the repair on; that check is Milestone 10's part 5.
 
 A cell edit on a table's header row changes the cell and not the table's
 column name; the two must be kept in step by the caller, or Excel repairs
-the file. A sheet removed leaves every reference to it, and to its tables,
-in other sheets' formulas and defined names as they were, as insertions and
-deletions leave references (`specs/0045-publish.md`). A sheet a pivot cache
+the file. With the reference repair off, a sheet removed leaves every
+reference to it, and to its tables, in other sheets' formulas and defined
+names as they were, as insertions and deletions then leave references
+(`specs/0045-publish.md`). With it on, the repair rewrites sheet
+qualifiers alone, so a reference to the removed sheet's tables is still
+left. A sheet a pivot cache
 sources is not removed: the core refuses a sheet a cache names by its
 `sheet` attribute, the feature `tables` a sheet holding a table a cache
 names, and the feature `metadata` a sheet a cache's defined name is

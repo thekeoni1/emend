@@ -7442,21 +7442,25 @@ impl<R: Read + Seek> Package<R> {
     /// A sheet's rename or removal (`specs/0056-reference-repair-sheets.md`)
     /// is, with the repair on, the one edit of its write too. A rename
     /// rewrites each qualifier naming the sheet, compared as above, to the
-    /// new name, written bare or between apostrophes by that spec's rule,
-    /// in the cell, conditional format and data validation formulas of
-    /// every worksheet, the defined names, the hyperlink locations the
+    /// new name, written bare or between apostrophes by that spec's rule
+    /// (ruling A 1, which may differ from Excel's in style), in the cell,
+    /// conditional format and data validation formulas of every worksheet,
+    /// the defined names, the hyperlink locations the
     /// lexer reads as one reference, the chart parts' series formulas and
     /// the pivot cache definitions' worksheet sources; it sets no
     /// `fullCalcOnLoad`. A removal rewrites each such qualifier to `#REF`
     /// in the formulas and names of what remains, so `S2!A1` reads
     /// `#REF!A1`, and sets `fullCalcOnLoad` when a text changed; chart
     /// series and hyperlink locations naming the sheet are left as
-    /// written. A move repairs nothing. The pass over each worksheet is the
-    /// one an insertion's other sheets take.
+    /// written, and counted. On a rename, a cached copy of the sheet's name
+    /// elsewhere in a chart part is left. A reference qualified with a
+    /// sheet range is left by both and counted. A move repairs nothing. The
+    /// pass over each worksheet is the one an insertion's other sheets take.
     ///
     /// Excel has not yet checked a workbook written with the repair on
     /// (Milestone 10, part 5). LibreOffice's comparison of the same edits
-    /// is `specs/0055-reference-repair-rows-columns.md`, P3.
+    /// is `specs/0055-reference-repair-rows-columns.md`, P3, and of a
+    /// rename and a removal `specs/0056-reference-repair-sheets.md`, P3.
     ///
     /// # Errors
     ///
