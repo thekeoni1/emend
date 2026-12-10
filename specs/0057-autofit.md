@@ -168,7 +168,7 @@ cost; planning rules then.
 | Phase | Work | State |
 |-------|------|-------|
 | P1 | the tool and the committed table with its record; the corpus survey of fonts, number formats, `bestFit` columns, wrapped and merged cells | DONE 2026-12-10 (code 1b0a6c0, record 3ee66b2 local) |
-| P2 | the feature: measuring, rendering, the calls, the report, the tests, the size record | not started |
+| P2 | the feature: measuring, rendering, the calls, the report, the tests, the size record | DONE 2026-12-10 (code 391f31b and e38e794, record 4524dee local) |
 | P3 | the corpus comparison against `bestFit` widths; LibreOffice opens the outputs; the README and crate documents | not started |
 | Close | the close-out push, carrying 65fe9fd and this part's commits; the branch alone, no tag | not started |
 
@@ -427,3 +427,85 @@ findings. The implementing session listed 21 choices.
 8. The two changes go in one fix commit after this ruling's doc
    commit, each with a test. The driver's commit chain and
    counts follow; one dry run; a stop.
+
+## Planning ruling G, the word for P2's logged run (2026-12-10)
+
+Given by message before the run and written here after the
+record commit. Planning read ruling F's doc commit 8e18444, the
+fix commit e38e794 in full, the driver's changed lines against
+the one already read (sha256 b1d84e01...), and the third dry
+run: 102 as expected, 0 not, 0 findings.
+
+1. The two changes are as ruled, each with a test.
+2. One logged run at e38e794 with the driver as read. Then the
+   record: README, log, driver, the size record, one independent
+   check, files scanned before the commit.
+
+## Planning verification of P2 (2026-12-10)
+
+Read from the record commit 4524dee and its five files.
+
+- The log is the driver's as ruled on (sha256 b1d84e01...), run
+  once from 19:24:00Z to 19:32:37Z at e38e794: 102 as expected,
+  0 not, 0 findings, all as expected.
+- Sizes from the log: the probe without the feature 989480 and
+  the budget 456264, both checked; the feature costs 103276 over
+  the core and 53172 over a build with `read`.
+- The record's files hold no path under a home directory. The
+  privacy scan over 3ee66b2..4524dee: 6 commits, 3270 blobs, 0
+  findings. The message ends with the one trailer line.
+- The independent check answered partly, yes, partly. Its points
+  left for planning:
+  (a) a malformed sheet may be refused by `sheet_settings`
+  before `cells` reads it, and no test holds one; P3 adds the
+  test and the documentation names the error it finds.
+  (b) the one-edit rule with the repair on has no test; P3 adds
+  one.
+  (c) the maximum digit width test's 15-point case measures 11
+  points; P3 corrects the test.
+  (d) the crate's scope sentence was reworded in P2. Accepted:
+  it was false once the module was public.
+  (e) one label in the log says 1374 where the value compared
+  is 1376. The log stands as run.
+  (f) the record's files are scanned before the commit and not
+  in the log, as in every part.
+  (g) the ROADMAP's part 4 row had an unbalanced parenthesis, of
+  planning's writing; corrected.
+
+P2 is DONE. Local and unpushed: 65fe9fd through 4524dee.
+
+## P3: the brief's points (planning, 2026-12-10)
+
+1. The three tests of P2's verification, (a) to (c).
+2. The corpus comparison, by a tool that links the crate with
+   `autofit`. For each column whose `<col>` carries `bestFit`
+   and a width: the stored width, the fitted width, and their
+   difference in digit widths. The record gives the columns
+   counted by the size of the difference (within a half, 1, 2,
+   5, and beyond), the signed mean, and how many of the columns'
+   cells were substituted or estimated. A stored width may be
+   older than the cells beside it; the record says so.
+3. The corpus fit: `autofit_columns` on every sheet of every
+   workbook, nothing written. Counted: sheets fitted, sheets
+   refused by which call refused (`sheet_settings`, the styles,
+   the shared strings, the cells), and the report's eight counts
+   summed. A refusal's message is never printed.
+4. The outputs: on the comparison's sample of part 2,
+   `autofit_columns` on one sheet of each member, written. Each
+   output opens in the pinned LibreOffice; the fidelity harness
+   shows every other entry byte-identical and the worksheet
+   differing in `<cols>` alone.
+5. The survey is run again with P2's rule and names; its file
+   goes in the record.
+6. The README and the crate documents: what the fit measures,
+   the five families with their licences and the names mapped
+   to them, Aptos Narrow measured with Carlito's widths, the
+   limits (pending edits, wrapped and merged cells, row heights,
+   estimated formats, English names), the sizes, and the corpus
+   comparison's figures with the count of columns. No claim
+   about Excel beyond those figures. The comparison paragraph of
+   part 3 takes "does not hold".
+7. Ids, counts and booleans alone from the corpus: no sheet
+   name, cell text, format code or font name outside the list.
+8. At the stop: the figures of points 2 and 3, the driver, the
+   dry run. Planning rules on choice 10 from point 3's figure.
