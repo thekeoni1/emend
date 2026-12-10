@@ -1,0 +1,1496 @@
+054df34b1472	cells.font.DejaVu Sans	501
+054df34b1472	cells.font.bold	15
+054df34b1472	cells.formula	72
+054df34b1472	cells.merged_across	1
+054df34b1472	cells.number.fmt.custom.datetime	60
+054df34b1472	cells.number.fmt.custom.datetime.flags.literal	60
+054df34b1472	cells.number.fmt.custom.fixed	68
+054df34b1472	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	65
+054df34b1472	cells.number.fmt.custom.fixed.flags.none	3
+054df34b1472	cells.number.fmt.custom.general	89
+054df34b1472	cells.number.fmt.custom.general.flags.none	89
+054df34b1472	cells.styled_empty	3
+054df34b1472	cells.type.n	217
+054df34b1472	cells.type.s	284
+054df34b1472	cells.value	501
+054df34b1472	chars.in_table	2033
+054df34b1472	cols.elements	13
+054df34b1472	cols.with_width	13
+054df34b1472	font.default.DejaVu Sans	1
+054df34b1472	font.default.size.10	1
+054df34b1472	font.defined.Arial	3
+054df34b1472	font.defined.DejaVu Sans	7
+054df34b1472	font.defined.other	1
+054df34b1472	font.defined.other_distinct	1
+054df34b1472	merges	1
+054df34b1472	merges.across_columns	1
+054df34b1472	numfmt.custom.class.datetime	1
+054df34b1472	numfmt.custom.class.datetime.flags.literal	1
+054df34b1472	numfmt.custom.class.fixed	2
+054df34b1472	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+054df34b1472	numfmt.custom.class.fixed.flags.none	1
+054df34b1472	numfmt.custom.class.general	1
+054df34b1472	numfmt.custom.class.general.flags.none	1
+054df34b1472	numfmt.custom.defined	4
+054df34b1472	numfmt.custom.flag.bracket	1
+054df34b1472	numfmt.custom.flag.literal	2
+054df34b1472	numfmt.custom.flag.sections	1
+054df34b1472	sheets	4
+054df34b1472	sst.items	125
+054df34b1472	workbook.read	1
+0d7a34c16e9d	cells.font.Aptos Narrow	6
+0d7a34c16e9d	cells.number.fmt.builtin.0	5
+0d7a34c16e9d	cells.type.n	5
+0d7a34c16e9d	cells.type.s	1
+0d7a34c16e9d	cells.value	6
+0d7a34c16e9d	chars.in_table	3
+0d7a34c16e9d	font.default.Aptos Narrow	1
+0d7a34c16e9d	font.default.size.11	1
+0d7a34c16e9d	font.defined.Aptos Narrow	1
+0d7a34c16e9d	sheets	1
+0d7a34c16e9d	sst.items	1
+0d7a34c16e9d	workbook.read	1
+0fbf4e5e3be9	cells.font.DejaVu Sans	155
+0fbf4e5e3be9	cells.font.bold	11
+0fbf4e5e3be9	cells.formula	42
+0fbf4e5e3be9	cells.number.fmt.custom.fixed	16
+0fbf4e5e3be9	cells.number.fmt.custom.fixed.flags.none	16
+0fbf4e5e3be9	cells.number.fmt.custom.general	98
+0fbf4e5e3be9	cells.number.fmt.custom.general.flags.none	98
+0fbf4e5e3be9	cells.type.n	114
+0fbf4e5e3be9	cells.type.s	41
+0fbf4e5e3be9	cells.value	155
+0fbf4e5e3be9	chars.in_table	119
+0fbf4e5e3be9	cols.elements	10
+0fbf4e5e3be9	cols.with_width	10
+0fbf4e5e3be9	font.default.DejaVu Sans	1
+0fbf4e5e3be9	font.default.size.10	1
+0fbf4e5e3be9	font.defined.Arial	3
+0fbf4e5e3be9	font.defined.DejaVu Sans	5
+0fbf4e5e3be9	numfmt.custom.class.fixed	1
+0fbf4e5e3be9	numfmt.custom.class.fixed.flags.none	1
+0fbf4e5e3be9	numfmt.custom.class.general	1
+0fbf4e5e3be9	numfmt.custom.class.general.flags.none	1
+0fbf4e5e3be9	numfmt.custom.defined	2
+0fbf4e5e3be9	sheets	2
+0fbf4e5e3be9	sst.items	33
+0fbf4e5e3be9	workbook.read	1
+15205770ae5c	cells.font.Arial	534
+15205770ae5c	cells.formula	203
+15205770ae5c	cells.formula.no_cache	11
+15205770ae5c	cells.number.fmt.builtin.0	254
+15205770ae5c	cells.number.fmt.custom.fixed	31
+15205770ae5c	cells.number.fmt.custom.fixed.flags.none	31
+15205770ae5c	cells.styled_empty	91
+15205770ae5c	cells.type.n	285
+15205770ae5c	cells.type.s	249
+15205770ae5c	cells.value	534
+15205770ae5c	chars.in_table	1077
+15205770ae5c	cols.elements	18
+15205770ae5c	cols.with_width	18
+15205770ae5c	font.default.Arial	1
+15205770ae5c	font.default.size.10.0	1
+15205770ae5c	font.defined.Arial	3
+15205770ae5c	numfmt.custom.class.fixed	1
+15205770ae5c	numfmt.custom.class.fixed.flags.none	1
+15205770ae5c	numfmt.custom.defined	1
+15205770ae5c	sheets	1
+15205770ae5c	sst.items	73
+15205770ae5c	workbook.read	1
+16c3be622455	cells.font.DejaVu Sans	199
+16c3be622455	cells.font.bold	11
+16c3be622455	cells.formula	147
+16c3be622455	cells.number.fmt.custom.fixed	148
+16c3be622455	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	148
+16c3be622455	cells.number.fmt.custom.general	37
+16c3be622455	cells.number.fmt.custom.general.flags.none	37
+16c3be622455	cells.number.fmt.custom.percent	1
+16c3be622455	cells.number.fmt.custom.percent.flags.none	1
+16c3be622455	cells.type.n	186
+16c3be622455	cells.type.s	13
+16c3be622455	cells.value	199
+16c3be622455	chars.in_table	150
+16c3be622455	cols.elements	6
+16c3be622455	cols.with_width	6
+16c3be622455	font.default.DejaVu Sans	1
+16c3be622455	font.default.size.10	1
+16c3be622455	font.defined.Arial	3
+16c3be622455	font.defined.DejaVu Sans	4
+16c3be622455	numfmt.custom.class.fixed	1
+16c3be622455	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+16c3be622455	numfmt.custom.class.general	1
+16c3be622455	numfmt.custom.class.general.flags.none	1
+16c3be622455	numfmt.custom.class.percent	1
+16c3be622455	numfmt.custom.class.percent.flags.none	1
+16c3be622455	numfmt.custom.defined	3
+16c3be622455	numfmt.custom.flag.bracket	1
+16c3be622455	numfmt.custom.flag.literal	1
+16c3be622455	numfmt.custom.flag.sections	1
+16c3be622455	sheets	3
+16c3be622455	sst.items	12
+16c3be622455	workbook.read	1
+18d1e8ba72b5	cells.font.Calibri	320
+18d1e8ba72b5	cells.font.Century Gothic	105
+18d1e8ba72b5	cells.font.bold	91
+18d1e8ba72b5	cells.formula	123
+18d1e8ba72b5	cells.indented	372
+18d1e8ba72b5	cells.merged_across	12
+18d1e8ba72b5	cells.number.fmt.builtin.4	132
+18d1e8ba72b5	cells.number.fmt.custom.datetime	24
+18d1e8ba72b5	cells.number.fmt.custom.datetime.flags.sections	24
+18d1e8ba72b5	cells.string.rich	3
+18d1e8ba72b5	cells.styled_empty	247
+18d1e8ba72b5	cells.type.n	156
+18d1e8ba72b5	cells.type.s	260
+18d1e8ba72b5	cells.type.str	9
+18d1e8ba72b5	cells.value	425
+18d1e8ba72b5	cells.wrapped	130
+18d1e8ba72b5	chars.in_table	3974
+18d1e8ba72b5	cols.elements	31
+18d1e8ba72b5	cols.with_width	31
+18d1e8ba72b5	font.default.Calibri	1
+18d1e8ba72b5	font.default.size.11	1
+18d1e8ba72b5	font.defined.Calibri	6
+18d1e8ba72b5	font.defined.Century Gothic	4
+18d1e8ba72b5	merges	12
+18d1e8ba72b5	merges.across_columns	12
+18d1e8ba72b5	numfmt.custom.class.datetime	1
+18d1e8ba72b5	numfmt.custom.class.datetime.flags.sections	1
+18d1e8ba72b5	numfmt.custom.defined	1
+18d1e8ba72b5	numfmt.custom.flag.sections	1
+18d1e8ba72b5	sheets	14
+18d1e8ba72b5	sst.items	52
+18d1e8ba72b5	sst.rich	3
+18d1e8ba72b5	workbook.read	1
+2adafe76df11	cells.font.Aptos Narrow	1
+2adafe76df11	cells.number.fmt.builtin.0	1
+2adafe76df11	cells.type.n	1
+2adafe76df11	cells.value	1
+2adafe76df11	font.default.Aptos Narrow	1
+2adafe76df11	font.default.size.11	1
+2adafe76df11	font.defined.Aptos Narrow	1
+2adafe76df11	sheets	1
+2adafe76df11	workbook.no_shared_strings	1
+2adafe76df11	workbook.read	1
+3084c0591814	cells.font.Arial	1
+3084c0591814	cells.font.Cambria	50
+3084c0591814	cells.font.Trebuchet MS	578
+3084c0591814	cells.font.bold	86
+3084c0591814	cells.formula	284
+3084c0591814	cells.formula.no_cache	1
+3084c0591814	cells.indented	40
+3084c0591814	cells.number.fmt.builtin.0	3
+3084c0591814	cells.number.fmt.builtin.38	154
+3084c0591814	cells.number.fmt.custom.fixed	300
+3084c0591814	cells.number.fmt.custom.fixed.flags.literal+padding+bracket+sections	300
+3084c0591814	cells.number.fmt.custom.percent	39
+3084c0591814	cells.number.fmt.custom.percent.flags.literal+sections	1
+3084c0591814	cells.number.fmt.custom.percent.flags.none	38
+3084c0591814	cells.styled_empty	472
+3084c0591814	cells.type.e	25
+3084c0591814	cells.type.n	496
+3084c0591814	cells.type.s	45
+3084c0591814	cells.type.str	63
+3084c0591814	cells.value	629
+3084c0591814	cells.wrapped	7
+3084c0591814	chars.in_table	1637
+3084c0591814	cols.elements	11
+3084c0591814	cols.with_width	11
+3084c0591814	font.default.Trebuchet MS	1
+3084c0591814	font.default.size.10	1
+3084c0591814	font.defined.Arial	1
+3084c0591814	font.defined.Calibri	1
+3084c0591814	font.defined.Cambria	6
+3084c0591814	font.defined.Trebuchet MS	16
+3084c0591814	numfmt.custom.class.datetime	1
+3084c0591814	numfmt.custom.class.datetime.flags.none	1
+3084c0591814	numfmt.custom.class.fixed	1
+3084c0591814	numfmt.custom.class.fixed.flags.literal+padding+bracket+sections	1
+3084c0591814	numfmt.custom.class.percent	2
+3084c0591814	numfmt.custom.class.percent.flags.literal+sections	1
+3084c0591814	numfmt.custom.class.percent.flags.none	1
+3084c0591814	numfmt.custom.defined	4
+3084c0591814	numfmt.custom.flag.bracket	1
+3084c0591814	numfmt.custom.flag.literal	2
+3084c0591814	numfmt.custom.flag.padding	1
+3084c0591814	numfmt.custom.flag.sections	2
+3084c0591814	sheets	3
+3084c0591814	sst.items	37
+3084c0591814	workbook.read	1
+40d747fb5d9e	cells.font.Calibri	132
+40d747fb5d9e	cells.font.bold	44
+40d747fb5d9e	cells.formula	63
+40d747fb5d9e	cells.merged_across	2
+40d747fb5d9e	cells.number.fmt.custom.fixed	63
+40d747fb5d9e	cells.number.fmt.custom.fixed.flags.literal	63
+40d747fb5d9e	cells.styled_empty	186
+40d747fb5d9e	cells.type.n	63
+40d747fb5d9e	cells.type.s	69
+40d747fb5d9e	cells.value	132
+40d747fb5d9e	cells.wrapped	48
+40d747fb5d9e	chars.in_table	456
+40d747fb5d9e	cols.elements	9
+40d747fb5d9e	cols.with_width	9
+40d747fb5d9e	font.default.Calibri	1
+40d747fb5d9e	font.default.size.11	1
+40d747fb5d9e	font.defined.Calibri	9
+40d747fb5d9e	merges	2
+40d747fb5d9e	merges.across_columns	2
+40d747fb5d9e	numfmt.custom.class.fixed	1
+40d747fb5d9e	numfmt.custom.class.fixed.flags.literal	1
+40d747fb5d9e	numfmt.custom.defined	1
+40d747fb5d9e	numfmt.custom.flag.literal	1
+40d747fb5d9e	sheets	2
+40d747fb5d9e	sst.items	40
+40d747fb5d9e	workbook.read	1
+453a166dcdfe	cells.font.Arial	544
+453a166dcdfe	cells.font.bold	13
+453a166dcdfe	cells.formula	1
+453a166dcdfe	cells.number.fmt.builtin.0	49
+453a166dcdfe	cells.number.fmt.custom.datetime	92
+453a166dcdfe	cells.number.fmt.custom.datetime.flags.none	92
+453a166dcdfe	cells.styled_empty	7949
+453a166dcdfe	cells.type.n	141
+453a166dcdfe	cells.type.s	403
+453a166dcdfe	cells.value	544
+453a166dcdfe	chars.in_table	2876
+453a166dcdfe	cols.elements	11
+453a166dcdfe	cols.with_width	11
+453a166dcdfe	font.default.Arial	1
+453a166dcdfe	font.default.size.10.0	1
+453a166dcdfe	font.defined.Arial	3
+453a166dcdfe	numfmt.custom.class.datetime	1
+453a166dcdfe	numfmt.custom.class.datetime.flags.none	1
+453a166dcdfe	numfmt.custom.defined	1
+453a166dcdfe	sheets	2
+453a166dcdfe	sst.items	200
+453a166dcdfe	workbook.read	1
+495c7b79b183	cells.font.Aptos Narrow	45
+495c7b79b183	cells.number.fmt.builtin.0	15
+495c7b79b183	cells.number.fmt.builtin.14	10
+495c7b79b183	cells.type.n	25
+495c7b79b183	cells.type.s	20
+495c7b79b183	cells.value	45
+495c7b79b183	chars.in_table	114
+495c7b79b183	cols.bestfit_width	3
+495c7b79b183	cols.bestfit_width.cells.font.Aptos Narrow	23
+495c7b79b183	cols.bestfit_width.columns	3
+495c7b79b183	cols.bestfit_width.columns_with_cells	3
+495c7b79b183	cols.bestfit_width.custom_width	3
+495c7b79b183	cols.elements	3
+495c7b79b183	cols.with_width	3
+495c7b79b183	font.default.Aptos Narrow	1
+495c7b79b183	font.default.size.11	1
+495c7b79b183	font.defined.Aptos Narrow	1
+495c7b79b183	sheets	2
+495c7b79b183	sst.items	10
+495c7b79b183	workbook.read	1
+4bd861696651	cells.font.Aptos Narrow	1
+4bd861696651	cells.type.s	1
+4bd861696651	cells.value	1
+4bd861696651	chars.in_table	3
+4bd861696651	font.default.Aptos Narrow	1
+4bd861696651	font.default.size.11	1
+4bd861696651	font.defined.Aptos Narrow	1
+4bd861696651	sheets	1
+4bd861696651	sst.items	1
+4bd861696651	workbook.read	1
+63e820d98612	cells.font.DejaVu Sans	469
+63e820d98612	cells.font.bold	12
+63e820d98612	cells.formula	169
+63e820d98612	cells.number.fmt.custom.datetime	227
+63e820d98612	cells.number.fmt.custom.datetime.flags.bracket	1
+63e820d98612	cells.number.fmt.custom.datetime.flags.literal	121
+63e820d98612	cells.number.fmt.custom.datetime.flags.none	105
+63e820d98612	cells.number.fmt.custom.fixed	135
+63e820d98612	cells.number.fmt.custom.fixed.flags.literal	90
+63e820d98612	cells.number.fmt.custom.fixed.flags.none	45
+63e820d98612	cells.number.fmt.custom.general	47
+63e820d98612	cells.number.fmt.custom.general.flags.none	47
+63e820d98612	cells.type.n	409
+63e820d98612	cells.type.s	15
+63e820d98612	cells.type.str	45
+63e820d98612	cells.value	469
+63e820d98612	chars.in_table	245
+63e820d98612	cols.elements	12
+63e820d98612	cols.with_width	12
+63e820d98612	font.default.DejaVu Sans	1
+63e820d98612	font.default.size.10	1
+63e820d98612	font.defined.Arial	3
+63e820d98612	font.defined.DejaVu Sans	3
+63e820d98612	numfmt.custom.class.datetime	5
+63e820d98612	numfmt.custom.class.datetime.flags.bracket	1
+63e820d98612	numfmt.custom.class.datetime.flags.literal	3
+63e820d98612	numfmt.custom.class.datetime.flags.none	1
+63e820d98612	numfmt.custom.class.fixed	2
+63e820d98612	numfmt.custom.class.fixed.flags.literal	1
+63e820d98612	numfmt.custom.class.fixed.flags.none	1
+63e820d98612	numfmt.custom.class.general	1
+63e820d98612	numfmt.custom.class.general.flags.none	1
+63e820d98612	numfmt.custom.defined	8
+63e820d98612	numfmt.custom.flag.bracket	1
+63e820d98612	numfmt.custom.flag.literal	4
+63e820d98612	sheets	2
+63e820d98612	sst.items	13
+63e820d98612	workbook.read	1
+6778a242d1f9	cells.font.Times New Roman	100
+6778a242d1f9	cells.font.bold	3
+6778a242d1f9	cells.font.other	14
+6778a242d1f9	cells.formula	9
+6778a242d1f9	cells.merged_across	8
+6778a242d1f9	cells.number.fmt.custom.fixed	31
+6778a242d1f9	cells.number.fmt.custom.fixed.flags.literal	22
+6778a242d1f9	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	1
+6778a242d1f9	cells.number.fmt.custom.fixed.flags.literal+padding+bracket+sections	8
+6778a242d1f9	cells.string.multiline	2
+6778a242d1f9	cells.styled_empty	19
+6778a242d1f9	cells.type.n	31
+6778a242d1f9	cells.type.s	81
+6778a242d1f9	cells.type.str	2
+6778a242d1f9	cells.value	114
+6778a242d1f9	cells.wrapped	68
+6778a242d1f9	chars.in_table	1218
+6778a242d1f9	chars.line_feed	2
+6778a242d1f9	cols.elements	12
+6778a242d1f9	cols.with_width	12
+6778a242d1f9	font.default.Times New Roman	1
+6778a242d1f9	font.default.size.12	1
+6778a242d1f9	font.defined.Times New Roman	10
+6778a242d1f9	font.defined.other	4
+6778a242d1f9	font.defined.other_distinct	1
+6778a242d1f9	merges	8
+6778a242d1f9	merges.across_columns	8
+6778a242d1f9	numfmt.custom.class.fixed	4
+6778a242d1f9	numfmt.custom.class.fixed.flags.literal	1
+6778a242d1f9	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+6778a242d1f9	numfmt.custom.class.fixed.flags.literal+padding+bracket+sections	2
+6778a242d1f9	numfmt.custom.class.other	1
+6778a242d1f9	numfmt.custom.class.other.flags.sections	1
+6778a242d1f9	numfmt.custom.defined	5
+6778a242d1f9	numfmt.custom.flag.bracket	3
+6778a242d1f9	numfmt.custom.flag.literal	4
+6778a242d1f9	numfmt.custom.flag.padding	2
+6778a242d1f9	numfmt.custom.flag.sections	4
+6778a242d1f9	sheets	3
+6778a242d1f9	sst.items	59
+6778a242d1f9	workbook.read	1
+6e0be3d0f2b1	cells.font.Arial	1025
+6e0be3d0f2b1	cells.font.bold	125
+6e0be3d0f2b1	cells.font.none	183
+6e0be3d0f2b1	cells.formula	426
+6e0be3d0f2b1	cells.formula.no_cache	82
+6e0be3d0f2b1	cells.number.fmt.builtin.0	53
+6e0be3d0f2b1	cells.number.fmt.builtin.3	5
+6e0be3d0f2b1	cells.number.fmt.builtin.4	153
+6e0be3d0f2b1	cells.number.fmt.custom.datetime	74
+6e0be3d0f2b1	cells.number.fmt.custom.datetime.flags.none	74
+6e0be3d0f2b1	cells.number.fmt.custom.fixed	84
+6e0be3d0f2b1	cells.number.fmt.custom.fixed.flags.literal	51
+6e0be3d0f2b1	cells.number.fmt.custom.fixed.flags.literal+sections	22
+6e0be3d0f2b1	cells.number.fmt.custom.fixed.flags.none	11
+6e0be3d0f2b1	cells.number.fmt.custom.general	3
+6e0be3d0f2b1	cells.number.fmt.custom.general.flags.none	3
+6e0be3d0f2b1	cells.number.fmt.custom.other	4
+6e0be3d0f2b1	cells.number.fmt.custom.other.flags.literal	2
+6e0be3d0f2b1	cells.number.fmt.custom.other.flags.none	2
+6e0be3d0f2b1	cells.number.fmt.custom.percent	123
+6e0be3d0f2b1	cells.number.fmt.custom.percent.flags.sections	123
+6e0be3d0f2b1	cells.styled_empty	465
+6e0be3d0f2b1	cells.type.n	499
+6e0be3d0f2b1	cells.type.s	675
+6e0be3d0f2b1	cells.type.str	34
+6e0be3d0f2b1	cells.value	1208
+6e0be3d0f2b1	chars.in_table	18595
+6e0be3d0f2b1	chars.other_outside	7
+6e0be3d0f2b1	cols.elements	16
+6e0be3d0f2b1	cols.with_width	16
+6e0be3d0f2b1	font.default.Arial	1
+6e0be3d0f2b1	font.default.size.10.0	1
+6e0be3d0f2b1	font.defined.Arial	8
+6e0be3d0f2b1	font.defined.none	3
+6e0be3d0f2b1	numfmt.custom.class.datetime	3
+6e0be3d0f2b1	numfmt.custom.class.datetime.flags.none	3
+6e0be3d0f2b1	numfmt.custom.class.fixed	9
+6e0be3d0f2b1	numfmt.custom.class.fixed.flags.literal	5
+6e0be3d0f2b1	numfmt.custom.class.fixed.flags.literal+sections	2
+6e0be3d0f2b1	numfmt.custom.class.fixed.flags.none	2
+6e0be3d0f2b1	numfmt.custom.class.general	1
+6e0be3d0f2b1	numfmt.custom.class.general.flags.none	1
+6e0be3d0f2b1	numfmt.custom.class.other	2
+6e0be3d0f2b1	numfmt.custom.class.other.flags.literal	1
+6e0be3d0f2b1	numfmt.custom.class.other.flags.none	1
+6e0be3d0f2b1	numfmt.custom.class.percent	1
+6e0be3d0f2b1	numfmt.custom.class.percent.flags.sections	1
+6e0be3d0f2b1	numfmt.custom.defined	16
+6e0be3d0f2b1	numfmt.custom.flag.literal	8
+6e0be3d0f2b1	numfmt.custom.flag.sections	3
+6e0be3d0f2b1	sheets	4
+6e0be3d0f2b1	sst.items	406
+6e0be3d0f2b1	workbook.read	1
+7055450ada76	font.default.Aptos Narrow	1
+7055450ada76	font.default.size.11	1
+7055450ada76	font.defined.Aptos Narrow	1
+7055450ada76	font.defined.Tahoma	2
+7055450ada76	sheets	1
+7055450ada76	workbook.no_shared_strings	1
+7055450ada76	workbook.read	1
+75387404b8af	cells.font.Trebuchet MS	258
+75387404b8af	cells.font.Verdana	30
+75387404b8af	cells.font.bold	32
+75387404b8af	cells.formula	215
+75387404b8af	cells.formula.no_cache	47
+75387404b8af	cells.indented	12
+75387404b8af	cells.merged_across	12
+75387404b8af	cells.number.fmt.builtin.0	22
+75387404b8af	cells.number.fmt.builtin.1	121
+75387404b8af	cells.number.fmt.builtin.14	7
+75387404b8af	cells.number.fmt.custom.datetime	29
+75387404b8af	cells.number.fmt.custom.datetime.flags.literal+bracket+sections	18
+75387404b8af	cells.number.fmt.custom.datetime.flags.none	4
+75387404b8af	cells.number.fmt.custom.datetime.flags.sections	7
+75387404b8af	cells.styled_empty	451
+75387404b8af	cells.type.n	179
+75387404b8af	cells.type.s	102
+75387404b8af	cells.type.str	7
+75387404b8af	cells.value	288
+75387404b8af	cells.wrapped	12
+75387404b8af	chars.in_table	1046
+75387404b8af	cols.bestfit_width	1
+75387404b8af	cols.bestfit_width.cells.font.Trebuchet MS	7
+75387404b8af	cols.bestfit_width.cells.font.Verdana	1
+75387404b8af	cols.bestfit_width.columns	1
+75387404b8af	cols.bestfit_width.columns_with_cells	1
+75387404b8af	cols.bestfit_width.custom_width	1
+75387404b8af	cols.elements	35
+75387404b8af	cols.with_width	35
+75387404b8af	font.default.Trebuchet MS	1
+75387404b8af	font.default.size.11	1
+75387404b8af	font.defined.Tahoma	3
+75387404b8af	font.defined.Trebuchet MS	15
+75387404b8af	font.defined.Verdana	13
+75387404b8af	font.defined.other	1
+75387404b8af	font.defined.other_distinct	1
+75387404b8af	merges	23
+75387404b8af	merges.across_columns	21
+75387404b8af	numfmt.custom.class.datetime	4
+75387404b8af	numfmt.custom.class.datetime.flags.literal+bracket+sections	1
+75387404b8af	numfmt.custom.class.datetime.flags.none	1
+75387404b8af	numfmt.custom.class.datetime.flags.sections	2
+75387404b8af	numfmt.custom.defined	4
+75387404b8af	numfmt.custom.flag.bracket	1
+75387404b8af	numfmt.custom.flag.literal	1
+75387404b8af	numfmt.custom.flag.sections	3
+75387404b8af	sheets	4
+75387404b8af	sst.items	50
+75387404b8af	workbook.read	1
+7935c5119065	cells.font.other	468
+7935c5119065	cells.formula	71
+7935c5119065	cells.indented	335
+7935c5119065	cells.merged_across	2
+7935c5119065	cells.number.fmt.custom.fixed	18
+7935c5119065	cells.number.fmt.custom.fixed.flags.literal	8
+7935c5119065	cells.number.fmt.custom.fixed.flags.literal+padding+bracket+sections	10
+7935c5119065	cells.number.fmt.custom.other	247
+7935c5119065	cells.number.fmt.custom.other.flags.literal+padding+sections	247
+7935c5119065	cells.string.multiline	1
+7935c5119065	cells.styled_empty	726
+7935c5119065	cells.type.n	265
+7935c5119065	cells.type.s	203
+7935c5119065	cells.value	468
+7935c5119065	cells.wrapped	7
+7935c5119065	chars.in_table	2050
+7935c5119065	chars.line_feed	1
+7935c5119065	cols.elements	29
+7935c5119065	cols.with_width	29
+7935c5119065	font.default.other	1
+7935c5119065	font.default.size.11	1
+7935c5119065	font.defined.other	28
+7935c5119065	font.defined.other_distinct	3
+7935c5119065	merges	2
+7935c5119065	merges.across_columns	2
+7935c5119065	numfmt.custom.class.fixed	2
+7935c5119065	numfmt.custom.class.fixed.flags.literal	1
+7935c5119065	numfmt.custom.class.fixed.flags.literal+padding+bracket+sections	1
+7935c5119065	numfmt.custom.class.other	1
+7935c5119065	numfmt.custom.class.other.flags.literal+padding+sections	1
+7935c5119065	numfmt.custom.defined	3
+7935c5119065	numfmt.custom.flag.bracket	1
+7935c5119065	numfmt.custom.flag.literal	3
+7935c5119065	numfmt.custom.flag.padding	2
+7935c5119065	numfmt.custom.flag.sections	2
+7935c5119065	sheets	4
+7935c5119065	sst.items	95
+7935c5119065	workbook.read	1
+80adab651c77	cells.font.DejaVu Sans	514
+80adab651c77	cells.font.bold	23
+80adab651c77	cells.font.other	1
+80adab651c77	cells.formula	210
+80adab651c77	cells.merged_across	1
+80adab651c77	cells.number.fmt.custom.datetime	40
+80adab651c77	cells.number.fmt.custom.datetime.flags.literal	40
+80adab651c77	cells.number.fmt.custom.fixed	198
+80adab651c77	cells.number.fmt.custom.fixed.flags.literal	1
+80adab651c77	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	144
+80adab651c77	cells.number.fmt.custom.fixed.flags.none	53
+80adab651c77	cells.number.fmt.custom.fraction	1
+80adab651c77	cells.number.fmt.custom.fraction.flags.none	1
+80adab651c77	cells.number.fmt.custom.general	1
+80adab651c77	cells.number.fmt.custom.general.flags.none	1
+80adab651c77	cells.number.fmt.custom.other	40
+80adab651c77	cells.number.fmt.custom.other.flags.literal+sections	40
+80adab651c77	cells.number.fmt.custom.percent	49
+80adab651c77	cells.number.fmt.custom.percent.flags.none	49
+80adab651c77	cells.number.fmt.custom.scientific	6
+80adab651c77	cells.number.fmt.custom.scientific.flags.none	6
+80adab651c77	cells.string.rich	1
+80adab651c77	cells.styled_empty	4
+80adab651c77	cells.type.n	335
+80adab651c77	cells.type.s	169
+80adab651c77	cells.type.str	11
+80adab651c77	cells.value	515
+80adab651c77	cells.wrapped	19
+80adab651c77	chars.in_table	2158
+80adab651c77	cols.elements	16
+80adab651c77	cols.with_width	16
+80adab651c77	font.default.DejaVu Sans	1
+80adab651c77	font.default.size.10	1
+80adab651c77	font.defined.Arial	3
+80adab651c77	font.defined.DejaVu Sans	5
+80adab651c77	font.defined.other	1
+80adab651c77	font.defined.other_distinct	1
+80adab651c77	merges	1
+80adab651c77	merges.across_columns	1
+80adab651c77	numfmt.custom.class.datetime	1
+80adab651c77	numfmt.custom.class.datetime.flags.literal	1
+80adab651c77	numfmt.custom.class.fixed	3
+80adab651c77	numfmt.custom.class.fixed.flags.literal	1
+80adab651c77	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+80adab651c77	numfmt.custom.class.fixed.flags.none	1
+80adab651c77	numfmt.custom.class.fraction	1
+80adab651c77	numfmt.custom.class.fraction.flags.none	1
+80adab651c77	numfmt.custom.class.general	1
+80adab651c77	numfmt.custom.class.general.flags.none	1
+80adab651c77	numfmt.custom.class.other	1
+80adab651c77	numfmt.custom.class.other.flags.literal+sections	1
+80adab651c77	numfmt.custom.class.percent	1
+80adab651c77	numfmt.custom.class.percent.flags.none	1
+80adab651c77	numfmt.custom.class.scientific	1
+80adab651c77	numfmt.custom.class.scientific.flags.none	1
+80adab651c77	numfmt.custom.class.text	1
+80adab651c77	numfmt.custom.class.text.flags.none	1
+80adab651c77	numfmt.custom.defined	10
+80adab651c77	numfmt.custom.flag.bracket	1
+80adab651c77	numfmt.custom.flag.literal	4
+80adab651c77	numfmt.custom.flag.sections	2
+80adab651c77	sheets	4
+80adab651c77	sst.items	127
+80adab651c77	sst.rich	1
+80adab651c77	workbook.read	1
+885819a9642e	cells.font.DejaVu Sans	155
+885819a9642e	cells.font.bold	11
+885819a9642e	cells.formula	42
+885819a9642e	cells.number.fmt.custom.fixed	16
+885819a9642e	cells.number.fmt.custom.fixed.flags.none	16
+885819a9642e	cells.number.fmt.custom.general	98
+885819a9642e	cells.number.fmt.custom.general.flags.none	98
+885819a9642e	cells.type.n	114
+885819a9642e	cells.type.s	41
+885819a9642e	cells.value	155
+885819a9642e	chars.in_table	119
+885819a9642e	cols.elements	10
+885819a9642e	cols.with_width	10
+885819a9642e	font.default.DejaVu Sans	1
+885819a9642e	font.default.size.10	1
+885819a9642e	font.defined.Arial	3
+885819a9642e	font.defined.DejaVu Sans	5
+885819a9642e	numfmt.custom.class.fixed	1
+885819a9642e	numfmt.custom.class.fixed.flags.none	1
+885819a9642e	numfmt.custom.class.general	1
+885819a9642e	numfmt.custom.class.general.flags.none	1
+885819a9642e	numfmt.custom.defined	2
+885819a9642e	sheets	2
+885819a9642e	sst.items	33
+885819a9642e	workbook.read	1
+8aaebea134fb	cells.font.Arial	958
+8aaebea134fb	cells.font.bold	46
+8aaebea134fb	cells.formula	220
+8aaebea134fb	cells.indented	6
+8aaebea134fb	cells.merged_across	26
+8aaebea134fb	cells.number.fmt.custom.fixed	605
+8aaebea134fb	cells.number.fmt.custom.fixed.flags.literal	34
+8aaebea134fb	cells.number.fmt.custom.fixed.flags.literal+padding+sections	571
+8aaebea134fb	cells.string.multiline	5
+8aaebea134fb	cells.styled_empty	1358
+8aaebea134fb	cells.type.n	605
+8aaebea134fb	cells.type.s	353
+8aaebea134fb	cells.value	958
+8aaebea134fb	cells.wrapped	736
+8aaebea134fb	chars.in_table	5434
+8aaebea134fb	chars.line_feed	5
+8aaebea134fb	cols.bestfit_width	4
+8aaebea134fb	cols.bestfit_width.cells.font.Arial	52
+8aaebea134fb	cols.bestfit_width.columns	4
+8aaebea134fb	cols.bestfit_width.columns_with_cells	4
+8aaebea134fb	cols.bestfit_width.custom_width	4
+8aaebea134fb	cols.elements	67
+8aaebea134fb	cols.with_width	67
+8aaebea134fb	font.default.Arial	1
+8aaebea134fb	font.default.size.11	1
+8aaebea134fb	font.defined.Arial	42
+8aaebea134fb	merges	27
+8aaebea134fb	merges.across_columns	27
+8aaebea134fb	numfmt.custom.class.fixed	4
+8aaebea134fb	numfmt.custom.class.fixed.flags.literal	2
+8aaebea134fb	numfmt.custom.class.fixed.flags.literal+padding+sections	2
+8aaebea134fb	numfmt.custom.class.other	4
+8aaebea134fb	numfmt.custom.class.other.flags.literal+padding+sections	4
+8aaebea134fb	numfmt.custom.class.text	1
+8aaebea134fb	numfmt.custom.class.text.flags.padding	1
+8aaebea134fb	numfmt.custom.defined	9
+8aaebea134fb	numfmt.custom.flag.literal	8
+8aaebea134fb	numfmt.custom.flag.padding	7
+8aaebea134fb	numfmt.custom.flag.sections	6
+8aaebea134fb	sheets	8
+8aaebea134fb	sst.items	99
+8aaebea134fb	workbook.read	1
+90a5b01f9541	cells.font.Arial	25
+90a5b01f9541	cells.font.none	5
+90a5b01f9541	cells.formula	8
+90a5b01f9541	cells.number.fmt.builtin.0	6
+90a5b01f9541	cells.number.fmt.builtin.2	8
+90a5b01f9541	cells.styled_empty	993
+90a5b01f9541	cells.type.n	14
+90a5b01f9541	cells.type.s	16
+90a5b01f9541	cells.value	30
+90a5b01f9541	chars.in_table	148
+90a5b01f9541	cols.elements	1
+90a5b01f9541	cols.with_width	1
+90a5b01f9541	font.default.Arial	1
+90a5b01f9541	font.default.size.10.0	1
+90a5b01f9541	font.defined.Arial	2
+90a5b01f9541	font.defined.none	1
+90a5b01f9541	sheets	1
+90a5b01f9541	sst.items	13
+90a5b01f9541	workbook.read	1
+9132ce5303d8	cells.font.DejaVu Sans	1040008
+9132ce5303d8	cells.font.bold	8
+9132ce5303d8	cells.formula	130000
+9132ce5303d8	cells.number.fmt.custom.datetime	130000
+9132ce5303d8	cells.number.fmt.custom.datetime.flags.literal	130000
+9132ce5303d8	cells.number.fmt.custom.fixed	260000
+9132ce5303d8	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	260000
+9132ce5303d8	cells.number.fmt.custom.general	260000
+9132ce5303d8	cells.number.fmt.custom.general.flags.none	260000
+9132ce5303d8	cells.type.n	650000
+9132ce5303d8	cells.type.s	390008
+9132ce5303d8	cells.value	1040008
+9132ce5303d8	chars.in_table	4178910
+9132ce5303d8	cols.elements	7
+9132ce5303d8	cols.with_width	7
+9132ce5303d8	font.default.DejaVu Sans	1
+9132ce5303d8	font.default.size.10	1
+9132ce5303d8	font.defined.Arial	3
+9132ce5303d8	font.defined.DejaVu Sans	3
+9132ce5303d8	numfmt.custom.class.datetime	1
+9132ce5303d8	numfmt.custom.class.datetime.flags.literal	1
+9132ce5303d8	numfmt.custom.class.fixed	1
+9132ce5303d8	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+9132ce5303d8	numfmt.custom.class.general	1
+9132ce5303d8	numfmt.custom.class.general.flags.none	1
+9132ce5303d8	numfmt.custom.defined	3
+9132ce5303d8	numfmt.custom.flag.bracket	1
+9132ce5303d8	numfmt.custom.flag.literal	2
+9132ce5303d8	numfmt.custom.flag.sections	1
+9132ce5303d8	sheets	1
+9132ce5303d8	sst.items	54472
+9132ce5303d8	workbook.read	1
+91d2bdffa46a	cells.font.Arial	41
+91d2bdffa46a	cells.formula	10
+91d2bdffa46a	cells.number.fmt.custom.datetime	1
+91d2bdffa46a	cells.number.fmt.custom.datetime.flags.none	1
+91d2bdffa46a	cells.number.fmt.custom.fixed	18
+91d2bdffa46a	cells.number.fmt.custom.fixed.flags.literal	18
+91d2bdffa46a	cells.styled_empty	180
+91d2bdffa46a	cells.type.n	19
+91d2bdffa46a	cells.type.s	22
+91d2bdffa46a	cells.value	41
+91d2bdffa46a	chars.in_table	199
+91d2bdffa46a	cols.elements	2
+91d2bdffa46a	cols.with_width	2
+91d2bdffa46a	font.default.Arial	1
+91d2bdffa46a	font.default.size.10.0	1
+91d2bdffa46a	font.defined.Arial	2
+91d2bdffa46a	numfmt.custom.class.datetime	1
+91d2bdffa46a	numfmt.custom.class.datetime.flags.none	1
+91d2bdffa46a	numfmt.custom.class.fixed	1
+91d2bdffa46a	numfmt.custom.class.fixed.flags.literal	1
+91d2bdffa46a	numfmt.custom.defined	2
+91d2bdffa46a	numfmt.custom.flag.literal	1
+91d2bdffa46a	sheets	1
+91d2bdffa46a	sst.items	17
+91d2bdffa46a	workbook.read	1
+9956034c4326	cells.font.Aptos Narrow	2
+9956034c4326	cells.formula	1
+9956034c4326	cells.number.fmt.builtin.0	1
+9956034c4326	cells.type.n	1
+9956034c4326	cells.type.s	1
+9956034c4326	cells.value	2
+9956034c4326	chars.in_table	5
+9956034c4326	font.default.Aptos Narrow	1
+9956034c4326	font.default.size.11	1
+9956034c4326	font.defined.Aptos Narrow	1
+9956034c4326	sheets	1
+9956034c4326	sst.items	1
+9956034c4326	workbook.read	1
+9ada43d71c80	cells.font.DejaVu Sans	215
+9ada43d71c80	cells.font.bold	21
+9ada43d71c80	cells.merged_across	2
+9ada43d71c80	cells.number.fmt.custom.datetime	15
+9ada43d71c80	cells.number.fmt.custom.datetime.flags.literal	15
+9ada43d71c80	cells.number.fmt.custom.general	60
+9ada43d71c80	cells.number.fmt.custom.general.flags.none	60
+9ada43d71c80	cells.string.multiline	15
+9ada43d71c80	cells.string.rich	7
+9ada43d71c80	cells.styled_empty	28
+9ada43d71c80	cells.type.n	75
+9ada43d71c80	cells.type.s	140
+9ada43d71c80	cells.value	215
+9ada43d71c80	cells.wrapped	45
+9ada43d71c80	chars.in_table	3433
+9ada43d71c80	chars.line_feed	15
+9ada43d71c80	cols.elements	12
+9ada43d71c80	cols.with_width	12
+9ada43d71c80	font.default.DejaVu Sans	1
+9ada43d71c80	font.default.size.10	1
+9ada43d71c80	font.defined.Arial	3
+9ada43d71c80	font.defined.DejaVu Sans	11
+9ada43d71c80	merges	5
+9ada43d71c80	merges.across_columns	2
+9ada43d71c80	numfmt.custom.class.datetime	1
+9ada43d71c80	numfmt.custom.class.datetime.flags.literal	1
+9ada43d71c80	numfmt.custom.class.general	1
+9ada43d71c80	numfmt.custom.class.general.flags.none	1
+9ada43d71c80	numfmt.custom.defined	2
+9ada43d71c80	numfmt.custom.flag.literal	1
+9ada43d71c80	sheets	3
+9ada43d71c80	sst.items	104
+9ada43d71c80	sst.rich	7
+9ada43d71c80	workbook.read	1
+9de2ee20fc6a	cells.font.Aptos Narrow	14
+9de2ee20fc6a	cells.number.fmt.builtin.0	6
+9de2ee20fc6a	cells.type.n	6
+9de2ee20fc6a	cells.type.s	8
+9de2ee20fc6a	cells.value	14
+9de2ee20fc6a	chars.in_table	40
+9de2ee20fc6a	font.default.Aptos Narrow	1
+9de2ee20fc6a	font.default.size.11	1
+9de2ee20fc6a	font.defined.Aptos Narrow	1
+9de2ee20fc6a	sheets	1
+9de2ee20fc6a	sst.items	8
+9de2ee20fc6a	workbook.read	1
+a72460f992a8	cells.font.DejaVu Sans	469
+a72460f992a8	cells.font.bold	12
+a72460f992a8	cells.formula	169
+a72460f992a8	cells.number.fmt.custom.datetime	227
+a72460f992a8	cells.number.fmt.custom.datetime.flags.bracket	1
+a72460f992a8	cells.number.fmt.custom.datetime.flags.literal	121
+a72460f992a8	cells.number.fmt.custom.datetime.flags.none	105
+a72460f992a8	cells.number.fmt.custom.fixed	135
+a72460f992a8	cells.number.fmt.custom.fixed.flags.literal	90
+a72460f992a8	cells.number.fmt.custom.fixed.flags.none	45
+a72460f992a8	cells.number.fmt.custom.general	47
+a72460f992a8	cells.number.fmt.custom.general.flags.none	47
+a72460f992a8	cells.type.n	409
+a72460f992a8	cells.type.s	15
+a72460f992a8	cells.type.str	45
+a72460f992a8	cells.value	469
+a72460f992a8	chars.in_table	245
+a72460f992a8	cols.elements	12
+a72460f992a8	cols.with_width	12
+a72460f992a8	font.default.DejaVu Sans	1
+a72460f992a8	font.default.size.10	1
+a72460f992a8	font.defined.Arial	3
+a72460f992a8	font.defined.DejaVu Sans	3
+a72460f992a8	numfmt.custom.class.datetime	5
+a72460f992a8	numfmt.custom.class.datetime.flags.bracket	1
+a72460f992a8	numfmt.custom.class.datetime.flags.literal	3
+a72460f992a8	numfmt.custom.class.datetime.flags.none	1
+a72460f992a8	numfmt.custom.class.fixed	2
+a72460f992a8	numfmt.custom.class.fixed.flags.literal	1
+a72460f992a8	numfmt.custom.class.fixed.flags.none	1
+a72460f992a8	numfmt.custom.class.general	1
+a72460f992a8	numfmt.custom.class.general.flags.none	1
+a72460f992a8	numfmt.custom.defined	8
+a72460f992a8	numfmt.custom.flag.bracket	1
+a72460f992a8	numfmt.custom.flag.literal	4
+a72460f992a8	sheets	2
+a72460f992a8	sst.items	13
+a72460f992a8	workbook.read	1
+ab0e6a529465	cells.font.DejaVu Sans	1040008
+ab0e6a529465	cells.font.bold	8
+ab0e6a529465	cells.formula	130000
+ab0e6a529465	cells.number.fmt.custom.datetime	130000
+ab0e6a529465	cells.number.fmt.custom.datetime.flags.literal	130000
+ab0e6a529465	cells.number.fmt.custom.fixed	260000
+ab0e6a529465	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	260000
+ab0e6a529465	cells.number.fmt.custom.general	260000
+ab0e6a529465	cells.number.fmt.custom.general.flags.none	260000
+ab0e6a529465	cells.type.n	650000
+ab0e6a529465	cells.type.s	390008
+ab0e6a529465	cells.value	1040008
+ab0e6a529465	chars.in_table	4178910
+ab0e6a529465	cols.elements	7
+ab0e6a529465	cols.with_width	7
+ab0e6a529465	font.default.DejaVu Sans	1
+ab0e6a529465	font.default.size.10	1
+ab0e6a529465	font.defined.Arial	3
+ab0e6a529465	font.defined.DejaVu Sans	3
+ab0e6a529465	numfmt.custom.class.datetime	1
+ab0e6a529465	numfmt.custom.class.datetime.flags.literal	1
+ab0e6a529465	numfmt.custom.class.fixed	1
+ab0e6a529465	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+ab0e6a529465	numfmt.custom.class.general	1
+ab0e6a529465	numfmt.custom.class.general.flags.none	1
+ab0e6a529465	numfmt.custom.defined	3
+ab0e6a529465	numfmt.custom.flag.bracket	1
+ab0e6a529465	numfmt.custom.flag.literal	2
+ab0e6a529465	numfmt.custom.flag.sections	1
+ab0e6a529465	sheets	1
+ab0e6a529465	sst.items	54472
+ab0e6a529465	workbook.read	1
+ae7e17525a35	cells.font.DejaVu Sans	199
+ae7e17525a35	cells.font.bold	11
+ae7e17525a35	cells.formula	147
+ae7e17525a35	cells.number.fmt.custom.fixed	148
+ae7e17525a35	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	148
+ae7e17525a35	cells.number.fmt.custom.general	37
+ae7e17525a35	cells.number.fmt.custom.general.flags.none	37
+ae7e17525a35	cells.number.fmt.custom.percent	1
+ae7e17525a35	cells.number.fmt.custom.percent.flags.none	1
+ae7e17525a35	cells.type.n	186
+ae7e17525a35	cells.type.s	13
+ae7e17525a35	cells.value	199
+ae7e17525a35	chars.in_table	150
+ae7e17525a35	cols.elements	6
+ae7e17525a35	cols.with_width	6
+ae7e17525a35	font.default.DejaVu Sans	1
+ae7e17525a35	font.default.size.10	1
+ae7e17525a35	font.defined.Arial	3
+ae7e17525a35	font.defined.DejaVu Sans	4
+ae7e17525a35	numfmt.custom.class.fixed	1
+ae7e17525a35	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+ae7e17525a35	numfmt.custom.class.general	1
+ae7e17525a35	numfmt.custom.class.general.flags.none	1
+ae7e17525a35	numfmt.custom.class.percent	1
+ae7e17525a35	numfmt.custom.class.percent.flags.none	1
+ae7e17525a35	numfmt.custom.defined	3
+ae7e17525a35	numfmt.custom.flag.bracket	1
+ae7e17525a35	numfmt.custom.flag.literal	1
+ae7e17525a35	numfmt.custom.flag.sections	1
+ae7e17525a35	sheets	3
+ae7e17525a35	sst.items	12
+ae7e17525a35	workbook.read	1
+bdfe649d5b97	cells.font.DejaVu Sans	55
+bdfe649d5b97	cells.font.bold	1
+bdfe649d5b97	cells.merged_across	1
+bdfe649d5b97	cells.number.fmt.custom.datetime	16
+bdfe649d5b97	cells.number.fmt.custom.datetime.flags.bracket	8
+bdfe649d5b97	cells.number.fmt.custom.datetime.flags.literal	8
+bdfe649d5b97	cells.number.fmt.custom.fixed	8
+bdfe649d5b97	cells.number.fmt.custom.fixed.flags.none	8
+bdfe649d5b97	cells.rotated	1
+bdfe649d5b97	cells.styled_empty	5
+bdfe649d5b97	cells.type.n	24
+bdfe649d5b97	cells.type.s	31
+bdfe649d5b97	cells.value	55
+bdfe649d5b97	chars.in_table	260
+bdfe649d5b97	cols.elements	4
+bdfe649d5b97	cols.with_width	4
+bdfe649d5b97	font.default.DejaVu Sans	1
+bdfe649d5b97	font.default.size.10	1
+bdfe649d5b97	font.defined.Arial	3
+bdfe649d5b97	font.defined.DejaVu Sans	5
+bdfe649d5b97	font.defined.other	1
+bdfe649d5b97	font.defined.other_distinct	1
+bdfe649d5b97	merges	1
+bdfe649d5b97	merges.across_columns	1
+bdfe649d5b97	numfmt.custom.class.datetime	2
+bdfe649d5b97	numfmt.custom.class.datetime.flags.bracket	1
+bdfe649d5b97	numfmt.custom.class.datetime.flags.literal	1
+bdfe649d5b97	numfmt.custom.class.fixed	1
+bdfe649d5b97	numfmt.custom.class.fixed.flags.none	1
+bdfe649d5b97	numfmt.custom.class.general	1
+bdfe649d5b97	numfmt.custom.class.general.flags.none	1
+bdfe649d5b97	numfmt.custom.defined	4
+bdfe649d5b97	numfmt.custom.flag.bracket	1
+bdfe649d5b97	numfmt.custom.flag.literal	1
+bdfe649d5b97	sheets	2
+bdfe649d5b97	sst.items	18
+bdfe649d5b97	workbook.read	1
+d8245b84086f	cells.font.DejaVu Sans	514
+d8245b84086f	cells.font.bold	23
+d8245b84086f	cells.font.other	1
+d8245b84086f	cells.formula	170
+d8245b84086f	cells.merged_across	1
+d8245b84086f	cells.number.fmt.custom.datetime	40
+d8245b84086f	cells.number.fmt.custom.datetime.flags.literal	40
+d8245b84086f	cells.number.fmt.custom.fixed	198
+d8245b84086f	cells.number.fmt.custom.fixed.flags.literal	1
+d8245b84086f	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	144
+d8245b84086f	cells.number.fmt.custom.fixed.flags.none	53
+d8245b84086f	cells.number.fmt.custom.fraction	1
+d8245b84086f	cells.number.fmt.custom.fraction.flags.none	1
+d8245b84086f	cells.number.fmt.custom.general	1
+d8245b84086f	cells.number.fmt.custom.general.flags.none	1
+d8245b84086f	cells.number.fmt.custom.percent	49
+d8245b84086f	cells.number.fmt.custom.percent.flags.none	49
+d8245b84086f	cells.number.fmt.custom.scientific	6
+d8245b84086f	cells.number.fmt.custom.scientific.flags.none	6
+d8245b84086f	cells.string.rich	1
+d8245b84086f	cells.styled_empty	4
+d8245b84086f	cells.type.b	40
+d8245b84086f	cells.type.n	295
+d8245b84086f	cells.type.s	169
+d8245b84086f	cells.type.str	11
+d8245b84086f	cells.value	515
+d8245b84086f	cells.wrapped	19
+d8245b84086f	chars.in_table	2158
+d8245b84086f	cols.elements	16
+d8245b84086f	cols.with_width	16
+d8245b84086f	font.default.DejaVu Sans	1
+d8245b84086f	font.default.size.10	1
+d8245b84086f	font.defined.Arial	3
+d8245b84086f	font.defined.DejaVu Sans	5
+d8245b84086f	font.defined.other	1
+d8245b84086f	font.defined.other_distinct	1
+d8245b84086f	merges	1
+d8245b84086f	merges.across_columns	1
+d8245b84086f	numfmt.custom.class.datetime	1
+d8245b84086f	numfmt.custom.class.datetime.flags.literal	1
+d8245b84086f	numfmt.custom.class.fixed	3
+d8245b84086f	numfmt.custom.class.fixed.flags.literal	1
+d8245b84086f	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+d8245b84086f	numfmt.custom.class.fixed.flags.none	1
+d8245b84086f	numfmt.custom.class.fraction	1
+d8245b84086f	numfmt.custom.class.fraction.flags.none	1
+d8245b84086f	numfmt.custom.class.general	1
+d8245b84086f	numfmt.custom.class.general.flags.none	1
+d8245b84086f	numfmt.custom.class.other	1
+d8245b84086f	numfmt.custom.class.other.flags.literal+sections	1
+d8245b84086f	numfmt.custom.class.percent	1
+d8245b84086f	numfmt.custom.class.percent.flags.none	1
+d8245b84086f	numfmt.custom.class.scientific	1
+d8245b84086f	numfmt.custom.class.scientific.flags.none	1
+d8245b84086f	numfmt.custom.class.text	1
+d8245b84086f	numfmt.custom.class.text.flags.none	1
+d8245b84086f	numfmt.custom.defined	10
+d8245b84086f	numfmt.custom.flag.bracket	1
+d8245b84086f	numfmt.custom.flag.literal	4
+d8245b84086f	numfmt.custom.flag.sections	2
+d8245b84086f	sheets	4
+d8245b84086f	sst.items	127
+d8245b84086f	sst.rich	1
+d8245b84086f	workbook.read	1
+ed2fbd304d51	cells.font.DejaVu Sans	215
+ed2fbd304d51	cells.font.bold	21
+ed2fbd304d51	cells.merged_across	2
+ed2fbd304d51	cells.number.fmt.custom.datetime	15
+ed2fbd304d51	cells.number.fmt.custom.datetime.flags.literal	15
+ed2fbd304d51	cells.number.fmt.custom.general	60
+ed2fbd304d51	cells.number.fmt.custom.general.flags.none	60
+ed2fbd304d51	cells.string.multiline	15
+ed2fbd304d51	cells.string.rich	7
+ed2fbd304d51	cells.styled_empty	28
+ed2fbd304d51	cells.type.n	75
+ed2fbd304d51	cells.type.s	140
+ed2fbd304d51	cells.value	215
+ed2fbd304d51	cells.wrapped	45
+ed2fbd304d51	chars.in_table	3433
+ed2fbd304d51	chars.line_feed	15
+ed2fbd304d51	cols.elements	12
+ed2fbd304d51	cols.with_width	12
+ed2fbd304d51	font.default.DejaVu Sans	1
+ed2fbd304d51	font.default.size.10	1
+ed2fbd304d51	font.defined.Arial	3
+ed2fbd304d51	font.defined.DejaVu Sans	10
+ed2fbd304d51	merges	5
+ed2fbd304d51	merges.across_columns	2
+ed2fbd304d51	numfmt.custom.class.datetime	1
+ed2fbd304d51	numfmt.custom.class.datetime.flags.literal	1
+ed2fbd304d51	numfmt.custom.class.general	1
+ed2fbd304d51	numfmt.custom.class.general.flags.none	1
+ed2fbd304d51	numfmt.custom.defined	2
+ed2fbd304d51	numfmt.custom.flag.literal	1
+ed2fbd304d51	sheets	3
+ed2fbd304d51	sst.items	104
+ed2fbd304d51	sst.rich	7
+ed2fbd304d51	workbook.read	1
+ed4c55f07c69	cells.font.bold	17
+ed4c55f07c69	cells.font.other	69
+ed4c55f07c69	cells.indented	68
+ed4c55f07c69	cells.merged_across	7
+ed4c55f07c69	cells.number.fmt.custom.datetime	6
+ed4c55f07c69	cells.number.fmt.custom.datetime.flags.literal+bracket+sections	6
+ed4c55f07c69	cells.string.rich	1
+ed4c55f07c69	cells.styled_empty	444
+ed4c55f07c69	cells.type.n	6
+ed4c55f07c69	cells.type.s	63
+ed4c55f07c69	cells.value	69
+ed4c55f07c69	cells.wrapped	69
+ed4c55f07c69	chars.in_table	1336
+ed4c55f07c69	cols.elements	22
+ed4c55f07c69	cols.with_width	22
+ed4c55f07c69	font.default.other	1
+ed4c55f07c69	font.default.size.11	1
+ed4c55f07c69	font.defined.other	23
+ed4c55f07c69	font.defined.other_distinct	2
+ed4c55f07c69	merges	7
+ed4c55f07c69	merges.across_columns	7
+ed4c55f07c69	numfmt.custom.class.datetime	1
+ed4c55f07c69	numfmt.custom.class.datetime.flags.literal+bracket+sections	1
+ed4c55f07c69	numfmt.custom.defined	1
+ed4c55f07c69	numfmt.custom.flag.bracket	1
+ed4c55f07c69	numfmt.custom.flag.literal	1
+ed4c55f07c69	numfmt.custom.flag.sections	1
+ed4c55f07c69	sheets	1
+ed4c55f07c69	sst.items	40
+ed4c55f07c69	sst.rich	1
+ed4c55f07c69	workbook.read	1
+f2ba081da509	cells.font.DejaVu Sans	55
+f2ba081da509	cells.font.bold	1
+f2ba081da509	cells.merged_across	1
+f2ba081da509	cells.number.fmt.custom.datetime	16
+f2ba081da509	cells.number.fmt.custom.datetime.flags.bracket	8
+f2ba081da509	cells.number.fmt.custom.datetime.flags.literal	8
+f2ba081da509	cells.number.fmt.custom.fixed	8
+f2ba081da509	cells.number.fmt.custom.fixed.flags.none	8
+f2ba081da509	cells.rotated	1
+f2ba081da509	cells.styled_empty	5
+f2ba081da509	cells.type.n	24
+f2ba081da509	cells.type.s	31
+f2ba081da509	cells.value	55
+f2ba081da509	chars.in_table	260
+f2ba081da509	cols.elements	4
+f2ba081da509	cols.with_width	4
+f2ba081da509	font.default.DejaVu Sans	1
+f2ba081da509	font.default.size.10	1
+f2ba081da509	font.defined.Arial	3
+f2ba081da509	font.defined.DejaVu Sans	5
+f2ba081da509	font.defined.other	1
+f2ba081da509	font.defined.other_distinct	1
+f2ba081da509	merges	1
+f2ba081da509	merges.across_columns	1
+f2ba081da509	numfmt.custom.class.datetime	2
+f2ba081da509	numfmt.custom.class.datetime.flags.bracket	1
+f2ba081da509	numfmt.custom.class.datetime.flags.literal	1
+f2ba081da509	numfmt.custom.class.fixed	1
+f2ba081da509	numfmt.custom.class.fixed.flags.none	1
+f2ba081da509	numfmt.custom.class.general	1
+f2ba081da509	numfmt.custom.class.general.flags.none	1
+f2ba081da509	numfmt.custom.defined	4
+f2ba081da509	numfmt.custom.flag.bracket	1
+f2ba081da509	numfmt.custom.flag.literal	1
+f2ba081da509	sheets	2
+f2ba081da509	sst.items	18
+f2ba081da509	workbook.read	1
+f3a462783621	cells.font.bold	48
+f3a462783621	cells.font.other	1170
+f3a462783621	cells.formula	554
+f3a462783621	cells.indented	97
+f3a462783621	cells.merged_across	4
+f3a462783621	cells.number.fmt.builtin.9	5
+f3a462783621	cells.number.fmt.custom.fixed	846
+f3a462783621	cells.number.fmt.custom.fixed.flags.literal+padding+bracket+sections	846
+f3a462783621	cells.string.multiline	5
+f3a462783621	cells.styled_empty	999
+f3a462783621	cells.type.n	851
+f3a462783621	cells.type.s	310
+f3a462783621	cells.type.str	9
+f3a462783621	cells.value	1170
+f3a462783621	cells.wrapped	13
+f3a462783621	chars.in_table	2946
+f3a462783621	chars.line_feed	10
+f3a462783621	cols.elements	28
+f3a462783621	cols.with_width	28
+f3a462783621	font.default.other	1
+f3a462783621	font.default.size.9	1
+f3a462783621	font.defined.other	35
+f3a462783621	font.defined.other_distinct	1
+f3a462783621	merges	4
+f3a462783621	merges.across_columns	4
+f3a462783621	numfmt.custom.class.fixed	1
+f3a462783621	numfmt.custom.class.fixed.flags.literal+padding+bracket+sections	1
+f3a462783621	numfmt.custom.class.other	1
+f3a462783621	numfmt.custom.class.other.flags.literal+padding+sections	1
+f3a462783621	numfmt.custom.defined	2
+f3a462783621	numfmt.custom.flag.bracket	1
+f3a462783621	numfmt.custom.flag.literal	2
+f3a462783621	numfmt.custom.flag.padding	2
+f3a462783621	numfmt.custom.flag.sections	2
+f3a462783621	sheets	5
+f3a462783621	sst.items	65
+f3a462783621	workbook.read	1
+f56906d42e0a	cells.font.DejaVu Sans	215
+f56906d42e0a	cells.font.bold	21
+f56906d42e0a	cells.merged_across	2
+f56906d42e0a	cells.number.fmt.custom.datetime	15
+f56906d42e0a	cells.number.fmt.custom.datetime.flags.literal	15
+f56906d42e0a	cells.number.fmt.custom.general	60
+f56906d42e0a	cells.number.fmt.custom.general.flags.none	60
+f56906d42e0a	cells.string.multiline	15
+f56906d42e0a	cells.string.rich	7
+f56906d42e0a	cells.styled_empty	28
+f56906d42e0a	cells.type.n	75
+f56906d42e0a	cells.type.s	140
+f56906d42e0a	cells.value	215
+f56906d42e0a	cells.wrapped	45
+f56906d42e0a	chars.in_table	3433
+f56906d42e0a	chars.line_feed	15
+f56906d42e0a	cols.elements	12
+f56906d42e0a	cols.with_width	12
+f56906d42e0a	font.default.DejaVu Sans	1
+f56906d42e0a	font.default.size.10	1
+f56906d42e0a	font.defined.Arial	3
+f56906d42e0a	font.defined.DejaVu Sans	10
+f56906d42e0a	merges	5
+f56906d42e0a	merges.across_columns	2
+f56906d42e0a	numfmt.custom.class.datetime	1
+f56906d42e0a	numfmt.custom.class.datetime.flags.literal	1
+f56906d42e0a	numfmt.custom.class.general	1
+f56906d42e0a	numfmt.custom.class.general.flags.none	1
+f56906d42e0a	numfmt.custom.defined	2
+f56906d42e0a	numfmt.custom.flag.literal	1
+f56906d42e0a	sheets	3
+f56906d42e0a	sst.items	104
+f56906d42e0a	sst.rich	7
+f56906d42e0a	workbook.read	1
+f8459281d739	cells.font.DejaVu Sans	501
+f8459281d739	cells.font.bold	15
+f8459281d739	cells.formula	72
+f8459281d739	cells.merged_across	1
+f8459281d739	cells.number.fmt.custom.datetime	60
+f8459281d739	cells.number.fmt.custom.datetime.flags.literal	60
+f8459281d739	cells.number.fmt.custom.fixed	68
+f8459281d739	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	65
+f8459281d739	cells.number.fmt.custom.fixed.flags.none	3
+f8459281d739	cells.number.fmt.custom.general	89
+f8459281d739	cells.number.fmt.custom.general.flags.none	89
+f8459281d739	cells.styled_empty	3
+f8459281d739	cells.type.n	217
+f8459281d739	cells.type.s	284
+f8459281d739	cells.value	501
+f8459281d739	chars.in_table	2033
+f8459281d739	cols.elements	13
+f8459281d739	cols.with_width	13
+f8459281d739	font.default.DejaVu Sans	1
+f8459281d739	font.default.size.10	1
+f8459281d739	font.defined.Arial	3
+f8459281d739	font.defined.DejaVu Sans	8
+f8459281d739	font.defined.other	1
+f8459281d739	font.defined.other_distinct	1
+f8459281d739	merges	1
+f8459281d739	merges.across_columns	1
+f8459281d739	numfmt.custom.class.datetime	1
+f8459281d739	numfmt.custom.class.datetime.flags.literal	1
+f8459281d739	numfmt.custom.class.fixed	2
+f8459281d739	numfmt.custom.class.fixed.flags.literal+bracket+sections	1
+f8459281d739	numfmt.custom.class.fixed.flags.none	1
+f8459281d739	numfmt.custom.class.general	1
+f8459281d739	numfmt.custom.class.general.flags.none	1
+f8459281d739	numfmt.custom.defined	4
+f8459281d739	numfmt.custom.flag.bracket	1
+f8459281d739	numfmt.custom.flag.literal	2
+f8459281d739	numfmt.custom.flag.sections	1
+f8459281d739	sheets	4
+f8459281d739	sst.items	125
+f8459281d739	workbook.read	1
+f9efcac9808f	cells.font.Arial	1
+f9efcac9808f	cells.font.Calibri	10
+f9efcac9808f	cells.font.bold	37
+f9efcac9808f	cells.font.other	411
+f9efcac9808f	cells.formula	100
+f9efcac9808f	cells.indented	276
+f9efcac9808f	cells.merged_across	8
+f9efcac9808f	cells.number.fmt.builtin.0	2
+f9efcac9808f	cells.number.fmt.builtin.14	43
+f9efcac9808f	cells.number.fmt.custom.fixed	52
+f9efcac9808f	cells.number.fmt.custom.fixed.flags.literal	52
+f9efcac9808f	cells.number.fmt.custom.other	74
+f9efcac9808f	cells.number.fmt.custom.other.flags.literal+padding+sections	74
+f9efcac9808f	cells.string.rich	2
+f9efcac9808f	cells.styled_empty	419
+f9efcac9808f	cells.type.n	171
+f9efcac9808f	cells.type.s	247
+f9efcac9808f	cells.type.str	4
+f9efcac9808f	cells.value	422
+f9efcac9808f	cells.wrapped	177
+f9efcac9808f	chars.in_table	5873
+f9efcac9808f	cols.bestfit_width	4
+f9efcac9808f	cols.bestfit_width.cells.font.other	72
+f9efcac9808f	cols.bestfit_width.columns	4
+f9efcac9808f	cols.bestfit_width.columns_with_cells	4
+f9efcac9808f	cols.bestfit_width.custom_width	4
+f9efcac9808f	cols.elements	43
+f9efcac9808f	cols.with_width	43
+f9efcac9808f	font.default.other	1
+f9efcac9808f	font.default.size.11	1
+f9efcac9808f	font.defined.Arial	1
+f9efcac9808f	font.defined.Calibri	3
+f9efcac9808f	font.defined.other	25
+f9efcac9808f	font.defined.other_distinct	2
+f9efcac9808f	merges	8
+f9efcac9808f	merges.across_columns	8
+f9efcac9808f	numfmt.custom.class.fixed	2
+f9efcac9808f	numfmt.custom.class.fixed.flags.literal	2
+f9efcac9808f	numfmt.custom.class.other	3
+f9efcac9808f	numfmt.custom.class.other.flags.literal+padding+sections	2
+f9efcac9808f	numfmt.custom.class.other.flags.sections	1
+f9efcac9808f	numfmt.custom.defined	5
+f9efcac9808f	numfmt.custom.flag.literal	4
+f9efcac9808f	numfmt.custom.flag.padding	2
+f9efcac9808f	numfmt.custom.flag.sections	3
+f9efcac9808f	sheets	6
+f9efcac9808f	sst.items	133
+f9efcac9808f	sst.rich	2
+f9efcac9808f	workbook.read	1
+total	cells.font.Aptos	0
+total	cells.font.Aptos Narrow	69
+total	cells.font.Arial	3129
+total	cells.font.Arial Narrow	0
+total	cells.font.Calibri	462
+total	cells.font.Calibri Light	0
+total	cells.font.Cambria	50
+total	cells.font.Carlito	0
+total	cells.font.Century Gothic	105
+total	cells.font.Courier New	0
+total	cells.font.DejaVu Sans	2084447
+total	cells.font.Georgia	0
+total	cells.font.Helvetica	0
+total	cells.font.Helvetica Neue	0
+total	cells.font.Liberation Mono	0
+total	cells.font.Liberation Sans	0
+total	cells.font.Liberation Serif	0
+total	cells.font.MS Sans Serif	0
+total	cells.font.Noto Sans	0
+total	cells.font.Open Sans	0
+total	cells.font.Roboto	0
+total	cells.font.Segoe UI	0
+total	cells.font.Tahoma	0
+total	cells.font.Times New Roman	100
+total	cells.font.Trebuchet MS	836
+total	cells.font.Verdana	30
+total	cells.font.bold	767
+total	cells.font.none	188
+total	cells.font.other	2134
+total	cells.formula	263528
+total	cells.formula.no_cache	141
+total	cells.indented	1206
+total	cells.merged_across	93
+total	cells.number.fmt.builtin.0	417
+total	cells.number.fmt.builtin.1	121
+total	cells.number.fmt.builtin.14	60
+total	cells.number.fmt.builtin.2	8
+total	cells.number.fmt.builtin.3	5
+total	cells.number.fmt.builtin.38	154
+total	cells.number.fmt.builtin.4	285
+total	cells.number.fmt.builtin.9	5
+total	cells.number.fmt.custom.datetime	260957
+total	cells.number.fmt.custom.datetime.flags.bracket	18
+total	cells.number.fmt.custom.datetime.flags.literal	260503
+total	cells.number.fmt.custom.datetime.flags.literal+bracket+sections	24
+total	cells.number.fmt.custom.datetime.flags.none	381
+total	cells.number.fmt.custom.datetime.flags.sections	31
+total	cells.number.fmt.custom.fixed	523194
+total	cells.number.fmt.custom.fixed.flags.literal	430
+total	cells.number.fmt.custom.fixed.flags.literal+bracket+sections	520715
+total	cells.number.fmt.custom.fixed.flags.literal+padding+bracket+sections	1164
+total	cells.number.fmt.custom.fixed.flags.literal+padding+sections	571
+total	cells.number.fmt.custom.fixed.flags.literal+sections	22
+total	cells.number.fmt.custom.fixed.flags.none	292
+total	cells.number.fmt.custom.fraction	2
+total	cells.number.fmt.custom.fraction.flags.none	2
+total	cells.number.fmt.custom.general	520727
+total	cells.number.fmt.custom.general.flags.none	520727
+total	cells.number.fmt.custom.general_mixed	0
+total	cells.number.fmt.custom.other	365
+total	cells.number.fmt.custom.other.flags.literal	2
+total	cells.number.fmt.custom.other.flags.literal+padding+sections	321
+total	cells.number.fmt.custom.other.flags.literal+sections	40
+total	cells.number.fmt.custom.other.flags.none	2
+total	cells.number.fmt.custom.percent	262
+total	cells.number.fmt.custom.percent.flags.literal+sections	1
+total	cells.number.fmt.custom.percent.flags.none	138
+total	cells.number.fmt.custom.percent.flags.sections	123
+total	cells.number.fmt.custom.scientific	12
+total	cells.number.fmt.custom.scientific.flags.none	12
+total	cells.number.fmt.custom.text	0
+total	cells.number.fmt.missing	0
+total	cells.rotated	2
+total	cells.shared_index_unreadable	0
+total	cells.string.multiline	58
+total	cells.string.rich	29
+total	cells.style_unreadable	0
+total	cells.styled_empty	15107
+total	cells.type.b	40
+total	cells.type.d	0
+total	cells.type.e	25
+total	cells.type.inlineStr	0
+total	cells.type.n	1306574
+total	cells.type.s	784671
+total	cells.type.str	240
+total	cells.type.unknown	0
+total	cells.value	2091550
+total	cells.wrapped	1440
+total	chars.carriage_return	0
+total	chars.in_table	8427079
+total	chars.line_feed	63
+total	chars.other_outside	7
+total	chars.wide	0
+total	chars.x_escape	0
+total	cols.bestfit_width	12
+total	cols.bestfit_width.cells.font.Aptos	0
+total	cols.bestfit_width.cells.font.Aptos Narrow	23
+total	cols.bestfit_width.cells.font.Arial	52
+total	cols.bestfit_width.cells.font.Arial Narrow	0
+total	cols.bestfit_width.cells.font.Calibri	0
+total	cols.bestfit_width.cells.font.Calibri Light	0
+total	cols.bestfit_width.cells.font.Cambria	0
+total	cols.bestfit_width.cells.font.Carlito	0
+total	cols.bestfit_width.cells.font.Century Gothic	0
+total	cols.bestfit_width.cells.font.Courier New	0
+total	cols.bestfit_width.cells.font.DejaVu Sans	0
+total	cols.bestfit_width.cells.font.Georgia	0
+total	cols.bestfit_width.cells.font.Helvetica	0
+total	cols.bestfit_width.cells.font.Helvetica Neue	0
+total	cols.bestfit_width.cells.font.Liberation Mono	0
+total	cols.bestfit_width.cells.font.Liberation Sans	0
+total	cols.bestfit_width.cells.font.Liberation Serif	0
+total	cols.bestfit_width.cells.font.MS Sans Serif	0
+total	cols.bestfit_width.cells.font.Noto Sans	0
+total	cols.bestfit_width.cells.font.Open Sans	0
+total	cols.bestfit_width.cells.font.Roboto	0
+total	cols.bestfit_width.cells.font.Segoe UI	0
+total	cols.bestfit_width.cells.font.Tahoma	0
+total	cols.bestfit_width.cells.font.Times New Roman	0
+total	cols.bestfit_width.cells.font.Trebuchet MS	7
+total	cols.bestfit_width.cells.font.Verdana	1
+total	cols.bestfit_width.cells.font.none	0
+total	cols.bestfit_width.cells.font.other	72
+total	cols.bestfit_width.columns	12
+total	cols.bestfit_width.columns_with_cells	12
+total	cols.bestfit_width.custom_width	12
+total	cols.elements	510
+total	cols.with_width	510
+total	font.default.Aptos	0
+total	font.default.Aptos Narrow	7
+total	font.default.Arial	6
+total	font.default.Arial Narrow	0
+total	font.default.Calibri	2
+total	font.default.Calibri Light	0
+total	font.default.Cambria	0
+total	font.default.Carlito	0
+total	font.default.Century Gothic	0
+total	font.default.Courier New	0
+total	font.default.DejaVu Sans	17
+total	font.default.Georgia	0
+total	font.default.Helvetica	0
+total	font.default.Helvetica Neue	0
+total	font.default.Liberation Mono	0
+total	font.default.Liberation Sans	0
+total	font.default.Liberation Serif	0
+total	font.default.MS Sans Serif	0
+total	font.default.Noto Sans	0
+total	font.default.Open Sans	0
+total	font.default.Roboto	0
+total	font.default.Segoe UI	0
+total	font.default.Tahoma	0
+total	font.default.Times New Roman	1
+total	font.default.Trebuchet MS	2
+total	font.default.Verdana	0
+total	font.default.none	0
+total	font.default.other	4
+total	font.default.size.10	18
+total	font.default.size.10.0	5
+total	font.default.size.11	14
+total	font.default.size.12	1
+total	font.default.size.9	1
+total	font.defined.Aptos	0
+total	font.defined.Aptos Narrow	7
+total	font.defined.Arial	113
+total	font.defined.Arial Narrow	0
+total	font.defined.Calibri	19
+total	font.defined.Calibri Light	0
+total	font.defined.Cambria	6
+total	font.defined.Carlito	0
+total	font.defined.Century Gothic	4
+total	font.defined.Courier New	0
+total	font.defined.DejaVu Sans	96
+total	font.defined.Georgia	0
+total	font.defined.Helvetica	0
+total	font.defined.Helvetica Neue	0
+total	font.defined.Liberation Mono	0
+total	font.defined.Liberation Sans	0
+total	font.defined.Liberation Serif	0
+total	font.defined.MS Sans Serif	0
+total	font.defined.Noto Sans	0
+total	font.defined.Open Sans	0
+total	font.defined.Roboto	0
+total	font.defined.Segoe UI	0
+total	font.defined.Tahoma	5
+total	font.defined.Times New Roman	10
+total	font.defined.Trebuchet MS	31
+total	font.defined.Verdana	13
+total	font.defined.none	4
+total	font.defined.other	122
+total	font.defined.other_distinct	16
+total	merges	114
+total	merges.across_columns	103
+total	numfmt.custom.class.datetime	35
+total	numfmt.custom.class.datetime.flags.bracket	4
+total	numfmt.custom.class.datetime.flags.literal	17
+total	numfmt.custom.class.datetime.flags.literal+bracket+sections	2
+total	numfmt.custom.class.datetime.flags.none	9
+total	numfmt.custom.class.datetime.flags.sections	3
+total	numfmt.custom.class.fixed	48
+total	numfmt.custom.class.fixed.flags.literal	17
+total	numfmt.custom.class.fixed.flags.literal+bracket+sections	9
+total	numfmt.custom.class.fixed.flags.literal+padding+bracket+sections	5
+total	numfmt.custom.class.fixed.flags.literal+padding+sections	2
+total	numfmt.custom.class.fixed.flags.literal+sections	2
+total	numfmt.custom.class.fixed.flags.none	13
+total	numfmt.custom.class.fraction	2
+total	numfmt.custom.class.fraction.flags.none	2
+total	numfmt.custom.class.general	18
+total	numfmt.custom.class.general.flags.none	18
+total	numfmt.custom.class.general_mixed	0
+total	numfmt.custom.class.other	14
+total	numfmt.custom.class.other.flags.literal	1
+total	numfmt.custom.class.other.flags.literal+padding+sections	8
+total	numfmt.custom.class.other.flags.literal+sections	2
+total	numfmt.custom.class.other.flags.none	1
+total	numfmt.custom.class.other.flags.sections	2
+total	numfmt.custom.class.percent	7
+total	numfmt.custom.class.percent.flags.literal+sections	1
+total	numfmt.custom.class.percent.flags.none	5
+total	numfmt.custom.class.percent.flags.sections	1
+total	numfmt.custom.class.scientific	2
+total	numfmt.custom.class.scientific.flags.none	2
+total	numfmt.custom.class.text	3
+total	numfmt.custom.class.text.flags.none	2
+total	numfmt.custom.class.text.flags.padding	1
+total	numfmt.custom.defined	129
+total	numfmt.custom.flag.bracket	20
+total	numfmt.custom.flag.literal	66
+total	numfmt.custom.flag.padding	16
+total	numfmt.custom.flag.sections	37
+total	numfmt.id_unreadable	0
+total	sheets	112
+total	sst.items	111312
+total	sst.rich	29
+total	workbook.no_shared_strings	2
+total	workbook.no_styles	0
+total	workbook.read	39
+total	workbook.unreadable	0
+summary	workbooks	39
+summary	other_files	0
+summary	all_read	yes
