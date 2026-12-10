@@ -509,3 +509,31 @@ P2 is DONE. Local and unpushed: 65fe9fd through 4524dee.
    name, cell text, format code or font name outside the list.
 8. At the stop: the figures of points 2 and 3, the driver, the
    dry run. Planning rules on choice 10 from point 3's figure.
+
+## Planning ruling H at P3's stop (2026-12-10)
+
+Read: the report's figures and the second dry run's summary; the
+code and driver are read at the next stop, after the changes
+below. No word for the logged run yet.
+
+1. Choice 10 stands: the fit refused 0 of the corpus's 112
+   sheets.
+2. A cell whose value is empty shows nothing and is passed over,
+   as the documentation says: neither measured nor counted. The
+   corpus holds 160. A code change with a test.
+3. Two of the 12 compared columns are fitted far wider than
+   Excel left them and carry the mean. Before the figures go
+   into the README the comparison says what set each column's
+   fitted width: for the widest cell, whether it is a string, a
+   rendered number, an estimated number or another kind, whether
+   its font was substituted, and how many characters were
+   measured. Counts and classes alone. If an estimate set either
+   width, the estimate's rule is ruled on again before the
+   logged run.
+4. The README gives the comparison as it is: 12 columns, how
+   many within one digit width, how many beyond five, most cells
+   in substituted fonts. It claims no closeness the figures do
+   not show.
+5. The shared strings reader taking a part with an unclosed root
+   is core behaviour of long standing; recorded as a finding for
+   a later part, not changed here.
