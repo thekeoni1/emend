@@ -170,7 +170,7 @@ cost; planning rules then.
 | P1 | the tool and the committed table with its record; the corpus survey of fonts, number formats, `bestFit` columns, wrapped and merged cells | DONE 2026-12-10 (code 1b0a6c0, record 3ee66b2 local) |
 | P2 | the feature: measuring, rendering, the calls, the report, the tests, the size record | DONE 2026-12-10 (code 391f31b and e38e794, record 4524dee local) |
 | P3 | the corpus comparison against `bestFit` widths; LibreOffice opens the outputs; the README and crate documents | DONE 2026-12-10 (code 240dfab to 1a617da, record b5acf56 local) |
-| Close | the close-out push, carrying 65fe9fd and this part's commits; the branch alone, no tag | not started |
+| Close | the close-out push, carrying 65fe9fd and this part's commits; the branch alone, no tag | DONE and PUSHED 2026-12-10 (e4b213b; record 4b0a364 local) |
 
 Logs: `records/logs/m10p4-p1`, `-p2`, `-p3`, `-close`.
 
@@ -616,3 +616,51 @@ commits on origin's 6062613.
    the implementing session.
 4. After the push: the runs of the pushed commit, the post mode
    once, the record under `records/logs/m10p4-close`.
+
+## Planning ruling K at the close-out (2026-12-10)
+
+Given by message before the logged pre run and written here
+after the record commit. Planning read the doc commit e276310,
+ruling J 1's commit e4b213b in full, the driver's lines against
+part 3's as run (sha256 df5def6a...), and the dry run: 191 as
+expected, 0 not, 0 findings.
+
+1. Ruling J 1's commit is as ruled.
+2. One logged pre run. Planning's word for the push of `main`
+   alone (no tag, no force) at e4b213b, 22 commits from
+   6062613, holds if that run ends all as expected, HEAD is
+   still e4b213b and the tree is clean. The push also needs the
+   maintainer's authorisation typed in the implementing session.
+3. After the push: the runs of the pushed commit, the post mode
+   once, then the record under `records/logs/m10p4-close`.
+
+## Planning verification of the close-out (2026-12-10)
+
+Read from primaries, not from the report.
+
+- The remote: `main` at e4b213b; tags v0.1.0, v0.1.1, v0.1.2
+  and no other ref.
+- `push-output.txt`: the pre-push privacy scan of 22 commits,
+  3307 blobs, 0 findings; the ref line 6062613..e4b213b, `main`
+  alone.
+- The runs of e4b213b: ci 48669502064 and msrv 48669502133,
+  both success.
+- `pre.log` (1401 lines) and `post.log` (798 lines) print the
+  driver's sha256 df5def6a..., which is that of `close.sh` in
+  the record. Pre: 191 lines as expected, 0 not, 0 findings,
+  exit status 0. Post: 61 as expected, 0 not, 0 findings, exit
+  status 0.
+- The record commit 4b0a364: six files under
+  `records/logs/m10p4-close`, no home path, no byte outside
+  ASCII, the one trailer line. Planning's privacy scan over
+  e4b213b..4b0a364: 1 commit, 3275 blobs, 0 findings.
+- The independent check answered partly, yes with gaps, partly.
+  The README was corrected where it was wrong. Left standing,
+  as the README says: the dry run's figures, the push's exit
+  status and the maintainer's word rest on the implementing
+  session; the check that ruling J 1 changes no output is not a
+  file in the record; the driver's filter for J 1's lines is
+  loose.
+
+Part 4 is DONE and PUSHED. Local and unpushed: 4b0a364, which
+goes with part 5's first push.
