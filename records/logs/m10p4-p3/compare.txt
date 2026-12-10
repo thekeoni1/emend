@@ -1,0 +1,129 @@
+495c7b79b183	column	1	string	substituted	11	-2.570
+495c7b79b183	column	2	string	substituted	13	-0.715
+495c7b79b183	column	3	number_rendered	substituted	none	0.430
+495c7b79b183	compare.alone_width_agrees	3
+495c7b79b183	compare.cells.cells_measured	23
+495c7b79b183	compare.cells.columns_set	3
+495c7b79b183	compare.cells.substituted	23
+495c7b79b183	compare.columns	3
+495c7b79b183	compare.compared	3
+495c7b79b183	compare.elements	3
+495c7b79b183	compare.narrower	2
+495c7b79b183	compare.wider	1
+495c7b79b183	compare.widest.number_rendered	1
+495c7b79b183	compare.widest.string	2
+495c7b79b183	compare.widest.substituted	3
+495c7b79b183	compare.within_1	1
+495c7b79b183	compare.within_5	1
+495c7b79b183	compare.within_half	1
+75387404b8af	column	1	string	substituted	30	-3.625
+75387404b8af	compare.alone_width_agrees	1
+75387404b8af	compare.cells.cells_measured	8
+75387404b8af	compare.cells.columns_set	1
+75387404b8af	compare.cells.substituted	8
+75387404b8af	compare.columns	1
+75387404b8af	compare.compared	1
+75387404b8af	compare.elements	1
+75387404b8af	compare.narrower	1
+75387404b8af	compare.widest.string	1
+75387404b8af	compare.widest.substituted	1
+75387404b8af	compare.within_5	1
+8aaebea134fb	column	1	number_rendered	named	none	-0.848
+8aaebea134fb	column	2	number_rendered	named	none	-0.848
+8aaebea134fb	column	3	number_rendered	named	none	-0.848
+8aaebea134fb	column	4	number_rendered	named	none	-0.848
+8aaebea134fb	compare.alone_width_agrees	4
+8aaebea134fb	compare.cells.cells_measured	52
+8aaebea134fb	compare.cells.columns_set	4
+8aaebea134fb	compare.columns	4
+8aaebea134fb	compare.compared	4
+8aaebea134fb	compare.elements	4
+8aaebea134fb	compare.narrower	4
+8aaebea134fb	compare.widest.number_rendered	4
+8aaebea134fb	compare.within_1	4
+f9efcac9808f	column	1	string	substituted	141	99.422
+f9efcac9808f	column	2	string	substituted	13	3.230
+f9efcac9808f	column	3	string	substituted	92	59.684
+f9efcac9808f	column	4	string	substituted	13	2.273
+f9efcac9808f	compare.alone_width_agrees	4
+f9efcac9808f	compare.beyond_5	2
+f9efcac9808f	compare.cells.cells_measured	70
+f9efcac9808f	compare.cells.columns_set	4
+f9efcac9808f	compare.cells.estimated	31
+f9efcac9808f	compare.cells.merged	2
+f9efcac9808f	compare.cells.substituted	70
+f9efcac9808f	compare.columns	4
+f9efcac9808f	compare.compared	4
+f9efcac9808f	compare.elements	4
+f9efcac9808f	compare.wider	4
+f9efcac9808f	compare.widest.string	4
+f9efcac9808f	compare.widest.substituted	4
+f9efcac9808f	compare.within_5	2
+total	compare.alone_unusable	0
+total	compare.alone_width_agrees	12
+total	compare.alone_width_differs	0
+total	compare.beyond_5	2
+total	compare.cells.cells_measured	153
+total	compare.cells.columns_set	12
+total	compare.cells.estimated	31
+total	compare.cells.merged	2
+total	compare.cells.rotated	0
+total	compare.cells.substituted	101
+total	compare.cells.unread	0
+total	compare.cells.wrapped	0
+total	compare.columns	12
+total	compare.compared	12
+total	compare.elements	12
+total	compare.equal	0
+total	compare.narrower	7
+total	compare.no_measured_cell	0
+total	compare.refused	0
+total	compare.wider	5
+total	compare.widest.boolean	0
+total	compare.widest.number_estimated	0
+total	compare.widest.number_rendered	5
+total	compare.widest.other	0
+total	compare.widest.string	7
+total	compare.widest.substituted	8
+total	compare.widest.unfound	0
+total	compare.within_1	5
+total	compare.within_2	0
+total	compare.within_5	4
+total	compare.within_half	1
+total	compare.workbooks_unreadable	0
+small	compare.alone_unusable	0
+small	compare.alone_width_agrees	12
+small	compare.alone_width_differs	0
+small	compare.beyond_5	2
+small	compare.cells.cells_measured	153
+small	compare.cells.columns_set	12
+small	compare.cells.estimated	31
+small	compare.cells.merged	2
+small	compare.cells.rotated	0
+small	compare.cells.substituted	101
+small	compare.cells.unread	0
+small	compare.cells.wrapped	0
+small	compare.columns	12
+small	compare.compared	12
+small	compare.elements	12
+small	compare.equal	0
+small	compare.narrower	7
+small	compare.no_measured_cell	0
+small	compare.refused	0
+small	compare.wider	5
+small	compare.widest.boolean	0
+small	compare.widest.number_estimated	0
+small	compare.widest.number_rendered	5
+small	compare.widest.other	0
+small	compare.widest.string	7
+small	compare.widest.substituted	8
+small	compare.widest.unfound	0
+small	compare.within_1	5
+small	compare.within_2	0
+small	compare.within_5	4
+small	compare.within_half	1
+small	compare.workbooks_unreadable	0
+summary	workbooks	39
+summary	signed_mean	12.895
+summary	signed_mean_small	12.895
+summary	signed_mean_within_5	-0.437
