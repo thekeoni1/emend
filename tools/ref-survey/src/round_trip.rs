@@ -250,14 +250,14 @@ fn plain_refused(input: &[u8], part: &[u8], columns: bool) -> bool {
 
 /// A workbook's texts by place: `(part, kind, key)` to text, a cell's key its
 /// reference, a rule's and a name's their ordinal.
-type Texts = BTreeMap<(String, u8, String), String>;
+pub(crate) type Texts = BTreeMap<(String, u8, String), String>;
 
 /// A shared formula's `si` and whether it is the master.
 type Group = Option<(String, bool)>;
 
-const CELL: u8 = 0;
-const RULE: u8 = 1;
-const NAME: u8 = 2;
+pub(crate) const CELL: u8 = 0;
+pub(crate) const RULE: u8 = 1;
+pub(crate) const NAME: u8 = 2;
 
 /// The input's texts against the second output's. A text that differs and
 /// whose input holds a reference at the grid's last row (`columns` false)
@@ -303,7 +303,7 @@ fn at_edge(text: &str, columns: bool) -> bool {
 
 /// Every cell formula (shared members expanded from their master), rule
 /// formula and defined name of a workbook.
-fn texts(data: &[u8]) -> Result<Texts, ()> {
+pub(crate) fn texts(data: &[u8]) -> Result<Texts, ()> {
     let mut zip = ZipArchive::new(Cursor::new(data)).map_err(|_| ())?;
     let types = read_entry(&mut zip, "[Content_Types].xml")?;
     let (defaults, overrides) = content_types(&types)?;

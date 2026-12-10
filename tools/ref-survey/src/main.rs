@@ -17,6 +17,8 @@
 //! `specs/0055-reference-repair-rows-columns.md` instead (`round_trip`).
 //! With `--lo-generate`, `--lo-prepare` or `--lo-compare`, that spec's P3
 //! comparison with LibreOffice (`lo`, and `lo/run.sh` beside this crate).
+//! With `--rename-round-trip` or `--removal`, the two corpus runs of
+//! `specs/0056-reference-repair-sheets.md` (`sheet_runs`).
 //!
 //! Output: one line per count, `<id>\t<key>\t<count>`, for each count of a
 //! workbook that is not 0, then `total\t<key>\t<count>` for every key the
@@ -27,6 +29,7 @@
 mod functions;
 mod lo;
 mod round_trip;
+mod sheet_runs;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -39,7 +42,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 use zip::ZipArchive;
 
-const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out>";
+const USAGE: &str = "usage: ref-survey <corpus directory> | --round-trip <rows|columns> <corpus directory> [<keep directory>] | --lo-generate <dir> | --lo-prepare <corpus> <generated> <out> | --lo-compare <out> | --rename-round-trip <corpus directory> [<keep directory>] | --removal <corpus directory> <keep directory>";
 
 /// The places that hold a formula's text, whose spans are counted.
 const FORMULA_PLACES: &[&str] = &[
@@ -135,6 +138,8 @@ fn main() -> ExitCode {
         Some("--lo-generate") => return lo::generate_main(&args[1..]),
         Some("--lo-prepare") => return lo::prepare_main(&args[1..]),
         Some("--lo-compare") => return lo::compare_main(&args[1..]),
+        Some("--rename-round-trip") => return sheet_runs::rename_main(&args[1..]),
+        Some("--removal") => return sheet_runs::removal_main(&args[1..]),
         _ => {}
     }
     let [dir] = args.as_slice() else {

@@ -29,7 +29,8 @@
 //!
 //! With `rowcol` and `refs` both on, `Package::set_reference_repair` makes
 //! a row or column insertion or deletion rewrite the references that point
-//! at the cells it moves, in cell formulas, rule formulas and defined names.
+//! at the cells it moves, in cell formulas, rule formulas and defined names,
+//! and a sheet's rename or removal rewrite the references that name it.
 //! It is off until called, and its documentation lists what it repairs, what
 //! it leaves as written and what it refuses.
 //!

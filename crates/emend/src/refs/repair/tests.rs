@@ -769,6 +769,16 @@ fn a_name_that_reads_as_a_cell_reference_or_a_boolean_is_quoted() {
 fn the_quoting_rule_name_by_name() {
     // Each condition of ruling A 1 and its nearest bare neighbour: `true`
     // means written bare.
+    //
+    // No row is decided by the lexer's test alone, and none can be: a name
+    // that passes the character test is a run of `_`, ASCII letters and
+    // digits and bytes past ASCII, which the lexer all reads as a name's
+    // bytes, not starting with an ASCII digit; followed by `!A1` the lexer
+    // reads it as one unquoted qualifier. The conditions after it quote
+    // the names the lexer would read otherwise (a cell, an R1C1 form, a
+    // boolean). A search over every name of one to four characters from
+    // a set of letters, digits, `_` and characters past ASCII (237753 that
+    // pass the other tests) found none the lexer's test alone quotes.
     let cases: &[(&str, bool)] = &[
         // The lexer's test and the character test.
         ("Plan", true),
@@ -791,7 +801,6 @@ fn the_quoting_rule_name_by_name() {
         ("2024", false),
         ("1st", false),
         ("\u{0663}x", false),
-        // One letter and digits reads as a cell: quoted (below).
         ("x_2024", true),
         // One to three ASCII letters followed by one or more ASCII digits,
         // the grid aside (ruling B); letters alone are bare.
@@ -801,6 +810,8 @@ fn the_quoting_rule_name_by_name() {
         ("ZZZ99999999", false),
         ("ab12", false),
         ("Q1", false),
+        // One letter and digits reads as a cell: quoted (ruling B 2).
+        ("x2024", false),
         ("Q", true),
         ("Tax", true),
         ("Sum", true),
@@ -887,6 +898,8 @@ fn every_qualified_span_is_renamed_and_each_kind_left_as_written() {
             // too.
             ("Data!Rate*2", Some(("Plan!Rate*2", 1))),
             ("Data!#REF!", Some(("Plan!#REF!", 1))),
+            ("Data!Fn(1)", Some(("Plan!Fn(1)", 1))),
+            ("Data!Tbl[Col]", Some(("Plan!Tbl[Col]", 1))),
             // Left as written: no qualifier, another sheet, a sheet range,
             // an external workbook, a deleted sheet, and text.
             ("A1+B2", None),
@@ -895,6 +908,10 @@ fn every_qualified_span_is_renamed_and_each_kind_left_as_written() {
             ("'Data:Other'!A1", None),
             ("[1]Data!A1", None),
             ("'[1]Data'!A1", None),
+            // A workbook index of 0 is another workbook to the rule
+            // (ruling A 4).
+            ("[0]Data!A1", None),
+            ("'[0]Data'!A1", None),
             ("#REF!A1", None),
             ("\"Data!A1\"&Other!A1", None),
             // A name that only starts like the sheet's is another sheet.
@@ -954,8 +971,13 @@ fn a_removal_writes_ref_in_the_qualifiers_place() {
             ("Other!A1", None),
             ("Data:Other!A1", None),
             ("[1]Data!A1", None),
+            ("[0]Data!A1", None),
             ("#REF!A1", None),
             ("\"Data!A1\"", None),
+            (
+                "Data!Fn(1)+Data!Tbl[Col]",
+                Some(("#REF!Fn(1)+#REF!Tbl[Col]", 2)),
+            ),
         ],
     );
     check_remove(
@@ -1010,5 +1032,53 @@ fn a_rename_and_back_gives_the_input_where_its_quoting_is_the_rules() {
             other => panic!("{there}: {other:?}"),
         };
         assert_eq!(back, differs.unwrap_or(formula), "{formula} -> {there}");
+    }
+}
+
+#[test]
+fn the_counting_siblings_count_every_sheet_range_reference() {
+    // Ruling A 6: as part 2's counting function counts them, each
+    // reference qualified with a sheet range, whichever sheets it spans.
+    let mut ranges = 0;
+    let got = rename_qualifiers_counting(
+        "Data:Other!A1+First:Last!B2+Data!C3",
+        "Data",
+        "Plan",
+        &mut ranges,
+    );
+    assert_eq!(
+        got,
+        Ok(Requalified::Changed {
+            text: "Data:Other!A1+First:Last!B2+Plan!C3".into(),
+            qualifiers: 1
+        })
+    );
+    assert_eq!(ranges, 2);
+    let got = remove_qualifiers_counting("'Data:Other'!A1+Other!B2", "Data", &mut ranges);
+    assert_eq!(got, Ok(Requalified::Unchanged));
+    assert_eq!(ranges, 3);
+    // A function's or a name's qualifier is not a reference's.
+    assert_eq!(
+        remove_qualifiers_counting("Data:Other!Fn(1)", "Data", &mut ranges),
+        Ok(Requalified::Unchanged)
+    );
+    assert_eq!(ranges, 3);
+}
+
+#[test]
+fn a_location_is_read_as_one_reference_or_left() {
+    for text in ["A1", "Data!A1", "'My Plan'!$B$2:C9", "Data!A:A", "#REF!A1"] {
+        assert!(reads_as_one_reference(text), "{text}");
+    }
+    for text in [
+        "",
+        "Rate",
+        "Data!Rate",
+        "Data!A1,Data!B2",
+        "Data!A1+1",
+        "'Data",
+        "SUM(A1)",
+    ] {
+        assert!(!reads_as_one_reference(text), "{text}");
     }
 }

@@ -8,7 +8,8 @@ use super::*;
 
 const S1: &[u8] = b"xl/worksheets/sheet1.xml";
 const S2: &[u8] = b"xl/worksheets/sheet2.xml";
-const ALONE: &str = "reference repair takes one insertion or deletion and no other edit per write";
+const ALONE: &str =
+    "reference repair takes one insertion, deletion, rename or removal and no other edit per write";
 
 type Edit = Box<dyn FnOnce(&mut Package<Cursor<Vec<u8>>>)>;
 
@@ -607,3 +608,7 @@ fn a_shared_member_carrying_its_own_text_is_repaired() {
         )
     );
 }
+
+// --- a sheet's rename and removal (`specs/0056`) ---
+
+mod sheets;

@@ -409,14 +409,18 @@
 //!
 //! The reference repair adds these
 //! (`specs/0055-reference-repair-rows-columns.md`, "Where references are
-//! read", rulings C 1 and D), the messages of the Cargo features `rowcol`
-//! and `refs` together, raised only with `Package::set_reference_repair`
-//! on; the first by the four shift calls and by the write, the rest by the
-//! write:
+//! read", rulings C 1 and D; `specs/0056-reference-repair-sheets.md`, "The
+//! one-edit rule"), the messages of the Cargo features `rowcol` and `refs`
+//! together, raised only with `Package::set_reference_repair` on; the first
+//! by the four shift calls, `Package::rename_sheet`,
+//! `Package::remove_sheet` and the write, the rest by the write:
 //!
-//! - "reference repair takes one insertion or deletion and no other edit per write"
+//! - "reference repair takes one insertion, deletion, rename or removal and no other edit per write"
 //!   (`repair::a_second_shift_or_another_edit_is_refused_at_the_record`,
-//!   `edits_before_the_switch_or_through_a_call_that_returns_nothing_are_refused_at_the_write`).
+//!   `edits_before_the_switch_or_through_a_call_that_returns_nothing_are_refused_at_the_write`,
+//!   `repair::sheets::each_pair_of_the_three_edits_is_refused_at_the_record`,
+//!   `each_pair_recorded_before_the_switch_is_refused_at_the_write`,
+//!   `a_rename_or_removal_then_another_edit_is_refused_at_the_write`).
 //! - "a cell formula could not be read for reference repair", also for a
 //!   shared master and a data table's `r1` or `r2`
 //!   (`repair::an_unreadable_formula_is_refused_by_where_it_stands`).
@@ -1385,7 +1389,9 @@
 //! - A rename or a move changes the sheet list and nothing that names a
 //!   sheet in text: formulas, defined names' text, pivot sources, chart
 //!   series and the `docProps` title list are untouched, as openpyxl leaves
-//!   them.
+//!   them, unless the reference repair of the Cargo features `rowcol` and
+//!   `refs` is on (`Package::set_reference_repair`), which a rename's or a
+//!   removal's write then applies.
 //! - When the list is rewritten, whitespace between the `<sheet>` elements is
 //!   not reproduced; the children are written back to back.
 //! - A `localSheetId` past the file's sheet count names no sheet and is
@@ -3467,6 +3473,11 @@ struct Recorded {
     /// The repair's counts, filled by the write.
     #[cfg(all(feature = "rowcol", feature = "refs"))]
     report: RepairReport,
+    /// A rename's or removal's footprint, set when the call found the
+    /// record empty: what it recorded, so the write can tell that nothing
+    /// was recorded after it (`specs/0056`, "The one-edit rule").
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    sheet_footprint: Option<Footprint>,
     /// The defined names added and removed, in record order
     /// (`specs/0019-names-links-properties-protection.md`, "Defined names").
     #[cfg(feature = "metadata")]
@@ -5343,6 +5354,19 @@ struct WalkRemoval {
     rels_over: Option<Vec<u8>>,
 }
 
+/// What a rename or removal recorded on an empty record holds: the lengths
+/// of the lists a removal adds to, the recalculation and the sheet edits
+/// ([`Recorded::footprint`]).
+#[cfg(all(feature = "rowcol", feature = "refs"))]
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Footprint {
+    rel_removals: usize,
+    override_removals: usize,
+    part_removals: usize,
+    recalculate: bool,
+    sheet_edits: usize,
+}
+
 /// What the chain recipe removes: the `calcChain` relationship on the
 /// workbook part, the `Override` for its target when the content types part
 /// holds one, and the entry when the package holds one.
@@ -5373,6 +5397,60 @@ impl Recorded {
             && self.named_additions.is_empty()
             && !self.recalculate
             && self.sheet_edits.is_empty()
+            && self.column_formats.is_empty()
+            && self.row_formats.is_empty()
+            && self.panes.is_empty()
+            && self.merges.is_empty()
+            && self.unmerges.is_empty()
+            && self.no_name_edits()
+            && self.no_link_edits()
+            && self.no_rule_edits()
+            && self.no_table_edits()
+            && self.no_comment_edits()
+            && self.no_image_edits()
+            && self.no_setting_edits()
+            && self.no_outline_edits()
+    }
+
+    /// What the record holds of the fields a sheet removal records: the
+    /// relationship, override and part removals, the recalculation and the
+    /// sheet edits (`specs/0056`, "The one-edit rule").
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    fn footprint(&self) -> Footprint {
+        Footprint {
+            rel_removals: self.rel_removals.len(),
+            override_removals: self.override_removals.len(),
+            part_removals: self.part_removals.len(),
+            recalculate: self.recalculate,
+            sheet_edits: self.sheet_edits.len(),
+        }
+    }
+
+    /// Whether the record holds one rename or removal, recorded on an empty
+    /// record, and nothing recorded after it.
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    fn sheet_edit_alone(&self) -> bool {
+        self.shifts.is_empty()
+            && self.sheet_edits.len() == 1
+            && self.sheet_footprint == Some(self.footprint())
+            && self.nothing_a_removal_does_not_record()
+    }
+
+    /// Whether no edit is recorded in the fields neither a shift nor a
+    /// sheet removal records: [`Recorded::nothing_but_shifts`]'s list less
+    /// the relationship, override and part removals, the recalculation and
+    /// the sheet edits, kept as its own list so a build without the
+    /// features compiles the core's test as it was.
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    fn nothing_a_removal_does_not_record(&self) -> bool {
+        self.rel_additions.is_empty()
+            && self.override_additions.is_empty()
+            && self.part_replacements.is_empty()
+            && self.part_additions.is_empty()
+            && self.cell_edits.is_empty()
+            && self.style_edits.is_empty()
+            && self.xf_additions.is_empty()
+            && self.named_additions.is_empty()
             && self.column_formats.is_empty()
             && self.row_formats.is_empty()
             && self.panes.is_empty()
@@ -7361,17 +7439,34 @@ impl<R: Read + Seek> Package<R> {
     /// counts the first four kinds; it finds chart parts and pivot cache
     /// definitions by the content types' `Override` elements alone.
     ///
+    /// A sheet's rename or removal (`specs/0056-reference-repair-sheets.md`)
+    /// is, with the repair on, the one edit of its write too. A rename
+    /// rewrites each qualifier naming the sheet, compared as above, to the
+    /// new name, written bare or between apostrophes by that spec's rule,
+    /// in the cell, conditional format and data validation formulas of
+    /// every worksheet, the defined names, the hyperlink locations the
+    /// lexer reads as one reference, the chart parts' series formulas and
+    /// the pivot cache definitions' worksheet sources; it sets no
+    /// `fullCalcOnLoad`. A removal rewrites each such qualifier to `#REF`
+    /// in the formulas and names of what remains, so `S2!A1` reads
+    /// `#REF!A1`, and sets `fullCalcOnLoad` when a text changed; chart
+    /// series and hyperlink locations naming the sheet are left as
+    /// written. A move repairs nothing. The pass over each worksheet is the
+    /// one an insertion's other sheets take.
+    ///
     /// Excel has not yet checked a workbook written with the repair on
     /// (Milestone 10, part 5). LibreOffice's comparison of the same edits
     /// is `specs/0055-reference-repair-rows-columns.md`, P3.
     ///
     /// # Errors
     ///
-    /// None at the call. [`Package::insert_rows`] and the other three
-    /// refuse a second shift, or a shift after another edit, with the
-    /// repair on: "reference repair takes one insertion or deletion and no
-    /// other edit per write"; the write refuses the same when the edits came
-    /// first or were recorded by a call that returns nothing, and refuses a
+    /// None at the call. [`Package::insert_rows`] and the other three,
+    /// [`Package::rename_sheet`] and [`Package::remove_sheet`] refuse a
+    /// second of those edits, or one after another edit, with the repair
+    /// on: "reference repair takes one insertion, deletion, rename or
+    /// removal and no other edit per write"; the write refuses the same
+    /// when the edits came first or were recorded by a call that returns
+    /// nothing, and refuses a
     /// formula the repair cannot read with "a cell formula could not be
     /// read for reference repair", "a defined name could not be read for
     /// reference repair" or "a rule formula could not be read for reference
@@ -7387,8 +7482,9 @@ impl<R: Read + Seek> Package<R> {
 
     /// [`Package::write_to`], and the counts of what the reference repair
     /// changed and left as written ([`RepairReport`]). It also reads the
-    /// chart parts and pivot cache definitions, which [`Package::write_to`]
-    /// does not. The Cargo features `rowcol` and `refs`.
+    /// chart parts and pivot cache definitions to count them, which
+    /// [`Package::write_to`] reads only for a rename, which rewrites them.
+    /// The Cargo features `rowcol` and `refs`.
     ///
     /// # Errors
     ///
@@ -8339,13 +8435,18 @@ impl<R: Read + Seek> Package<R> {
     /// `to` is checked as [`Package::add_sheet`] checks a name, against every
     /// other sheet of the projected list, so a sheet may be renamed to its
     /// own name or to its own name in another case. Formulas, defined names
-    /// and anything else that names the sheet in text are not touched.
+    /// and anything else that names the sheet in text are not touched,
+    /// unless the reference repair is on (the Cargo features `rowcol` and
+    /// `refs`, `Package::set_reference_repair`), which rewrites them.
     ///
     /// # Errors
     ///
     /// "no sheet of that name" when the projected list has no sheet named
     /// exactly `name`; the name rules' messages for `to`; whatever
-    /// [`Package::workbook`] refuses. Nothing is recorded when this fails.
+    /// [`Package::workbook`] refuses; with the reference repair on, "reference
+    /// repair takes one insertion, deletion, rename or removal and no other
+    /// edit per write" when an edit is already recorded. Nothing is recorded
+    /// when this fails.
     pub fn rename_sheet(&mut self, name: &str, to: &str) -> Result<(), Error> {
         self.parts().rename_sheet(name, to)
     }
@@ -8412,8 +8513,12 @@ impl<R: Read + Seek> Package<R> {
     /// workbook with no `<pivotCaches>` contribute nothing, and a sheet added
     /// in the same write is not checked; whatever reading the workbook, a
     /// reached rels part or the content types part refuses, and for the chain
-    /// whatever [`Relationships::target_part`] refuses. Nothing is recorded
-    /// when this fails.
+    /// whatever [`Relationships::target_part`] refuses; with the reference
+    /// repair on (the Cargo features `rowcol` and `refs`,
+    /// `Package::set_reference_repair`), "reference repair takes one
+    /// insertion, deletion, rename or removal and no other edit per write"
+    /// when an edit is already recorded. Nothing is recorded when this
+    /// fails.
     pub fn remove_sheet(&mut self, name: &str) -> Result<(), Error> {
         self.parts().remove_sheet(name)
     }
@@ -11653,11 +11758,34 @@ impl<'a> Parts<'a> {
         let list = self.projected()?;
         let at = position_of(&list, name).ok_or(NO_SUCH_SHEET)?;
         check_sheet_name(to, &list, Some(at))?;
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        let alone = self.repair_may_record()?;
         self.edits.sheet_edits.push(SheetEdit::Rename {
             from: name.to_string(),
             to: to.to_string(),
         });
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        self.mark_sheet_footprint(alone);
         Ok(())
+    }
+
+    /// Whether the record is empty before a rename or removal, refused with
+    /// the repair on when it is not (`specs/0056`, "The one-edit rule": at
+    /// the call, since the call can tell).
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    fn repair_may_record(&self) -> Result<bool, Error> {
+        let alone = self.edits.is_empty();
+        if self.edits.repair && !alone {
+            return Err(repair::REPAIR_ALONE);
+        }
+        Ok(alone)
+    }
+
+    /// Records the footprint of the rename or removal just recorded when the
+    /// record was empty before it, and clears it otherwise.
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    fn mark_sheet_footprint(&mut self, alone: bool) {
+        self.edits.sheet_footprint = alone.then(|| self.edits.footprint());
     }
 
     /// The body of [`Package::move_sheet`].
@@ -11770,6 +11898,8 @@ impl<'a> Parts<'a> {
     fn remove_sheet(&mut self, name: &str) -> Result<(), Error> {
         let list = self.projected()?;
         let at = position_of(&list, name).ok_or(NO_SUCH_SHEET)?;
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        let alone = self.repair_may_record()?;
         if list.len() == 1 {
             return Err(LAST_SHEET);
         }
@@ -11869,6 +11999,8 @@ impl<'a> Parts<'a> {
         if has_chain {
             self.edits.recalculate = true;
         }
+        #[cfg(all(feature = "rowcol", feature = "refs"))]
+        self.mark_sheet_footprint(alone);
         Ok(())
     }
 
@@ -14670,8 +14802,11 @@ fn rewrite_workbook_part(
                     }
                 }
                 // A defined name the reference repair changed: its start tag,
-                // the new text and its end tag (ruling C 3). A write with the
-                // repair records no sheet or name edit (ruling C 1).
+                // with its `localSheetId` remapped when a removal reindexed
+                // the list, the new text and its end tag (`specs/0055`
+                // ruling C 3). A write with the repair records no name edit
+                // and at most the one sheet rename or removal (`specs/0056`);
+                // a name scoped to a removed sheet is never among them.
                 #[cfg(all(feature = "rowcol", feature = "refs"))]
                 {
                     if depth == 2 && ours && local == b"definedNames" && !empty {
@@ -14684,7 +14819,13 @@ fn rewrite_workbook_part(
                             && let Some((_, text)) =
                                 edits.repaired_names.iter().find(|(at, _)| *at == ordinal)
                         {
-                            let tag = token.raw.to_vec();
+                            let tag = match plan {
+                                Some(plan) if plan.reindexed => {
+                                    defined_name_tag(token.raw, plan, index)?
+                                        .ok_or(SHEET_EDIT_STALE)?
+                                }
+                                _ => token.raw.to_vec(),
+                            };
                             let (_, end, _) = formula_body(&mut stream, &mut scope, index)?;
                             let bytes = [tag, repair::repaired_text(text), end].concat();
                             if inserting && !held.is_empty() {
@@ -23832,6 +23973,14 @@ fn shift_worksheet_from(
                         col_tag(token.raw, shift, index)?
                     } else {
                         list_tag(token.raw, b"ref", shift, index)?
+                    };
+                    // With a sheet edit, a hyperlink's `location` through
+                    // it (`specs/0056`, brief point 4).
+                    let kept = match (kept, repair.as_deref_mut()) {
+                        (Some(raw), Some(pass)) if local == b"hyperlink" => {
+                            Some(pass.hyperlink(raw, index)?)
+                        }
+                        (kept, _) => kept,
                     };
                     match kept {
                         Some(raw) => {

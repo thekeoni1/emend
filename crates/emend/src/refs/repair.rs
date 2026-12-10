@@ -305,7 +305,7 @@ pub(crate) fn repair_counting(
 /// (`specs/0056-reference-repair-sheets.md`, P1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 // Until the write of P2 calls the two rules, only the tests below do.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 pub(crate) enum Requalified {
     /// No qualifier changed: the caller keeps the input text.
     Unchanged,
@@ -329,7 +329,7 @@ pub(crate) enum Requalified {
 ///   ([`reads_as_a1`]);
 /// - it is not an R1C1 form ([`reads_as_r1c1`]);
 /// - without regard to ASCII case it is not `TRUE` or `FALSE`.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 fn bare(name: &str) -> bool {
     let mut chars = name.chars();
     let Some(first) = chars.next() else {
@@ -367,7 +367,7 @@ fn bare(name: &str) -> bool {
 /// ASCII digits and nothing else (`A1`, `XFD1`, `ZZZ99999999`), whatever
 /// the grid (ruling A 1 as ruling B reads it). Letters alone, as `Q` or
 /// `Tax`, do not.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 fn reads_as_a1(name: &str) -> bool {
     let bytes = name.as_bytes();
     let letters = bytes.iter().take_while(|b| b.is_ascii_alphabetic()).count();
@@ -381,7 +381,7 @@ fn reads_as_a1(name: &str) -> bool {
 /// `C` and digits or nothing; `RC` and digits. Together: `R`, digits or
 /// none, then `C` and digits or none, or nothing more; or `C` and digits
 /// or none.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 fn reads_as_r1c1(name: &str) -> bool {
     let bytes = name.as_bytes();
     let digits = |from: usize| {
@@ -409,7 +409,7 @@ fn reads_as_r1c1(name: &str) -> bool {
 /// otherwise between apostrophes with each apostrophe in it doubled, so a
 /// name that reads as a cell reference, an R1C1 reference or a boolean, or
 /// holds a character other than `_` or an alphanumeric one, is quoted.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 fn qualifier_text(name: &str) -> String {
     if bare(name) {
         name.to_owned()
@@ -420,8 +420,15 @@ fn qualifier_text(name: &str) -> String {
 
 /// Each qualifier of `formula` that names the sheet `sheet`, as [`repair`]
 /// compares it, replaced with `with`; every other byte copied as written.
-#[cfg_attr(not(test), allow(dead_code))]
-fn requalify(formula: &str, sheet: &str, with: &str) -> Result<Requalified, Unreadable> {
+/// Each reference qualified with a sheet range is counted in `ranges`, as
+/// [`repair_counting`] counts them (ruling A 6).
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+fn requalify(
+    formula: &str,
+    sheet: &str,
+    with: &str,
+    ranges: &mut u64,
+) -> Result<Requalified, Unreadable> {
     let mut out = String::new();
     let mut qualifiers = 0u32;
     let mut copied = 0;
@@ -429,6 +436,9 @@ fn requalify(formula: &str, sheet: &str, with: &str) -> Result<Requalified, Unre
         let Some(qualifier) = span.qualifier.as_ref() else {
             continue;
         };
+        if matches!(span.kind, Kind::Reference(_)) && qualifier.sheets == Sheets::Range {
+            *ranges += 1;
+        }
         if !names_sheet(formula, Some(qualifier), sheet, false) {
             continue;
         }
@@ -472,13 +482,31 @@ fn requalify(formula: &str, sheet: &str, with: &str) -> Result<Requalified, Unre
 /// # Errors
 ///
 /// [`Unreadable`] when [`spans`] cannot read the text.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
 pub(crate) fn rename_qualifiers(
     formula: &str,
     old: &str,
     new: &str,
 ) -> Result<Requalified, Unreadable> {
-    requalify(formula, old, &qualifier_text(new))
+    rename_qualifiers_counting(formula, old, new, &mut 0)
+}
+
+/// [`rename_qualifiers`], and each reference qualified with a sheet range
+/// counted in `ranges`, as [`repair_counting`] counts them: every one the
+/// text holds, since a sheet range's members are not known from the text
+/// (ruling A 6).
+///
+/// # Errors
+///
+/// As [`rename_qualifiers`].
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+pub(crate) fn rename_qualifiers_counting(
+    formula: &str,
+    old: &str,
+    new: &str,
+    ranges: &mut u64,
+) -> Result<Requalified, Unreadable> {
+    requalify(formula, old, &qualifier_text(new), ranges)
 }
 
 /// A formula's text after the sheet `removed` is removed
@@ -493,7 +521,34 @@ pub(crate) fn rename_qualifiers(
 /// [`Unreadable`] when [`spans`] cannot read the text.
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn remove_qualifiers(formula: &str, removed: &str) -> Result<Requalified, Unreadable> {
-    requalify(formula, removed, "#REF")
+    remove_qualifiers_counting(formula, removed, &mut 0)
+}
+
+/// [`remove_qualifiers`], and each reference qualified with a sheet range
+/// counted in `ranges`, as [`rename_qualifiers_counting`] counts them.
+///
+/// # Errors
+///
+/// As [`remove_qualifiers`].
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+pub(crate) fn remove_qualifiers_counting(
+    formula: &str,
+    removed: &str,
+    ranges: &mut u64,
+) -> Result<Requalified, Unreadable> {
+    requalify(formula, removed, "#REF", ranges)
+}
+
+/// Whether the lexer reads `text` as one reference and nothing else: a
+/// hyperlink's `location` the rename or removal reads
+/// (`specs/0056-reference-repair-sheets.md`, "Where a rename is applied").
+/// A name, a text the lexer cannot read, or anything more is not.
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+pub(crate) fn reads_as_one_reference(text: &str) -> bool {
+    matches!(
+        spans(text).as_deref(),
+        Ok([span]) if matches!(span.kind, Kind::Reference(_)) && span.range == (0..text.len())
+    )
 }
 
 #[cfg(test)]
