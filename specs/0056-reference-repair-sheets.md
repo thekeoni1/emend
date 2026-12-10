@@ -160,7 +160,7 @@ them.
 
 | Phase | Work | State |
 |-------|------|-------|
-| P1 | the two rules on one formula, as functions with unit tests | not started |
+| P1 | the two rules on one formula, as functions with unit tests | DONE 2026-12-09 (code 127f321, record 093b745 local) |
 | P2 | the write for a rename and a removal; the one-edit rule widened; the report's counts; fixture tests; the two corpus runs; the size record | not started |
 | P3 | the LibreOffice comparison for both edits; the README and crate documents | not started |
 | Close | the close-out push, carrying 797163c and this part's commits; the branch alone, no tag | not started |
@@ -246,3 +246,59 @@ as expected, 0 not, 0 findings).
    and stays quoted.
 3. The R1C1 reading as built is accepted, and so is the lexer
    read-back test: all 70 changed texts are read.
+
+## Planning ruling C, the word for P1's logged run (2026-12-09)
+
+Given by message while the third dry run was going and written
+here after the record commit. Planning read the fix commit
+127f321 (one condition and its table rows) and the driver's diff
+against the version it had read in full (sha256 09bd6fd6...; the
+chain grows by two commits, the counts follow).
+
+1. If the third dry run ends all as expected with 0 findings, the
+   logged run goes once with the driver unchanged, then the
+   record: README, the driver, the log, the size record, one
+   independent check, the record's files scanned before the
+   record commit.
+2. No push. P1's commits go with part 3's close-out.
+
+## Planning verification of P1 (2026-12-09)
+
+From git, the log and the record, not from the report.
+
+- Six commits on 797163c: the doc commit 025f396, the code
+  2004cec, ruling A's doc eef5f96 and fix 0597d12, ruling B's doc
+  a75cfe1 and fix 127f321. The code commits touch the rule's file
+  and its tests alone; planning read each diff of the rule.
+- The logged run (6706 lines, sha256 f481d477...): the driver's
+  sha256 is 09bd6fd6..., the one planning read; 132 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". The gate's
+  nine steps pass; 49 refs tests on each target, P1's 14 among
+  them; 596 with the feature on; the budget is 456264; privacy 6
+  commits, 0 findings; the tree clean at the start and the end.
+- The record commit 093b745 (parent 127f321): five files, none
+  holding a home path. The independent check answers yes, yes and
+  partly; the part is the dry runs, which the log cannot show.
+- The check's notes on tests go to P2: a row only the lexer's
+  test decides, a workbook index of 0, a qualifier on a function
+  and on a structured reference, and the misplaced comment.
+
+P1 is DONE. Nothing is pushed.
+
+## P2: the brief's points (planning, 2026-12-09)
+
+1. The write follows part 2's passes: the repair-only pass over
+   every worksheet, the names' reader, the report. The old name is
+   the workbook part's own before the rename.
+2. The one-edit rule is decided at the call where the call can
+   tell, as part 2 does, and its message is the widened one in
+   both places part 2 raises it.
+3. Chart parts and pivot cache definitions are found as part 2's
+   reporting finds them. A changed part is rewritten by replacing
+   the text of `c:f` or the value of `sheet` alone; every other
+   byte of the part is the input's. A cached copy of the sheet's
+   name elsewhere in a chart part is left.
+4. A hyperlink's `location` is rewritten in place the same way.
+5. With `refs` off, or the switch off, every existing test's
+   output is unchanged, and the format probe and the budget are
+   as they are.
