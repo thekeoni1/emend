@@ -49,7 +49,8 @@
 //! Not measured, and counted in the [`AutofitReport`]: a cell merged across
 //! more than one column, a cell whose format wraps or rotates its text, and
 //! a value that does not read as its type. A formula with no cached value,
-//! and a cell with no value, shows nothing and is passed over. Row heights
+//! a cell with no value and a cell whose value is empty show nothing and are
+//! passed over, neither measured nor counted. Row heights
 //! are not fitted.
 //!
 //! # Measured
@@ -586,7 +587,8 @@ enum Value<'c> {
 /// What `cell` holds to show; `None` for a cell with no value, a formula
 /// with no cached value among them.
 fn shows(cell: &Cell) -> Option<Value<'_>> {
-    let value = cell.value.as_deref()?;
+    // An empty value, `<v></v>` or `<v/>`, shows nothing (ruling H 2).
+    let value = cell.value.as_deref().filter(|value| !value.is_empty())?;
     Some(match cell.kind {
         CellKind::Number => Value::Number(value),
         CellKind::SharedString => Value::SharedString(value),
@@ -1199,6 +1201,38 @@ mod tests {
                 Error::Package("a cell reference is not of the form A1")
             ),
             "{refused:?}"
+        );
+    }
+
+    #[test]
+    fn a_cell_whose_value_is_empty_is_passed_over_and_not_counted() {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut package = fixture(|p| {
+            p.replace_part(
+                SHEET,
+                Box::new(|out: &mut dyn std::io::Write| {
+                    out.write_all(
+                        b"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+                          <sheetData><row r=\"1\"><c r=\"A1\"><v></v></c><c r=\"B1\" t=\"str\"><f>C1</f><v/></c>\
+                          <c r=\"C1\"><v>1</v></c><c r=\"D1\" t=\"s\"><v></v></c></row></sheetData></worksheet>",
+                    )
+                }),
+            );
+        });
+        for column in [1, 2, 4] {
+            assert_eq!(
+                package.fitted_column_width(SHEET, column).expect("fit"),
+                None
+            );
+        }
+        let report = package.autofit_columns(SHEET).expect("autofit");
+        assert_eq!(
+            report,
+            AutofitReport {
+                columns_set: 1,
+                cells_measured: 1,
+                ..AutofitReport::default()
+            }
         );
     }
 
