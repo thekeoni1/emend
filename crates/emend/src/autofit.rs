@@ -68,8 +68,8 @@
 //! width; that is Milestone 10's part 5.
 //!
 //! The feature costs 103276 section bytes over the core probe, `read` and
-//! `dates` coming with it, and 53172 over a build that has `read`
-//! (`records/size-m10p4-2026-12-10-e38e794.md`).
+//! `dates` coming with it, and 53220 over a build that has `read`
+//! (`records/size-m10p4-2026-12-10-aefd5db.md`).
 //!
 //! # Pending edits
 //!

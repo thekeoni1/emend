@@ -86,7 +86,7 @@ and tools use the pinned 1.98.1.
 - `read`, the typed reads of `specs/0027-read-back.md`, widened by `specs/0032-read-breadth-styles.md` and `specs/0033-read-breadth-survey.md`: 113528 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `copy`, the worksheet copy of `specs/0028-images-and-comments-second-half.md`: 13452 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `charts`, the chart reads and writes of `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md` and `specs/0036-charts-write-second-set.md`, with the chartsheets, chart kinds and formatting, analytic chart elements and chart text and in-place edits of `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md` and `specs/0041-chart-text-and-edits.md`: 166680 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
-- `autofit`, the column autofit of `specs/0057-autofit.md`, which turns on `dates` and `read`: 103276 over the core probe, and 53172 over a build that has `read` (`records/size-m10p4-2026-12-10-e38e794.md`).
+- `autofit`, the column autofit of `specs/0057-autofit.md`, which turns on `dates` and `read`: 103276 over the core probe, and 53220 over a build that has `read` (`records/size-m10p4-2026-12-10-aefd5db.md`).
 
 The core itself writes and reads gradient fills and named styles, `specs/0042-gradient-fills-and-named-styles.md`, with no feature; the size record's `probe-emend-fullstyles-write-xml` adds a gradient fill and a named style among its styles (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 
