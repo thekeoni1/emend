@@ -323,3 +323,30 @@ figures are its own, from a run that is not the logged one.
    before this part. That the core refuses to give a sheet back a
    name it accepts on reading is recorded here as a finding for
    a later part; nothing changes now.
+
+## Planning ruling E at P2's stop (2026-12-09)
+
+Planning read the code commits' diff of the write (the package
+file, its repair module, the rule's file), the driver's new lines
+against P1's (796 lines, sha256 ca6d3d65...), the fixture tests'
+names and the second dry log's counts (176 as expected, 0 not, 0
+findings). The first dry run failed two checks on the driver's
+own count of a module's tests.
+
+1. A refusal's message does not go into the log. Ruling D 2 said
+   a core message names nothing of the corpus; one does, since a
+   message of the name rules can say which name it refuses, and
+   that is a corpus sheet's name. The survey writes the refusal
+   lines to a file of their own that the driver reads and does
+   not print. The log prints, per place, the count of refusals
+   and whether every message is one the core gave before this
+   part. The README and the reports name no such message.
+2. The fourteen decisions the implementer listed are accepted,
+   among them: the sheet repair is compiled under `rowcol` and
+   `refs` together, where the switch lives, and the README says so
+   at P3; a rename to the same bytes repairs nothing; names scoped
+   to a removed sheet are dropped unread; no shared group is
+   unshared; a move after a rename or removal is refused at the
+   write; the pivot source matches without regard to ASCII case.
+3. The repair's cost with the sheet rules linked is printed and
+   recorded; no value is ruled.
