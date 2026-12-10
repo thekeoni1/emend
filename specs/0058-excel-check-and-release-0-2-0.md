@@ -93,6 +93,10 @@ Aptos Narrow 11), each column fitted by emend:
 8. A merged cell, a wrapped cell and a rotated cell beside
    plain ones.
 
+Core:
+9. A workbook holding a sheet with the reserved name the core
+   refuses as a new name (ruling A 1), unedited.
+
 The opener gains two modes by a numbered change. Nothing is
 saved on the Excel machine in any mode.
 
@@ -211,3 +215,44 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 Table ranges and anchors under a shift (decision 3 A); an
 overlay of pending edits for autofit; calculation (Milestone
 11); any corpus workbook on the Excel machine.
+
+## Planning ruling A at P1's stop (2026-12-10)
+
+Read: the doc commit f4e5c74 (three hashes as briefed), the
+tool commit 1fbcbd9, `Stream::next` in the core's XML module,
+and the measurement: 39 workbooks, 112 sheets, 111 accepted, 1
+refused, under the rule key history.
+
+1. Finding 1 closes with no change to the core. The one refusal
+   is the reserved name, a rule the core keeps because Excel
+   refuses that name for a sheet a user names. What Excel does
+   with a workbook that already holds such a sheet is asked in
+   the Excel check: the set gains a case 9, a generated
+   workbook with a sheet so named, opened in read mode, and the
+   record states the outcome. The control's `not_xml` rule was
+   not exercised; that is noted in the log's README and is no
+   failure.
+2. Finding 2 is fixed in one place. `Stream::next` counts open
+   elements and, at the end of input with one still open,
+   returns the error the core gives for a part that ends early.
+   A stream always starts at a part's first byte, so the count
+   starts at 0. The readers that return before the end keep
+   their behaviour. The rewriters then refuse an unclosed input
+   instead of writing an unclosed part.
+3. The wrong comment in `rewrite_part` is corrected in the same
+   commit.
+4. Tests: the stream alone on an unclosed root, an unclosed
+   child and a closed document; one whole-part reader and one
+   rewriter on a planted part, each refusing; a head-only
+   reader on the same part, still answering.
+5. The driver: the gate; the planted-part experiment as a
+   check, eight parts, each read refused; the corpus
+   passthrough and part 3's rename run with no refusal that
+   the records of part 4 do not hold (a new refusal is a
+   FINDING and a stop, since it is a corpus part with an
+   unclosed root); the sheet name counts as measured; the core
+   budget at the fixing commit against the ceiling 458752, with
+   a size record; the README's limits unchanged unless a
+   sentence there says the reader is lenient.
+6. Then the dry run, the stop, planning's word, one logged run,
+   the record under `records/logs/m10p5-p1`.
