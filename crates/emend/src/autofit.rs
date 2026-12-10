@@ -60,7 +60,10 @@
 //! part the input does not hold with "no such part", and otherwise what
 //! [`Package::sheet_settings`], [`Package::workbook`],
 //! [`Package::styles`], [`Package::shared_strings`] and
-//! [`Package::cells`] refuse, a malformed worksheet among them.
+//! [`Package::cells`] refuse. The merged areas are read first: a worksheet
+//! whose bytes are not well-formed XML is [`Error::Xml`] from
+//! [`Package::sheet_settings`], and a well-formed worksheet whose cells the
+//! cell reader refuses is the error [`crate::cells::Cells`] gives.
 
 mod format;
 mod table;
@@ -408,8 +411,11 @@ impl<R: Read + Seek> Package<R> {
     /// [`Error::Package`] "no such part" for a part the input does not hold,
     /// and whatever [`Package::sheet_settings`] (read for the merged
     /// areas), [`Package::workbook`], [`Package::styles`],
-    /// [`Package::shared_strings`] and [`Package::cells`] refuse; a
-    /// malformed worksheet is the error [`crate::cells::Cells`] gives.
+    /// [`Package::shared_strings`] and [`Package::cells`] refuse. A worksheet
+    /// whose bytes are not well-formed XML is [`Error::Xml`], from
+    /// [`Package::sheet_settings`], which reads the whole part first; a
+    /// well-formed worksheet whose cells the cell reader refuses is the error
+    /// [`crate::cells::Cells`] gives.
     pub fn autofit_columns(&mut self, part: &[u8]) -> Result<AutofitReport, Error> {
         let fit = self.fit(part, None)?;
         let mut report = fit.report;
@@ -736,8 +742,14 @@ mod tests {
         let arial = font(Some("Arial"), Some(10.0), false);
         assert_eq!(Measure::of(&arial, &arial).max_digit_width(), 7);
         // 1038 x 11 x 96 / 72 / 2048 = 7.43; at 15 points 10.14, at 16 10.81.
-        let at = |size| Measure::of(&calibri(), &font(Some("Calibri"), Some(size), false));
-        assert_eq!(at(15.0).max_digit_width(), 7);
+        // A font with no size takes the default font's.
+        let at = |size| {
+            Measure::of(
+                &font(Some("Calibri"), None, false),
+                &font(Some("Calibri"), Some(size), false),
+            )
+        };
+        assert_eq!(at(15.0).max_digit_width(), 10);
         let big = font(Some("Calibri"), Some(16.0), false);
         assert_eq!(Measure::of(&big, &big).max_digit_width(), 11);
     }
@@ -1122,6 +1134,102 @@ mod tests {
             .fitted_column_width(b"xl/worksheets/sheet9.xml", 1)
             .expect_err("refused");
         assert!(matches!(refused, Error::Package("no such part")));
+    }
+
+    #[test]
+    fn a_malformed_worksheet_is_refused_by_the_read_that_finds_it() {
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let sheet = |body: &'static str| {
+            fixture(move |p| {
+                p.replace_part(
+                    SHEET,
+                    Box::new(move |out: &mut dyn std::io::Write| {
+                        out.write_all(
+                            format!(
+                                "<worksheet xmlns=\"http://schemas.openxmlformats.org/\
+                                 spreadsheetml/2006/main\">{body}</worksheet>"
+                            )
+                            .as_bytes(),
+                        )
+                    }),
+                );
+            })
+        };
+        // Not well-formed: sheet_settings, which reads the whole part
+        // first, refuses it.
+        let mut package = sheet("<sheetData><row r=\"1\"></sheetData>");
+        assert!(package.sheet_settings(SHEET).is_err());
+        let refused = package.autofit_columns(SHEET).expect_err("refused");
+        assert!(matches!(refused, Error::Xml(_)), "{refused:?}");
+        let refused = package.fitted_column_width(SHEET, 1).expect_err("refused");
+        assert!(matches!(refused, Error::Xml(_)), "{refused:?}");
+        // Well-formed, with a cell reference the cell reader refuses:
+        // sheet_settings reads it, the cells refuse it.
+        let mut package =
+            sheet("<sheetData><row r=\"1\"><c r=\"1A\"><v>1</v></c></row></sheetData>");
+        assert!(package.sheet_settings(SHEET).is_ok());
+        let refused = package.autofit_columns(SHEET).expect_err("refused");
+        assert!(
+            matches!(
+                refused,
+                Error::Package("a cell reference is not of the form A1")
+            ),
+            "{refused:?}"
+        );
+    }
+
+    #[cfg(all(feature = "rowcol", feature = "refs"))]
+    #[test]
+    fn autofit_column_is_refused_under_the_one_edit_rule_as_set_column_width_is() {
+        const ALONE: &str = "reference repair takes one insertion, deletion, rename or removal \
+                             and no other edit per write";
+        let _guard = TEMPORARY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let built = |p: &mut Package<Cursor<Vec<u8>>>| {
+            p.set_cell(SHEET, at(1, 1), CellValue::Text("0000000000".into()));
+        };
+        // A shift, then the width: recorded, and the write refuses it.
+        for fitted in [true, false] {
+            let mut package = fixture(built);
+            package.set_reference_repair(true);
+            package.insert_rows(SHEET, 2, 1).expect("recorded");
+            if fitted {
+                assert_eq!(
+                    package.autofit_column(SHEET, 1).expect("recorded"),
+                    Some(11.425_781_25)
+                );
+            } else {
+                package
+                    .set_column_width(SHEET, 1, Some(11.425_781_25))
+                    .expect("recorded");
+            }
+            let refused = package.write_to(Vec::new()).expect_err("refused");
+            assert!(
+                matches!(refused, Error::Package(m) if m == ALONE),
+                "{refused:?}"
+            );
+        }
+        // The width, then a shift: the shift is refused at the record.
+        for fitted in [true, false] {
+            let mut package = fixture(built);
+            package.set_reference_repair(true);
+            if fitted {
+                package.autofit_column(SHEET, 1).expect("recorded");
+            } else {
+                package
+                    .set_column_width(SHEET, 1, Some(11.425_781_25))
+                    .expect("recorded");
+            }
+            let refused = package.insert_rows(SHEET, 2, 1).expect_err("refused");
+            assert!(
+                matches!(refused, Error::Package(m) if m == ALONE),
+                "{refused:?}"
+            );
+        }
+        // The fit itself records nothing.
+        let mut package = fixture(built);
+        package.set_reference_repair(true);
+        package.fitted_column_width(SHEET, 1).expect("fit");
+        package.insert_rows(SHEET, 2, 1).expect("recorded");
     }
 
     #[test]
