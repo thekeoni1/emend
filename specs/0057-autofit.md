@@ -388,3 +388,42 @@ feature `read` alone. The feature is `autofit = ["dates",
 "read"]`: one reader of styles, not two. It adds no dependency
 outside the crate. The size record gives the feature's cost
 twice: over the core, and over a build that has `read`.
+
+## Planning ruling F at P2's stop (2026-12-10)
+
+Read: the two doc commits and the code commit 391f31b, the
+module's measuring and calls, the format reader's dispatch, class
+rule and General, the driver's lines against P1's (sha256
+538ea5f8...) and the second dry run: 95 as expected, 0 not, 0
+findings. The implementing session listed 21 choices.
+
+1. Accepted as built: General (choices 1 to 4), the time-only
+   and refused serials (5), the built-ins' codes (6), the
+   estimate (7), the sections and padding (9), the shared
+   strings and the style index (11, 12), the counting (14 to
+   17), the measuring (18 to 20), and `text_width` returning a
+   column width (21).
+2. Changed, choice 8: a sign Excel takes unquoted in a number
+   format is not a reason to estimate. The class test counts the
+   reader's own plain literals, the dollar sign among them, and
+   the euro, pound and yen signs, as part of a fixed or percent
+   code. The survey's rule changes the same way, for P3's run.
+   A colour bracket before General stays estimated.
+3. Changed, choice 13: a workbook with no styles part is
+   measured as Calibri 11, the font Excel itself gives such a
+   file, and its cells are not counted as substituted.
+4. Choice 10 stands for P2: what `sheet_settings` refuses, the
+   fit refuses. P3's corpus run counts the sheets the fit
+   refuses; planning rules again on that figure.
+5. Pending edits are not seen. The documented route stays:
+   write, open and fit, or `text_width`. The overlay is not
+   built in this part.
+6. The sizes are accepted for the record: the probe without the
+   feature 989480, the budget 456264; in the dry run the feature
+   cost 103212 over the core and 53108 over a build with `read`.
+7. For part 5's Excel check: General below 1E-4 (`0.00001`
+   shown decimal or scientific), the indent's three digit
+   widths, a negative serial in a date format.
+8. The two changes go in one fix commit after this ruling's doc
+   commit, each with a test. The driver's commit chain and
+   counts follow; one dry run; a stop.
