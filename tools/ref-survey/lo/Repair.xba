@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
 <script:module xmlns:script="http://openoffice.org/2000/script" script:name="Repair" script:language="StarBasic">
-REM The LibreOffice side of specs/0055&apos;s P3 comparison: load a workbook,
-REM insert one row before row 2 (edit &quot;insert&quot;) or delete row 2 (edit
-REM &quot;delete&quot;) on the sheet at position sheetIndex (from 0, in the
-REM workbook&apos;s sheet order), store it as xlsx, quit. LibreOffice updates
+REM The LibreOffice side of specs/0055&apos;s and specs/0056&apos;s P3
+REM comparisons: load a workbook, then on the sheet at position sheetIndex
+REM (from 0, in the workbook&apos;s sheet order) insert one row before row 2
+REM (edit &quot;insert&quot;), delete row 2 (edit &quot;delete&quot;), rename the sheet
+REM to the survey&apos;s fixed fictional name (edit &quot;rename&quot;) or remove it
+REM (edit &quot;remove&quot;); store it as xlsx, quit. LibreOffice updates
 REM the references itself (a protected sheet: see below). A Basic error is written to outPath &amp; &quot;.err&quot;
 REM as its number and line alone, and LibreOffice still quits, so a
 REM headless run never waits on an error dialog.
@@ -27,6 +29,10 @@ Sub Shift(inPath As String, outPath As String, sheetIndex As String, edit As Str
     sheet.getRows().insertByIndex(1, 1)
   ElseIf edit = &quot;delete&quot; Then
     sheet.getRows().removeByIndex(1, 1)
+  ElseIf edit = &quot;rename&quot; Then
+    sheet.setName(&quot;Zq Renamed&apos;s&quot;)
+  ElseIf edit = &quot;remove&quot; Then
+    doc.getSheets().removeByName(sheet.getName())
   Else
     Error 5
   End If

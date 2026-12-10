@@ -519,7 +519,7 @@ pub(crate) fn rename_qualifiers_counting(
 /// # Errors
 ///
 /// [`Unreadable`] when [`spans`] cannot read the text.
-#[cfg_attr(not(test), allow(dead_code))]
+#[cfg(test)]
 pub(crate) fn remove_qualifiers(formula: &str, removed: &str) -> Result<Requalified, Unreadable> {
     remove_qualifiers_counting(formula, removed, &mut 0)
 }

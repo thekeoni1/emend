@@ -56,12 +56,12 @@ use crate::round_trip::{cell_of, letters, shifted, translated};
 use crate::{Counts, add, attr, corpus_id, read_entry};
 
 /// The generated workbooks, by id.
-const GENERATED: &[&str] = &["gen-full", "gen-quoted", "gen-rule", "gen-shared"];
+pub(crate) const GENERATED: &[&str] = &["gen-full", "gen-quoted", "gen-rule", "gen-shared"];
 
 const EDITS: &[&str] = &["insert", "delete"];
 
 /// The keys printed for each pair, in this order.
-const KEYS: &[&str] = &[
+pub(crate) const KEYS: &[&str] = &[
     "emend_written",
     "lo_written",
     "compared",
@@ -128,6 +128,17 @@ const RELS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relati
 /// A workbook of `sheets` (name, worksheet body) with `names` (the inside of
 /// `<definedNames>`, or empty).
 fn workbook(sheets: &[(&str, &str)], names: &str) -> Result<Vec<u8>, ()> {
+    workbook_with(sheets, names, &[], "")
+}
+
+/// [`workbook`] with `extra` parts (name, content) added after the
+/// worksheets and `extra_overrides` added to the content types.
+pub(crate) fn workbook_with(
+    sheets: &[(&str, &str)],
+    names: &str,
+    extra: &[(String, String)],
+    extra_overrides: &str,
+) -> Result<Vec<u8>, ()> {
     let mut overrides = String::new();
     let mut entries = String::new();
     let mut rels = String::new();
@@ -156,7 +167,7 @@ fn workbook(sheets: &[(&str, &str)], names: &str) -> Result<Vec<u8>, ()> {
                  <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\
                  <Default Extension=\"xml\" ContentType=\"application/xml\"/>\
                  <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
-                 {overrides}</Types>"
+                 {overrides}{extra_overrides}</Types>"
             ),
         ),
         (
@@ -185,6 +196,7 @@ fn workbook(sheets: &[(&str, &str)], names: &str) -> Result<Vec<u8>, ()> {
             format!("<worksheet xmlns=\"{MAIN}\">{body}</worksheet>"),
         ));
     }
+    parts.extend(extra.iter().cloned());
     let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
     for (name, data) in parts {
@@ -212,7 +224,7 @@ fn rows(cells: &[(&str, &str)]) -> String {
     out
 }
 
-fn generated(id: &str) -> Result<Vec<u8>, ()> {
+pub(crate) fn generated(id: &str) -> Result<Vec<u8>, ()> {
     let f = |text: &str| format!("<f>{text}</f>");
     match id {
         "gen-rule" => {
@@ -354,7 +366,7 @@ pub fn prepare_main(args: &[std::ffi::OsString]) -> ExitCode {
 /// The sample sheet's position in the workbook's sheet order and its part:
 /// a generated workbook's first sheet, or the first worksheet the round trip
 /// writes on the row axis.
-fn sample(input: &[u8], generated: bool) -> Option<(usize, Vec<u8>)> {
+pub(crate) fn sample(input: &[u8], generated: bool) -> Option<(usize, Vec<u8>)> {
     let mut package = Package::open(Cursor::new(input.to_vec())).ok()?;
     let sheets: Vec<(SheetKind, Vec<u8>)> = package
         .workbook()
@@ -475,7 +487,7 @@ pub fn compare_main(args: &[std::ffi::OsString]) -> ExitCode {
 /// A place a text is read from: a cell formula, a defined name or a rule
 /// formula, keyed by its sheet's name (never printed for the corpus).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Place {
+pub(crate) enum Place {
     Cell {
         sheet: String,
         cell: String,
@@ -490,6 +502,12 @@ enum Place {
         sqref: String,
         slot: usize,
     },
+    /// A hyperlink's `location`, read only by the sheet comparison
+    /// (`specs/0056`, P3 point 3).
+    Link {
+        sheet: String,
+        cell: String,
+    },
 }
 
 impl Place {
@@ -499,6 +517,7 @@ impl Place {
             Place::Cell { .. } => "cell",
             Place::Name { .. } => "name",
             Place::Rule { .. } => "rule",
+            Place::Link { .. } => "link",
         }
     }
 
@@ -519,14 +538,15 @@ impl Place {
                 sqref,
                 slot,
             } => format!("rule {sheet} {kind} {sqref} #{slot}"),
+            Place::Link { sheet, cell } => format!("link {sheet}!{cell}"),
         }
     }
 }
 
 /// One reference span or `#REF!`, normalised.
 #[derive(Clone, Debug)]
-struct Item {
-    text: String,
+pub(crate) struct Item {
+    pub(crate) text: String,
     removed: bool,
     form: Option<refs::Form>,
 }
@@ -542,7 +562,7 @@ impl PartialEq for Item {
 impl Eq for Item {}
 
 /// The reference list of a text, or `None` when the lexer cannot read it.
-fn items(text: &str) -> Option<Vec<Item>> {
+pub(crate) fn items(text: &str) -> Option<Vec<Item>> {
     let spans = refs::spans(text).ok()?;
     let mut out = Vec::new();
     for span in &spans {
@@ -638,7 +658,12 @@ fn whole_form(reference: &refs::Reference) -> Option<String> {
     }
 }
 
-fn shown(list: &Option<Vec<Item>>) -> String {
+/// A normalised reference's text after its qualifier's `!`, or all of it.
+fn after_qualifier(text: &str) -> &str {
+    text.rsplit_once('!').map_or(text, |(_, body)| body)
+}
+
+pub(crate) fn shown(list: &Option<Vec<Item>>) -> String {
     match list {
         Some(list) => list
             .iter()
@@ -650,9 +675,32 @@ fn shown(list: &Option<Vec<Item>>) -> String {
 }
 
 /// The two outputs' places against each other.
-fn compare(
+pub(crate) fn compare(
     a: &BTreeMap<Place, String>,
     b: &BTreeMap<Place, String>,
+    counts: &mut Counts,
+    lists: &mut Vec<(String, String, String)>,
+) {
+    compare_with(a, b, None, counts, lists);
+}
+
+/// [`compare`], with `renamed` set by the sheet comparison to the name a
+/// rename gives, in upper case (empty for a removal), and LibreOffice's
+/// sheet order: a differing text whose references agree but for a
+/// qualifier's sheet name is counted as `kind_qualifier` before
+/// `kind_other`; also by list (`kind_qualifier_cell`, `_name`, `_rule`);
+/// by which side alone names the new name there
+/// (`kind_qualifier_emend_new`, `kind_qualifier_lo_new` or
+/// `kind_qualifier_neither`); and, where emend's alone does, each of
+/// LibreOffice's qualifiers that differ by what they name: a deleted sheet
+/// (`kind_qualifier_lo_deleted`), a sheet its workbook holds
+/// (`kind_qualifier_lo_present`) or one it does not, as the renamed
+/// sheet's old name (`kind_qualifier_lo_absent`) (`specs/0056`, P3 point
+/// 4).
+pub(crate) fn compare_with(
+    a: &BTreeMap<Place, String>,
+    b: &BTreeMap<Place, String>,
+    renamed: Option<(&str, &[String])>,
     counts: &mut Counts,
     lists: &mut Vec<(String, String, String)>,
 ) {
@@ -693,6 +741,48 @@ fn compare(
             {
                 "kind_area_shape"
             }
+            (Some(x), Some(y))
+                if renamed.is_some()
+                    && x.len() == y.len()
+                    && x.iter().zip(y).all(|(p, q)| {
+                        p.removed == q.removed
+                            && after_qualifier(&p.text) == after_qualifier(&q.text)
+                    }) =>
+            {
+                let (new, lo_order) = renamed.unwrap_or_default();
+                let names = |list: &[Item]| {
+                    !new.is_empty()
+                        && list
+                            .iter()
+                            .any(|i| i.text.rsplit_once('!').is_some_and(|(q, _)| q == new))
+                };
+                let side = match (names(x), names(y)) {
+                    (true, false) => "kind_qualifier_emend_new",
+                    (false, true) => "kind_qualifier_lo_new",
+                    _ => "kind_qualifier_neither",
+                };
+                add(counts, side, 1);
+                add(counts, &format!("kind_qualifier_{}", place.key()), 1);
+                if side == "kind_qualifier_emend_new" {
+                    for (p, q) in x.iter().zip(y) {
+                        let Some((sheet, _)) = q.text.rsplit_once('!') else {
+                            continue;
+                        };
+                        if p.text == q.text {
+                            continue;
+                        }
+                        let what = if sheet.starts_with('#') {
+                            "kind_qualifier_lo_deleted"
+                        } else if lo_order.iter().any(|s| s == sheet) {
+                            "kind_qualifier_lo_present"
+                        } else {
+                            "kind_qualifier_lo_absent"
+                        };
+                        add(counts, what, 1);
+                    }
+                }
+                "kind_qualifier"
+            }
             _ => "kind_other",
         };
         add(counts, kind, 1);
@@ -709,7 +799,7 @@ fn compare(
 /// Why each text stands on one side only, by shape and never content
 /// (ruling I 2): `a` emend's places, `b` LibreOffice's, `input_names` the
 /// input's count of defined names when it was read.
-fn causes(
+pub(crate) fn causes(
     a: &BTreeMap<Place, String>,
     b: &BTreeMap<Place, String>,
     a_shape: &Shape,
@@ -772,11 +862,33 @@ fn causes(
                 }
             }
             Place::Name { .. } => "cause_unlisted",
+            // A location LibreOffice writes on a sheet where emend's side
+            // has none at all, or the rest.
+            Place::Link { sheet, .. } => {
+                if a.keys()
+                    .any(|other| matches!(other, Place::Link { sheet: s, .. } if s == sheet))
+                {
+                    "cause_unlisted"
+                } else {
+                    "cause_lo_link_emend_none_on_sheet"
+                }
+            }
         };
         add(counts, key, 1);
     }
     for place in a.keys().filter(|place| !b.contains_key(*place)) {
         let key = match place {
+            // A location emend writes on a sheet where LibreOffice writes
+            // none at all, or the rest.
+            Place::Link { sheet, .. } => {
+                if b.keys()
+                    .any(|other| matches!(other, Place::Link { sheet: s, .. } if s == sheet))
+                {
+                    "cause_unlisted"
+                } else {
+                    "cause_emend_link_lo_none_on_sheet"
+                }
+            }
             Place::Name { .. } => {
                 if input_names
                     .is_some_and(|n| n >= b_shape.names && n - b_shape.names == emend_only_names)
@@ -799,14 +911,14 @@ type Array = (String, (i64, i64), (i64, i64));
 /// on one side only (ruling I 2): every cell element by sheet, the ranges of
 /// array formulas by sheet, and the count of defined names.
 #[derive(Default)]
-struct Shape {
+pub(crate) struct Shape {
     cells: std::collections::BTreeSet<(String, String)>,
     arrays: Vec<Array>,
     /// Every rule element by (sheet, kind, `sqref`), and the slots in it
     /// that hold a formula element (ruling K 1).
     rules: BTreeMap<(String, String, String), std::collections::BTreeSet<usize>>,
     booleans: std::collections::BTreeSet<(String, String)>,
-    names: u64,
+    pub(crate) names: u64,
 }
 
 impl Shape {
@@ -830,6 +942,16 @@ fn places(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>), ()> {
 /// The sheet names, the places' texts and the workbook's [`Shape`] (`places` reads the first two).
 #[allow(clippy::type_complexity)]
 fn book(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>, Shape), ()> {
+    book_with(data, false)
+}
+
+/// [`book`], with each worksheet's hyperlink locations read as places too
+/// when `links` is set (the sheet comparison).
+#[allow(clippy::type_complexity)]
+pub(crate) fn book_with(
+    data: &[u8],
+    links: bool,
+) -> Result<(Vec<String>, BTreeMap<Place, String>, Shape), ()> {
     let mut shape = Shape::default();
     let mut zip = ZipArchive::new(Cursor::new(data)).map_err(|_| ())?;
     let book = read_entry(&mut zip, "xl/workbook.xml")?;
@@ -915,7 +1037,13 @@ fn book(data: &[u8]) -> Result<(Vec<String>, BTreeMap<Place, String>, Shape), ()
         let Ok(bytes) = read_entry(&mut zip, &part) else {
             continue;
         };
-        sheet_places(&sheet.to_ascii_uppercase(), &bytes, &mut out, &mut shape)?;
+        sheet_places(
+            &sheet.to_ascii_uppercase(),
+            &bytes,
+            links,
+            &mut out,
+            &mut shape,
+        )?;
     }
     Ok((order, out, shape))
 }
@@ -927,6 +1055,7 @@ type Group = Option<(String, bool)>;
 fn sheet_places(
     sheet: &str,
     data: &[u8],
+    links: bool,
     out: &mut BTreeMap<Place, String>,
     shape: &mut Shape,
 ) -> Result<(), ()> {
@@ -950,6 +1079,16 @@ fn sheet_places(
                 let mut place = None;
                 let mut group = None;
                 if in_ext {
+                } else if links && local == b"hyperlink" && parent == Some(b"hyperlinks") {
+                    if let (Some(at), Some(location)) = (attr(e, b"ref"), attr(e, b"location")) {
+                        out.insert(
+                            Place::Link {
+                                sheet: sheet.to_string(),
+                                cell: at.to_ascii_uppercase(),
+                            },
+                            location,
+                        );
+                    }
                 } else if local == b"c" {
                     cell = attr(e, b"r");
                     if let Some(c) = &cell {

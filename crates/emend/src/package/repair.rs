@@ -96,9 +96,12 @@ pub struct RepairReport {
     pub pivot_sources_changed: u64,
     /// Hyperlink locations a rename rewrote.
     pub hyperlinks_changed: u64,
-    /// Hyperlink locations naming the renamed or removed sheet, or that the
-    /// lexer cannot read, left as written: on a removal every one; on a
-    /// rename one the lexer does not read as one reference.
+    /// Hyperlink locations left as written. On a removal: every location
+    /// that names the removed sheet, and every location that cannot be
+    /// read (not unescaped, or not read by the lexer), whether or not it
+    /// names the sheet. On a rename: a location that names the renamed
+    /// sheet but is not read as one reference, and every location that
+    /// cannot be read.
     pub hyperlinks_left: u64,
 }
 
