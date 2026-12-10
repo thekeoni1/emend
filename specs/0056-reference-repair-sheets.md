@@ -161,7 +161,7 @@ them.
 | Phase | Work | State |
 |-------|------|-------|
 | P1 | the two rules on one formula, as functions with unit tests | DONE 2026-12-09 (code 127f321, record 093b745 local) |
-| P2 | the write for a rename and a removal; the one-edit rule widened; the report's counts; fixture tests; the two corpus runs; the size record | not started |
+| P2 | the write for a rename and a removal; the one-edit rule widened; the report's counts; fixture tests; the two corpus runs; the size record | DONE 2026-12-09 (code 63a5d3d, record ab05c0c local) |
 | P3 | the LibreOffice comparison for both edits; the README and crate documents | not started |
 | Close | the close-out push, carrying 797163c and this part's commits; the branch alone, no tag | not started |
 
@@ -350,3 +350,82 @@ own count of a module's tests.
    write; the pivot source matches without regard to ASCII case.
 3. The repair's cost with the sheet rules linked is printed and
    recorded; no value is ruled.
+
+## Planning ruling F, the word for P2's logged run (2026-12-09)
+
+Given by message while the third dry run was going and written
+here after the record commit. Planning read the fix commit
+63a5d3d (the survey's refusal lines go to a file; stdout holds a
+count per place) and the driver's diff against the version it had
+read (sha256 62c76851...): the chain grows by two commits, the
+refusals are read from the file and never printed, and a scan
+checks that no message stands in the log or the files it prints.
+
+1. If the third dry run ends all as expected with 0 findings, the
+   logged run goes once with the driver unchanged, then the
+   record: README, the driver, the log, the two runs' outputs
+   without the refusals files, the size record, one independent
+   check, the record's files scanned before the record commit.
+2. No push. P2's commits go with part 3's close-out.
+
+## Planning verification of P2 (2026-12-09)
+
+From git, the log and the record, not from the report.
+
+- Six commits on 093b745: the doc commit be8b540, the code
+  4c20ba0, ruling D's doc 86590a1 and fix b90e2f8, ruling E's doc
+  7e0a7ea and fix 63a5d3d. Planning read the write's diff in
+  full.
+- The logged run (11492 lines, sha256 a440848d...): the driver's
+  sha256 is 62c76851..., the one planning read; 191 lines end
+  "as-expected", none ends "no"; "FINDING lines: 0". The budget
+  is 456264. The repair's cost with the sheet rules linked is
+  55612, 18036 more than at P1.
+- The rename round trip over 39 workbooks: 112 sheets tried, 111
+  written, 1 refused at the second call; 277379 texts compared,
+  277371 equal, 8 differing in case alone, 0 otherwise; 892
+  qualifiers, 90 chart formulas, 1 pivot source and 64 hyperlink
+  locations rewritten. In the first outputs nothing but the
+  workbook, worksheets, charts and one pivot cache definition
+  differs from the input.
+- The removal run: 112 tried, 99 written, 13 refused at the call;
+  12859 texts read in the input and in the output, none lost; no
+  qualifier names a removed sheet; 722 qualifiers rewritten.
+  No entry is added, and none changes but the workbook, its
+  relationships, the content types and worksheets. LibreOffice
+  opened 99 of 99.
+- No refusal's message stands in the log or the record's files
+  (the log's own scan; planning's grep of the record).
+- The record commit ab05c0c (parent 63a5d3d): seven files, no
+  home path; the two runs' outputs hold three fields a line.
+  Privacy 6 commits, 0 findings in the log.
+- The independent check answers yes, yes and partly. Two of its
+  notes go to P3: the README says a removal counts an unreadable
+  location among the hyperlinks left, and the removal rule's
+  dead-code allowance is brought in line with its sibling's.
+
+P2 is DONE. Nothing is pushed.
+
+## P3: the brief's points (planning, 2026-12-09)
+
+1. The sample is part 2's: the corpus workbooks its comparison
+   used and the four generated ones, plus one generated workbook
+   with a chart series and a hyperlink naming a second sheet.
+2. Per member the sheet is the one part 2's sample chose. Both
+   sides rename it to the fixed fictional name, and both remove
+   it where the core accepts the removal. A member whose removal
+   the core refuses is counted and skipped for that edit.
+3. The lists compared are part 2's (cell formulas, names, rule
+   formulas), by text, with part 2's normalisation and nothing
+   new. Hyperlink locations and chart series are compared for
+   the rename where LibreOffice writes them back; where it does
+   not, that is counted.
+4. Every difference is a count under a cause key the tool tests,
+   and a cause it does not test is "other". Planning rules on the
+   differences; none fails the run but an output that does not
+   open.
+5. The README and the crate documents: what a rename and a
+   removal repair, the features needed, the one-edit rule, the
+   report's counts, and the limits (ASCII case, sheet ranges,
+   charts and hyperlinks on a removal, cached names in chart
+   parts, quoting may differ from Excel's in style).
