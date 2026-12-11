@@ -651,3 +651,35 @@ defects (point 5).
    removal over the corpus again and prints counts alone.
    P3's own logged run and record follow the second check and
    cover both rounds.
+
+## Planning ruling I: P3a's design (2026-12-11)
+
+The doc commit d3604d5 holds both files at the hashes sent.
+The design note of the first stop is accepted as written, with
+these points.
+
+1. A span qualified by the removed sheet that is not a
+   reference (a sheet-scoped name, an error literal, a call):
+   `#REF!` whole, the one rule. Inferred, not seen in Excel;
+   the set asks it with a name scoped to the removed sheet and
+   one cell that uses it.
+2. The sheet order for a range's moved end counts worksheets
+   alone when the sheet list already tells a worksheet from a
+   chartsheet or a dialog sheet; an end never moves onto a
+   sheet that holds no cells. If telling them apart needs a
+   new read, the plain order is used and the report says so.
+   Inferred either way, and not asked of Excel in this set.
+3. The General rule as the note states it, rules 1 to 5. Rule
+   4's cut and the eight predictions are inferred; the second
+   check answers them, and a prediction Excel contradicts is a
+   finding, fixed with the fix named.
+4. Both 11-character probes are in. The set's additions are as
+   the note lists them, with point 1's name and cell and the
+   one new checklist line.
+5. The negative date and the indented column are documented in
+   P4, not here.
+6. A chart rewrite alone does not set `fullCalcOnLoad`, as
+   proposed. The report's counts are renamed as proposed and
+   the crate's documentation follows in the same commit.
+7. This ruling is committed by rule GN before the first code
+   commit, so the tree is clean for the dry run.
