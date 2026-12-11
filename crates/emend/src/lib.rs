@@ -26,7 +26,8 @@
 //! - `read`: a cell's format and a sheet's formats and settings, read back.
 //! - `copy`: a worksheet copied within its workbook.
 //! - `charts`: charts read, added, formatted and removed, and chartsheets.
-//! - `refs`: a formula's text split into spans, each reference in it reported.
+//! - `refs`: a formula's text split into spans, each reference in it
+//!   reported; with `rowcol`, the reference repair below.
 //! - `autofit`: a column's width fitted to what its cells show; it turns on
 //!   `dates` and `read`.
 //!

@@ -7425,7 +7425,9 @@ impl<R: Read + Seek> Package<R> {
     /// or columns A to XFD) is left as written. A conditional format or data
     /// validation whose first cell is deleted while its range survives has
     /// its formula moved to the new first cell; LibreOffice writes `#REF!`
-    /// there instead, and the Excel check of part 5 decides. A shared
+    /// there instead, and Excel's own deletion of that first row gave the
+    /// same formula and range as this one
+    /// (`records/logs/m10p5-p3/compare-round2.txt`, case 4). A shared
     /// formula group whose members would need different repairs is written
     /// unshared. A data table's `r1` and `r2` are repaired as references.
     /// When any formula text changes, the write sets `fullCalcOnLoad`;
@@ -7468,8 +7470,12 @@ impl<R: Read + Seek> Package<R> {
     /// sheet range is left and counted. A move repairs nothing. The pass
     /// over each worksheet is the one an insertion's other sheets take.
     ///
-    /// Excel has not yet checked a workbook written with the repair on
-    /// (Milestone 10, part 5). LibreOffice's comparison of the same edits
+    /// Excel's check of a shift, a rename and a removal with the repair on
+    /// is `records/excel-check-m10-2026-12-11.md`. In its second round Excel
+    /// offered no repair on any output. A rename's hyperlink locations name
+    /// the new sheet where Excel's own rename can leave the old name, and
+    /// Excel appears to drop a chart series that a removal wrote as `#REF!`.
+    /// LibreOffice's comparison of the same edits
     /// is `specs/0055-reference-repair-rows-columns.md`, P3, and of a
     /// rename and a removal `specs/0056-reference-repair-sheets.md`, P3.
     ///

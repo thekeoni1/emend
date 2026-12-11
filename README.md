@@ -26,8 +26,8 @@ The other Rust crates do different jobs:
   source; emend has not measured it).
 
 The core depends on `zip` and `quick-xml` and nothing else, and
-measures 456264 section bytes over a static 32-bit binary that
-already links those two (`records/logs/m9p3-p1/gate.log`). It
+measures 456360 section bytes over a static 32-bit binary that
+already links those two (`records/logs/m10p5-p4/gate.log`). It
 streams: a round trip of a 1159829654-byte workbook peaked at
 7872 kB of memory
 (`records/compare-m6p6-2026-10-24-d88f735.md`).
@@ -35,8 +35,8 @@ streams: a round trip of a 1159829654-byte workbook peaked at
 emend's core has the scope of Python's openpyxl and the same
 limits: it does not evaluate formulas, render, or autofit.
 Reference repair and column autofit are features built on top of
-it. See "Out of scope by design" below, and "What has been
-measured" for the comparison.
+it. See "What the core leaves out" and "What the features add"
+below, and "What has been measured" for the comparison.
 
 ## Example
 
@@ -86,7 +86,8 @@ and tools use the pinned 1.98.1.
 - `read`, the typed reads of `specs/0027-read-back.md`, widened by `specs/0032-read-breadth-styles.md` and `specs/0033-read-breadth-survey.md`: 113528 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `copy`, the worksheet copy of `specs/0028-images-and-comments-second-half.md`: 13452 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 - `charts`, the chart reads and writes of `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md` and `specs/0036-charts-write-second-set.md`, with the chartsheets, chart kinds and formatting, analytic chart elements and chart text and in-place edits of `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md` and `specs/0041-chart-text-and-edits.md`: 166680 (`records/size-m6p6-2026-10-24-7ac8b74.md`).
-- `autofit`, the column autofit of `specs/0057-autofit.md`, which turns on `dates` and `read`: 103276 over the core probe, and 53220 over a build that has `read` (`records/size-m10p4-2026-12-10-aefd5db.md`).
+- `refs`, the reference lexer of `specs/0054-reference-lexer.md`, which with `rowcol` gives the reference repair of `specs/0055-reference-repair-rows-columns.md` and `specs/0056-reference-repair-sheets.md`: 58332 over a build that has `rowcol` (`records/logs/m10p5-p4/gate.log`).
+- `autofit`, the column autofit of `specs/0057-autofit.md`, which turns on `dates` and `read`: 104040 over the core probe, and 54000 over a build that has `read` (`records/logs/m10p5-p4/gate.log`).
 
 The core itself writes and reads gradient fills and named styles, `specs/0042-gradient-fills-and-named-styles.md`, with no feature; the size record's `probe-emend-fullstyles-write-xml` adds a gradient fill and a named style among its styles (`records/size-m6p6-2026-10-24-7ac8b74.md`).
 
@@ -122,7 +123,7 @@ In the copy sample, 784 of the 917 zip entries on the host came back byte for by
 
 Of the 1093 output files the crate's and the copy tool's tests keep, LibreOffice opened 1082; the record's own sections explain the eleven it did not (`records/m3p6-open-2026-10-08-9cfd92e.md`).
 
-Size: the core's budget figure, the core probe over a binary that links only `zip` and `quick-xml`, is 456264 section bytes, 2488 under the ceiling of 458752, at the 0.1.2 manifest (`records/logs/m9p3-p1/gate.log`); the 0.1.1 manifest measured 456248 (`records/logs/m8p3-p3/gate.log`).
+Size: the core's budget figure, the core probe over a binary that links only `zip` and `quick-xml`, is 456360 section bytes, 2392 under the ceiling of 458752, at the 0.2.0 manifest (`records/logs/m10p5-p4/gate.log`); the 0.1.2 manifest measured 456264 (`records/logs/m9p3-p1/gate.log`).
 
 Speed and memory: on generated workbooks up to a 5025024826-byte sheet entry, the streaming samples peaked between 7400 and 8004 kB on every tier they completed, and throughput ran from 2.9 to 4.8 MB/s on the host and from 1.9 to 3.2 MB/s on the static target, the largest tier's figures including the raw-copy samples, whose rewriting samples ran at 1.8 to 3.7 MB/s (`records/scale-m3p1-2026-10-02-6578925.md`). In Milestone 6's rerun of the tiers, emend's roundtrip of the tier c workbook, 1159829654 bytes, took 2.30 s at a peak of 7872 kB on the host and 3.60 s at a peak of 7560 kB on the static target, and of the tier d workbook, 201769244 bytes, 0.40 s on each (`records/compare-m6p6-2026-10-24-d88f735.md`).
 
@@ -134,14 +135,41 @@ After the fixes, Microsoft Excel was asked to open the 4640 files of Milestone 7
 
 After Milestone 8's changes, Microsoft Excel was asked to open the 4848 files of Milestone 8 part 3's check, eight samples' outputs over the 39 workbooks and the outputs the crate's tests keep with their inputs: on the corpus 311 passed and 1 needed a repair, the documented limit of a removed sheet's references, opened by hand with a repair offered; of the kept outputs 1905 passed and 363 were refused, and of their inputs 1907 passed and 361 were refused (`records/excel-check-m8-2026-11-12.md`).
 
-## Out of scope by design
+Milestone 10's check ran in desktop Excel on a generated, fictional set, in two rounds, and compared emend's outputs with Excel's own edits of the same inputs. In round 2, after two fixes that round 1 led to, Excel offered no repair on any output (`records/excel-check-m10-2026-12-11.md`). The record documents five differences. A rename rewrites hyperlink locations to the new name, where Excel's own rename can leave the old one. A chart series on a removed sheet is written `#REF!`, and Excel appears to drop that series when it opens the file. A fitted column can be narrower than Excel's AutoFit, within about one digit in this check apart from the next two cases, and a General number may then show shortened, so a very small number can show as `0`. A negative date's column is fitted narrow, and Excel shows number signs for it at either width. An indented column was 1.14 digits narrower than Excel's fit in Calibri.
+
+## What the core leaves out
 
 The core does not evaluate formulas, render, autofit, or fix up references
 when rows or columns are inserted or deleted. These are openpyxl's limits
 too, and the core keeps them on purpose.
 
-Reference repair is built on top of the core. With the features `rowcol`
-and `refs`, `Package::set_reference_repair(true)` makes a row or column
+A cell edit on a table's header row changes the cell and not the table's
+column name; the two must be kept in step by the caller, or Excel repairs
+the file. With the reference repair off, a sheet removed leaves every
+reference to it, and to its tables, in other sheets' formulas and defined
+names as they were, as insertions and deletions then leave references
+(`specs/0045-publish.md`). With it on, the repair rewrites sheet
+qualifiers alone, so a reference to the removed sheet's tables is still
+left. A sheet a pivot cache
+sources is not removed: the core refuses a sheet a cache names by its
+`sheet` attribute, the feature `tables` a sheet holding a table a cache
+names, and the feature `metadata` a sheet a cache's defined name is
+qualified with (`specs/0048-the-two-refusals.md`, "The pivot cache source",
+and Amendment 1). A style edit assumes
+the styles part carries the font, fill, border and cell-style collections
+and the `cellXfs` entries that name them (`specs/0012-styles.md`;
+`specs/0015-open-checks.md`, Excel-check ruling 4). A removal does not
+undo a namespace declaration, or an emptied relationships part, that an
+earlier addition wrote; the result is valid
+(`specs/0049-excel-check-and-release.md`, ruling F).
+
+## What the features add
+
+The features `rowcol`, `refs` and `autofit` add reference repair and
+column autofit on top of the core. Each is off by default.
+
+Reference repair needs `rowcol` and `refs` together. With both,
+`Package::set_reference_repair(true)` makes a row or column
 insertion or deletion rewrite the references that point at the cells it
 moves: in the cell formulas of every worksheet, in conditional format and
 data validation formulas, and in defined names. It is off until called. A
@@ -158,7 +186,9 @@ a reference covering the whole axis of the edit (rows 1 to
 1048576, or columns A to XFD) is left as written, and a changed formula sets
 `fullCalcOnLoad`. A conditional format or data validation whose first cell
 is deleted while its range survives has its formula moved to the new first
-cell, where LibreOffice writes `#REF!`; part 5's Excel check decides. It
+cell. In the Excel check, Excel's own deletion of that first row gave the
+rule and the validations the same formulas and ranges as emend's output
+(`records/logs/m10p5-p3/compare-round2.txt`, case 4). A shift
 leaves as written chart series ranges, pivot cache sources, the `extLst`
 forms of conditional formats, data validations and sparklines, references
 qualified with a sheet range or an external workbook, and the formulas of
@@ -174,14 +204,25 @@ names the sheet to the new name: in the cell, conditional format and
 data validation formulas of every worksheet, in defined names, in each
 hyperlink location that reads as one reference, in chart series formulas
 (`c:f`) and in the `sheet` of a pivot cache's `worksheetSource`. A rename
-sets no `fullCalcOnLoad`. `Package::remove_sheet` rewrites each such
-qualifier in the formulas and defined names that remain to `#REF`, so
-`Data!A1` reads `#REF!A1`, and sets `fullCalcOnLoad` when a text changed.
-A move repairs nothing. The `RepairReport` that
-`Package::write_to_reporting` returns counts the qualifiers renamed or
-removed, the chart formulas, pivot sources and hyperlink locations a
-rename changed, and the hyperlink locations left as written
-(`specs/0056-reference-repair-sheets.md`). Over the 39 workbooks of the
+sets no `fullCalcOnLoad` (`specs/0056-reference-repair-sheets.md`).
+
+`Package::remove_sheet` writes Excel's own forms, in the formulas and
+defined names that remain and in chart series formulas. A reference
+qualified with the removed sheet becomes `#REF!` whole, so `Data!A1`
+reads `#REF!` and `SUM(Data!B2:B4)` reads `SUM(#REF!)`. A sheet range
+with the removed sheet at one end has that end moved to the neighbouring
+worksheet toward the other end, so `SUM(First:Data!B2)` reads
+`SUM(First!B2)` when `Data` follows `First`. A sheet range with the
+removed sheet at both ends becomes `#REF!` whole, and one with the
+removed sheet strictly between its ends is left. A removal sets
+`fullCalcOnLoad` when a cell, rule or name text changed; a chart
+series formula's rewrite alone sets nothing, and the chart's cached
+values are left (`specs/0058-excel-check-and-release-0-2-0.md`, ruling
+H 3; `records/logs/m10p5-p3a/README.md`). A move repairs nothing. The
+`RepairReport` that `Package::write_to_reporting` returns counts what
+the repair changed and what it left as written.
+
+Over the 39 workbooks of the
 private test corpus, each sheet was renamed to a name that needs quotes
 and holds an apostrophe, then back: of 112 tried, 111 were written and 1
 was refused on the way back. Of 277379 texts compared (cell, conditional
@@ -190,7 +231,9 @@ chart series formulas and pivot cache sources), 277371 came back equal
 and 8 differed only in the ASCII case of the sheet's name. Each sheet
 was also removed: of 112 tried, 99 were written and 13 refused, and
 LibreOffice opened all 99 outputs
-(`records/logs/m10p3-p2/README.md`).
+(`records/logs/m10p3-p2/README.md`). With Excel's forms, the same
+removals wrote the same 99, rewrote 11 chart series formulas, and
+LibreOffice opened all 99 outputs (`records/logs/m10p5-p3a/README.md`).
 
 LibreOffice made the same edits for comparison, on part 2's sample of
 37 corpus workbooks and 5 generated ones, one sheet each. Of the 84
@@ -200,24 +243,24 @@ emend's outputs. On the corpus renames, 263757 of 263773 texts compared
 were equal. The other 16 are hyperlink locations: emend writes the new
 name, and LibreOffice keeps a sheet name its workbook does not hold.
 LibreOffice does not write back 21 other locations at all. On the corpus
-removals, 2232 of 2403 texts were equal, and all 171 others differ the
+removals, 2232 of 2403 texts were equal, and all 171 others differed the
 same way: LibreOffice writes `#REF!` for the whole reference, where
-emend keeps the cell after `#REF!` (`records/logs/m10p3-p3/README.md`).
+emend then kept the cell after `#REF!` (`records/logs/m10p3-p3/README.md`).
+emend now writes `#REF!` whole, as Excel does; this comparison was not
+made again.
 
 The sheet repair has these limits. As above, sheet names compare without
-regard to ASCII case only. A reference qualified with a sheet range
-(`Jan:Mar!A1`) is left as written and counted. On a removal, chart series
-and hyperlink locations that name the sheet are left as written; the
-report counts the chart parts and the locations. A cached copy of a
-sheet's name in a chart part, outside its series formulas, is left on a
-rename. The new name is quoted by the rule of `specs/0056`, ruling A 1,
-which may differ from Excel's in style. The `extLst` forms of rules and
-chartex parts are left. The repair needs the features `rowcol` and `refs`
-together; with `refs` alone it repairs nothing. Excel has not yet checked
-a workbook written with the repair on; that check is Milestone 10's part 5.
+regard to ASCII case only. On a rename, a reference qualified with a
+sheet range (`Jan:Mar!A1`) is left as written and counted. On a removal,
+hyperlink locations that name the sheet are left as written and counted.
+A cached copy of a sheet's name in a chart part, outside its series
+formulas, is left. The new name is quoted by the rule of `specs/0056`,
+ruling A 1, which may differ from Excel's in style. The `extLst` forms of
+rules and chartex parts are left. With `refs` alone the repair does
+nothing.
 
-Column autofit is built on top of the core too. With the feature
-`autofit`, `Package::fitted_column_width` returns the width that fits a
+Column autofit needs the feature `autofit`. With it,
+`Package::fitted_column_width` returns the width that fits a
 column to what its cells show, `Package::autofit_column` sets it, and
 `Package::autofit_columns` sets every column that holds a measured cell
 and returns an `AutofitReport` of what it counted. `autofit::text_width`
@@ -260,28 +303,19 @@ sample of 37 corpus workbooks, one sheet each, `autofit_columns` was
 written and LibreOffice opened every output. In 35 the fitted sheet
 differed from its input in its `<cols>` element alone, every other entry
 byte-identical; in the other 2 no column was set and the output was
-identical (`records/logs/m10p4-p3/README.md`). Excel has not yet checked
-a fitted width; that check is Milestone 10's part 5.
+identical (`records/logs/m10p4-p3/README.md`). Excel's own AutoFit is
+compared in "What has been measured" above.
 
-A cell edit on a table's header row changes the cell and not the table's
-column name; the two must be kept in step by the caller, or Excel repairs
-the file. With the reference repair off, a sheet removed leaves every
-reference to it, and to its tables, in other sheets' formulas and defined
-names as they were, as insertions and deletions then leave references
-(`specs/0045-publish.md`). With it on, the repair rewrites sheet
-qualifiers alone, so a reference to the removed sheet's tables is still
-left. A sheet a pivot cache
-sources is not removed: the core refuses a sheet a cache names by its
-`sheet` attribute, the feature `tables` a sheet holding a table a cache
-names, and the feature `metadata` a sheet a cache's defined name is
-qualified with (`specs/0048-the-two-refusals.md`, "The pivot cache source",
-and Amendment 1). A style edit assumes
-the styles part carries the font, fill, border and cell-style collections
-and the `cellXfs` entries that name them (`specs/0012-styles.md`;
-`specs/0015-open-checks.md`, Excel-check ruling 4). A removal does not
-undo a namespace declaration, or an emptied relationships part, that an
-earlier addition wrote; the result is valid
-(`specs/0049-excel-check-and-release.md`, ruling F).
+### Limits of 0.2.0
+
+- A row or column shift does not move table ranges or drawing and chart
+  anchors (`specs/0058-excel-check-and-release-0-2-0.md`, decision 3).
+- With the repair on, a write takes one shift, rename or removal and no
+  other edit.
+- Autofit does not see edits not yet written. Write, open and fit.
+- Widths are measured on substitute fonts, so a fitted width can differ
+  from Excel's (`records/excel-check-m10-2026-12-11.md`).
+- Hyperlink locations that name a removed sheet are left as written.
 
 To report a bug or propose a change, see `CONTRIBUTING.md`.
 

@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.2.0 (2026-12-11)
+
+### Added
+
+- With the features `rowcol` and `refs`, reference repair for a row or
+  column insertion or deletion: `Package::set_reference_repair(true)`
+  makes the shift rewrite the references that point at the cells it moves,
+  in cell, rule and validation formulas and in defined names
+  (`specs/0054-reference-lexer.md`,
+  `specs/0055-reference-repair-rows-columns.md`).
+- With the same two features and the repair on, reference repair for a
+  sheet's rename and removal. A rename rewrites each qualifier naming the
+  sheet to the new name, in formulas, defined names, hyperlink locations,
+  chart series formulas and pivot cache sources. A removal writes Excel's
+  own forms, `#REF!` whole for a reference to the removed sheet
+  (`specs/0056-reference-repair-sheets.md`;
+  `specs/0058-excel-check-and-release-0-2-0.md`, ruling H 3).
+- With the feature `autofit`, which turns on `dates` and `read`, a
+  column's width fitted to what its cells show, measured from a table of
+  advance widths of five openly licensed font families
+  (`specs/0057-autofit.md`).
+
+### Changed
+
+- A part whose root element is never closed, or whose text holds a stray
+  `<`, is refused by the rewriters with the error the core gives for a
+  part that ends early, where before the part was written unclosed
+  (`specs/0058-excel-check-and-release-0-2-0.md`, rulings A and B;
+  `records/logs/m10p5-p1/README.md`).
+
+### Measured
+
+- The core's budget at the 0.2.0 manifest is 456360 section bytes, 2392
+  under the ceiling of 458752, 96 more than at the 0.1.2 manifest. The
+  feature `refs` costs 58332 over a build that has `rowcol`, and
+  `autofit` 104040 over the core probe and 54000 over a build that has
+  `read` (`records/logs/m10p5-p4/gate.log`).
+- In desktop Excel, on a generated, fictional set, the second of two
+  rounds offered no repair on any output. Five differences from Excel's
+  own edits are documented in the README
+  (`records/excel-check-m10-2026-12-11.md`).
+
 ## 0.1.2 (2026-11-24)
 
 ### Added

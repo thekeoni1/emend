@@ -64,12 +64,19 @@
 //! width may be older than the cells beside it. On part 2's sample of 37 workbooks, one sheet each, LibreOffice
 //! opened every output of `autofit_columns`, and each output's other
 //! entries were byte-identical to its input's
-//! (`records/logs/m10p4-p3/README.md`). Excel has not checked a fitted
-//! width; that is Milestone 10's part 5.
+//! (`records/logs/m10p4-p3/README.md`).
 //!
-//! The feature costs 103276 section bytes over the core probe, `read` and
-//! `dates` coming with it, and 53220 over a build that has `read`
-//! (`records/size-m10p4-2026-12-10-aefd5db.md`).
+//! In desktop Excel's check (`records/excel-check-m10-2026-12-11.md`) a
+//! fitted column could be narrower than Excel's own AutoFit, within about
+//! one digit width apart from two cases, and a General number may then
+//! show shortened, so a very small number can show as `0`. The two cases:
+//! a negative date's column is fitted narrow, and Excel shows number signs
+//! for it at either width; an indented column was 1.14 digit widths
+//! narrower than Excel's fit in Calibri.
+//!
+//! The feature costs 104040 section bytes over the core probe, `read` and
+//! `dates` coming with it, and 54000 over a build that has `read`
+//! (`records/logs/m10p5-p4/gate.log`).
 //!
 //! # Pending edits
 //!
