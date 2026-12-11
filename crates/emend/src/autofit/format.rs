@@ -715,12 +715,27 @@ pub(crate) fn round_half_up(x: f64, decimals: usize) -> (String, String) {
     (int, frac)
 }
 
-/// The text of `value` in General, as Excel writes it in a wide column: at
-/// most 11 characters, a minus sign not counted; decimal form, rounded to
-/// the places that fit, a half away from zero, trailing zeros dropped, when
-/// the integer part fits and the magnitude is at least 1E-4 (`0.0001` and
-/// not `1E-04`, but `1E-05`); else scientific form, `d.ddddE+XX`, its
-/// mantissa rounded to the places that fit.
+/// The text of `value` in General, as Excel writes it in a wide column
+/// (`specs/0058-excel-check-and-release-0-2-0.md`, ruling I 3, the rule
+/// of its P3a design note): at most 11 characters, a minus sign written
+/// first and not counted; rounding a half away from zero on the shortest
+/// digits that read back, trailing zeros and a bare point dropped.
+///
+/// 1. Zero, or a value not finite: `0`.
+/// 2. At least 1: with `n` the digits of its integer part, truncated, not
+///    rounded, scientific form when `n` is over 11; else rounded to
+///    `10 - n` decimals (none from 10 digits on), and when rounding
+///    carries the integer part to a text over 11 characters, again with
+///    one decimal fewer, down to none; scientific form when the integer
+///    part alone is then over 11 digits.
+/// 3. From 1E-4 to below 1: rounded to 9 decimals.
+/// 4. Below 1E-4: the shortest decimal text that reads back (`0.0000123`)
+///    when it has at most 11 characters, else scientific form.
+/// 5. Scientific form: `d.ddddE+XX`, its mantissa rounded to the places
+///    that fit.
+///
+/// Excel showed `9.876543211`, `0.0000123` and `0.00004567` (ruling H 4);
+/// rule 4's cut at 11 characters is inferred.
 pub(crate) fn general(value: f64) -> String {
     if value == 0.0 || !value.is_finite() {
         return "0".into();
@@ -728,23 +743,73 @@ pub(crate) fn general(value: f64) -> String {
     let sign = if value < 0.0 { "-" } else { "" };
     let a = value.abs();
     let room = 11;
-    if a >= 1e-4 {
-        let (int, _) = round_half_up(a, 0);
-        let int_len = if a < 1.0 { 1 } else { int.len() };
-        if int_len <= room {
-            let decimals = room.saturating_sub(int_len + 1);
-            let (int, frac) = round_half_up(a, decimals);
-            if int.len() <= room {
+    let exp = exponent(a);
+    if a >= 1.0 {
+        // Rule 2: the integer part's digits as written, before rounding.
+        let n = usize::try_from(exp + 1).unwrap_or(usize::MAX);
+        if n <= room {
+            let mut decimals = room.saturating_sub(n + 1);
+            loop {
+                let (int, frac) = round_half_up(a, decimals);
+                if int.len() > room {
+                    break;
+                }
                 let frac = frac.trim_end_matches('0');
-                return if frac.is_empty() {
-                    format!("{sign}{int}")
-                } else {
-                    format!("{sign}{int}.{frac}")
-                };
+                let len = int.len() + if frac.is_empty() { 0 } else { frac.len() + 1 };
+                if len <= room {
+                    return decimal(sign, &int, frac);
+                }
+                if decimals == 0 {
+                    break;
+                }
+                decimals -= 1;
             }
+        }
+    } else if a >= 1e-4 {
+        // Rule 3.
+        let (int, frac) = round_half_up(a, room - 2);
+        return decimal(sign, &int, frac.trim_end_matches('0'));
+    } else {
+        // Rule 4: `0.`, the zeros after the point, the shortest digits.
+        let digits = shortest_digits(a);
+        let zeros = usize::try_from(-exp - 1).unwrap_or(usize::MAX);
+        if zeros.saturating_add(2).saturating_add(digits.len()) <= room {
+            return format!("{sign}0.{}{digits}", "0".repeat(zeros));
         }
     }
     scientific(sign, a, room)
+}
+
+/// `int` and `frac` as General writes them: the point only before a
+/// fraction.
+fn decimal(sign: &str, int: &str, frac: &str) -> String {
+    if frac.is_empty() {
+        format!("{sign}{int}")
+    } else {
+        format!("{sign}{int}.{frac}")
+    }
+}
+
+/// The power of ten of `a`'s first significant digit, as its shortest text
+/// that reads back writes it.
+fn exponent(a: f64) -> i64 {
+    format!("{a:e}")
+        .split_once('e')
+        .map_or(0, |(_, e)| e.parse().unwrap_or(0))
+}
+
+/// `a`'s shortest digits that read back, without the point or trailing
+/// zeros.
+fn shortest_digits(a: f64) -> String {
+    let text = format!("{a:e}");
+    let mantissa = text.split_once('e').map_or(text.as_str(), |(m, _)| m);
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let digits = digits.trim_end_matches('0');
+    if digits.is_empty() {
+        "0".into()
+    } else {
+        digits.into()
+    }
 }
 
 /// `a` in General's scientific form within `room` characters after the
@@ -1131,10 +1196,57 @@ mod tests {
             (99_999_999_999.6, "1E+11"),
             (0.0001, "0.0001"),
             (0.000_123_456_789, "0.000123457"),
-            (0.00001, "1E-05"),
+            // Rule 4: decimal when the shortest text fits (`specs/0058`
+            // ruling I 3).
+            (0.00001, "0.00001"),
             (0.000_012_345_678_9, "1.23457E-05"),
             (1e100, "1E+100"),
             (-2.5e-20, "-2.5E-20"),
+        ] {
+            assert_eq!(general(value), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn general_gives_what_excel_showed_in_the_first_check() {
+        // `specs/0058` ruling H 4: Excel's fit of the three values.
+        for (value, expected) in [
+            (9.876_543_210_987_654, "9.876543211"),
+            (0.000_012_3, "0.0000123"),
+            (0.000_045_67, "0.00004567"),
+        ] {
+            assert_eq!(general(value), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn general_gives_the_predictions_for_the_second_checks_probes() {
+        // `specs/0058` ruling I 3 and 4: predictions, inferred; a value
+        // Excel shows otherwise is a finding.
+        for (value, expected) in [
+            (-9.876_543_210_987_654, "-9.876543211"),
+            (123_456_789_012.0, "1.23457E+11"),
+            (99_999_999_999.0, "99999999999"),
+            (5e-10, "5E-10"),
+            (1e-9, "0.000000001"),
+            (0.000_012_345_678, "1.23457E-05"),
+            (9.999_999_999_99, "10"),
+            (0.123_456_789_01, "0.123456789"),
+        ] {
+            assert_eq!(general(value), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn general_counts_the_integer_digits_before_rounding() {
+        // Rule 2: 9.9... has one integer digit, so nine decimals; a carry
+        // that lengthens the text takes one decimal fewer.
+        for (value, expected) in [
+            (9.5, "9.5"),
+            (99.999_999_999_9, "100"),
+            (999_999_999.95, "1000000000"),
+            (1_234_567_890.6, "1234567891"),
+            (9_999_999_999.5, "10000000000"),
         ] {
             assert_eq!(general(value), expected, "{value}");
         }
