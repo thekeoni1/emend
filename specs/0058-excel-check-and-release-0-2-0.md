@@ -206,7 +206,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | --- | --- | --- |
 | P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | DONE 2026-12-10 (fix b6bbf20, tests ee37a68, record 41f61e4, local; budget 456360) |
 | P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | DONE 2026-12-11 (code bf9a956 and 9ff0c89, record 59808e7, local; 13 outputs, 353 items) |
-| P3 | after the maintainer's check: the record, the comparison, the gate items | first check returned 2026-12-11 with gate items (rulings G, H); waits for P3a and the second check |
+| P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-11 (two rounds; record 7dc860c, `records/excel-check-m10-2026-12-11.md`; no repair in round 2, each gate item fixed or decided) |
 | P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
@@ -798,3 +798,77 @@ error.
    sources at its head, these rulings among them, marks what
    is inferred, and says for which cells Excel's saved form
    was read. This ruling is committed with the record.
+
+## Planning verification of P3 (2026-12-11)
+
+Read from primaries, not from the report.
+
+- The logged run at 4665078 with the driver 56131851..., which
+  the log prints: 70 lines as expected, 0 not, 0 findings, exit
+  status 0; results log efe9d9b7... Round 1: 353 items, 91 not
+  equal. Round 2: 407 items, 105 not equal.
+- The record commit 7dc860c: `records/excel-check-m10-2026-12-11.md`
+  and twelve files under `records/logs/m10p5-p3`; no workbook
+  and no zip; no home path but the scan's pattern and prose
+  naming it; ASCII alone; the one trailer line. Planning's
+  privacy scan over 955c26b..7dc860c: 3 commits, 0 findings.
+- Two corrections to ruling L 5. The ruling went in at 91645ae,
+  before the record, not with it. The record committed is the
+  fourth text, 758aa084..., not the third the ruling names:
+  the second independent check read the third and named nine
+  statements and a home path in the first check's answer; the
+  fourth text answers the nine and the path is written `<home>`
+  in both answers under a header note. No check read the fourth
+  text, two a phase being the limit; planning read its blob
+  against the log and the rulings.
+- The checks answered yes, yes, partly and partly, yes, partly.
+
+P3 is DONE. The Excel check passes for 0.2.0: no output of
+round 2 repaired, each gate item fixed or decided. Local and
+unpushed: 4b0a364 through 7dc860c.
+
+## P4: the brief's points (planning, 2026-12-11)
+
+1. The doc commit holds this spec and `ROADMAP.md`, rule GN.
+2. The manifest and the lock read 0.2.0. The budget is measured
+   again at that manifest, as `specs/0053` P1 did, and the
+   `refs` and `autofit` costs with it; a size record holds them.
+3. `README.md`.
+   - "Out of scope by design" becomes two things: what the
+     core leaves out, and what the features `refs`, `rowcol`
+     and `autofit` add on top.
+   - The limits, each one sentence or two: tables and drawing
+     or chart anchors are not moved by a row or column shift
+     (decision 3); one shift or one sheet edit and no other
+     edit per write with the repair on; autofit does not see
+     pending edits; widths are measured on substitute fonts;
+     hyperlink locations naming a removed sheet are left.
+   - The removal paragraph states Excel's forms as ruling H 3
+     has them and cites `records/logs/m10p5-p3a`. The sentences
+     that say emend keeps the cell after `#REF!`, and the one
+     that leaves a point to part 5's check, are rewritten from
+     the Excel record.
+   - The Excel sentence cites
+     `records/excel-check-m10-2026-12-11.md` by name and carries
+     that record's five documented items in plain words.
+   - The two size sentences cite the figures of point 2 and
+     their record.
+4. `CHANGELOG.md`: "## 0.2.0 (<date>)" above the unchanged
+   entries, the date the release commit is made, in UTC. Added:
+   reference repair for rows and columns, for a sheet's rename
+   and removal, and autofit, each with its feature. Changed:
+   a part whose root is never closed, or with a stray `<` in
+   text, is refused by the rewriters (P1). Measured: the
+   budget, the costs, the Excel record.
+5. The crate's documents agree with the README; the docs build
+   with every feature and with none.
+6. The packaging dry run as `specs/0053` P1, no token in any
+   session; the listed files against the tree.
+7. Prose is plain: short sentences, no dash used as a pause,
+   every number with the record it comes from, no claim the
+   records do not hold.
+8. A driver on `specs/0053` P1's lines, following ruling E 3;
+   a dry run; a stop with the report and the whole diff of the
+   README, the changelog and the crate's documents for
+   planning's reading. Then planning's word, one logged run,
+   the record.
