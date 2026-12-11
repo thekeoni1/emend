@@ -19,7 +19,8 @@ what the features add and what they leave.
 - Sizes: format probe 989480; core budget 456264 under the
   ceiling 458752; autofit 103276 over the core, 53220 over a
   build with `read`.
-- No Excel and no PowerShell on the development machine. The
+- No Excel on the development machine; the Windows host's
+  PowerShell is reachable (corrected by ruling D 3). The
   opener `scripts/excel-check-open.ps1` and the template
   `records/excel-check-template.md` stand from Milestone 7.
 - Finding 1 (`specs/0056` ruling D 2): the core refuses, as a
@@ -204,7 +205,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | Phase | Content | Status |
 | --- | --- | --- |
 | P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | DONE 2026-12-10 (fix b6bbf20, tests ee37a68, record 41f61e4, local; budget 456360) |
-| P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | not started |
+| P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | DONE 2026-12-11 (code bf9a956 and 9ff0c89, record 59808e7, local; 13 outputs, 353 items) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | not started |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
@@ -372,3 +373,136 @@ call gives a sheet the reserved name. Read: the doc commit
    file. It turns alerts off for the edit alone, reads, closes
    without saving, and turns alerts on again. Point 4 of the
    brief is read so.
+
+## Planning ruling D, the word for P2's logged run (2026-12-10)
+
+Given by message before the logged run and written here after
+it was interrupted (ruling E). Read: the two doc commits'
+hashes, the opener in full, the comparison script in full, the
+generator's structure and its substitutions, the driver, the
+dry stage's manifest and checklist, and the second dry run: 107
+as expected, 0 not, 0 findings.
+
+1. The set, the manifest, the opener's two modes, the
+   comparison and the checklist are as briefed. The manifest
+   holds no quote character, which the opener's reading of it
+   needs.
+2. The manifest lists every width of a workbook before its
+   cells, so in the Excel mode a cell's shown text is read
+   after Excel's own fit. The comparison of shown texts rests
+   on that order; the log's README says so.
+3. The fact "no PowerShell on the development machine" is
+   corrected: the Windows host's is reachable. The maintainer
+   allowed, by answer to planning on 2026-12-10, one parse-only
+   check of the opener by that PowerShell's own parser, which
+   runs nothing and writes nothing on the host. It is made once
+   before the logged run, outside the driver; its output, with
+   the opener's sha256, goes into the record with no path in
+   it. An error it reports is a stop, a fix, a new commit and a
+   new dry run.
+4. With no parse error: one logged run at 9ff0c89 with the
+   driver 905a9c64..., the stage under the corpus's work
+   directory.
+
+## Planning ruling E: the interrupted run and build space (2026-12-11)
+
+The machine shut down while P2's logged run was in its gate.
+The implementing session ended with it. The parse check's
+output stands under the phase directory; the run directory
+`logged` holds a partial log and no summary.
+
+1. The interrupted run is no result. Its directory is moved to
+   `logged-interrupted` under the phase directory, kept, and
+   named in the log's README with the cause. The logged run is
+   then made once more at 9ff0c89 with the same driver. This is
+   not a rerun of a failed check: no check of that run printed
+   "no" before the stop, which the README shows by the partial
+   log's own lines.
+2. On the maintainer's request to planning, planning removed
+   seven cargo target directories under the two phase
+   directories of this part and cleaned the repository's own
+   target, 31 GB, logs and scripts kept. The list is in
+   `<home>/.cache/emend-build/reclaim-2026-12-11/`.
+3. Standing rule from here on, for every driver:
+   - a dry run and a logged run each build into their own run
+     directory as before, and the driver's last step, after the
+     summary's figures are read, removes that run's `target` by
+     `rm -r "${TARGET:?}"`, printing its size first;
+   - a phase directory keeps no `target` of its own after the
+     phase's record commit;
+   - before building, the driver prints the free space of the
+     file system that holds the phase directory and stops if it
+     is under 40 GB.
+   For P2's second logged run the driver is unchanged, so the
+   implementing session removes that run's `target` by hand
+   after the record commit, by the same form, and says so in
+   the report. The rule enters the drivers from P3.
+
+## Planning ruling F: the run with the wrong corpus argument (2026-12-11)
+
+The second logged run, at 9ff0c89 with the unchanged driver,
+ended 106 as expected and 1 not: "the corpus's 39 workbooks
+were hashed", which printed 2. The implementing session passed
+the corpus's parent directory as the corpus argument. Planning's
+brief named no path and so shares the cause. No check of emend
+failed. Planning read the log's lines 1444 to 1449 and its
+summary (sha256 305438df...).
+
+1. The run is a recorded finding of the invocation, not of
+   emend. Its directory is moved to `logged-wrong-corpus` under
+   the phase directory and kept. Its stage and zip are moved,
+   not removed, into `superseded-2026-12-11` beside them under
+   the work directory; they are not carried to the Excel
+   machine.
+2. The fix is the argument: the directory that holds the 39
+   workbooks. Before the next run the implementing session
+   prints the count of files directly under the argument it
+   will pass and goes on only at 39.
+3. One more logged run is then allowed, with the fix named in
+   the log's README beside both earlier runs. This is the rule
+   "a failing run is a finding to record, then fix, then run
+   again with the fix named", not a run repeated until it
+   passes.
+4. The `target` of the wrong run is removed by the form of
+   ruling E 3 before the next run starts.
+
+## Planning verification of P2 (2026-12-11)
+
+Read from primaries, not from the report.
+
+- The third logged run, at 9ff0c89 with the driver 905a9c64...,
+  which the log prints: 107 lines as expected, 0 not, 0
+  findings, exit status 0. The corpus check reads 39.
+- The zip under the work directory: 131652 bytes, mode 600,
+  sha256 f02a675d..., which the log's line states and the file
+  has. The earlier run's stage and zip stand in
+  `superseded-2026-12-11`.
+- The staged opener is the repository's at HEAD (684deed7...),
+  the one the parse check read: 0 errors, with a control of 3.
+- The record commit 59808e7: twelve files under
+  `records/logs/m10p5-p2`, no home path, the one trailer line.
+  Planning's privacy scan over 9ff0c89..59808e7: 1 commit, 0
+  findings. The manifest is committed under a text name, since
+  the hygiene step refuses its own extension.
+- No `target` stands under the phase directory.
+- The independent check answered yes, yes, partly. Its points
+  stand as the README lists them.
+
+P2 is DONE. Local and unpushed: 4b0a364 through 59808e7.
+
+## P3: the brief's points (planning, 2026-12-11)
+
+1. The maintainer carries `excel-check-m10-2026-12-11.zip`,
+   runs the opener in read mode and in Excel mode with Excel
+   closed, fills the checklist, and brings back
+   `results-read.txt`, `results-excel.txt`, the checklist and
+   the machine section under the stage.
+2. The doc commit holds this spec and `ROADMAP.md`, rule GN.
+3. The driver: the results files' hashes and line counts; the
+   comparison by `scripts/excel-check-compare.py`; counts by
+   result and by kind; every line that is not equal printed in
+   full, since the set is fictional; the checklist's lines
+   printed. It follows ruling E 3.
+4. A stop with that report. Planning classes each difference by
+   the gate of "The maintainer's check and the record (P3)" and
+   assembles the record; gate items go to the maintainer.
