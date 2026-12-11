@@ -203,7 +203,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | not started |
+| P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | DONE 2026-12-10 (fix b6bbf20, tests ee37a68, record 41f61e4, local; budget 456360) |
 | P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | not started |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | not started |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
@@ -256,3 +256,97 @@ refused, under the rule key history.
    sentence there says the reader is lenient.
 6. Then the dry run, the stop, planning's word, one logged run,
    the record under `records/logs/m10p5-p1`.
+
+## Planning ruling B, the word for P1's logged run (2026-12-10)
+
+Given by message before the logged run and written here after
+the record commit. Read: the doc commit fdc38f7 (hash as
+briefed), the fix b6bbf20 and the test commit ee37a68, the
+driver in full (sha256 4328a983...), and the dry run: 97 as
+expected, 0 not, 0 findings.
+
+1. The fix is as ruled. The count saturates at 0 on an end tag;
+   after the refusal the stream is done.
+2. A stray `<` in text, which the parser reads as a tag that
+   swallows the root's end tag, is now refused. `specs/0009`
+   "Planning rulings during P1", item 2, accepted it; this
+   ruling supersedes that item for this class and for the
+   element left open. The other two classes there stand.
+3. The planted-part check as a test of eight parts is accepted
+   in place of a driver step.
+4. "The corpus passthrough" of ruling A 5 is the runs that read
+   and rewrite through the stream: part 3's rename and removal,
+   part 2's round trip on both axes, part 4's fit and survey,
+   each byte-identical to its record.
+5. The driver's two comments that say six commits on 4b0a364
+   mean five there and six on e4b213b. The driver is not
+   changed for it; the log's README says so.
+6. The core budget is 456360, 96 more, 2392 under the ceiling.
+   The size record is written from the logged run's figures.
+7. One logged run at ee37a68.
+
+## Planning verification of P1 (2026-12-10)
+
+Read from primaries, not from the report.
+
+- The logged run, once, at ee37a68 with the driver 4328a983...,
+  which the log prints: 97 lines as expected, 0 not, 0
+  findings, exit status 0.
+- The log's figures: the gate's nine steps; the core's tests
+  546 and 1382 on both targets; the six corpus outputs each
+  byte-identical to its record; sheet names 112, 111, 1; the
+  format probe 989576, the budget 456360, 2392 under the
+  ceiling.
+- The record commit 41f61e4: five files under
+  `records/logs/m10p5-p1` and the size record
+  `records/size-m10p5-2026-12-11-ee37a68.md`; no home path, no
+  byte outside ASCII, the one trailer line; the names file
+  holds ids, rule keys and counts. Planning's privacy scan
+  over ee37a68..41f61e4: 1 commit, 0 findings.
+- No document was changed for the new size. The README's two
+  sentences that cite 456264 are P4's: both then cite the new
+  record.
+- The independent check answered yes with gaps, partly,
+  partly. Its points stand as the log's README lists them. Two
+  go forward: the budget is measured again at the release
+  manifest in P4, and the tool's name-rule keys are tied to the
+  tool's own message table, which is accepted for a survey
+  tool.
+
+P1 is DONE. Local and unpushed: 4b0a364 through 41f61e4, seven
+commits on origin's e4b213b.
+
+## P2: the brief's points (planning, 2026-12-10)
+
+1. The doc commit holds this spec and `ROADMAP.md`, rule GN.
+2. The generator is a tool in the workspace, not published. It
+   builds each input through emend's own calls from the
+   new-workbook template, then makes the edit and writes the
+   output. A case emend's calls cannot build is a stop with the
+   case named; no hand-made binary fixture.
+3. Two generations give byte-identical files; the driver checks
+   it by sha256.
+4. The stage holds a manifest, one line per item to read: case,
+   file, the edit as the opener is to make it, sheet, cell or
+   item kind. The opener's two new modes read the manifest and
+   hold no case of their own. The open mode that stands is
+   unchanged. The opener turns alerts off, saves nothing and
+   closes each workbook without saving.
+5. The results are tab-separated: case, item, the text Excel
+   holds, the value shown; for a width, the stored width and
+   the width after Excel's own fit.
+6. The comparison is a script with a test: per item, equal or
+   differs between the two modes; per column, the difference in
+   digit widths. It classes nothing further; planning classes
+   the differences in P3.
+7. The driver, without Excel: the gate; the generator's tests;
+   the two generations; every output opened in LibreOffice
+   headless; in every output the entries the edit does not
+   touch byte-identical to the input's; the stage holding
+   exactly the listed files; the zip's bytes and sha256; the
+   scripts' text scans. The opener cannot be run here and the
+   log says so.
+8. The checklist is plain text, one line to fill per item.
+9. Dry run, stop, planning's word, one logged run, the record
+   under `records/logs/m10p5-p2`, stop. Then the maintainer's
+   check.
