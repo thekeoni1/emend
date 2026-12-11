@@ -206,7 +206,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | --- | --- | --- |
 | P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | DONE 2026-12-10 (fix b6bbf20, tests ee37a68, record 41f61e4, local; budget 456360) |
 | P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | DONE 2026-12-11 (code bf9a956 and 9ff0c89, record 59808e7, local; 13 outputs, 353 items) |
-| P3 | after the maintainer's check: the record, the comparison, the gate items | not started |
+| P3 | after the maintainer's check: the record, the comparison, the gate items | first check returned 2026-12-11 with gate items (rulings G, H); waits for P3a and the second check |
+| P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | not started |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
 | P5 | the publication verified, file modes compared | not started |
@@ -506,3 +507,147 @@ P2 is DONE. Local and unpushed: 4b0a364 through 59808e7.
 4. A stop with that report. Planning classes each difference by
    the gate of "The maintainer's check and the record (P3)" and
    assembles the record; gate items go to the maintainer.
+
+## Planning ruling G: the results and the gate items (2026-12-11)
+
+The maintainer ran the opener in both modes on a laptop and
+filled the checklist. The four files stand in the stage:
+`results-read.txt` 62c1f2b9..., `results-excel.txt` 353fdf26...,
+`checklist-filled.txt` 4d3094a4... and `machine.txt` fc929096...
+The staged blank checklist is left as it was.
+
+Dry run d1 of the P3 driver 15da8c5a... at a8b8ddb, read by
+planning from its files: 353 rows, 262 equal, 82 differs, 0
+missing, 9 error. The log's two lines that read no are driver
+defects (point 5).
+
+1. Classing by the gate, from the not-equal lines themselves.
+   - GATE: Excel offered a repair on the case 2 output, the
+     removal, and could not open it under automation (the 9
+     error rows). Two things in it still name the removed
+     sheet, both left by 0056's rule on a removal: the cell
+     formula `SUM(First:Gone!B2)` and the chart's series 1.
+   - GATE by the letter: three hyperlink locations, one per
+     rename case. emend's names the new sheet; Excel's own
+     rename left the old name. The checklist says all six of
+     emend's links reach the sheet.
+   - GATE: ten width rows narrower than Excel's fit by more
+     than one digit. Numbers B and C in all three fonts (1.15
+     to 1.72): emend renders a General number to 10 characters
+     and goes to scientific below 1E-4, where Excel's fit shows
+     11 characters and `0.0000123` in full. Formats F in all
+     three (6.72): the negative date, which Excel shows as
+     number signs at any width. Layout F in Calibri (1.14).
+   - Recorded only: the other 57 width rows, wider or within
+     one digit; the 12 shown-text rows, which follow from the
+     widths above.
+2. The maintainer's decisions (2026-12-11, each the first
+   option put).
+   - The removal: five variants of the case 2 output are
+     written and the maintainer opens each. The fix follows
+     what Excel rejects, by a later ruling.
+   - The hyperlinks: emend's behaviour stays and is documented
+     as a difference from Excel's own rename.
+   - The widths: the General rule of the autofit feature is
+     fixed to Excel's, outside the core. The negative date and
+     the one indented column are documented.
+3. The variants. Each is the case 2 output with the named
+   change and no other; every other entry keeps its bytes.
+   - V0: unchanged, the control.
+   - V1: Main!A5 reads `SUM(First!B2)`, Excel's own form.
+   - V1b: Main!A5 reads `SUM(#REF!B2)`.
+   - V2: every `c:f` of the chart part that names the removed
+     sheet has `#REF!` in place of the sheet name and its `!`.
+   - V3: V1 and V2 together.
+   They are written by a script under the phase's scripts
+   directory, the standard library alone, run by `python3 -I
+   -B`. The script checks each variant entry by entry against
+   V0 and prints each one's sha256. A zip of the five and a
+   five-line sheet to fill (one line a variant: repair or
+   clean, and the notice's words) goes beside the stage, mode
+   600, never under it and never committed. The script's text
+   and the hashes go into the P3 record.
+4. Order. The driver's two fixes and the variants first, then
+   a stop. The removal fix and the General fix come after the
+   maintainer's answer, each as its own change with a dry run,
+   and the cases they touch are generated and checked in Excel
+   again. P3's logged run and record wait for that.
+5. The word on the driver's two defects: the machine section
+   is printed with each registered sign written `(R)`, a line
+   saying so, and the ASCII check run on that text; the
+   checklist control plants its change on the first line that
+   begins `case`, found at run time. A dry run d2 follows.
+
+## Planning ruling H: the variants' answer and the two fixes (2026-12-11)
+
+1. The variants. The maintainer opened all five: each was
+   repaired, V3 with both changes included, and each notice
+   names the same two things, a named range removed from the
+   workbook part and a formula removed from the first sheet's
+   part. The answers stand beside the variants as
+   `fill-in-filled.txt` (00e51e46...). So neither the sheet
+   range nor the chart's `c:f` is what Excel named; the form
+   `#REF!` followed by an address is.
+2. Excel's own delete. The maintainer opened the case 2 input
+   in Excel, deleted the sheet and saved; the file stands
+   beside the variants (36ec3e6a...), is never committed, and
+   its document properties are never read out. Read by
+   planning from its parts:
+   - the name reads `#REF!`, the whole reference gone;
+   - `Gone!B2` reads `#REF!`, `SUM(Gone!B2:B4)` reads
+     `SUM(#REF!)`, `Gone!B2+First!B3*2` reads
+     `#REF!+First!B3*2`;
+   - `SUM(First:Gone!B2)` reads `SUM(First!B2)`, and
+     `SUM(First:Last!B2)`, the removed sheet between its ends,
+     is unchanged;
+   - the chart's `c:f` naming the removed sheet reads `#REF!`,
+     the other series unchanged.
+3. The maintainer's decision (2026-12-11, the first option
+   put): the removal writes all of Excel's forms. This
+   supersedes "The rule on a removal" of specs/0056 in three
+   places.
+   - A reference qualified by the removed sheet becomes
+     `#REF!` whole, qualifier and address together, whatever
+     the address is (cell, area, whole rows or columns). It
+     holds for cell formulas, rule and validation formulas and
+     defined names, as before.
+   - A reference qualified by a sheet range. Removed sheet
+     strictly between the ends: unchanged. Removed sheet at one
+     end: that end moves to the neighbouring sheet toward the
+     other end, in the workbook's sheet order; when the two
+     ends then name one sheet the qualifier is that one sheet.
+     Both ends the removed sheet: `#REF!` whole. Quoting
+     follows 0056's rulings A and B. Excel was seen on the
+     first two forms alone; the others are inferred and the
+     set asks them (point 5).
+   - A chart part's `c:f` naming the removed sheet is
+     rewritten by the same rule. Its caches are left.
+   Hyperlink locations naming the removed sheet stay as 0056
+   left them, counted. The shift's form of 0055, the sheet
+   name before `#REF!`, is unchanged: Excel opened it clean.
+4. The General rule of the autofit feature (ruling G 2). Excel
+   fitted `9.87654321098765` as `9.876543211`, `0.0000123` and
+   `0.00004567` in full; emend rendered 10 characters and went
+   to scientific. The implementing session states the rule it
+   will write, with its source, before coding it, and tests it
+   on these three values.
+5. The set. Case 2's input gains formulas for the inferred
+   forms: a range starting at the removed sheet, a range of
+   the removed sheet alone, a whole-column reference and a
+   rule or validation formula naming it. The Numbers sheet
+   gains General probes: a negative, twelve and more integer
+   digits, a value below 1E-9, one at 11 characters exactly.
+   The whole set is generated again under a new stage name and
+   the maintainer runs both modes and a checklist once more.
+6. Shape. One phase, P3a: the doc commit by rule GN; the
+   removal change and the General change as two commits with
+   their tests; the set's additions; a driver on P2's lines
+   (host and i686 tests, the set, LibreOffice opening every
+   output, the stage and zip) that also measures the format
+   probe, so the budget is shown unmoved, and the `refs` and
+   `autofit` costs; a dry run; a stop; planning's word; one
+   logged run; the record. The corpus removal runs of 0056 P3
+   are history and are not rewritten; the driver runs the
+   removal over the corpus again and prints counts alone.
+   P3's own logged run and record follow the second check and
+   cover both rounds.
