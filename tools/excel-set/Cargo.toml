@@ -1,0 +1,17 @@
+[package]
+name = "excel-set"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The generated, fictional Excel check set of
+# specs/0058-excel-check-and-release-0-2-0.md, "The set, the scripts and the
+# stage (P2)" and the brief's points 2 to 4, with planning's ruling C: a
+# workspace tool that is not packaged. Every input is built through emend's
+# own calls from the new-workbook template, three of them with one recorded
+# substitution in one template part (ruling C 1); every output is the input
+# with one edit made through emend. No crate is added to the workspace.
+[dependencies]
+emend = { path = "../../crates/emend", features = ["refs", "rowcol", "metadata", "rules", "charts", "autofit"] }

@@ -4,6 +4,7 @@ members = [
     "crates/emend",
     "tools/autofit-survey",
     "tools/emend-copy",
+    "tools/excel-set",
     "tools/passthrough",
     "tools/ref-survey",
     "tools/size-probe",
