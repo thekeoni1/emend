@@ -1,0 +1,5 @@
+manifest rows after the header: 353
+kinds: cell=254 link=6 name=7 rule=4 series=8 validation=2 width=72
+output files: 13 with width rows: 3
+files where a width row follows a cell row: 0
+control, the same function on a planted width after a cell, files counted: 1

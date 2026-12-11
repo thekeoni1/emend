@@ -1,0 +1,1487 @@
+# M10 part 5 P2, gate log (specs/0058-excel-check-and-release-0-2-0.md, P2 point 7, ruling C)
+# run started 2026-12-11T17:28:14Z
+# root: <run> stands for this run's directory under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/m10p5-p2
+# root: <target-root> stands for <run>/target
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <corpus> stands for the private corpus directory the maintainer names; read for sha256 alone
+# root: <stage-root> stands for the directory the stage and its zip are written in
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m10p5-p2-verify.sh gate 9ff0c89 <corpus> <stage-root>
+# script sha256: 905a9c64ecf4ea3d9861b89f6a8ea45c09655305f1d20f8d1ec3933181119d32
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 10 part 5 P2 (specs/0058-excel-check-and-release-0-2-0.md, "The
+#     # set, the scripts and the stage (P2)", the brief's point 7, and planning's
+#     # ruling C), the logged verification without Excel. Built on the helpers of
+#     # P1's driver (records/logs/m10p5-p1/m10p5-p1-verify.sh). It pushes nothing
+#     # and changes nothing in the repository: it reads <repo> and the corpus (for
+#     # sha256 alone), writes under <run>, and writes the stage and its zip under
+#     # the stage root it is given.
+#     #
+#     # Usage: RUN_DIR=<run> bash <phase>/scripts/m10p5-p2-verify.sh gate <head> <corpus> <stage root>
+#     #
+#     # It covers point 7: the four commits on 41f61e4 and what each holds (the
+#     # two doc commits by rule GN), each message, the opener's diff adding lines
+#     # alone; the gate; the generator's tests by name; the comparison's test; two
+#     # generations, every file of each by sha256, byte-identical; the manifest's
+#     # three inputs built by substitution (ruling C 2); every output opened in
+#     # LibreOffice headless; in every output the entries its edit does not touch
+#     # byte-identical to the input's, and the entries it touches exactly those
+#     # listed below; the stage holding exactly the listed files, each the
+#     # generation's or the repository's by sha256, modes 700 and 600, and no
+#     # file whose sha256 is a corpus workbook's; the zip, stored, read back, its
+#     # bytes and sha256; the text scans of the scripts, the tool and this driver;
+#     # what PowerShell the machine reaches, printed, the opener not run here; the
+#     # privacy scan over 41f61e4..HEAD; the tree clean at the start and the end;
+#     # no NUL warning in any output.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output; every line the script prints begins "# ". A check
+#     # prints "# <what>: as-expected" or "# <what>: no"; a control "# control:
+#     # <what>: ..."; "# FINDING: ..." is a result to report, not a failure of the
+#     # script. The roots <run>, <phase>, <repo>, <corpus>, <stage-root>,
+#     # <target-root> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<run> m10p5-p2-verify.sh gate <head> <corpus> <stage root>"
+#     [ "$#" -eq 4 ] && [ "$1" = gate ] || { echo "$USAGE" >&2; exit 2; }
+#     HEAD_ARG=$2
+#     CORPUS=$(readlink -f "$3")
+#     STAGE_ROOT=$(readlink -f "$4")
+#     [ -d "$STAGE_ROOT" ] || { echo "the stage root is not a directory" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m10p5-p2
+#     RUN=${RUN_DIR:?RUN_DIR names the run directory}
+#     [ ! -e "$RUN" ] || { echo "the run directory exists; each is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TARGET="$RUN/target"
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE=41f61e4
+#     readonly AT='@'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     readonly LO_IMAGE_PIN=localhost/emend-lo:25.2.3-2-deb13u6
+#     readonly SUBJECTS=(
+#       "M10 part 5 P2: commit planning docs (0058 ruling B, P1 verification, P2 brief; ROADMAP)"
+#       "M10 part 5 P2: commit planning docs (0058 ruling C)"
+#       "M10 part 5 P2: the Excel set generator, tools/excel-set (points 2 to 4, ruling C)"
+#       "M10 part 5 P2: the opener's read and excel modes, the comparison and its test"
+#     )
+#     readonly WANT_COUNT=4
+#     readonly FILES=(
+#       "ROADMAP.md specs/0058-excel-check-and-release-0-2-0.md "
+#       "specs/0058-excel-check-and-release-0-2-0.md "
+#       "Cargo.lock Cargo.toml tools/excel-set/Cargo.toml tools/excel-set/src/main.rs tools/excel-set/src/tests.rs "
+#       "scripts/excel-check-compare-test.py scripts/excel-check-compare.py scripts/excel-check-open.ps1 "
+#     )
+#     readonly GN1="ROADMAP.md 5bb9806ffe4d9c41e44b0b763c10000d6da3f5d382f5970a0a4aec9b6ca8f3ed|specs/0058-excel-check-and-release-0-2-0.md cd8c0a7924fb99be5d135c52f1279237c8a4874314b1ca0b47a3c9ed3123da15"
+#     readonly GN2="specs/0058-excel-check-and-release-0-2-0.md b82c123ab0cf3dc27aba95f172607e1238c17f579efc95960c1a9107bd0f2e3c"
+#     readonly GEN_TESTS="tests::each_substitution_changes_its_text_and_nothing_else tests::the_three_substituted_inputs_hold_their_substitution tests::two_generations_are_byte_identical tests::the_manifest_names_the_set tests::the_outputs_hold_their_edit"
+#     # Each output's entries that differ from its input, as "<state>:<entry>"
+#     # sorted and space-separated: what its edit requires and nothing else.
+#     readonly TOUCHED=(
+#       "c01a-rename-quoted-new|changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml"
+#       "c01b-rename-bare-new|changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml"
+#       "c01c-rename-quoted-old|changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml"
+#       "c02-remove|changed:[Content_Types].xml changed:xl/_rels/workbook.xml.rels changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml dropped:xl/worksheets/sheet3.xml"
+#       "c03a-insert-rows|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml"
+#       "c03b-delete-rows|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml"
+#       "c03c-insert-columns|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml"
+#       "c03d-delete-columns|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml"
+#       "c04-rules-first-cell-deleted|changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml"
+#       "c05-08-calibri-11-fitted|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml"
+#       "c05-08-arial-10-fitted|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml"
+#       "c05-08-aptos-narrow-11-fitted|changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml"
+#       "c09-history-unedited|"
+#     )
+#     # The stage's files, sorted, relative to the stage.
+#     readonly STAGED="checklist.txt excel-check-open.ps1 files/input/c01-rename.xlsx files/input/c02-remove.xlsx files/input/c03-shift.xlsx files/input/c04-rules.xlsx files/input/c05-08-aptos-narrow-11.xlsx files/input/c05-08-arial-10.xlsx files/input/c05-08-calibri-11.xlsx files/input/c09-history.xlsx files/output/c01a-rename-quoted-new.xlsx files/output/c01b-rename-bare-new.xlsx files/output/c01c-rename-quoted-old.xlsx files/output/c02-remove.xlsx files/output/c03a-insert-rows.xlsx files/output/c03b-delete-rows.xlsx files/output/c03c-insert-columns.xlsx files/output/c03d-delete-columns.xlsx files/output/c04-rules-first-cell-deleted.xlsx files/output/c05-08-aptos-narrow-11-fitted.xlsx files/output/c05-08-arial-10-fitted.xlsx files/output/c05-08-calibri-11-fitted.xlsx files/output/c09-history-unedited.xlsx manifest.tsv "
+#     readonly N_STAGED=24
+#     EMDASH=$(printf '\342\200\224')
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     nonascii_bytes() {
+#       [ -s "$1" ] || { echo "empty or missing"; return; }
+#       tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '
+#     }
+#     trailers_ok() {
+#       [ "$(grep -c '^Co-Authored-By:' "$1")" = 1 ] &&
+#         [ "$(grep -c '^Claude-Session:' "$1")" = 0 ] &&
+#         [ "$(sed -e '/^$/d' "$1" | tail -n 1)" = "$COAUTH" ]
+#     }
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     passed_names() { sed -n -E 's/^test (.*) \.\.\. ok$/\1/p' "$1" | sort; }
+#     result_count() { sed -n -E 's/^test result: ok\. ([0-9]+) passed;.*/\1/p' "$1" | head -n 1; }
+#     # touched <xlsx-diff output>: its entries other than identical, sorted.
+#     touched() { awk -F '\t' '$1 == "entry" && $3 != "identical" { print $3 ":" $2 }' "$1" | sort | tr '\n' ' ' | sed 's/ $//'; }
+#     
+#     header() {
+#       note "M10 part 5 P2, gate log (specs/0058-excel-check-and-release-0-2-0.md, P2 point 7, ruling C)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <run> stands for this run's directory under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m10p5-p2"
+#       note "root: <target-root> stands for <run>/target"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <corpus> stands for the private corpus directory the maintainer names; read for sha256 alone"
+#       note "root: <stage-root> stands for the directory the stage and its zip are written in"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m10p5-p2-verify.sh gate $HEAD_ARG <corpus> <stage-root>"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       run "$RUN/toolchain" bash -c 'rustc --version; cargo --version; python3 --version'
+#       SHOW="command -v pwsh powershell powershell.exe"
+#       run "$RUN/pwsh" bash -c 'command -v pwsh powershell powershell.exe; true'
+#       note "what PowerShell this machine reaches is printed above; there is no Excel to drive here, and this script runs neither PowerShell nor the opener (point 7)"
+#     }
+#     
+#     commits() {
+#       note "## HEAD and the commits on $BASE"
+#       TOP=$(git rev-parse --verify "$HEAD_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       check "HEAD is the argument" same "$(git rev-parse HEAD)" "$TOP"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       run "$RUN/range" git log --reverse --format='%h %p %s' "$BASE..$TOP"
+#       check "the range $BASE..HEAD holds exactly $WANT_COUNT commits" same "$(git rev-list --count "$BASE..$TOP")" "$WANT_COUNT"
+#       check "the range is a straight line" same "$(git rev-list --min-parents=2 "$BASE..$TOP" | wc -l | tr -d ' ')" 0
+#       mapfile -t LIST < <(git rev-list --reverse "$BASE..$TOP")
+#       local i c s
+#       for i in "${!SUBJECTS[@]}"; do
+#         c=${LIST[$i]:-none}
+#         s=$(git rev-parse --short=7 "$c" 2>/dev/null || echo none)
+#         check "commit $((i + 1)) ($s) has the subject: ${SUBJECTS[$i]}" same "$(git log -1 --format=%s "$c" 2>/dev/null)" "${SUBJECTS[$i]}"
+#         run "$RUN/files-$i" git diff --name-only "$c^" "$c"
+#         check "commit $((i + 1)) ($s) names exactly: ${FILES[$i]}" same "$(names "$RUN/files-$i")" "${FILES[$i]}"
+#         run "$RUN/msg-$i" git log -1 --format=%B "$c"
+#         check "commit $((i + 1)) ($s) message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg-$i")" 0
+#         check "commit $((i + 1)) ($s) message: one Co-Authored-By line, last, no Claude-Session line" trailers_ok "$RUN/msg-$i"
+#       done
+#       local pair f h
+#       IFS='|' read -r -a pair <<<"$GN1"
+#       for f in "${pair[@]}"; do
+#         h=${f##* }; f=${f% *}
+#         check "commit 1 names $f with its blob's sha256 (rule GN)" gn_ok "${LIST[0]}" "$f"
+#         check "and that blob is the one planning named" same "$(git show "${LIST[0]}:$f" | sha256sum | cut -d' ' -f1)" "$h"
+#       done
+#       f=${GN2% *}; h=${GN2##* }
+#       check "commit 2 names $f with its blob's sha256 (rule GN)" gn_ok "${LIST[1]}" "$f"
+#       check "and that blob is the one planning named" same "$(git show "${LIST[1]}:$f" | sha256sum | cut -d' ' -f1)" "$h"
+#       accept "the GN check refuses a path the message does not name" not gn_ok "${LIST[1]}" README.md
+#       SHOW="git diff --numstat $BASE HEAD -- scripts/excel-check-open.ps1"
+#       run "$RUN/opener-numstat" git diff --numstat "$BASE" "$TOP" -- scripts/excel-check-open.ps1
+#       check "the opener's change adds lines and removes none, so the open mode's lines stand (point 4)" eval '[ "$(cut -f2 "$RUN/opener-numstat")" = 0 ] && [ "$(cut -f1 "$RUN/opener-numstat")" -gt 0 ]'
+#       SHOW="diff <$BASE's opener> <HEAD's opener> | grep -E '^[0-9]'"
+#       run "$RUN/opener-hunks" bash -c 'diff <(git show "$1:scripts/excel-check-open.ps1") <(git show "$2:scripts/excel-check-open.ps1") | grep -E "^[0-9]"; true' _ "$BASE" "$TOP"
+#       check "and the diff is one block of 186 lines added after the old file's line 38, before its first statement" same "$(cat "$RUN/opener-hunks")" "38a39,224"
+#       check "the tool is not published (publish = false)" eval 'git show "$TOP:tools/excel-set/Cargo.toml" | grep -q -x "publish = false"'
+#       run "$RUN/lock-diff" git diff "$BASE" "$TOP" -- Cargo.lock
+#       check "Cargo.lock gains the tool's own entry alone, no crate (7 added lines, 0 removed)" same "$(grep -v '^+++ ' "$RUN/lock-diff" | grep -c '^+') $(grep -v '^--- ' "$RUN/lock-diff" | grep -c '^-') $(grep -c '^+name = "excel-set"$' "$RUN/lock-diff")" "7 0 1"
+#     }
+#     
+#     gate_run() {
+#       note "## the gate at HEAD, both targets (scripts/check.sh)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/check.sh"
+#       run "$RUN/gate" env CARGO_TARGET_DIR="$TARGET" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$RUN/gate")" 9
+#     }
+#     
+#     tests_run() {
+#       note "## the generator's tests and the comparison's test"
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set"
+#       run "$RUN/test-gen" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p excel-set
+#       check "the generator's tests exit 0, 5 passed" same "$RC:$(result_count "$RUN/test-gen")" "0:5"
+#       local t
+#       for t in $GEN_TESTS; do
+#         check "$t passes" grep -q -x -F "$t" <(passed_names "$RUN/test-gen")
+#       done
+#       SHOW="python3 -I -B scripts/excel-check-compare-test.py"
+#       run "$RUN/test-compare" python3 -I -B scripts/excel-check-compare-test.py
+#       check "the comparison's test exits 0, PASS, 19 ok and no FAIL" same "$RC $(tail -n 1 "$RUN/test-compare") $(grep -c '^ok ' "$RUN/test-compare") $(grep -c '^FAIL ' "$RUN/test-compare")" "0 excel-check-compare-test: PASS 19 0"
+#     }
+#     
+#     gen_run() {
+#       note "## two generations"
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p excel-set -p xlsx-diff"
+#       run "$RUN/build-tools" env CARGO_TARGET_DIR="$TARGET" cargo build --locked --release -p excel-set -p xlsx-diff
+#       check "the tools build" same "$RC" 0
+#       GEN=$TARGET/release/excel-set
+#       XD=$TARGET/release/xlsx-diff
+#       local g
+#       for g in 1 2; do
+#         SHOW="<target-root>/release/excel-set <run>/gen-$g"
+#         run "$RUN/gen-$g.out" "$GEN" "$RUN/gen-$g"
+#         check "generation $g exits 0: inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353" same "$RC $(cat "$RUN/gen-$g.out")" "0 inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353"
+#         SHOW="(cd <run>/gen-$g && find . -type f | sort | xargs sha256sum)"
+#         run "$RUN/gen-$g.sha" bash -c 'cd "$1" && find . -type f | LC_ALL=C sort | xargs sha256sum' _ "$RUN/gen-$g"
+#       done
+#       check "the two generations hold the same 23 files, byte for byte by sha256 (point 3)" eval 'cmp -s "$RUN/gen-1.sha" "$RUN/gen-2.sha" && [ "$(wc -l <"$RUN/gen-1.sha")" = 23 ]'
+#       SET=$RUN/gen-1
+#       SHOW="cut -f2,5 <run>/gen-1/manifest.tsv | sort -u"
+#       run "$RUN/built" bash -c 'tail -n +2 "$1/manifest.tsv" | cut -f2,5 | LC_ALL=C sort -u' _ "$SET"
+#       check "the manifest marks exactly the three inputs of ruling C 1 as built by substitution (ruling C 2)" same "$(awk -F '\t' '$2 == "substitution" { print $1 }' "$RUN/built" | tr '\n' ' ')" "c05-08-aptos-narrow-11.xlsx c05-08-arial-10.xlsx c09-history.xlsx "
+#       check "and every other input as built by calls" same "$(awk -F '\t' '$2 == "calls"' "$RUN/built" | wc -l | tr -d ' ')" 5
+#       SHOW="cut -f1 <run>/gen-1/manifest.tsv | uniq -c"
+#       run "$RUN/cases" bash -c 'tail -n +2 "$1/manifest.tsv" | cut -f1 | uniq -c' _ "$SET"
+#       SHOW="cut -f7 <run>/gen-1/manifest.tsv | sort | uniq -c"
+#       run "$RUN/kinds" bash -c 'tail -n +2 "$1/manifest.tsv" | cut -f7 | LC_ALL=C sort | uniq -c' _ "$SET"
+#       run "$RUN/checklist-lines" grep -c ': $' "$SET/checklist.txt"
+#       check "the checklist holds 24 lines to fill (point 8)" same "$(cat "$RUN/checklist-lines")" 24
+#     }
+#     
+#     entries_run() {
+#       note "## every output against its input, entry by entry (tools/xlsx-diff)"
+#       local line case out want input got
+#       for line in "${TOUCHED[@]}"; do
+#         out=${line%%|*}; want=${line#*|}
+#         input=$(awk -F '\t' -v o="$out.xlsx" '$3 == o { print $2; exit }' "$SET/manifest.tsv")
+#         SHOW="<target-root>/release/xlsx-diff <run>/gen-1/files/input/$input <run>/gen-1/files/output/$out.xlsx"
+#         run "$RUN/diff-$out" "$XD" "$SET/files/input/$input" "$SET/files/output/$out.xlsx"
+#         got=$(touched "$RUN/diff-$out")
+#         if same "$got" "$want"; then
+#           ok "$out: the entries its edit touches are exactly [${want}], every other entry identical"
+#         else
+#           finding "$out: the entries that differ are [$got], not [$want]"
+#         fi
+#         check "$out: no flagged entry, no added entry, order preserved" eval '[ "$(awk -F "\t" "\$1 == \"archive\" && \$2 == \"flagged\" { print \$3 }" "$RUN/diff-$out")" = 0 ] && [ "$(awk -F "\t" "\$1 == \"archive\" && \$2 == \"added\" { print \$3 }" "$RUN/diff-$out")" = 0 ] && grep -q -x -F "archive	order_preserved	yes" "$RUN/diff-$out"'
+#       done
+#       printf 'entry\txl/a.xml\tchanged\nentry\txl/b.xml\tidentical\nentry\txl/c.xml\tdropped\n' >"$RUN/ctl-touched"
+#       accept "the reading lists a planted changed and dropped entry and not an identical one" same "$(touched "$RUN/ctl-touched")" "changed:xl/a.xml dropped:xl/c.xml"
+#     }
+#     
+#     lo_run() {
+#       note "## every output opened by LibreOffice (scripts/lo-check.sh, lo_check)"
+#       note "image: $LO_IMAGE_PIN, present locally; no pull, no install, no elevation"
+#       SHOW="podman image exists $LO_IMAGE_PIN"
+#       run "$RUN/lo-image" podman image exists "$LO_IMAGE_PIN"
+#       check "the pinned image is present" same "$RC" 0
+#       SHOW="for each <run>/gen-1/files/output/<name>.xlsx: lo_check <it> <run>/lo-open/<name> <run>/lo-open/<name>.reason <it> (LO_IMAGE $LO_IMAGE_PIN, LO_TIMEOUT 600); counted"
+#       run "$RUN/lo-open.out" bash -c '
+#         . scripts/lo-check.sh
+#         LO_IMAGE=$1 LO_TIMEOUT=600
+#         mkdir -p "$3" || exit 2
+#         n=0 ok=0 fail=0 err=0
+#         for f in "$2"/*.xlsx; do
+#           [ -e "$f" ] || continue
+#           b=${f##*/}; b=${b%.xlsx}
+#           lo_check "$f" "$3/$b" "$3/$b.reason" "$f"
+#           rc=$?; n=$((n + 1))
+#           case $rc in 0) ok=$((ok + 1));; 1) fail=$((fail + 1)); echo "fail $b";; *) err=$((err + 1)); echo "error $b";; esac
+#         done
+#         echo "opened $n ok $ok fail $fail error $err"' _ "$LO_IMAGE_PIN" "$SET/files/output" "$RUN/lo-open"
+#       if same "$(tail -n 1 "$RUN/lo-open.out")" "opened 13 ok 13 fail 0 error 0"; then
+#         ok "every output opened without error (13 ok, no fail, no error)"
+#       else
+#         finding "LibreOffice did not open every output: $(tail -n 1 "$RUN/lo-open.out")"
+#       fi
+#       local fake=$RUN/ctl-lo
+#       mkdir -p "$fake"
+#       printf 'not a workbook\n' >"$fake/bad.xlsx"
+#       SHOW="lo_check <run>/ctl-lo/bad.xlsx (a planted file that is not a workbook)"
+#       run "$RUN/ctl-lo-open" bash -c '. scripts/lo-check.sh; LO_IMAGE=$1 LO_TIMEOUT=600; lo_check "$2/bad.xlsx" "$2/w" "$2/w.reason" "$2/bad.xlsx"; echo "lo_check $?"' _ "$LO_IMAGE_PIN" "$fake"
+#       accept "the open check does not pass a planted file that is not a workbook (status other than 0)" grep -q -E '^lo_check [12]$' "$RUN/ctl-lo-open"
+#     }
+#     
+#     stage_run() {
+#       note "## the stage and its zip"
+#       local date
+#       date=$(date -u +%Y-%m-%d)
+#       STAGE=$STAGE_ROOT/excel-check-m10-$date
+#       ZIP=$STAGE.zip
+#       note "the stage: <stage-root>/excel-check-m10-$date, the zip beside it"
+#       if [ -e "$STAGE" ] || [ -e "$ZIP" ]; then
+#         bad "the stage and the zip are not there before this run"
+#         return
+#       fi
+#       ok "the stage and the zip are not there before this run"
+#       SHOW="mkdir -m 700 <stage>; (umask 077; cp -r <run>/gen-1/. <stage>/; git show HEAD:scripts/excel-check-open.ps1 > <stage>/excel-check-open.ps1)"
+#       run "$RUN/stage" bash -c 'set -e; mkdir -m 700 "$1"; umask 077; cp -r "$2/." "$1/"; git show "$3:scripts/excel-check-open.ps1" > "$1/excel-check-open.ps1"' _ "$STAGE" "$SET" "$TOP"
+#       check "the stage was written" same "$RC" 0
+#       run "$RUN/stage-files" bash -c 'cd "$1" && find . -type f | sed "s#^\./##" | LC_ALL=C sort' _ "$STAGE"
+#       check "the stage holds exactly the $N_STAGED listed files (point 7)" same "$(names "$RUN/stage-files")" "$STAGED"
+#       check "every staged file is mode 600 and every staged directory 700" eval '[ "$(find "$STAGE" -type f ! -perm 600 | wc -l)" = 0 ] && [ "$(find "$STAGE" -type d ! -perm 700 | wc -l)" = 0 ]'
+#       SHOW="(cd <stage> && find . -type f ! -name excel-check-open.ps1 | sort | xargs sha256sum)"
+#       run "$RUN/stage.sha" bash -c 'cd "$1" && find . -type f ! -name excel-check-open.ps1 | LC_ALL=C sort | xargs sha256sum' _ "$STAGE"
+#       check "every staged file of the set is generation 1's, byte for byte" cmp -s "$RUN/stage.sha" "$RUN/gen-1.sha"
+#       check "the staged opener is the repository's at HEAD" same "$(sha256sum <"$STAGE/excel-check-open.ps1" | cut -d' ' -f1)" "$(git show "$TOP:scripts/excel-check-open.ps1" | sha256sum | cut -d' ' -f1)"
+#       SHOW="find <corpus> -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | sort > <run>/corpus.sha (sha256 alone)"
+#       run "$RUN/corpus-sha.rc" bash -c 'find "$1" -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | LC_ALL=C sort > "$2/corpus.sha"; wc -l < "$2/corpus.sha"' _ "$CORPUS" "$RUN"
+#       check "the corpus's 39 workbooks were hashed" same "$(tr -d ' ' <"$RUN/corpus-sha.rc")" 39
+#       cut -c1-64 "$RUN/stage.sha" | LC_ALL=C sort >"$RUN/stage-hashes"
+#       check "no staged file has the sha256 of a corpus workbook (no corpus workbook in the stage)" same "$(comm -12 "$RUN/stage-hashes" "$RUN/corpus.sha" | wc -l | tr -d ' ')" 0
+#       accept "the same comparison finds a planted shared hash" same "$(comm -12 <(head -n 1 "$RUN/corpus.sha") "$RUN/corpus.sha" | wc -l | tr -d ' ')" 1
+#       SHOW="python3 zipfile, stored (ZIP_STORED), every staged file under the folder name excel-check-m10-$date/, written to <stage>.zip (umask 077)"
+#       run "$RUN/zip" bash -c 'umask 077; python3 -I -B - "$1" "$2" <<'"'"'PY'"'"'
+#     import os, sys, zipfile
+#     stage, out = sys.argv[1], sys.argv[2]
+#     top = os.path.basename(stage)
+#     with zipfile.ZipFile(out, "x", zipfile.ZIP_STORED) as z:
+#         for folder, dirs, files in os.walk(stage):
+#             dirs.sort()
+#             for name in sorted(files):
+#                 path = os.path.join(folder, name)
+#                 z.write(path, top + "/" + os.path.relpath(path, stage))
+#     PY' _ "$STAGE" "$ZIP"
+#       check "the zip was written" same "$RC" 0
+#       SHOW="python3 -I -B -c '<read the zip back: entries, entries whose bytes are the staged file, stored, testzip>' <stage> <stage>.zip"
+#       run "$RUN/zipcheck" python3 -I -B -c '
+#     import hashlib, os, sys, zipfile
+#     stage, out = sys.argv[1], sys.argv[2]
+#     top = os.path.basename(stage)
+#     z = zipfile.ZipFile(out)
+#     infos = z.infolist()
+#     same = sum(1 for i in infos if i.filename.startswith(top + "/") and os.path.isfile(os.path.join(stage, i.filename[len(top) + 1:]))
+#                and hashlib.sha256(z.read(i.filename)).digest() == hashlib.sha256(open(os.path.join(stage, i.filename[len(top) + 1:]), "rb").read()).digest())
+#     stored = sum(1 for i in infos if i.compress_type == zipfile.ZIP_STORED)
+#     print("entries %d; entries whose bytes are the staged file%ss: %d; stored: %d; testzip: %s" % (len(infos), chr(39), same, stored, z.testzip() or "ok"))
+#     ' "$STAGE" "$ZIP"
+#       check "the zip holds every staged file once, byte for byte, every entry stored, and tests clean" same "$(cat "$RUN/zipcheck")" "entries $N_STAGED; entries whose bytes are the staged file's: $N_STAGED; stored: $N_STAGED; testzip: ok"
+#       check "the zip is mode 600" same "$(stat -c %a "$ZIP")" 600
+#       note "the zip (never committed): <stage-root>/excel-check-m10-$date.zip, $(stat -c %s "$ZIP") bytes, sha256 $(sha256sum <"$ZIP" | cut -d' ' -f1)"
+#     }
+#     
+#     scans() {
+#       note "## the text scans, the privacy scan over $BASE..HEAD, the tree at the end"
+#       local f
+#       for f in scripts/excel-check-open.ps1 scripts/excel-check-compare.py scripts/excel-check-compare-test.py tools/excel-set/src/main.rs tools/excel-set/src/tests.rs tools/excel-set/Cargo.toml; do
+#         git show "$TOP:$f" >"$RUN/scan-file"
+#         check "$f: no non-ASCII byte, no U+2014, no home path, no address" eval '[ "$(nonascii_bytes "$RUN/scan-file")" = 0 ] && ! grep -q -F "$EMDASH" "$RUN/scan-file" && ! grep -q -F "/home/" "$RUN/scan-file" && ! grep -q -E "$EMAIL_RE" "$RUN/scan-file"'
+#       done
+#       for f in "$STAGE/manifest.tsv" "$STAGE/checklist.txt"; do
+#         check "the stage's ${f##*/}: no non-ASCII byte, no U+2014, no home path, no address" eval '[ "$(nonascii_bytes "$f")" = 0 ] && ! grep -q -F "$EMDASH" "$f" && ! grep -q -F "/home/" "$f" && ! grep -q -E "$EMAIL_RE" "$f"'
+#       done
+#       SHOW="grep -n -E '<EMAIL_RE>' <phase>/scripts/m10p5-p2-verify.sh"
+#       run "$RUN/email-self" grep -n -E "$EMAIL_RE" "$SELF"
+#       check "this script's text holds no address (grep exit 1, no line)" same "$RC:$(bytes_of "$RUN/email-self")" "1:0"
+#       check "this script's text: no non-ASCII byte, no U+2014" eval '[ "$(nonascii_bytes "$SELF")" = 0 ] && ! grep -q -F "$EMDASH" "$SELF"'
+#       printf 'x control%sexample.invalid y\n' "$AT" >"$RUN/ctl-email"
+#       accept "the same pattern finds a planted address" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#       SHOW="scripts/privacy.sh --range $BASE..HEAD"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE..$TOP"
+#       check "the privacy scan exits 0 and prints PASS privacy" same "$RC:$(tail -n 1 "$RUN/privacy")" "0:PASS privacy"
+#       check "it scanned 4 commits with 0 findings" grep -q -E '^privacy: 4 commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$' "$RUN/privacy"
+#       SHOW="git grep -c -F <U+2014> HEAD"
+#       run "$RUN/emdash" git grep -c -F "$EMDASH" "$TOP"
+#       check "the tree at HEAD holds no U+2014 (exit 1, no output)" same "$RC:$(bytes_of "$RUN/emdash")" "1:0"
+#       run "$RUN/status-end" git status --porcelain
+#       check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status-end")" 0
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$TOP"
+#       SHOW="grep -r -l -F '<the NUL warning>' <run> --exclude-dir=target --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo-open"
+#       run "$PHASE/null-scan-$(basename "$RUN")" grep -r -l -F "$NULWARN" "$RUN" --exclude-dir=target --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo-open
+#       check "no output file of the run holds bash's NUL warning (grep exit 1, no line)" same "$RC:$(bytes_of "$PHASE/null-scan-$(basename "$RUN")")" "1:0"
+#     }
+#     
+#     main() {
+#       header
+#       commits || return 1
+#       gate_run
+#       tests_run
+#       gen_run
+#       entries_run
+#       lo_run
+#       stage_run
+#       scans
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "gate log checks all as expected: yes"; else note "gate log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$TARGET#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$STAGE_ROOT#<stage-root>#g" -e "s#$PHASE#<phase>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/gate.log"
+#     exit "${PIPESTATUS[0]}"
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+$ bash -c rustc --version; cargo --version; python3 --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+Python 3.14.4
+$ command -v pwsh powershell powershell.exe
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+# what PowerShell this machine reaches is printed above; there is no Excel to drive here, and this script runs neither PowerShell nor the opener (point 7)
+# ## HEAD and the commits on 41f61e4
+# HEAD is the argument: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+$ git log --reverse --format=%h %p %s 41f61e4..9ff0c89028216c01cc63f528a2902532fdab7022
+30108d0 41f61e4 M10 part 5 P2: commit planning docs (0058 ruling B, P1 verification, P2 brief; ROADMAP)
+08cabe4 30108d0 M10 part 5 P2: commit planning docs (0058 ruling C)
+bf9a956 08cabe4 M10 part 5 P2: the Excel set generator, tools/excel-set (points 2 to 4, ruling C)
+9ff0c89 bf9a956 M10 part 5 P2: the opener's read and excel modes, the comparison and its test
+# the range 41f61e4..HEAD holds exactly 4 commits: as-expected
+# the range is a straight line: as-expected
+# commit 1 (30108d0) has the subject: M10 part 5 P2: commit planning docs (0058 ruling B, P1 verification, P2 brief; ROADMAP): as-expected
+$ git diff --name-only 30108d09d61d7b110c2b8d34fa41ff2534c17c61^ 30108d09d61d7b110c2b8d34fa41ff2534c17c61
+ROADMAP.md
+specs/0058-excel-check-and-release-0-2-0.md
+# commit 1 (30108d0) names exactly: ROADMAP.md specs/0058-excel-check-and-release-0-2-0.md : as-expected
+$ git log -1 --format=%B 30108d09d61d7b110c2b8d34fa41ff2534c17c61
+M10 part 5 P2: commit planning docs (0058 ruling B, P1 verification, P2 brief; ROADMAP)
+
+specs/0058-excel-check-and-release-0-2-0.md sha256 cd8c0a7924fb99be5d135c52f1279237c8a4874314b1ca0b47a3c9ed3123da15
+ROADMAP.md sha256 5bb9806ffe4d9c41e44b0b763c10000d6da3f5d382f5970a0a4aec9b6ca8f3ed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 1 (30108d0) message: no non-ASCII byte: as-expected
+# commit 1 (30108d0) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 2 (08cabe4) has the subject: M10 part 5 P2: commit planning docs (0058 ruling C): as-expected
+$ git diff --name-only 08cabe4052da24df034190f627a674e17f83a12e^ 08cabe4052da24df034190f627a674e17f83a12e
+specs/0058-excel-check-and-release-0-2-0.md
+# commit 2 (08cabe4) names exactly: specs/0058-excel-check-and-release-0-2-0.md : as-expected
+$ git log -1 --format=%B 08cabe4052da24df034190f627a674e17f83a12e
+M10 part 5 P2: commit planning docs (0058 ruling C)
+
+specs/0058-excel-check-and-release-0-2-0.md sha256 b82c123ab0cf3dc27aba95f172607e1238c17f579efc95960c1a9107bd0f2e3c
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 2 (08cabe4) message: no non-ASCII byte: as-expected
+# commit 2 (08cabe4) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 3 (bf9a956) has the subject: M10 part 5 P2: the Excel set generator, tools/excel-set (points 2 to 4, ruling C): as-expected
+$ git diff --name-only bf9a9560ac999e4a27c91fbeb5e7814cddcf6440^ bf9a9560ac999e4a27c91fbeb5e7814cddcf6440
+Cargo.lock
+Cargo.toml
+tools/excel-set/Cargo.toml
+tools/excel-set/src/main.rs
+tools/excel-set/src/tests.rs
+# commit 3 (bf9a956) names exactly: Cargo.lock Cargo.toml tools/excel-set/Cargo.toml tools/excel-set/src/main.rs tools/excel-set/src/tests.rs : as-expected
+$ git log -1 --format=%B bf9a9560ac999e4a27c91fbeb5e7814cddcf6440
+M10 part 5 P2: the Excel set generator, tools/excel-set (points 2 to 4, ruling C)
+
+A workspace tool, not published, with no crate added: it builds the eight
+fictional inputs of cases 1 to 9 through emend's calls from the new-workbook
+template, three of them with one recorded substitution in one template part
+passed through replace_part (ruling C 1: font 0 for Arial 10 and Aptos
+Narrow 11, the sheet's name for case 9); each output is its input with one
+edit through emend, the repair on for the sheet and shift edits. It writes
+the inputs, the thirteen outputs, the manifest (marking the three inputs
+built by substitution, ruling C 2) and the checklist. Five tests: the
+substitutions change their text and nothing else, the three inputs hold
+them, two generations are byte-identical, the manifest names the set, the
+outputs hold their edit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 3 (bf9a956) message: no non-ASCII byte: as-expected
+# commit 3 (bf9a956) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 4 (9ff0c89) has the subject: M10 part 5 P2: the opener's read and excel modes, the comparison and its test: as-expected
+$ git diff --name-only 9ff0c89028216c01cc63f528a2902532fdab7022^ 9ff0c89028216c01cc63f528a2902532fdab7022
+scripts/excel-check-compare-test.py
+scripts/excel-check-compare.py
+scripts/excel-check-open.ps1
+# commit 4 (9ff0c89) names exactly: scripts/excel-check-compare-test.py scripts/excel-check-compare.py scripts/excel-check-open.ps1 : as-expected
+$ git log -1 --format=%B 9ff0c89028216c01cc63f528a2902532fdab7022
+M10 part 5 P2: the opener's read and excel modes, the comparison and its test
+
+scripts/excel-check-open.ps1, change 1: -Mode read and -Mode excel, driven
+by the stage's manifest with no case of their own (point 4); alerts on at
+open, off for the edit alone, nothing saved (ruling C 3). The open mode's
+lines are unchanged. scripts/excel-check-compare.py compares the two
+results files per item, equal or differs, and per column the difference in
+digit widths (points 5 and 6), with scripts/excel-check-compare-test.py.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 4 (9ff0c89) message: no non-ASCII byte: as-expected
+# commit 4 (9ff0c89) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 1 names ROADMAP.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 1 names specs/0058-excel-check-and-release-0-2-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 2 names specs/0058-excel-check-and-release-0-2-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# control: the GN check refuses a path the message does not name: as-expected
+$ git diff --numstat 41f61e4 HEAD -- scripts/excel-check-open.ps1
+186	0	scripts/excel-check-open.ps1
+# the opener's change adds lines and removes none, so the open mode's lines stand (point 4): as-expected
+$ diff <41f61e4's opener> <HEAD's opener> | grep -E '^[0-9]'
+38a39,224
+# and the diff is one block of 186 lines added after the old file's line 38, before its first statement: as-expected
+# the tool is not published (publish = false): as-expected
+$ git diff 41f61e4 9ff0c89028216c01cc63f528a2902532fdab7022 -- Cargo.lock
+diff --git a/Cargo.lock b/Cargo.lock
+index fb72016..8286c2d 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -46,6 +46,13 @@ version = "1.0.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+ 
++[[package]]
++name = "excel-set"
++version = "0.1.0"
++dependencies = [
++ "emend",
++]
++
+ [[package]]
+ name = "flate2"
+ version = "1.1.10"
+# Cargo.lock gains the tool's own entry alone, no crate (7 added lines, 0 removed): as-expected
+# ## the gate at HEAD, both targets (scripts/check.sh)
+$ CARGO_TARGET_DIR=<target-root> scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# ## the generator's tests and the comparison's test
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set
+   Compiling emend v0.1.2 (<repo>/crates/emend)
+   Compiling excel-set v0.1.0 (<repo>/tools/excel-set)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.87s
+     Running unittests src/main.rs (<target-root>/debug/deps/excel_set-281c7dc36daab825)
+
+running 5 tests
+test tests::each_substitution_changes_its_text_and_nothing_else ... ok
+test tests::the_outputs_hold_their_edit ... ok
+test tests::the_manifest_names_the_set ... ok
+test tests::the_three_substituted_inputs_hold_their_substitution ... ok
+test tests::two_generations_are_byte_identical ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+# the generator's tests exit 0, 5 passed: as-expected
+# tests::each_substitution_changes_its_text_and_nothing_else passes: as-expected
+# tests::the_three_substituted_inputs_hold_their_substitution passes: as-expected
+# tests::two_generations_are_byte_identical passes: as-expected
+# tests::the_manifest_names_the_set passes: as-expected
+# tests::the_outputs_hold_their_edit passes: as-expected
+$ python3 -I -B scripts/excel-check-compare-test.py
+ok the comparison exits 0 (CRLF input, as PowerShell writes)
+ok it prints the counts: 'rows 10; equal 2, differs 4, missing 2, error 2'
+ok a header and ten rows
+ok an equal cell is equal
+ok a text that differs differs
+ok a shown value alone that differs differs
+ok a width wider than Excel's fit: +1.25 digits
+ok a width narrower than Excel's fit: -1.25 digits
+ok an equal width is equal, 0.00 digits
+ok an item in the read file alone is missing
+ok an item in the excel file alone is missing
+ok an open-error is an error
+ok a read-error is an error
+ok the excel file's extra item comes last
+ok refused, exit 2, nothing written: another header
+ok refused, exit 2, nothing written: a line with another number of fields
+ok refused, exit 2, nothing written: an item named twice
+ok refused, exit 2, nothing written: a width that is not a number
+ok refused, exit 2: an existing --out
+excel-check-compare-test: PASS
+# the comparison's test exits 0, PASS, 19 ok and no FAIL: as-expected
+# ## two generations
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p excel-set -p xlsx-diff
+   Compiling crc32fast v1.5.2
+   Compiling zlib-rs v0.6.8
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling cfg-if v1.0.4
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.1.2 (<repo>/crates/emend)
+   Compiling xlsx-diff v0.1.0 (<repo>/tools/xlsx-diff)
+   Compiling excel-set v0.1.0 (<repo>/tools/excel-set)
+    Finished `release` profile [optimized] target(s) in 20.52s
+# the tools build: as-expected
+$ <target-root>/release/excel-set <run>/gen-1
+inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353
+# generation 1 exits 0: inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353: as-expected
+$ (cd <run>/gen-1 && find . -type f | sort | xargs sha256sum)
+5eb230106867899d1c67e36d96a3abe7688e03c1f4b0a3125f9e7c455933c269  ./checklist.txt
+ae86d131c42c51c5b059ebd7b22bc43951b2da42ef981602a0bd5d0ab2db496f  ./files/input/c01-rename.xlsx
+3675db0bf22f674d794786c12c4e0d2dec8ffd778f31af5d7bb23e90d346f5f8  ./files/input/c02-remove.xlsx
+360dd6198472808c692f3e874c53ccb3c31812253a6b61a55f8d324b21c0cb5f  ./files/input/c03-shift.xlsx
+53a3949a76663d58a7347b77c8b0a445e72e0f111a01fd76c7936ca5e3ff1820  ./files/input/c04-rules.xlsx
+aec06d340bf38645fbf1a6fa95cff5e21df24fc19314688ad041029f206aafc8  ./files/input/c05-08-aptos-narrow-11.xlsx
+a1ec98ac7779bad77670f4156310c0e1388402f7932cef9e34124f7d363cae4a  ./files/input/c05-08-arial-10.xlsx
+3a066ad3de2e93a375a9ee9a90579c0af4c582611914d9480633581ceb34ccde  ./files/input/c05-08-calibri-11.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/input/c09-history.xlsx
+0a012be29b33a65ef43c50126cccf3553b04b3c409f4f4baa2243fecd00c39fb  ./files/output/c01a-rename-quoted-new.xlsx
+4af32435d056017809a8e6b076dcc1b28b2d4363e08cd3588791a08901b95c68  ./files/output/c01b-rename-bare-new.xlsx
+c3454072f98f2aac974fc46797367ff0547acf46ae4911ab78e74ed5a425a2c8  ./files/output/c01c-rename-quoted-old.xlsx
+38c351c28652dbcabe562c2fdf11c85178fbe9217ad5d2a74bc65a3fe7871cc2  ./files/output/c02-remove.xlsx
+744b01349c46ef57b8a9788cb366f2693832a1031c9768694a0d690a1416d810  ./files/output/c03a-insert-rows.xlsx
+47dd0a8df3075f1d9f9fb65eb8d51eb1f7e81dae98e08ded2c413573eef75c35  ./files/output/c03b-delete-rows.xlsx
+5479a8fcac51df446d070ae89c8b771b94299e7724eb65a4a0d225b545f9aa9f  ./files/output/c03c-insert-columns.xlsx
+406eb7b3d5b512d4aa79540053242511ebf125febbd63417656fc183927df1b0  ./files/output/c03d-delete-columns.xlsx
+34c521e54a4de5c3fede373dd22401ef53f32e2932b57b95a3a86c5d19df63a6  ./files/output/c04-rules-first-cell-deleted.xlsx
+0f682b24bf1bc85525efd6f10867e7528511a0201557f1144e49067ceb1bf95f  ./files/output/c05-08-aptos-narrow-11-fitted.xlsx
+128d5dd7e3d7ee8a03a297148fc54fad9f68dc37c3574a4630e7af24e2952b14  ./files/output/c05-08-arial-10-fitted.xlsx
+74e2b65c4c181cd5b4c52bd2d4b9fb940c250c15e7dc93cc431fd0d65746719d  ./files/output/c05-08-calibri-11-fitted.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/output/c09-history-unedited.xlsx
+43f90e5cbdc3871a35496096ac79fd5f85b4a81b8b814c5da77d5e3e949e9473  ./manifest.tsv
+$ <target-root>/release/excel-set <run>/gen-2
+inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353
+# generation 2 exits 0: inputs 8 (3 by substitution); cases 13; outputs 13; manifest items 353: as-expected
+$ (cd <run>/gen-2 && find . -type f | sort | xargs sha256sum)
+5eb230106867899d1c67e36d96a3abe7688e03c1f4b0a3125f9e7c455933c269  ./checklist.txt
+ae86d131c42c51c5b059ebd7b22bc43951b2da42ef981602a0bd5d0ab2db496f  ./files/input/c01-rename.xlsx
+3675db0bf22f674d794786c12c4e0d2dec8ffd778f31af5d7bb23e90d346f5f8  ./files/input/c02-remove.xlsx
+360dd6198472808c692f3e874c53ccb3c31812253a6b61a55f8d324b21c0cb5f  ./files/input/c03-shift.xlsx
+53a3949a76663d58a7347b77c8b0a445e72e0f111a01fd76c7936ca5e3ff1820  ./files/input/c04-rules.xlsx
+aec06d340bf38645fbf1a6fa95cff5e21df24fc19314688ad041029f206aafc8  ./files/input/c05-08-aptos-narrow-11.xlsx
+a1ec98ac7779bad77670f4156310c0e1388402f7932cef9e34124f7d363cae4a  ./files/input/c05-08-arial-10.xlsx
+3a066ad3de2e93a375a9ee9a90579c0af4c582611914d9480633581ceb34ccde  ./files/input/c05-08-calibri-11.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/input/c09-history.xlsx
+0a012be29b33a65ef43c50126cccf3553b04b3c409f4f4baa2243fecd00c39fb  ./files/output/c01a-rename-quoted-new.xlsx
+4af32435d056017809a8e6b076dcc1b28b2d4363e08cd3588791a08901b95c68  ./files/output/c01b-rename-bare-new.xlsx
+c3454072f98f2aac974fc46797367ff0547acf46ae4911ab78e74ed5a425a2c8  ./files/output/c01c-rename-quoted-old.xlsx
+38c351c28652dbcabe562c2fdf11c85178fbe9217ad5d2a74bc65a3fe7871cc2  ./files/output/c02-remove.xlsx
+744b01349c46ef57b8a9788cb366f2693832a1031c9768694a0d690a1416d810  ./files/output/c03a-insert-rows.xlsx
+47dd0a8df3075f1d9f9fb65eb8d51eb1f7e81dae98e08ded2c413573eef75c35  ./files/output/c03b-delete-rows.xlsx
+5479a8fcac51df446d070ae89c8b771b94299e7724eb65a4a0d225b545f9aa9f  ./files/output/c03c-insert-columns.xlsx
+406eb7b3d5b512d4aa79540053242511ebf125febbd63417656fc183927df1b0  ./files/output/c03d-delete-columns.xlsx
+34c521e54a4de5c3fede373dd22401ef53f32e2932b57b95a3a86c5d19df63a6  ./files/output/c04-rules-first-cell-deleted.xlsx
+0f682b24bf1bc85525efd6f10867e7528511a0201557f1144e49067ceb1bf95f  ./files/output/c05-08-aptos-narrow-11-fitted.xlsx
+128d5dd7e3d7ee8a03a297148fc54fad9f68dc37c3574a4630e7af24e2952b14  ./files/output/c05-08-arial-10-fitted.xlsx
+74e2b65c4c181cd5b4c52bd2d4b9fb940c250c15e7dc93cc431fd0d65746719d  ./files/output/c05-08-calibri-11-fitted.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/output/c09-history-unedited.xlsx
+43f90e5cbdc3871a35496096ac79fd5f85b4a81b8b814c5da77d5e3e949e9473  ./manifest.tsv
+# the two generations hold the same 23 files, byte for byte by sha256 (point 3): as-expected
+$ cut -f2,5 <run>/gen-1/manifest.tsv | sort -u
+c01-rename.xlsx	calls
+c02-remove.xlsx	calls
+c03-shift.xlsx	calls
+c04-rules.xlsx	calls
+c05-08-aptos-narrow-11.xlsx	substitution
+c05-08-arial-10.xlsx	substitution
+c05-08-calibri-11.xlsx	calls
+c09-history.xlsx	substitution
+# the manifest marks exactly the three inputs of ruling C 1 as built by substitution (ruling C 2): as-expected
+# and every other input as built by calls: as-expected
+$ cut -f1 <run>/gen-1/manifest.tsv | uniq -c
+     12 1a
+     12 1b
+     12 1c
+      9 2
+     16 3a
+     16 3b
+     16 3c
+     16 3d
+      3 4
+     80 5-8 calibri
+     80 5-8 arial
+     80 5-8 aptos
+      1 9
+$ cut -f7 <run>/gen-1/manifest.tsv | sort | uniq -c
+    254 cell
+      6 link
+      7 name
+      4 rule
+      8 series
+      2 validation
+     72 width
+$ grep -c : $ <run>/gen-1/checklist.txt
+24
+# the checklist holds 24 lines to fill (point 8): as-expected
+# ## every output against its input, entry by entry (tools/xlsx-diff)
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c01-rename.xlsx <run>/gen-1/files/output/c01a-rename-quoted-new.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1196	1196	308	308	a8557009	a8557009				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	changed	2	2	8	8	627	637	314	321	b2d733ff	cef391be	340			
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	706	706	216	216	a455e886	a455e886				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	1066	1090	479	483	91bc1a43	96d967df	336			
+entry	xl/styles.xml	identical	5	5	8	8	745	745	344	344	58190c51	58190c51				
+entry	xl/worksheets/_rels/sheet1.xml.rels	identical	6	6	8	8	298	298	182	182	1e604139	1e604139				
+entry	xl/worksheets/sheet2.xml	identical	7	7	8	8	384	384	229	229	8e1ae839	8e1ae839				
+entry	xl/worksheets/sheet3.xml	identical	8	8	8	8	388	388	231	231	eeceb635	eeceb635				
+entry	xl/charts/chart1.xml	changed	9	9	8	8	1720	1726	632	632	2e4784cd	0661c269	578			
+entry	xl/drawings/drawing1.xml	identical	10	10	8	8	1010	1010	381	381	983b13d6	983b13d6				
+entry	xl/drawings/_rels/drawing1.xml.rels	identical	11	11	8	8	292	292	181	181	1b99a2cf	1b99a2cf				
+xml	xl/workbook.xml	parse	ok	ok		0	0
+xml	xl/workbook.xml	values	15	15	2	2
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	38	38	4	4
+xml	xl/charts/chart1.xml	parse	ok	ok		0	0
+xml	xl/charts/chart1.xml	values	47	47	1	1
+archive	entries_in	12
+archive	entries_out	12
+archive	identical	9
+archive	recompressed	0
+archive	changed	3
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	4306
+archive	central_start_out	4317
+archive	uncompressed_in	8728
+archive	uncompressed_out	8768
+archive	compressed_in	3676
+archive	compressed_out	3687
+archive	bytes_in	5150
+archive	bytes_out	5161
+archive	files_identical	no
+archive	xml_compared	3
+archive	xml_parse_errors	0
+archive	xml_names_equal	3
+archive	xml_values_equal	0
+# c01a-rename-quoted-new: the entries its edit touches are exactly [changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml], every other entry identical: as-expected
+# c01a-rename-quoted-new: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c01-rename.xlsx <run>/gen-1/files/output/c01b-rename-bare-new.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1196	1196	308	308	a8557009	a8557009				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	changed	2	2	8	8	627	633	314	320	b2d733ff	a158a6d1	340			
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	706	706	216	216	a455e886	a455e886				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	1066	1078	479	485	91bc1a43	0bf58ff5	336			
+entry	xl/styles.xml	identical	5	5	8	8	745	745	344	344	58190c51	58190c51				
+entry	xl/worksheets/_rels/sheet1.xml.rels	identical	6	6	8	8	298	298	182	182	1e604139	1e604139				
+entry	xl/worksheets/sheet2.xml	identical	7	7	8	8	384	384	229	229	8e1ae839	8e1ae839				
+entry	xl/worksheets/sheet3.xml	identical	8	8	8	8	388	388	231	231	eeceb635	eeceb635				
+entry	xl/charts/chart1.xml	changed	9	9	8	8	1720	1723	632	633	2e4784cd	97c39d1c	578			
+entry	xl/drawings/drawing1.xml	identical	10	10	8	8	1010	1010	381	381	983b13d6	983b13d6				
+entry	xl/drawings/_rels/drawing1.xml.rels	identical	11	11	8	8	292	292	181	181	1b99a2cf	1b99a2cf				
+xml	xl/workbook.xml	parse	ok	ok		0	0
+xml	xl/workbook.xml	values	15	15	2	2
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	38	38	4	4
+xml	xl/charts/chart1.xml	parse	ok	ok		0	0
+xml	xl/charts/chart1.xml	values	47	47	1	1
+archive	entries_in	12
+archive	entries_out	12
+archive	identical	9
+archive	recompressed	0
+archive	changed	3
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	4306
+archive	central_start_out	4319
+archive	uncompressed_in	8728
+archive	uncompressed_out	8749
+archive	compressed_in	3676
+archive	compressed_out	3689
+archive	bytes_in	5150
+archive	bytes_out	5163
+archive	files_identical	no
+archive	xml_compared	3
+archive	xml_parse_errors	0
+archive	xml_names_equal	3
+archive	xml_values_equal	0
+# c01b-rename-bare-new: the entries its edit touches are exactly [changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml], every other entry identical: as-expected
+# c01b-rename-bare-new: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c01-rename.xlsx <run>/gen-1/files/output/c01c-rename-quoted-old.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1196	1196	308	308	a8557009	a8557009				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	changed	2	2	8	8	627	613	314	308	b2d733ff	f005ea77	384			
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	706	706	216	216	a455e886	a455e886				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	1066	1047	479	471	91bc1a43	420c1d65	592			
+entry	xl/styles.xml	identical	5	5	8	8	745	745	344	344	58190c51	58190c51				
+entry	xl/worksheets/_rels/sheet1.xml.rels	identical	6	6	8	8	298	298	182	182	1e604139	1e604139				
+entry	xl/worksheets/sheet2.xml	identical	7	7	8	8	384	384	229	229	8e1ae839	8e1ae839				
+entry	xl/worksheets/sheet3.xml	identical	8	8	8	8	388	388	231	231	eeceb635	eeceb635				
+entry	xl/charts/chart1.xml	changed	9	9	8	8	1720	1717	632	628	2e4784cd	2e1a268d	688			
+entry	xl/drawings/drawing1.xml	identical	10	10	8	8	1010	1010	381	381	983b13d6	983b13d6				
+entry	xl/drawings/_rels/drawing1.xml.rels	identical	11	11	8	8	292	292	181	181	1b99a2cf	1b99a2cf				
+xml	xl/workbook.xml	parse	ok	ok		0	0
+xml	xl/workbook.xml	values	15	15	2	2
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	38	38	3	3
+xml	xl/charts/chart1.xml	parse	ok	ok		0	0
+xml	xl/charts/chart1.xml	values	47	47	1	1
+archive	entries_in	12
+archive	entries_out	12
+archive	identical	9
+archive	recompressed	0
+archive	changed	3
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	4306
+archive	central_start_out	4288
+archive	uncompressed_in	8728
+archive	uncompressed_out	8692
+archive	compressed_in	3676
+archive	compressed_out	3658
+archive	bytes_in	5150
+archive	bytes_out	5132
+archive	files_identical	no
+archive	xml_compared	3
+archive	xml_parse_errors	0
+archive	xml_names_equal	3
+archive	xml_values_equal	0
+# c01c-rename-quoted-old: the entries its edit touches are exactly [changed:xl/charts/chart1.xml changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml], every other entry identical: as-expected
+# c01c-rename-quoted-old: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c02-remove.xlsx <run>/gen-1/files/output/c02-remove.xlsx
+entry	[Content_Types].xml	changed	0	0	8	8	1332	1196	313	308	f21b6f45	b843f445	848			
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	changed	2	2	8	8	595	551	306	300	acdc18de	ab5d0a0f	385			
+entry	xl/_rels/workbook.xml.rels	changed	3	3	8	8	847	706	222	216	81e01900	aa0cf78b	570			
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	676	676	331	335	7a8ad893	047affcd	336	12	549	
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+entry	xl/worksheets/_rels/sheet1.xml.rels	identical	6	6	8	8	298	298	182	182	1e604139	1e604139				
+entry	xl/worksheets/sheet2.xml	identical	7	7	8	8	385	385	229	229	3119f817	3119f817				
+entry	xl/worksheets/sheet3.xml	dropped	8		8		384		228		6708467f					
+entry	xl/worksheets/sheet4.xml	identical	9	8	8	8	384	384	229	229	50726369	50726369				
+entry	xl/charts/chart1.xml	identical	10	9	8	8	1715	1715	627	627	aa77b7c6	aa77b7c6				
+entry	xl/drawings/drawing1.xml	identical	11	10	8	8	1009	1009	380	380	7df2b378	7df2b378				
+entry	xl/drawings/_rels/drawing1.xml.rels	identical	12	11	8	8	292	292	181	181	1b99a2cf	1b99a2cf				
+xml	[Content_Types].xml	parse	ok	ok		0	0
+xml	[Content_Types].xml	element	{http://schemas.openxmlformats.org/package/2006/content-types}Override	8	7
+xml	[Content_Types].xml	attribute	{http://schemas.openxmlformats.org/package/2006/content-types}Override@{}ContentType	8	7
+xml	[Content_Types].xml	attribute	{http://schemas.openxmlformats.org/package/2006/content-types}Override@{}PartName	8	7
+xml	[Content_Types].xml	values	20	18	2	0
+xml	xl/workbook.xml	parse	ok	ok		0	0
+xml	xl/workbook.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet	4	3
+xml	xl/workbook.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet@{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id	4	3
+xml	xl/workbook.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet@{}name	4	3
+xml	xl/workbook.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}sheet@{}sheetId	4	3
+xml	xl/workbook.xml	values	16	13	4	1
+xml	xl/_rels/workbook.xml.rels	parse	ok	ok		0	0
+xml	xl/_rels/workbook.xml.rels	element	{http://schemas.openxmlformats.org/package/2006/relationships}Relationship	5	4
+xml	xl/_rels/workbook.xml.rels	attribute	{http://schemas.openxmlformats.org/package/2006/relationships}Relationship@{}Id	5	4
+xml	xl/_rels/workbook.xml.rels	attribute	{http://schemas.openxmlformats.org/package/2006/relationships}Relationship@{}Target	5	4
+xml	xl/_rels/workbook.xml.rels	attribute	{http://schemas.openxmlformats.org/package/2006/relationships}Relationship@{}Type	5	4
+xml	xl/_rels/workbook.xml.rels	values	15	12	3	0
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	24	24	3	3
+archive	entries_in	13
+archive	entries_out	12
+archive	identical	8
+archive	recompressed	0
+archive	changed	4
+archive	dropped	1
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	4419
+archive	central_start_out	4124
+archive	uncompressed_in	8907
+archive	uncompressed_out	8202
+archive	compressed_in	3735
+archive	compressed_out	3494
+archive	bytes_in	5333
+archive	bytes_out	4968
+archive	files_identical	no
+archive	xml_compared	4
+archive	xml_parse_errors	0
+archive	xml_names_equal	1
+archive	xml_values_equal	0
+# c02-remove: the entries its edit touches are exactly [changed:[Content_Types].xml changed:xl/_rels/workbook.xml.rels changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml dropped:xl/worksheets/sheet3.xml], every other entry identical: as-expected
+# c02-remove: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c03-shift.xlsx <run>/gen-1/files/output/c03a-insert-rows.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	816	816	274	274	19bfc30c	19bfc30c				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	419	419	247	247	47ebbccf	47ebbccf				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	565	565	209	209	af7f3d9b	af7f3d9b				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3469	3484	666	666	c20ea2d6	21ef7243	469			
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	736	737	281	282	f2e489b1	56ed3a84	247			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	264	264	16	16
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	values	35	35	4	4
+archive	entries_in	7
+archive	entries_out	7
+archive	identical	5
+archive	recompressed	0
+archive	changed	2
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	2526
+archive	central_start_out	2527
+archive	uncompressed_in	6995
+archive	uncompressed_out	7011
+archive	compressed_in	2184
+archive	compressed_out	2185
+archive	bytes_in	3002
+archive	bytes_out	3003
+archive	files_identical	no
+archive	xml_compared	2
+archive	xml_parse_errors	0
+archive	xml_names_equal	2
+archive	xml_values_equal	0
+# c03a-insert-rows: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml], every other entry identical: as-expected
+# c03a-insert-rows: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c03-shift.xlsx <run>/gen-1/files/output/c03b-delete-rows.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	816	816	274	274	19bfc30c	19bfc30c				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	419	419	247	247	47ebbccf	47ebbccf				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	565	565	209	209	af7f3d9b	af7f3d9b				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3469	3145	666	616	c20ea2d6	d46227b9	469			
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	736	739	281	288	f2e489b1	09316d7f	246			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c	122	110
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row	20	18
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}v	120	108
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c@{}r	122	110
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row@{}r	20	18
+xml	xl/worksheets/sheet1.xml	values	264	238	28	2
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	values	35	35	4	4
+archive	entries_in	7
+archive	entries_out	7
+archive	identical	5
+archive	recompressed	0
+archive	changed	2
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	2526
+archive	central_start_out	2483
+archive	uncompressed_in	6995
+archive	uncompressed_out	6674
+archive	compressed_in	2184
+archive	compressed_out	2141
+archive	bytes_in	3002
+archive	bytes_out	2959
+archive	files_identical	no
+archive	xml_compared	2
+archive	xml_parse_errors	0
+archive	xml_names_equal	1
+archive	xml_values_equal	0
+# c03b-delete-rows: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml], every other entry identical: as-expected
+# c03b-delete-rows: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c03-shift.xlsx <run>/gen-1/files/output/c03c-insert-columns.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	816	816	274	274	19bfc30c	19bfc30c				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	419	419	247	247	47ebbccf	47ebbccf				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	565	565	209	209	af7f3d9b	af7f3d9b				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3469	3469	666	667	c20ea2d6	eacd990a	207	82	3420	
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	736	736	281	280	f2e489b1	98d6e880	274	9	662	
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	values	264	264	22	22
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	values	35	35	5	5
+archive	entries_in	7
+archive	entries_out	7
+archive	identical	5
+archive	recompressed	0
+archive	changed	2
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	2526
+archive	central_start_out	2526
+archive	uncompressed_in	6995
+archive	uncompressed_out	6995
+archive	compressed_in	2184
+archive	compressed_out	2184
+archive	bytes_in	3002
+archive	bytes_out	3002
+archive	files_identical	no
+archive	xml_compared	2
+archive	xml_parse_errors	0
+archive	xml_names_equal	2
+archive	xml_values_equal	0
+# c03c-insert-columns: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml], every other entry identical: as-expected
+# c03c-insert-columns: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c03-shift.xlsx <run>/gen-1/files/output/c03d-delete-columns.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	816	816	274	274	19bfc30c	19bfc30c				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	419	419	247	247	47ebbccf	47ebbccf				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	565	565	209	209	af7f3d9b	af7f3d9b				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3469	2987	666	607	c20ea2d6	b65ec9aa	215			
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	736	741	281	284	f2e489b1	7eb35397	274			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c	122	102
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}v	120	100
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c@{}r	122	102
+xml	xl/worksheets/sheet1.xml	values	264	224	42	2
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	values	35	35	5	5
+archive	entries_in	7
+archive	entries_out	7
+archive	identical	5
+archive	recompressed	0
+archive	changed	2
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	2526
+archive	central_start_out	2470
+archive	uncompressed_in	6995
+archive	uncompressed_out	6518
+archive	compressed_in	2184
+archive	compressed_out	2128
+archive	bytes_in	3002
+archive	bytes_out	2946
+archive	files_identical	no
+archive	xml_compared	2
+archive	xml_parse_errors	0
+archive	xml_names_equal	1
+archive	xml_values_equal	0
+# c03d-delete-columns: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml], every other entry identical: as-expected
+# c03d-delete-columns: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c04-rules.xlsx <run>/gen-1/files/output/c04-rules-first-cell-deleted.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	680	680	269	269	cc79080a	cc79080a				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	changed	2	2	8	8	348	376	218	236	d0369939	e5df9480	338			
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	424	424	201	201	8a9642e0	8a9642e0				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	1190	1124	485	473	3df84ae9	39877fc3	265			
+entry	xl/styles.xml	identical	5	5	8	8	745	745	344	344	58190c51	58190c51				
+xml	xl/workbook.xml	parse	ok	ok		0	0
+xml	xl/workbook.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}calcPr	0	1
+xml	xl/workbook.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}calcPr@{}fullCalcOnLoad	0	1
+xml	xl/workbook.xml	values	4	5	0	1
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c	19	17
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row	10	9
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}v	18	16
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}c@{}r	19	17
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row@{}r	10	9
+xml	xl/worksheets/sheet1.xml	values	64	59	7	2
+archive	entries_in	6
+archive	entries_out	6
+archive	identical	4
+archive	recompressed	0
+archive	changed	2
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	1984
+archive	central_start_out	1990
+archive	uncompressed_in	3683
+archive	uncompressed_out	3645
+archive	compressed_in	1696
+archive	compressed_out	1702
+archive	bytes_in	2390
+archive	bytes_out	2396
+archive	files_identical	no
+archive	xml_compared	2
+archive	xml_parse_errors	0
+archive	xml_names_equal	0
+archive	xml_values_equal	0
+# c04-rules-first-cell-deleted: the entries its edit touches are exactly [changed:xl/workbook.xml changed:xl/worksheets/sheet1.xml], every other entry identical: as-expected
+# c04-rules-first-cell-deleted: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c05-08-calibri-11.xlsx <run>/gen-1/files/output/c05-08-calibri-11-fitted.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1088	1088	287	287	7fd25685	7fd25685				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	487	487	256	256	60383095	60383095				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	847	847	222	222	81e01900	81e01900				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3157	3516	406	513	6182164f	7fc0a35d	134			
+entry	xl/styles.xml	identical	5	5	8	8	4833	4833	687	687	38423edf	38423edf				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	512	801	256	342	d18925e3	33178c91	134			
+entry	xl/worksheets/sheet3.xml	changed	7	7	8	8	423	825	238	342	0daf8c33	eafb8326	134			
+entry	xl/worksheets/sheet4.xml	changed	8	8	8	8	1008	1342	321	410	b4ade2e0	3d6400cd	134			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet1.xml	values	155	179	0	24
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	5
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	5
+xml	xl/worksheets/sheet2.xml	values	22	42	0	20
+xml	xl/worksheets/sheet3.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	7
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	7
+xml	xl/worksheets/sheet3.xml	values	22	50	0	28
+xml	xl/worksheets/sheet4.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet4.xml	values	42	66	0	24
+archive	entries_in	9
+archive	entries_out	9
+archive	identical	5
+archive	recompressed	0
+archive	changed	4
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	3302
+archive	central_start_out	3688
+archive	uncompressed_in	12651
+archive	uncompressed_out	14035
+archive	compressed_in	2852
+archive	compressed_out	3238
+archive	bytes_in	3918
+archive	bytes_out	4304
+archive	files_identical	no
+archive	xml_compared	4
+archive	xml_parse_errors	0
+archive	xml_names_equal	0
+archive	xml_values_equal	0
+# c05-08-calibri-11-fitted: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml], every other entry identical: as-expected
+# c05-08-calibri-11-fitted: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c05-08-arial-10.xlsx <run>/gen-1/files/output/c05-08-arial-10-fitted.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1088	1088	287	287	7fd25685	7fd25685				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	487	487	256	256	60383095	60383095				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	847	847	222	222	81e01900	81e01900				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3157	3497	406	506	6182164f	a172270f	134			
+entry	xl/styles.xml	identical	5	5	8	8	4831	4831	689	689	98ab4ee8	98ab4ee8				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	512	808	256	342	d18925e3	b638b567	134			
+entry	xl/worksheets/sheet3.xml	changed	7	7	8	8	423	832	238	342	0daf8c33	621ef11a	134			
+entry	xl/worksheets/sheet4.xml	changed	8	8	8	8	1008	1349	321	413	b4ade2e0	33b7af33	134			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet1.xml	values	155	179	0	24
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	5
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	5
+xml	xl/worksheets/sheet2.xml	values	22	42	0	20
+xml	xl/worksheets/sheet3.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	7
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	7
+xml	xl/worksheets/sheet3.xml	values	22	50	0	28
+xml	xl/worksheets/sheet4.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet4.xml	values	42	66	0	24
+archive	entries_in	9
+archive	entries_out	9
+archive	identical	5
+archive	recompressed	0
+archive	changed	4
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	3304
+archive	central_start_out	3686
+archive	uncompressed_in	12649
+archive	uncompressed_out	14035
+archive	compressed_in	2854
+archive	compressed_out	3236
+archive	bytes_in	3920
+archive	bytes_out	4302
+archive	files_identical	no
+archive	xml_compared	4
+archive	xml_parse_errors	0
+archive	xml_names_equal	0
+archive	xml_values_equal	0
+# c05-08-arial-10-fitted: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml], every other entry identical: as-expected
+# c05-08-arial-10-fitted: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c05-08-aptos-narrow-11.xlsx <run>/gen-1/files/output/c05-08-aptos-narrow-11-fitted.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	1088	1088	287	287	7fd25685	7fd25685				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	487	487	256	256	60383095	60383095				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	847	847	222	222	81e01900	81e01900				
+entry	xl/worksheets/sheet1.xml	changed	4	4	8	8	3157	3516	406	513	6182164f	7fc0a35d	134			
+entry	xl/styles.xml	identical	5	5	8	8	4838	4838	698	698	4b869cbe	4b869cbe				
+entry	xl/worksheets/sheet2.xml	changed	6	6	8	8	512	801	256	342	d18925e3	33178c91	134			
+entry	xl/worksheets/sheet3.xml	changed	7	7	8	8	423	825	238	342	0daf8c33	eafb8326	134			
+entry	xl/worksheets/sheet4.xml	changed	8	8	8	8	1008	1342	321	410	b4ade2e0	3d6400cd	134			
+xml	xl/worksheets/sheet1.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet1.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet1.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet1.xml	values	155	179	0	24
+xml	xl/worksheets/sheet2.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	5
+xml	xl/worksheets/sheet2.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	5
+xml	xl/worksheets/sheet2.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	5
+xml	xl/worksheets/sheet2.xml	values	22	42	0	20
+xml	xl/worksheets/sheet3.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	7
+xml	xl/worksheets/sheet3.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	7
+xml	xl/worksheets/sheet3.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	7
+xml	xl/worksheets/sheet3.xml	values	22	50	0	28
+xml	xl/worksheets/sheet4.xml	parse	ok	ok		0	0
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col	0	6
+xml	xl/worksheets/sheet4.xml	element	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}cols	0	1
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}customWidth	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}max	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}min	0	6
+xml	xl/worksheets/sheet4.xml	attribute	{http://schemas.openxmlformats.org/spreadsheetml/2006/main}col@{}width	0	6
+xml	xl/worksheets/sheet4.xml	values	42	66	0	24
+archive	entries_in	9
+archive	entries_out	9
+archive	identical	5
+archive	recompressed	0
+archive	changed	4
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	3313
+archive	central_start_out	3699
+archive	uncompressed_in	12656
+archive	uncompressed_out	14040
+archive	compressed_in	2863
+archive	compressed_out	3249
+archive	bytes_in	3929
+archive	bytes_out	4315
+archive	files_identical	no
+archive	xml_compared	4
+archive	xml_parse_errors	0
+archive	xml_names_equal	0
+archive	xml_values_equal	0
+# c05-08-aptos-narrow-11-fitted: the entries its edit touches are exactly [changed:xl/worksheets/sheet1.xml changed:xl/worksheets/sheet2.xml changed:xl/worksheets/sheet3.xml changed:xl/worksheets/sheet4.xml], every other entry identical: as-expected
+# c05-08-aptos-narrow-11-fitted: no flagged entry, no added entry, order preserved: as-expected
+$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/c09-history.xlsx <run>/gen-1/files/output/c09-history-unedited.xlsx
+entry	[Content_Types].xml	identical	0	0	8	8	680	680	269	269	cc79080a	cc79080a				
+entry	_rels/.rels	identical	1	1	8	8	296	296	179	179	82c75906	82c75906				
+entry	xl/workbook.xml	identical	2	2	8	8	350	350	219	219	306f7187	306f7187				
+entry	xl/_rels/workbook.xml.rels	identical	3	3	8	8	424	424	201	201	8a9642e0	8a9642e0				
+entry	xl/worksheets/sheet1.xml	identical	4	4	8	8	275	275	203	203	92cf8ada	92cf8ada				
+entry	xl/styles.xml	identical	5	5	8	8	694	694	328	328	4cd6edd6	4cd6edd6				
+archive	entries_in	6
+archive	entries_out	6
+archive	identical	6
+archive	recompressed	0
+archive	changed	0
+archive	dropped	0
+archive	added	0
+archive	flagged	0
+archive	order_preserved	yes
+archive	comment_equal	yes
+archive	prefix_in	0
+archive	prefix_out	0
+archive	central_start_in	1687
+archive	central_start_out	1687
+archive	uncompressed_in	2719
+archive	uncompressed_out	2719
+archive	compressed_in	1399
+archive	compressed_out	1399
+archive	bytes_in	2093
+archive	bytes_out	2093
+archive	files_identical	yes
+archive	xml_compared	0
+archive	xml_parse_errors	0
+archive	xml_names_equal	0
+archive	xml_values_equal	0
+# c09-history-unedited: the entries its edit touches are exactly [], every other entry identical: as-expected
+# c09-history-unedited: no flagged entry, no added entry, order preserved: as-expected
+# control: the reading lists a planted changed and dropped entry and not an identical one: as-expected
+# ## every output opened by LibreOffice (scripts/lo-check.sh, lo_check)
+# image: localhost/emend-lo:25.2.3-2-deb13u6, present locally; no pull, no install, no elevation
+$ podman image exists localhost/emend-lo:25.2.3-2-deb13u6
+# the pinned image is present: as-expected
+$ for each <run>/gen-1/files/output/<name>.xlsx: lo_check <it> <run>/lo-open/<name> <run>/lo-open/<name>.reason <it> (LO_IMAGE localhost/emend-lo:25.2.3-2-deb13u6, LO_TIMEOUT 600); counted
+opened 13 ok 13 fail 0 error 0
+# every output opened without error (13 ok, no fail, no error): as-expected
+$ lo_check <run>/ctl-lo/bad.xlsx (a planted file that is not a workbook)
+lo_check 1
+# control: the open check does not pass a planted file that is not a workbook (status other than 0): as-expected
+# ## the stage and its zip
+# the stage: <stage-root>/excel-check-m10-2026-12-11, the zip beside it
+# the stage and the zip are not there before this run: as-expected
+$ mkdir -m 700 <stage>; (umask 077; cp -r <run>/gen-1/. <stage>/; git show HEAD:scripts/excel-check-open.ps1 > <stage>/excel-check-open.ps1)
+# the stage was written: as-expected
+$ bash -c cd "$1" && find . -type f | sed "s#^\./##" | LC_ALL=C sort _ <stage-root>/excel-check-m10-2026-12-11
+checklist.txt
+excel-check-open.ps1
+files/input/c01-rename.xlsx
+files/input/c02-remove.xlsx
+files/input/c03-shift.xlsx
+files/input/c04-rules.xlsx
+files/input/c05-08-aptos-narrow-11.xlsx
+files/input/c05-08-arial-10.xlsx
+files/input/c05-08-calibri-11.xlsx
+files/input/c09-history.xlsx
+files/output/c01a-rename-quoted-new.xlsx
+files/output/c01b-rename-bare-new.xlsx
+files/output/c01c-rename-quoted-old.xlsx
+files/output/c02-remove.xlsx
+files/output/c03a-insert-rows.xlsx
+files/output/c03b-delete-rows.xlsx
+files/output/c03c-insert-columns.xlsx
+files/output/c03d-delete-columns.xlsx
+files/output/c04-rules-first-cell-deleted.xlsx
+files/output/c05-08-aptos-narrow-11-fitted.xlsx
+files/output/c05-08-arial-10-fitted.xlsx
+files/output/c05-08-calibri-11-fitted.xlsx
+files/output/c09-history-unedited.xlsx
+manifest.tsv
+# the stage holds exactly the 24 listed files (point 7): as-expected
+# every staged file is mode 600 and every staged directory 700: as-expected
+$ (cd <stage> && find . -type f ! -name excel-check-open.ps1 | sort | xargs sha256sum)
+5eb230106867899d1c67e36d96a3abe7688e03c1f4b0a3125f9e7c455933c269  ./checklist.txt
+ae86d131c42c51c5b059ebd7b22bc43951b2da42ef981602a0bd5d0ab2db496f  ./files/input/c01-rename.xlsx
+3675db0bf22f674d794786c12c4e0d2dec8ffd778f31af5d7bb23e90d346f5f8  ./files/input/c02-remove.xlsx
+360dd6198472808c692f3e874c53ccb3c31812253a6b61a55f8d324b21c0cb5f  ./files/input/c03-shift.xlsx
+53a3949a76663d58a7347b77c8b0a445e72e0f111a01fd76c7936ca5e3ff1820  ./files/input/c04-rules.xlsx
+aec06d340bf38645fbf1a6fa95cff5e21df24fc19314688ad041029f206aafc8  ./files/input/c05-08-aptos-narrow-11.xlsx
+a1ec98ac7779bad77670f4156310c0e1388402f7932cef9e34124f7d363cae4a  ./files/input/c05-08-arial-10.xlsx
+3a066ad3de2e93a375a9ee9a90579c0af4c582611914d9480633581ceb34ccde  ./files/input/c05-08-calibri-11.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/input/c09-history.xlsx
+0a012be29b33a65ef43c50126cccf3553b04b3c409f4f4baa2243fecd00c39fb  ./files/output/c01a-rename-quoted-new.xlsx
+4af32435d056017809a8e6b076dcc1b28b2d4363e08cd3588791a08901b95c68  ./files/output/c01b-rename-bare-new.xlsx
+c3454072f98f2aac974fc46797367ff0547acf46ae4911ab78e74ed5a425a2c8  ./files/output/c01c-rename-quoted-old.xlsx
+38c351c28652dbcabe562c2fdf11c85178fbe9217ad5d2a74bc65a3fe7871cc2  ./files/output/c02-remove.xlsx
+744b01349c46ef57b8a9788cb366f2693832a1031c9768694a0d690a1416d810  ./files/output/c03a-insert-rows.xlsx
+47dd0a8df3075f1d9f9fb65eb8d51eb1f7e81dae98e08ded2c413573eef75c35  ./files/output/c03b-delete-rows.xlsx
+5479a8fcac51df446d070ae89c8b771b94299e7724eb65a4a0d225b545f9aa9f  ./files/output/c03c-insert-columns.xlsx
+406eb7b3d5b512d4aa79540053242511ebf125febbd63417656fc183927df1b0  ./files/output/c03d-delete-columns.xlsx
+34c521e54a4de5c3fede373dd22401ef53f32e2932b57b95a3a86c5d19df63a6  ./files/output/c04-rules-first-cell-deleted.xlsx
+0f682b24bf1bc85525efd6f10867e7528511a0201557f1144e49067ceb1bf95f  ./files/output/c05-08-aptos-narrow-11-fitted.xlsx
+128d5dd7e3d7ee8a03a297148fc54fad9f68dc37c3574a4630e7af24e2952b14  ./files/output/c05-08-arial-10-fitted.xlsx
+74e2b65c4c181cd5b4c52bd2d4b9fb940c250c15e7dc93cc431fd0d65746719d  ./files/output/c05-08-calibri-11-fitted.xlsx
+e06a7e110ae3fca94b0324b6f780e3224cbc4f91835570c3937c8ef1656a7164  ./files/output/c09-history-unedited.xlsx
+43f90e5cbdc3871a35496096ac79fd5f85b4a81b8b814c5da77d5e3e949e9473  ./manifest.tsv
+# every staged file of the set is generation 1's, byte for byte: as-expected
+# the staged opener is the repository's at HEAD: as-expected
+$ find <corpus> -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | sort > <run>/corpus.sha (sha256 alone)
+39
+# the corpus's 39 workbooks were hashed: as-expected
+# no staged file has the sha256 of a corpus workbook (no corpus workbook in the stage): as-expected
+# control: the same comparison finds a planted shared hash: as-expected
+$ python3 zipfile, stored (ZIP_STORED), every staged file under the folder name excel-check-m10-2026-12-11/, written to <stage>.zip (umask 077)
+# the zip was written: as-expected
+$ python3 -I -B -c '<read the zip back: entries, entries whose bytes are the staged file, stored, testzip>' <stage> <stage>.zip
+entries 24; entries whose bytes are the staged file's: 24; stored: 24; testzip: ok
+# the zip holds every staged file once, byte for byte, every entry stored, and tests clean: as-expected
+# the zip is mode 600: as-expected
+# the zip (never committed): <stage-root>/excel-check-m10-2026-12-11.zip, 131652 bytes, sha256 f02a675d24741a69baed9d475646fa10012c2d2bc2a0adcfdc38331d517b7307
+# ## the text scans, the privacy scan over 41f61e4..HEAD, the tree at the end
+# scripts/excel-check-open.ps1: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# scripts/excel-check-compare.py: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# scripts/excel-check-compare-test.py: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/src/main.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/src/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/Cargo.toml: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's manifest.tsv: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's checklist.txt: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+$ grep -n -E '<EMAIL_RE>' <phase>/scripts/m10p5-p2-verify.sh
+# this script's text holds no address (grep exit 1, no line): as-expected
+# this script's text: no non-ASCII byte, no U+2014: as-expected
+# control: the same pattern finds a planted address: as-expected
+$ scripts/privacy.sh --range 41f61e4..HEAD
+privacy: 4 commit(s), 3291 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0 and prints PASS privacy: as-expected
+# it scanned 4 commits with 0 findings: as-expected
+$ git grep -c -F <U+2014> HEAD
+# the tree at HEAD holds no U+2014 (exit 1, no output): as-expected
+$ git status --porcelain
+# the tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+$ grep -r -l -F '<the NUL warning>' <run> --exclude-dir=target --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo-open
+# no output file of the run holds bash's NUL warning (grep exit 1, no line): as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-11T17:38:18Z
+# gate log checks all as expected: yes
+# script exit status: 0
