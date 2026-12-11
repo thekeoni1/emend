@@ -703,6 +703,141 @@ fn workbook_options_take_the_first() {
 
 // ----------------------------------------------------------------- errors
 
+/// The eight parts the planted-part check of `specs/0058` ruling A 5 leaves
+/// open one at a time, each with the call that reads it whole.
+#[cfg(feature = "metadata")]
+const PLANTED: [&str; 8] = [
+    "[Content_Types].xml",
+    "_rels/.rels",
+    "xl/workbook.xml",
+    "xl/_rels/workbook.xml.rels",
+    "xl/worksheets/sheet1.xml",
+    "xl/sharedStrings.xml",
+    "xl/styles.xml",
+    "docProps/core.xml",
+];
+
+/// The smallest package with a shared strings part, a style sheet and core
+/// properties beside it, every part closed.
+#[cfg(feature = "metadata")]
+fn planted_parts() -> Parts {
+    let mut parts = smallest();
+    set(
+        &mut parts,
+        b"_rels/.rels",
+        rels(&format!(
+            "{}{}",
+            relationship(
+                "rId1",
+                &format!("{ATTR_NS}/officeDocument"),
+                "xl/workbook.xml"
+            ),
+            relationship(
+                "rId2",
+                "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties",
+                "docProps/core.xml"
+            ),
+        )),
+    );
+    set(
+        &mut parts,
+        b"xl/_rels/workbook.xml.rels",
+        rels(&format!(
+            "{}{}{}",
+            relationship(
+                "rId1",
+                &format!("{ATTR_NS}/worksheet"),
+                "worksheets/sheet1.xml"
+            ),
+            relationship("rId2", &format!("{ATTR_NS}/styles"), "styles.xml"),
+            relationship(
+                "rId3",
+                &format!("{ATTR_NS}/sharedStrings"),
+                "sharedStrings.xml"
+            ),
+        )),
+    );
+    set(
+        &mut parts,
+        SHEET,
+        format!(
+            "{DECLARATION}\n<worksheet xmlns=\"{MAIN_NS}\"><sheetData><row r=\"1\">\
+             <c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\"><v>2</v></c></row></sheetData></worksheet>"
+        ),
+    );
+    set(
+        &mut parts,
+        b"xl/styles.xml",
+        format!(
+            "{DECLARATION}\n<styleSheet xmlns=\"{MAIN_NS}\"><fonts count=\"1\"><font><sz val=\"11\"/>\
+             <name val=\"Calibri\"/></font></fonts><fills count=\"1\"><fill><patternFill \
+             patternType=\"none\"/></fill></fills><borders count=\"1\"><border/></borders>\
+             <cellStyleXfs count=\"1\"><xf/></cellStyleXfs><cellXfs count=\"1\"><xf xfId=\"0\"/>\
+             </cellXfs></styleSheet>"
+        ),
+    );
+    with_part(
+        &mut parts,
+        "xl/sharedStrings.xml",
+        &format!(
+            "{DECLARATION}\n<sst xmlns=\"{MAIN_NS}\" count=\"1\" uniqueCount=\"1\"><si><t>x</t></si></sst>"
+        ),
+        Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"),
+    );
+    with_part(
+        &mut parts,
+        "docProps/core.xml",
+        &format!(
+            "{DECLARATION}\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" \
+             xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>t</dc:title></cp:coreProperties>"
+        ),
+        Some("application/vnd.openxmlformats-package.core-properties+xml"),
+    );
+    parts
+}
+
+/// The call that reads `name` of [`planted_parts`] whole, on `package`.
+#[cfg(feature = "metadata")]
+fn read_planted(package: &mut Package<Cursor<Vec<u8>>>, name: &str) -> Result<(), Error> {
+    match name {
+        "[Content_Types].xml" => package.content_types().map(|_| ()),
+        "_rels/.rels" | "xl/workbook.xml" => package.workbook().map(|_| ()),
+        "xl/_rels/workbook.xml.rels" => package.relationships(b"xl/workbook.xml").map(|_| ()),
+        "xl/worksheets/sheet1.xml" => package
+            .cells(SHEET)?
+            .collect::<Result<Vec<_>, _>>()
+            .map(|_| ()),
+        "xl/sharedStrings.xml" => package.shared_strings().map(|_| ()),
+        "xl/styles.xml" => package.styles().map(|_| ()),
+        "docProps/core.xml" => package.properties().map(|_| ()),
+        other => panic!("no reader for {other}"),
+    }
+}
+
+#[test]
+#[cfg(feature = "metadata")]
+fn each_of_eight_planted_parts_left_open_is_refused_by_its_reader() {
+    // `specs/0058-excel-check-and-release-0-2-0.md`, ruling A 5: the
+    // planted-part experiment of P1's measurement, as a test. Every part
+    // closed, each call reads; each part in turn with its root's end tag
+    // taken off, its call refuses with `Error::Xml`.
+    for name in PLANTED {
+        let mut package = package(planted_parts());
+        read_planted(&mut package, name).unwrap_or_else(|e| panic!("{name} closed: {e:?}"));
+    }
+    for name in PLANTED {
+        let mut parts = planted_parts();
+        let text = part_text(&parts, name.as_bytes());
+        let at = text.rfind("</").expect("a root end tag");
+        set(&mut parts, name.as_bytes(), text[..at].to_string());
+        let mut package = package(parts);
+        match read_planted(&mut package, name) {
+            Err(Error::Xml(_)) => {}
+            other => panic!("{name} left open: expected an xml error, got {other:?}"),
+        }
+    }
+}
+
 #[test]
 fn a_part_whose_root_is_not_closed_is_refused_by_a_reader_and_a_rewrite() {
     // `specs/0058-excel-check-and-release-0-2-0.md`, ruling A 2 and 4: the
