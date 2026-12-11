@@ -328,7 +328,8 @@ fn rename_input() -> Result<Vec<u8>, Error> {
 /// defined name points into it; a chart series reads from it. P3a's
 /// additions (`specs/0058` rulings H 5 and I 4): a range starting at it, a
 /// range of it alone, a whole column, a name scoped to it used from `Main`,
-/// and a conditional format's formula naming it.
+/// a conditional format's formula naming it, and two references to it
+/// joined by the range operator.
 fn remove_input() -> Result<Vec<u8>, Error> {
     let mut p = Package::new()?;
     p.rename_sheet("Sheet1", "Main")?;
@@ -350,6 +351,7 @@ fn remove_input() -> Result<Vec<u8>, Error> {
     formula(&mut p, m, "A9", "SUM(Gone:Gone!B2)")?;
     formula(&mut p, m, "A10", "SUM(Gone!B:B)")?;
     formula(&mut p, m, "A11", "Gone!GoneLocal")?;
+    formula(&mut p, m, "A12", "SUM(Gone!B2:Gone!B4)")?;
     p.add_defined_name("GoneRange", "Gone!$B$2:$B$4", None)?;
     p.add_defined_name("GoneLocal", "Gone!$B$2", Some("Gone"))?;
     let bold = p.add_differential_style(&bold_font())?;
@@ -751,6 +753,7 @@ fn remove_items() -> Vec<Item> {
         ("Main", "cell", "A9"),
         ("Main", "cell", "A10"),
         ("Main", "cell", "A11"),
+        ("Main", "cell", "A12"),
         ("Main", "rule", "1"),
         ("Main", "name", "GoneRange"),
         ("Main", "series", "1:1"),

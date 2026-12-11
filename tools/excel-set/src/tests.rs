@@ -238,6 +238,9 @@ fn the_removal_output_holds_excels_forms() {
         ("A9", "SUM(#REF!)"),
         ("A10", "SUM(#REF!)"),
         ("A11", "#REF!"),
+        // Each reference of the range operator alone; whether Excel writes
+        // and accepts it the second check asks.
+        ("A12", "SUM(#REF!:#REF!)"),
     ] {
         let want = format!("<c r=\"{at}\"><f>{f}</f>");
         assert!(main.contains(&want), "{want}");

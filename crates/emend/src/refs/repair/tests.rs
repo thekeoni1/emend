@@ -986,6 +986,10 @@ fn a_removal_writes_ref_whole_in_the_spans_place() {
             ("Data!Tbl[Col]", Some(("#REF!", 1))),
             ("Data!Fn(1)", Some(("#REF!(1)", 1))),
             ("Data!A1:Data!A5", Some(("#REF!:#REF!", 2))),
+            // Two references joined by the range operator: each written
+            // whole, as the rule reads them apart; Excel's own form is not
+            // known (the set's case 2, A12).
+            ("SUM(Data!B2:Data!B4)", Some(("SUM(#REF!:#REF!)", 2))),
             // Each kind left as written.
             ("A1+B2", None),
             ("Other!A1", None),
