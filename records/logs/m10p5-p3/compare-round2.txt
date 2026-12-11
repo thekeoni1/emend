@@ -1,0 +1,408 @@
+case	sheet	kind	item	result	emend_text	excel_text	emend_shown	excel_shown	emend_width	excel_stored	excel_fit	digits
+1a	Main	cell	A2	equal	='New Data'!B2*2	='New Data'!B2*2	20	20				
+1a	Main	cell	A3	equal	=SUM('New Data'!B2:B4)	=SUM('New Data'!B2:B4)	60	60				
+1a	Main	cell	A4	equal	='Old Data'!B2+1	='Old Data'!B2+1	11	11				
+1a	Main	cell	A5	equal	=SUM('Old Data'!B2:B4)	=SUM('Old Data'!B2:B4)	60	60				
+1a	Main	cell	A6	equal	=SUM(DataRange)+SUM(OldRange)	=SUM(DataRange)+SUM(OldRange)	120	120				
+1a	Main	name	DataRange	equal	='New Data'!$B$2:$B$4	='New Data'!$B$2:$B$4						
+1a	Main	name	OldRange	equal	='Old Data'!$B$2:$B$4	='Old Data'!$B$2:$B$4						
+1a	Main	rule	1	equal	=A2>'New Data'!$B$2	=A2>'New Data'!$B$2	A2:A5	A2:A5				
+1a	Main	link	C2	differs	'New Data'!A1	Data!A1						
+1a	Main	link	C3	equal	'Old Data'!A1	'Old Data'!A1						
+1a	Main	series	1:1	equal	=SERIES(,,'New Data'!$B$2:$B$4,1)	=SERIES(,,'New Data'!$B$2:$B$4,1)						
+1a	Main	series	1:2	equal	=SERIES(,,'Old Data'!$B$2:$B$4,2)	=SERIES(,,'Old Data'!$B$2:$B$4,2)						
+1b	Main	cell	A2	equal	=Figures!B2*2	=Figures!B2*2	20	20				
+1b	Main	cell	A3	equal	=SUM(Figures!B2:B4)	=SUM(Figures!B2:B4)	60	60				
+1b	Main	cell	A4	equal	='Old Data'!B2+1	='Old Data'!B2+1	11	11				
+1b	Main	cell	A5	equal	=SUM('Old Data'!B2:B4)	=SUM('Old Data'!B2:B4)	60	60				
+1b	Main	cell	A6	equal	=SUM(DataRange)+SUM(OldRange)	=SUM(DataRange)+SUM(OldRange)	120	120				
+1b	Main	name	DataRange	equal	=Figures!$B$2:$B$4	=Figures!$B$2:$B$4						
+1b	Main	name	OldRange	equal	='Old Data'!$B$2:$B$4	='Old Data'!$B$2:$B$4						
+1b	Main	rule	1	equal	=A2>Figures!$B$2	=A2>Figures!$B$2	A2:A5	A2:A5				
+1b	Main	link	C2	differs	Figures!A1	Data!A1						
+1b	Main	link	C3	equal	'Old Data'!A1	'Old Data'!A1						
+1b	Main	series	1:1	equal	=SERIES(,,Figures!$B$2:$B$4,1)	=SERIES(,,Figures!$B$2:$B$4,1)						
+1b	Main	series	1:2	equal	=SERIES(,,'Old Data'!$B$2:$B$4,2)	=SERIES(,,'Old Data'!$B$2:$B$4,2)						
+1c	Main	cell	A2	equal	=Data!B2*2	=Data!B2*2	20	20				
+1c	Main	cell	A3	equal	=SUM(Data!B2:B4)	=SUM(Data!B2:B4)	60	60				
+1c	Main	cell	A4	equal	=Archive!B2+1	=Archive!B2+1	11	11				
+1c	Main	cell	A5	equal	=SUM(Archive!B2:B4)	=SUM(Archive!B2:B4)	60	60				
+1c	Main	cell	A6	equal	=SUM(DataRange)+SUM(OldRange)	=SUM(DataRange)+SUM(OldRange)	120	120				
+1c	Main	name	DataRange	equal	=Data!$B$2:$B$4	=Data!$B$2:$B$4						
+1c	Main	name	OldRange	equal	=Archive!$B$2:$B$4	=Archive!$B$2:$B$4						
+1c	Main	rule	1	equal	=A2>Data!$B$2	=A2>Data!$B$2	A2:A5	A2:A5				
+1c	Main	link	C2	equal	Data!A1	Data!A1						
+1c	Main	link	C3	differs	Archive!A1	'Old Data'!A1						
+1c	Main	series	1:1	equal	=SERIES(,,Data!$B$2:$B$4,1)	=SERIES(,,Data!$B$2:$B$4,1)						
+1c	Main	series	1:2	equal	=SERIES(,,Archive!$B$2:$B$4,2)	=SERIES(,,Archive!$B$2:$B$4,2)						
+2	Main	cell	A2	differs	=#REF!	=#REF!B2	#REF!	#REF!				
+2	Main	cell	A3	differs	=SUM(#REF!)	=SUM(#REF!B2:B4)	#REF!	#REF!				
+2	Main	cell	A4	equal	=SUM(First:Last!B2)	=SUM(First:Last!B2)	20	20				
+2	Main	cell	A5	equal	=SUM(First!B2)	=SUM(First!B2)	10	10				
+2	Main	cell	A6	differs	=#REF!+First!B3*2	=#REF!B2+First!B3*2	#REF!	#REF!				
+2	Main	cell	A7	equal	=SUM(GoneRange)	=SUM(GoneRange)	#REF!	#REF!				
+2	Main	cell	A8	equal	=SUM(Last!B2)	=SUM(Last!B2)	10	10				
+2	Main	cell	A9	differs	=SUM(#REF!)	=SUM(#REF!B2)	#REF!	#REF!				
+2	Main	cell	A10	differs	=SUM(#REF!)	=SUM(#REF!B:B)	#REF!	#REF!				
+2	Main	cell	A11	differs	=#REF!	='c02-remove.xlsx'!GoneLocal	#REF!	#REF!				
+2	Main	cell	A12	differs	=SUM(#REF!:#REF!)	=SUM(#REF!B2:#REF!B4)	#REF!	#REF!				
+2	Main	rule	1	differs	=A2>#REF!	=A2>#REF!$B$2	A2:A11	A2:A11				
+2	Main	name	GoneRange	differs	=#REF!#REF!	=#REF!$B$2:$B$4						
+2	Main	series	1:1	differs	=SERIES(,,First!$B$2:$B$4,1)							
+2	Main	series	1:2	error	read-error	=SERIES(,,First!$B$2:$B$4,2)						
+3a	Calc	cell	A1	equal	=Grid!B2	=Grid!B2	22	22				
+3a	Calc	cell	A2	equal	=Grid!B8	=Grid!B8	62	62				
+3a	Calc	cell	A3	equal	=Grid!B14	=Grid!B14	122	122				
+3a	Calc	cell	A4	equal	=SUM(Grid!B4:B10)	=SUM(Grid!B4:B10)	310	310				
+3a	Calc	cell	A5	equal	=SUM(Grid!B7:B8)	=SUM(Grid!B7:B8)	114	114				
+3a	Calc	cell	A6	equal	=SUM(Grid!3:3)	=SUM(Grid!3:3)	301	301				
+3a	Calc	cell	A7	equal	=SUM(Grid!C:C)	=SUM(Grid!C:C)	2160	2160				
+3a	Calc	cell	B1	equal	=Grid!A2	=Grid!A2	21	21				
+3a	Calc	cell	B2	equal	=Grid!C2	=Grid!C2	23	23				
+3a	Calc	cell	B3	equal	=Grid!E2	=Grid!E2	25	25				
+3a	Calc	cell	B4	equal	=SUM(Grid!B2:D2)	=SUM(Grid!B2:D2)	69	69				
+3a	Calc	cell	B5	equal	=SUM(Grid!C2:C3)	=SUM(Grid!C2:C3)	56	56				
+3a	Calc	cell	B6	equal	=SUM(Grid!D:D)	=SUM(Grid!D:D)	2180	2180				
+3a	Calc	cell	B7	equal	=SUM(Grid!2:2)	=SUM(Grid!2:2)	451	451				
+3a	Grid	cell	H2	equal	=SUM(B4:B10)	=SUM(B4:B10)	310	310				
+3a	Grid	cell	H3	equal	=B14-B2	=B14-B2	100	100				
+3b	Calc	cell	A1	equal	=Grid!B2	=Grid!B2	22	22				
+3b	Calc	cell	A2	equal	=Grid!#REF!	=Grid!#REF!	#REF!	#REF!				
+3b	Calc	cell	A3	equal	=Grid!B10	=Grid!B10	122	122				
+3b	Calc	cell	A4	equal	=SUM(Grid!B4:B6)	=SUM(Grid!B4:B6)	196	196				
+3b	Calc	cell	A5	equal	=SUM(Grid!#REF!)	=SUM(Grid!#REF!)	#REF!	#REF!				
+3b	Calc	cell	A6	equal	=SUM(Grid!3:3)	=SUM(Grid!3:3)	301	301				
+3b	Calc	cell	A7	equal	=SUM(Grid!C:C)	=SUM(Grid!C:C)	2044	2044				
+3b	Calc	cell	B1	equal	=Grid!A2	=Grid!A2	21	21				
+3b	Calc	cell	B2	equal	=Grid!C2	=Grid!C2	23	23				
+3b	Calc	cell	B3	equal	=Grid!E2	=Grid!E2	25	25				
+3b	Calc	cell	B4	equal	=SUM(Grid!B2:D2)	=SUM(Grid!B2:D2)	69	69				
+3b	Calc	cell	B5	equal	=SUM(Grid!C2:C3)	=SUM(Grid!C2:C3)	56	56				
+3b	Calc	cell	B6	equal	=SUM(Grid!D:D)	=SUM(Grid!D:D)	2062	2062				
+3b	Calc	cell	B7	equal	=SUM(Grid!2:2)	=SUM(Grid!2:2)	337	337				
+3b	Grid	cell	H2	equal	=SUM(B4:B6)	=SUM(B4:B6)	196	196				
+3b	Grid	cell	H3	equal	=B10-B2	=B10-B2	100	100				
+3c	Calc	cell	A1	equal	=Grid!B2	=Grid!B2	22	22				
+3c	Calc	cell	A2	equal	=Grid!B6	=Grid!B6	62	62				
+3c	Calc	cell	A3	equal	=Grid!B12	=Grid!B12	122	122				
+3c	Calc	cell	A4	equal	=SUM(Grid!B4:B8)	=SUM(Grid!B4:B8)	310	310				
+3c	Calc	cell	A5	equal	=SUM(Grid!B5:B6)	=SUM(Grid!B5:B6)	114	114				
+3c	Calc	cell	A6	equal	=SUM(Grid!3:3)	=SUM(Grid!3:3)	301	301				
+3c	Calc	cell	A7	equal	=SUM(Grid!D:D)	=SUM(Grid!D:D)	2160	2160				
+3c	Calc	cell	B1	equal	=Grid!A2	=Grid!A2	21	21				
+3c	Calc	cell	B2	equal	=Grid!D2	=Grid!D2	23	23				
+3c	Calc	cell	B3	equal	=Grid!F2	=Grid!F2	25	25				
+3c	Calc	cell	B4	equal	=SUM(Grid!B2:E2)	=SUM(Grid!B2:E2)	69	69				
+3c	Calc	cell	B5	equal	=SUM(Grid!D2:D3)	=SUM(Grid!D2:D3)	56	56				
+3c	Calc	cell	B6	equal	=SUM(Grid!E:E)	=SUM(Grid!E:E)	2180	2180				
+3c	Calc	cell	B7	equal	=SUM(Grid!2:2)	=SUM(Grid!2:2)	451	451				
+3c	Grid	cell	I2	equal	=SUM(B4:B8)	=SUM(B4:B8)	310	310				
+3c	Grid	cell	I3	equal	=B12-B2	=B12-B2	100	100				
+3d	Calc	cell	A1	equal	=Grid!B2	=Grid!B2	22	22				
+3d	Calc	cell	A2	equal	=Grid!B6	=Grid!B6	62	62				
+3d	Calc	cell	A3	equal	=Grid!B12	=Grid!B12	122	122				
+3d	Calc	cell	A4	equal	=SUM(Grid!B4:B8)	=SUM(Grid!B4:B8)	310	310				
+3d	Calc	cell	A5	equal	=SUM(Grid!B5:B6)	=SUM(Grid!B5:B6)	114	114				
+3d	Calc	cell	A6	equal	=SUM(Grid!3:3)	=SUM(Grid!3:3)	268	268				
+3d	Calc	cell	A7	equal	=SUM(Grid!#REF!)	=SUM(Grid!#REF!)	#REF!	#REF!				
+3d	Calc	cell	B1	equal	=Grid!A2	=Grid!A2	21	21				
+3d	Calc	cell	B2	equal	=Grid!#REF!	=Grid!#REF!	#REF!	#REF!				
+3d	Calc	cell	B3	equal	=Grid!D2	=Grid!D2	25	25				
+3d	Calc	cell	B4	equal	=SUM(Grid!B2:C2)	=SUM(Grid!B2:C2)	46	46				
+3d	Calc	cell	B5	equal	=SUM(Grid!#REF!)	=SUM(Grid!#REF!)	#REF!	#REF!				
+3d	Calc	cell	B6	equal	=SUM(Grid!C:C)	=SUM(Grid!C:C)	2180	2180				
+3d	Calc	cell	B7	equal	=SUM(Grid!2:2)	=SUM(Grid!2:2)	428	428				
+3d	Grid	cell	G2	equal	=SUM(B4:B8)	=SUM(B4:B8)	310	310				
+3d	Grid	cell	G3	equal	=B12-B2	=B12-B2	100	100				
+4	Rules	rule	1	equal	=B2>5	=B2>5	B2:B9	B2:B9				
+4	Rules	validation	C2	equal	1	1	C2:C9	C2:C9				
+4	Rules	validation	C9	equal	1	1	C2:C9	C2:C9				
+5-8 calibri	Text	width	A	differs					33.14	8.43	30.14	3.00
+5-8 calibri	Text	width	B	differs					34.71	8.43	29.86	4.85
+5-8 calibri	Text	width	C	differs					33.57	8.43	28.57	5.00
+5-8 calibri	Text	width	D	differs					48	8.43	45.43	2.57
+5-8 calibri	Text	width	E	differs					38.86	8.43	34.71	4.15
+5-8 calibri	Text	width	F	differs					33.57	8.43	32	1.57
+5-8 calibri	Numbers	width	A	differs					5.43	8.43	5.29	0.14
+5-8 calibri	Numbers	width	B	equal					11.29	8.43	11.29	0.00
+5-8 calibri	Numbers	width	C	differs					10.14	8.43	10.29	-0.15
+5-8 calibri	Numbers	width	D	differs					10.86	8.43	11	-0.14
+5-8 calibri	Numbers	width	E	equal					11.29	8.43	11.29	0.00
+5-8 calibri	Numbers	width	F	differs					11.86	8.43	12	-0.14
+5-8 calibri	Numbers	width	G	differs					11.14	8.43	11.29	-0.15
+5-8 calibri	Numbers	width	H	differs					11.71	8.43	11.29	0.42
+5-8 calibri	Numbers	width	I	differs					4.86	8.43	5.29	-0.43
+5-8 calibri	Numbers	width	J	equal					11.29	8.43	11.29	0.00
+5-8 calibri	Numbers	width	K	differs					10.71	8.43	11.29	-0.58
+5-8 calibri	Numbers	width	L	differs					2.14	8.43	2.29	-0.15
+5-8 calibri	Numbers	width	M	equal					11.29	8.43	11.29	0.00
+5-8 calibri	Formats	width	A	differs					11.14	8.43	11	0.14
+5-8 calibri	Formats	width	B	differs					6.29	8.43	6.43	-0.14
+5-8 calibri	Formats	width	C	differs					8.57	8.43	8.43	0.14
+5-8 calibri	Formats	width	D	differs					9.86	8.43	9.71	0.15
+5-8 calibri	Formats	width	E	differs					7.57	8.43	7.43	0.14
+5-8 calibri	Formats	width	F	differs					1.71	8.43	8.43	-6.72
+5-8 calibri	Formats	width	G	differs					5.43	8.43	5.29	0.14
+5-8 calibri	Layout	width	A	differs					2.43	8.43	2.71	-0.28
+5-8 calibri	Layout	width	B	differs					2.43	8.43	2.71	-0.28
+5-8 calibri	Layout	width	C	differs					10.29	8.43	11.14	-0.85
+5-8 calibri	Layout	width	D	differs					15.14	8.43	16.14	-1.00
+5-8 calibri	Layout	width	E	differs					4.29	8.43	4.71	-0.42
+5-8 calibri	Layout	width	F	differs					15.43	8.43	16.57	-1.14
+5-8 calibri	Text	cell	A1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	A2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	A3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	A4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	A5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	B1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	B2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	B3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	B4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	B5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	C1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	C2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	C3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	C4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	C5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	D1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	D2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	D3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	D4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	D5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	E1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	E2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	E3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	E4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	E5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	F1	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Text	cell	F2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	F3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	F4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Text	cell	F5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Numbers	cell	A1	equal	7	7	7	7				
+5-8 calibri	Numbers	cell	A2	equal	12345	12345	12345	12345				
+5-8 calibri	Numbers	cell	B1	equal	1.23456789012346	1.23456789012346	1.23456789	1.23456789				
+5-8 calibri	Numbers	cell	B2	equal	9.87654321098765	9.87654321098765	9.876543211	9.876543211				
+5-8 calibri	Numbers	cell	C1	equal	0.0000123	0.0000123	0.0000123	0.0000123				
+5-8 calibri	Numbers	cell	C2	equal	0.00004567	0.00004567	0.00004567	0.00004567				
+5-8 calibri	Numbers	cell	D1	equal	-98765.4321	-98765.4321	-98765.4321	-98765.4321				
+5-8 calibri	Numbers	cell	D2	equal	-3.5	-3.5	-3.5	-3.5				
+5-8 calibri	Numbers	cell	E1	equal	123456789012345	123456789012345	1.23457E+14	1.23457E+14				
+5-8 calibri	Numbers	cell	E2	equal	1234567.891	1234567.891	1234567.891	1234567.891				
+5-8 calibri	Numbers	cell	F1	equal	-9.87654321098765	-9.87654321098765	-9.876543211	-9.876543211				
+5-8 calibri	Numbers	cell	G1	equal	123456789012	123456789012	1.23457E+11	1.23457E+11				
+5-8 calibri	Numbers	cell	H1	equal	99999999999	99999999999	99999999999	99999999999				
+5-8 calibri	Numbers	cell	I1	differs	0.0000000005	0.0000000005	0	5E-10				
+5-8 calibri	Numbers	cell	J1	equal	0.000000001	0.000000001	0.000000001	0.000000001				
+5-8 calibri	Numbers	cell	K1	differs	0.000012345678	0.000012345678	1.2346E-05	1.23457E-05				
+5-8 calibri	Numbers	cell	L1	equal	9.99999999999	9.99999999999	10	10				
+5-8 calibri	Numbers	cell	M1	equal	0.12345678901	0.12345678901	0.123456789	0.123456789				
+5-8 calibri	Formats	cell	A1	equal	1234567.891	1234567.891	1,234,567.89	1,234,567.89				
+5-8 calibri	Formats	cell	B1	equal	0.12345	0.12345	12.35%	12.35%				
+5-8 calibri	Formats	cell	C1	equal	9876.5	9876.5	$9,876.50	$9,876.50				
+5-8 calibri	Formats	cell	D1	equal	45000	45000	2023-03-15	2023-03-15				
+5-8 calibri	Formats	cell	E1	equal	0.5123	0.5123	12:17:43	12:17:43				
+5-8 calibri	Formats	cell	F1	differs	-5	-5	#	########				
+5-8 calibri	Formats	cell	G1	equal	12345	12345	12345	12345				
+5-8 calibri	Layout	cell	A1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Layout	cell	A2	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Layout	cell	B2	equal	Ab	Ab	Ab	Ab				
+5-8 calibri	Layout	cell	C1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Layout	cell	C2	equal	Plain beside	Plain beside	Plain beside	Plain beside				
+5-8 calibri	Layout	cell	D1	equal	A plain neighbour	A plain neighbour	A plain neighbour	A plain neighbour				
+5-8 calibri	Layout	cell	E1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 calibri	Layout	cell	E2	equal	Plain	Plain	Plain	Plain				
+5-8 calibri	Layout	cell	F1	equal	Another plain one	Another plain one	Another plain one	Another plain one				
+5-8 arial	Text	width	A	differs					31	8.43	28.29	2.71
+5-8 arial	Text	width	B	differs					32.43	8.43	29	3.43
+5-8 arial	Text	width	C	differs					31.29	8.43	27.57	3.72
+5-8 arial	Text	width	D	differs					44.57	8.43	42	2.57
+5-8 arial	Text	width	E	differs					36.14	8.43	33.14	3.00
+5-8 arial	Text	width	F	differs					31.29	8.43	31.57	-0.28
+5-8 arial	Numbers	width	A	differs					5.43	8.43	5.29	0.14
+5-8 arial	Numbers	width	B	differs					11.14	8.43	11.29	-0.15
+5-8 arial	Numbers	width	C	differs					10.14	8.43	10.29	-0.15
+5-8 arial	Numbers	width	D	differs					10.71	8.43	10.86	-0.15
+5-8 arial	Numbers	width	E	differs					11.43	8.43	11.71	-0.28
+5-8 arial	Numbers	width	F	equal					11.86	8.43	11.86	0.00
+5-8 arial	Numbers	width	G	differs					11.43	8.43	11.71	-0.28
+5-8 arial	Numbers	width	H	differs					11.71	8.43	11.29	0.42
+5-8 arial	Numbers	width	I	differs					5.14	8.43	5.71	-0.57
+5-8 arial	Numbers	width	J	differs					11.14	8.43	11.29	-0.15
+5-8 arial	Numbers	width	K	differs					11	8.43	11.71	-0.71
+5-8 arial	Numbers	width	L	differs					2.14	8.43	2.29	-0.15
+5-8 arial	Numbers	width	M	differs					11.14	8.43	11.29	-0.15
+5-8 arial	Formats	width	A	differs					11.14	8.43	11	0.14
+5-8 arial	Formats	width	B	equal					6.57	8.43	6.57	0.00
+5-8 arial	Formats	width	C	differs					8.57	8.43	8.43	0.14
+5-8 arial	Formats	width	D	differs					9.86	8.43	9.43	0.43
+5-8 arial	Formats	width	E	equal					7.43	8.43	7.43	0.00
+5-8 arial	Formats	width	F	differs					1.71	8.43	8.43	-6.72
+5-8 arial	Formats	width	G	differs					5.43	8.43	5.29	0.14
+5-8 arial	Layout	width	A	differs					2.43	8.43	2.57	-0.14
+5-8 arial	Layout	width	B	differs					2.43	8.43	2.57	-0.14
+5-8 arial	Layout	width	C	equal					10.43	8.43	10.43	0.00
+5-8 arial	Layout	width	D	differs					14.86	8.43	14.71	0.15
+5-8 arial	Layout	width	E	differs					4.29	8.43	4.43	-0.14
+5-8 arial	Layout	width	F	differs					15	8.43	14.86	0.14
+5-8 arial	Text	cell	A1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	A2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	A3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	A4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	A5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	B1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	B2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	B3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	B4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	B5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	C1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	C2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	C3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	C4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	C5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	D1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	D2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	D3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	D4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	D5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	E1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	E2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	E3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	E4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	E5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	F1	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Text	cell	F2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	F3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	F4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Text	cell	F5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Numbers	cell	A1	equal	7	7	7	7				
+5-8 arial	Numbers	cell	A2	equal	12345	12345	12345	12345				
+5-8 arial	Numbers	cell	B1	equal	1.23456789012346	1.23456789012346	1.23456789	1.23456789				
+5-8 arial	Numbers	cell	B2	equal	9.87654321098765	9.87654321098765	9.876543211	9.876543211				
+5-8 arial	Numbers	cell	C1	equal	0.0000123	0.0000123	0.0000123	0.0000123				
+5-8 arial	Numbers	cell	C2	equal	0.00004567	0.00004567	0.00004567	0.00004567				
+5-8 arial	Numbers	cell	D1	equal	-98765.4321	-98765.4321	-98765.4321	-98765.4321				
+5-8 arial	Numbers	cell	D2	equal	-3.5	-3.5	-3.5	-3.5				
+5-8 arial	Numbers	cell	E1	equal	123456789012345	123456789012345	1.23457E+14	1.23457E+14				
+5-8 arial	Numbers	cell	E2	equal	1234567.891	1234567.891	1234567.891	1234567.891				
+5-8 arial	Numbers	cell	F1	equal	-9.87654321098765	-9.87654321098765	-9.876543211	-9.876543211				
+5-8 arial	Numbers	cell	G1	equal	123456789012	123456789012	1.23457E+11	1.23457E+11				
+5-8 arial	Numbers	cell	H1	equal	99999999999	99999999999	99999999999	99999999999				
+5-8 arial	Numbers	cell	I1	equal	0.0000000005	0.0000000005	5E-10	5E-10				
+5-8 arial	Numbers	cell	J1	equal	0.000000001	0.000000001	0.000000001	0.000000001				
+5-8 arial	Numbers	cell	K1	equal	0.000012345678	0.000012345678	1.23457E-05	1.23457E-05				
+5-8 arial	Numbers	cell	L1	equal	9.99999999999	9.99999999999	10	10				
+5-8 arial	Numbers	cell	M1	equal	0.12345678901	0.12345678901	0.123456789	0.123456789				
+5-8 arial	Formats	cell	A1	equal	1234567.891	1234567.891	1,234,567.89	1,234,567.89				
+5-8 arial	Formats	cell	B1	equal	0.12345	0.12345	12.35%	12.35%				
+5-8 arial	Formats	cell	C1	equal	9876.5	9876.5	$9,876.50	$9,876.50				
+5-8 arial	Formats	cell	D1	equal	45000	45000	2023-03-15	2023-03-15				
+5-8 arial	Formats	cell	E1	equal	0.5123	0.5123	12:17:43	12:17:43				
+5-8 arial	Formats	cell	F1	differs	-5	-5	#	########				
+5-8 arial	Formats	cell	G1	equal	12345	12345	12345	12345				
+5-8 arial	Layout	cell	A1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Layout	cell	A2	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Layout	cell	B2	equal	Ab	Ab	Ab	Ab				
+5-8 arial	Layout	cell	C1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Layout	cell	C2	equal	Plain beside	Plain beside	Plain beside	Plain beside				
+5-8 arial	Layout	cell	D1	equal	A plain neighbour	A plain neighbour	A plain neighbour	A plain neighbour				
+5-8 arial	Layout	cell	E1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 arial	Layout	cell	E2	equal	Plain	Plain	Plain	Plain				
+5-8 arial	Layout	cell	F1	equal	Another plain one	Another plain one	Another plain one	Another plain one				
+5-8 aptos	Text	width	A	differs					33.14	8.43	30.14	3.00
+5-8 aptos	Text	width	B	differs					34.71	8.43	29.86	4.85
+5-8 aptos	Text	width	C	differs					33.57	8.43	28.57	5.00
+5-8 aptos	Text	width	D	differs					48	8.43	45.43	2.57
+5-8 aptos	Text	width	E	differs					38.86	8.43	34.71	4.15
+5-8 aptos	Text	width	F	differs					33.57	8.43	32	1.57
+5-8 aptos	Numbers	width	A	differs					5.43	8.43	5.29	0.14
+5-8 aptos	Numbers	width	B	equal					11.29	8.43	11.29	0.00
+5-8 aptos	Numbers	width	C	differs					10.14	8.43	10.29	-0.15
+5-8 aptos	Numbers	width	D	differs					10.86	8.43	11	-0.14
+5-8 aptos	Numbers	width	E	equal					11.29	8.43	11.29	0.00
+5-8 aptos	Numbers	width	F	differs					11.86	8.43	12	-0.14
+5-8 aptos	Numbers	width	G	differs					11.14	8.43	11.29	-0.15
+5-8 aptos	Numbers	width	H	differs					11.71	8.43	11.29	0.42
+5-8 aptos	Numbers	width	I	differs					4.86	8.43	5.29	-0.43
+5-8 aptos	Numbers	width	J	equal					11.29	8.43	11.29	0.00
+5-8 aptos	Numbers	width	K	differs					10.71	8.43	11.29	-0.58
+5-8 aptos	Numbers	width	L	differs					2.14	8.43	2.29	-0.15
+5-8 aptos	Numbers	width	M	equal					11.29	8.43	11.29	0.00
+5-8 aptos	Formats	width	A	differs					11.14	8.43	11	0.14
+5-8 aptos	Formats	width	B	differs					6.29	8.43	6.43	-0.14
+5-8 aptos	Formats	width	C	differs					8.57	8.43	8.43	0.14
+5-8 aptos	Formats	width	D	differs					9.86	8.43	9.71	0.15
+5-8 aptos	Formats	width	E	differs					7.57	8.43	7.43	0.14
+5-8 aptos	Formats	width	F	differs					1.71	8.43	8.43	-6.72
+5-8 aptos	Formats	width	G	differs					5.43	8.43	5.29	0.14
+5-8 aptos	Layout	width	A	differs					2.43	8.43	2.57	-0.14
+5-8 aptos	Layout	width	B	differs					2.43	8.43	2.57	-0.14
+5-8 aptos	Layout	width	C	differs					10.29	8.43	11.14	-0.85
+5-8 aptos	Layout	width	D	differs					15.14	8.43	16	-0.86
+5-8 aptos	Layout	width	E	differs					4.29	8.43	4.86	-0.57
+5-8 aptos	Layout	width	F	differs					15.43	8.43	16	-0.57
+5-8 aptos	Text	cell	A1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	A2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	A3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	A4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	A5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	B1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	B2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	B3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	B4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	B5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	C1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	C2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	C3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	C4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	C5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	D1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	D2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	D3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	D4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	D5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	E1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	E2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	E3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	E4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	E5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	F1	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Text	cell	F2	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	F3	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	F4	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Text	cell	F5	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Numbers	cell	A1	equal	7	7	7	7				
+5-8 aptos	Numbers	cell	A2	equal	12345	12345	12345	12345				
+5-8 aptos	Numbers	cell	B1	equal	1.23456789012346	1.23456789012346	1.23456789	1.23456789				
+5-8 aptos	Numbers	cell	B2	equal	9.87654321098765	9.87654321098765	9.876543211	9.876543211				
+5-8 aptos	Numbers	cell	C1	equal	0.0000123	0.0000123	0.0000123	0.0000123				
+5-8 aptos	Numbers	cell	C2	equal	0.00004567	0.00004567	0.00004567	0.00004567				
+5-8 aptos	Numbers	cell	D1	equal	-98765.4321	-98765.4321	-98765.4321	-98765.4321				
+5-8 aptos	Numbers	cell	D2	equal	-3.5	-3.5	-3.5	-3.5				
+5-8 aptos	Numbers	cell	E1	equal	123456789012345	123456789012345	1.23457E+14	1.23457E+14				
+5-8 aptos	Numbers	cell	E2	equal	1234567.891	1234567.891	1234567.891	1234567.891				
+5-8 aptos	Numbers	cell	F1	equal	-9.87654321098765	-9.87654321098765	-9.876543211	-9.876543211				
+5-8 aptos	Numbers	cell	G1	equal	123456789012	123456789012	1.23457E+11	1.23457E+11				
+5-8 aptos	Numbers	cell	H1	equal	99999999999	99999999999	99999999999	99999999999				
+5-8 aptos	Numbers	cell	I1	differs	0.0000000005	0.0000000005	0	5E-10				
+5-8 aptos	Numbers	cell	J1	equal	0.000000001	0.000000001	0.000000001	0.000000001				
+5-8 aptos	Numbers	cell	K1	differs	0.000012345678	0.000012345678	1.2346E-05	1.23457E-05				
+5-8 aptos	Numbers	cell	L1	equal	9.99999999999	9.99999999999	10	10				
+5-8 aptos	Numbers	cell	M1	equal	0.12345678901	0.12345678901	0.123456789	0.123456789				
+5-8 aptos	Formats	cell	A1	equal	1234567.891	1234567.891	1,234,567.89	1,234,567.89				
+5-8 aptos	Formats	cell	B1	equal	0.12345	0.12345	12.35%	12.35%				
+5-8 aptos	Formats	cell	C1	equal	9876.5	9876.5	$9,876.50	$9,876.50				
+5-8 aptos	Formats	cell	D1	equal	45000	45000	2023-03-15	2023-03-15				
+5-8 aptos	Formats	cell	E1	equal	0.5123	0.5123	12:17:43	12:17:43				
+5-8 aptos	Formats	cell	F1	differs	-5	-5	#	########				
+5-8 aptos	Formats	cell	G1	equal	12345	12345	12345	12345				
+5-8 aptos	Layout	cell	A1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Layout	cell	A2	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Layout	cell	B2	equal	Ab	Ab	Ab	Ab				
+5-8 aptos	Layout	cell	C1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Layout	cell	C2	equal	Plain beside	Plain beside	Plain beside	Plain beside				
+5-8 aptos	Layout	cell	D1	equal	A plain neighbour	A plain neighbour	A plain neighbour	A plain neighbour				
+5-8 aptos	Layout	cell	E1	equal	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text	A longer fictional line of text				
+5-8 aptos	Layout	cell	E2	equal	Plain	Plain	Plain	Plain				
+5-8 aptos	Layout	cell	F1	equal	Another plain one	Another plain one	Another plain one	Another plain one				
+9	History	cell	A1	equal	A fictional history sheet	A fictional history sheet	A fictional history sheet	A fictional history sheet				

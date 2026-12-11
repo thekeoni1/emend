@@ -1,0 +1,10 @@
+V0 c02-remove-V0.xlsx (unchanged, the control): repair or clean: repair; the notice's words: "Removed Records: Named range from /xl/workbook.xml part (Workbook)
+Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+V1 c02-remove-V1.xlsx (Main!A5 reads SUM(First!B2)): repair or clean: repair; the notice's words: "Removed Records: Named range from /xl/workbook.xml part (Workbook)
+Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+V1b c02-remove-V1b.xlsx (Main!A5 reads SUM(#REF!B2)): repair or clean: repair; the notice's words: "Removed Records: Named range from /xl/workbook.xml part (Workbook)
+Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+V2 c02-remove-V2.xlsx (the chart's c:f naming the removed sheet read #REF!): repair or clean: repair; the notice's words: "Removed Records: Named range from /xl/workbook.xml part (Workbook)
+Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+V3 c02-remove-V3.xlsx (V1 and V2 together): repair or clean: ; the notice's words: "Removed Records: Named range from /xl/workbook.xml part (Workbook)
+Removed Records: Formula from /xl/worksheets/sheet1.xml part"

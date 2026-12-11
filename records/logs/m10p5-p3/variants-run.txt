@@ -1,0 +1,46 @@
+input: 4968 bytes, sha256 38c351c28652dbcabe562c2fdf11c85178fbe9217ad5d2a74bc65a3fe7871cc2
+input entries, in order: 12
+  [Content_Types].xml
+  _rels/.rels
+  xl/workbook.xml
+  xl/_rels/workbook.xml.rels
+  xl/worksheets/sheet1.xml
+  xl/styles.xml
+  xl/worksheets/_rels/sheet1.xml.rels
+  xl/worksheets/sheet2.xml
+  xl/worksheets/sheet4.xml
+  xl/charts/chart1.xml
+  xl/drawings/drawing1.xml
+  xl/drawings/_rels/drawing1.xml.rels
+control: the rebuild with no change equals the input byte for byte: yes
+c:f elements in xl/charts/chart1.xml: 2
+  c:f in V0: Gone!$B$2:$B$4
+  c:f in V0: First!$B$2:$B$4
+c:f changed for V2: 1
+  before: Gone!$B$2:$B$4
+  after:  #REF!$B$2:$B$4
+  series 1: c:f Gone!$B$2:$B$4, cache (numCache or strCache) none
+  series 2: c:f First!$B$2:$B$4, cache (numCache or strCache) none
+well-formed XML: V1 xl/worksheets/sheet1.xml
+well-formed XML: V1b xl/worksheets/sheet1.xml
+well-formed XML: V2 xl/charts/chart1.xml
+the check, each variant against V0, entry by entry:
+  V0: entries differing from V0: none; every other entry (12) byte-identical to V0's raw local record: yes; CRC test: ok; as planned: yes
+  V1: entries differing from V0: xl/worksheets/sheet1.xml; every other entry (11) byte-identical to V0's raw local record: yes; CRC test: ok; as planned: yes
+  V1b: entries differing from V0: xl/worksheets/sheet1.xml; every other entry (11) byte-identical to V0's raw local record: yes; CRC test: ok; as planned: yes
+  V2: entries differing from V0: xl/charts/chart1.xml; every other entry (11) byte-identical to V0's raw local record: yes; CRC test: ok; as planned: yes
+  V3: entries differing from V0: xl/worksheets/sheet1.xml, xl/charts/chart1.xml; every other entry (10) byte-identical to V0's raw local record: yes; CRC test: ok; as planned: yes
+V0 is the input byte for byte: yes
+V0 c02-remove-V0.xlsx: 4968 bytes, sha256 38c351c28652dbcabe562c2fdf11c85178fbe9217ad5d2a74bc65a3fe7871cc2
+V1 c02-remove-V1.xlsx: 4962 bytes, sha256 92a5a467a1701ff9f1d32ce4dd6689bb83735145c18d6746c8133b5b48d2cd2d
+V1b c02-remove-V1b.xlsx: 4964 bytes, sha256 4eb8d83a8fb48ff460cf1579ece4755014b485e70932450e37ecc4a1e991be83
+V2 c02-remove-V2.xlsx: 4966 bytes, sha256 6f38da60c83f30744f753faddebb654ea936084d415a56986d1e6b7b44548d66
+V3 c02-remove-V3.xlsx: 4960 bytes, sha256 f86af5dba5de542b25ce00c8134edca4e17a43347de72eb560b3bdddce80e9b3
+fill-in.txt: 5 lines, 481 bytes, sha256 48c96a5deb3a60e183d1afee2326133b36e3f44a29da6b035672907ede74c427
+  V0 c02-remove-V0.xlsx (unchanged, the control): repair or clean: ; the notice's words: 
+  V1 c02-remove-V1.xlsx (Main!A5 reads SUM(First!B2)): repair or clean: ; the notice's words: 
+  V1b c02-remove-V1b.xlsx (Main!A5 reads SUM(#REF!B2)): repair or clean: ; the notice's words: 
+  V2 c02-remove-V2.xlsx (the chart's c:f naming the removed sheet read #REF!): repair or clean: ; the notice's words: 
+  V3 c02-remove-V3.xlsx (V1 and V2 together): repair or clean: ; the notice's words: 
+zip excel-check-m10-removal-variants-2026-12-11.zip: 21558 bytes, sha256 b0f492ae4b4e40216a2cb0258b5b451c1a50123047d265035b142dee05ef332d, mode 600, members 6, each the file written: yes
+modes: c02-remove-V0.xlsx 600, c02-remove-V1.xlsx 600, c02-remove-V1b.xlsx 600, c02-remove-V2.xlsx 600, c02-remove-V3.xlsx 600, fill-in.txt 600
