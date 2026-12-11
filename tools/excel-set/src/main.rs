@@ -1,6 +1,8 @@
 //! The generated, fictional Excel check set of Milestone 10 part 5
 //! (`specs/0058-excel-check-and-release-0-2-0.md`, "The set, the scripts and
-//! the stage (P2)", the brief's points 2 to 5 and planning's ruling C).
+//! the stage (P2)", the brief's points 2 to 5 and planning's ruling C; with
+//! P3a's additions, rulings H 5 and I 4: case 2's forms a removal infers and
+//! case 6's General probes).
 //!
 //! Usage: `excel-set <out dir>`; the directory must not exist.
 //!
@@ -323,7 +325,10 @@ fn rename_input() -> Result<Vec<u8>, Error> {
 /// Case 2's input: `Main` names `Gone`, in the sheet order Main, First,
 /// Gone, Last, by a cell reference, an area, two three-dimensional
 /// references (one through it, one ending at it) and a mixed expression; a
-/// defined name points into it; a chart series reads from it.
+/// defined name points into it; a chart series reads from it. P3a's
+/// additions (`specs/0058` rulings H 5 and I 4): a range starting at it, a
+/// range of it alone, a whole column, a name scoped to it used from `Main`,
+/// and a conditional format's formula naming it.
 fn remove_input() -> Result<Vec<u8>, Error> {
     let mut p = Package::new()?;
     p.rename_sheet("Sheet1", "Main")?;
@@ -341,7 +346,21 @@ fn remove_input() -> Result<Vec<u8>, Error> {
     formula(&mut p, m, "A5", "SUM(First:Gone!B2)")?;
     formula(&mut p, m, "A6", "Gone!B2+First!B3*2")?;
     formula(&mut p, m, "A7", "SUM(GoneRange)")?;
+    formula(&mut p, m, "A8", "SUM(Gone:Last!B2)")?;
+    formula(&mut p, m, "A9", "SUM(Gone:Gone!B2)")?;
+    formula(&mut p, m, "A10", "SUM(Gone!B:B)")?;
+    formula(&mut p, m, "A11", "Gone!GoneLocal")?;
     p.add_defined_name("GoneRange", "Gone!$B$2:$B$4", None)?;
+    p.add_defined_name("GoneLocal", "Gone!$B$2", Some("Gone"))?;
+    let bold = p.add_differential_style(&bold_font())?;
+    p.add_conditional_format(
+        m,
+        &[area("A2:A11")?],
+        Rule::Expression("A2>Gone!$B$2"),
+        Some(bold),
+        None,
+        false,
+    )?;
     let two = [series("Gone!$B$2:$B$4"), series("First!$B$2:$B$4")];
     p.add_chart(m, anchor("D2", "J16")?, &chart(&two))?;
     write(p)
@@ -432,7 +451,12 @@ fn rules_input() -> Result<Vec<u8>, Error> {
 /// columns)`.
 pub const FIT_SHEETS: [(&str, &[&str]); 4] = [
     ("Text", &["A", "B", "C", "D", "E", "F"]),
-    ("Numbers", &["A", "B", "C", "D", "E"]),
+    (
+        "Numbers",
+        &[
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+        ],
+    ),
     ("Formats", &["A", "B", "C", "D", "E", "F", "G"]),
     ("Layout", &["A", "B", "C", "D", "E", "F"]),
 ];
@@ -593,8 +617,12 @@ fn fit_input(mut p: Package<Cursor<Vec<u8>>>, size: f64) -> Result<Vec<u8>, Erro
     write(p)
 }
 
-/// Case 6's numbers, each `(cell, value)`.
-const NUMBERS: [(&str, f64); 10] = [
+/// Case 6's numbers, each `(cell, value)`; from F1 on, P3a's General
+/// probes, one to a column (`specs/0058` rulings H 5 and I 3, 4): a
+/// negative, twelve integer digits, eleven characters as an integer, below
+/// 1E-9, eleven characters as a decimal below 1E-4, a value below 1E-4 whose
+/// shortest text is longer, a carry, eleven digits below 1.
+const NUMBERS: [(&str, f64); 18] = [
     ("A1", 7.0),
     ("A2", 12345.0),
     ("B1", 1.234567890123456),
@@ -605,6 +633,14 @@ const NUMBERS: [(&str, f64); 10] = [
     ("D2", -3.5),
     ("E1", 123456789012345.0),
     ("E2", 1234567.891),
+    ("F1", -9.876543210987654),
+    ("G1", 123456789012.0),
+    ("H1", 99999999999.0),
+    ("I1", 5e-10),
+    ("J1", 1e-9),
+    ("K1", 0.000012345678),
+    ("L1", 9.99999999999),
+    ("M1", 0.12345678901),
 ];
 
 /// Case 7's formats, each `(code, value)`: fixed with separators, percent,
@@ -711,6 +747,11 @@ fn remove_items() -> Vec<Item> {
         ("Main", "cell", "A5"),
         ("Main", "cell", "A6"),
         ("Main", "cell", "A7"),
+        ("Main", "cell", "A8"),
+        ("Main", "cell", "A9"),
+        ("Main", "cell", "A10"),
+        ("Main", "cell", "A11"),
+        ("Main", "rule", "1"),
         ("Main", "name", "GoneRange"),
         ("Main", "series", "1:1"),
         ("Main", "series", "1:2"),
@@ -970,6 +1011,10 @@ pub fn checklist(set: &Set) -> String {
         ));
         line(format!(
             "case 2 {}.xlsx, Main!A2:A7: the formulas on the removed sheet show an error value",
+            case.output
+        ));
+        line(format!(
+            "case 2 {}.xlsx, Main: Conditional Formatting, Manage Rules (This Worksheet) shows the rule's formula as",
             case.output
         ));
     }

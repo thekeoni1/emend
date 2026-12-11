@@ -201,3 +201,54 @@ fn the_outputs_hold_their_edit() {
     let columns = fitted.columns(&part).expect("columns");
     assert_eq!(columns.len(), 6);
 }
+
+/// A part of a package's bytes, as text.
+fn part_text(bytes: &[u8], name: &[u8]) -> String {
+    let mut package = open(bytes).expect("opens");
+    let index = package.part(name).expect("part");
+    let mut out = Vec::new();
+    package
+        .read_part(index)
+        .expect("reads")
+        .read_to_end(&mut out)
+        .expect("reads");
+    String::from_utf8(out).expect("UTF-8")
+}
+
+/// Case 2's output holds Excel's own forms where Excel was seen
+/// (`specs/0058` ruling H 2) and the inferred ones (ruling H 3, I 1).
+#[test]
+fn the_removal_output_holds_excels_forms() {
+    let set = build().expect("built");
+    let out = &set
+        .outputs
+        .iter()
+        .find(|(o, _)| *o == "c02-remove")
+        .expect("output")
+        .1;
+    let main = part_text(out, SHEET1);
+    for (at, f) in [
+        ("A2", "#REF!"),
+        ("A3", "SUM(#REF!)"),
+        ("A4", "SUM(First:Last!B2)"),
+        ("A5", "SUM(First!B2)"),
+        ("A6", "#REF!+First!B3*2"),
+        ("A7", "SUM(GoneRange)"),
+        ("A8", "SUM(Last!B2)"),
+        ("A9", "SUM(#REF!)"),
+        ("A10", "SUM(#REF!)"),
+        ("A11", "#REF!"),
+    ] {
+        let want = format!("<c r=\"{at}\"><f>{f}</f>");
+        assert!(main.contains(&want), "{want}");
+    }
+    assert!(main.contains("<formula>A2&gt;#REF!</formula>"));
+    assert!(!main.contains("Gone!"));
+    let book = part_text(out, WORKBOOK);
+    assert!(book.contains("<definedName name=\"GoneRange\">#REF!</definedName>"));
+    assert!(!book.contains("GoneLocal"));
+    let chart = part_text(out, b"xl/charts/chart1.xml");
+    assert!(chart.contains("<c:f>#REF!</c:f>"));
+    assert!(chart.contains("<c:f>First!$B$2:$B$4</c:f>"));
+    assert!(!chart.contains("Gone"));
+}
