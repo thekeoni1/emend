@@ -764,3 +764,37 @@ first round's file (fc929096...), the machine being the same.
    change; a dry run; a stop with the second round's not-equal
    lines; planning's classing and word; one logged run; the
    record.
+
+## Planning ruling L: the second round's classing and the word (2026-12-11)
+
+Read by planning: the two-round driver 56131851... in full,
+the dry log 5adabf0c... (70 as expected, 0 not, 0 findings),
+and round 2's comparison: 407 items, 302 equal, 104 differ, 1
+error.
+
+1. No output was repaired. No gate item is new: the four
+   widths past one digit are the negative date's column in the
+   three fonts and the one indented column in Calibri, both
+   decided in ruling G 2.
+2. Recorded only: the three hyperlink lines; the removal
+   output's 11 lines, the shown value the same on both
+   sides; the series Excel drops on loading, which is the one
+   read-mode message; 92 width items.
+3. In Calibri and Aptos Narrow two probe columns are 0.43 and
+   0.58 digits narrow and Excel shows the General number
+   shortened to the column, `5E-10` as `0`. Inside the gate.
+   The maintainer's decision (2026-12-11, the first option
+   put): documented, not fixed.
+4. The word for one logged run of the driver as it stands. The
+   record is `records/excel-check-m10-2026-12-11.md`, planning's
+   text written byte for byte, with the log, the driver and the
+   independent check under `records/logs/m10p5-p3`.
+5. The logged run was made once on this word: results log
+   efe9d9b7..., 70 lines as expected, 0 not, 0 findings. The
+   record's text was revised twice before its commit, on the
+   implementing session's and the independent check's reading:
+   it had stated inferences as read and drawn on sources it
+   did not name. The text committed (cfef63e2...) names its
+   sources at its head, these rulings among them, marks what
+   is inferred, and says for which cells Excel's saved form
+   was read. This ruling is committed with the record.
