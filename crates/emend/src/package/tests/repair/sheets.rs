@@ -250,7 +250,10 @@ fn an_unreadable_formula_refuses_a_rename_or_a_removal() {
 // --- a removal ---
 
 #[test]
-fn a_removal_writes_ref_and_sets_the_recalculation() {
+fn a_removal_writes_excels_forms_and_sets_the_recalculation() {
+    // `specs/0058` ruling H 3: a span naming the removed sheet becomes
+    // `#REF!` whole; the sheet range `S1:S2` loses its removed end and names
+    // `S2` alone, quoted since `S2` reads as a cell.
     let parts = places();
     let off = edited_output(parts.clone(), remove);
     let out = on(parts.clone(), remove);
@@ -260,10 +263,11 @@ fn a_removal_writes_ref_and_sets_the_recalculation() {
         &off,
         S2,
         &[
-            ("S1!A1+1", "#REF!A1+1"),
-            ("SUM('S1'!B2:B3)", "SUM(#REF!B2:B3)"),
-            ("s1!$A$1&gt;0", "#REF!$A$1&gt;0"),
-            ("S1!$A$1:$A$3", "#REF!$A$1:$A$3"),
+            ("S1!A1+1", "#REF!+1"),
+            ("SUM('S1'!B2:B3)", "SUM(#REF!)"),
+            ("SUM('S1:S2'!E5)", "SUM('S2'!E5)"),
+            ("s1!$A$1&gt;0", "#REF!&gt;0"),
+            ("S1!$A$1:$A$3", "#REF!"),
         ],
     );
     // The names of what remains, `b`'s scope remapped to 0 as the removal
@@ -277,19 +281,22 @@ fn a_removal_writes_ref_and_sets_the_recalculation() {
         &off,
         WORKBOOK,
         &[
-            (">S1!$A$1<", ">#REF!$A$1<"),
-            ("'S1'!$B$1+S2!A1", "#REF!$B$1+S2!A1"),
+            (">S1!$A$1<", ">#REF!<"),
+            ("'S1'!$B$1+S2!A1", "#REF!+S2!A1"),
             ("</workbook>", "<calcPr fullCalcOnLoad=\"1\"/></workbook>"),
         ],
     );
-    // The chart and the cache as written.
-    assert_eq!(text_of_part(&out, CHART_PART), chart_naming("S1"));
+    // The chart's series formula as Excel writes it; the cache as written.
+    assert_eq!(
+        text_of_part(&out, CHART_PART),
+        chart_naming("S1").replace("S1!$B$2:$B$9", "#REF!")
+    );
     assert_eq!(text_of_part(&out, CACHE_PART), cache_naming("S1"));
     // Every other entry as the switch-off write gives it.
     let entries = names(&parse_independently(&off));
     assert_eq!(names(&parse_independently(&out)), entries);
     for name in entries {
-        if name != S2 && name != WORKBOOK {
+        if name != S2 && name != WORKBOOK && name != CHART_PART {
             assert_eq!(stored_data(&out, &name), stored_data(&off, &name));
         }
     }
@@ -298,17 +305,74 @@ fn a_removal_writes_ref_and_sets_the_recalculation() {
 #[test]
 fn a_removal_is_counted() {
     let report = sheet_report(places(), remove);
-    // S2's four texts and the names a and b; the chart and the hyperlink
-    // left; the sheet range.
+    // S2's five texts and the names a and b, the sheet range among them;
+    // the chart's series formula rewritten; the hyperlink left.
     let want = RepairReport {
-        formulas_changed: 6,
-        qualifiers_removed: 6,
-        chart_parts: 1,
+        formulas_changed: 7,
+        qualifiers_removed: 7,
+        chart_formulas_changed: 1,
         hyperlinks_left: 1,
         sheet_range_references: 1,
+        sheet_ranges_changed: 1,
         ..RepairReport::default()
     };
     assert_eq!(report, want);
+}
+
+/// A chart part with a cache under each series: one series naming `S1`, one
+/// a sheet range ending at it, one naming `S2`.
+fn chart_with_caches() -> String {
+    let ser = |f: &str| {
+        format!(
+            "<c:ser><c:val><c:numRef><c:f>{f}</c:f><c:numCache><c:ptCount val=\"1\"/>\
+             <c:pt idx=\"0\"><c:v>10</c:v></c:pt></c:numCache></c:numRef></c:val></c:ser>"
+        )
+    };
+    format!(
+        "{DECLARATION}\n<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">\
+         <c:chart><c:plotArea><c:barChart>{}{}{}</c:barChart></c:plotArea></c:chart></c:chartSpace>",
+        ser("S1!$B$2:$B$9"),
+        ser("'S0:S1'!$B$2"),
+        ser("S2!$B$2:$B$9")
+    )
+}
+
+#[test]
+fn a_removal_rewrites_a_charts_series_formulas_and_leaves_its_caches() {
+    // Three worksheets S0, S1, S2 would be needed for `S0:S1` to move; with
+    // two, `S0` is no worksheet and the range is left (ruling I 2).
+    let parts = with_part(
+        two("<sheetData/>", "<sheetData/>", ""),
+        "xl/charts/chart1.xml",
+        CHART,
+        chart_with_caches(),
+    );
+    let out = on(parts.clone(), remove);
+    assert_eq!(
+        text_of_part(&out, CHART_PART),
+        chart_with_caches().replace("S1!$B$2:$B$9", "#REF!")
+    );
+    // A chart rewrite alone sets no recalculation (ruling I 6).
+    assert!(!text_of_part(&out, WORKBOOK).contains("fullCalcOnLoad"));
+    let report = sheet_report(parts, remove);
+    assert_eq!(report.chart_formulas_changed, 1);
+    assert_eq!(report.chart_parts, 0);
+    assert_eq!(report.formulas_changed, 0);
+}
+
+#[test]
+fn a_removal_counts_a_chart_whose_series_formula_cannot_be_read() {
+    let chart = chart_naming("S1").replace("S1!$B$2:$B$9", "'S1!$B$2");
+    let parts = with_part(
+        two("<sheetData/>", "<sheetData/>", ""),
+        "xl/charts/chart1.xml",
+        CHART,
+        chart.clone(),
+    );
+    let out = on(parts.clone(), remove);
+    assert_eq!(text_of_part(&out, CHART_PART), chart);
+    let report = sheet_report(parts, remove);
+    assert_eq!((report.chart_parts, report.chart_formulas_changed), (1, 0));
 }
 
 #[test]

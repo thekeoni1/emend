@@ -7448,14 +7448,25 @@ impl<R: Read + Seek> Package<R> {
     /// the defined names, the hyperlink locations the
     /// lexer reads as one reference, the chart parts' series formulas and
     /// the pivot cache definitions' worksheet sources; it sets no
-    /// `fullCalcOnLoad`. A removal rewrites each such qualifier to `#REF`
-    /// in the formulas and names of what remains, so `S2!A1` reads
-    /// `#REF!A1`, and sets `fullCalcOnLoad` when a text changed; chart
-    /// series and hyperlink locations naming the sheet are left as
+    /// `fullCalcOnLoad`. A removal writes Excel's own forms
+    /// (`specs/0058-excel-check-and-release-0-2-0.md`, rulings H 3 and I)
+    /// in the formulas and names of what remains and in the chart parts'
+    /// series formulas: a reference qualified with the removed sheet, and
+    /// any other span so qualified, becomes `#REF!` whole, so `S2!A1` and
+    /// `SUM(S2!B2:B4)` read `#REF!` and `SUM(#REF!)`; a sheet range with
+    /// the removed sheet at one end has that end moved to the neighbouring
+    /// worksheet toward the other end, naming one sheet when the two ends
+    /// meet (`SUM(S1:S2!B2)` reads `SUM(S1!B2)` when `S2` follows `S1`),
+    /// and with both ends the removed sheet becomes `#REF!` whole; a range
+    /// with the removed sheet strictly between its ends, or with an end
+    /// the workbook's worksheets do not hold, is left. It sets
+    /// `fullCalcOnLoad` when a cell, rule or name text changed; a chart
+    /// series formula's rewrite alone sets nothing, and its caches are
+    /// left. Hyperlink locations naming the removed sheet are left as
     /// written, and counted. On a rename, a cached copy of the sheet's name
-    /// elsewhere in a chart part is left. A reference qualified with a
-    /// sheet range is left by both and counted. A move repairs nothing. The
-    /// pass over each worksheet is the one an insertion's other sheets take.
+    /// elsewhere in a chart part is left, and a reference qualified with a
+    /// sheet range is left and counted. A move repairs nothing. The pass
+    /// over each worksheet is the one an insertion's other sheets take.
     ///
     /// Excel has not yet checked a workbook written with the repair on
     /// (Milestone 10, part 5). LibreOffice's comparison of the same edits

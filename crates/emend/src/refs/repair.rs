@@ -510,22 +510,54 @@ pub(crate) fn rename_qualifiers_counting(
 }
 
 /// A formula's text after the sheet `removed` is removed
-/// (`specs/0056-reference-repair-sheets.md`, "The rule on a removal"): each
-/// qualifier naming it, read as [`rename_qualifiers`] reads one, is
-/// rewritten to `#REF`, so `Sheet2!A1` reads `#REF!A1`, which the lexer
-/// reads back as a deleted sheet's qualifier. Everything else is copied
-/// byte for byte.
+/// (`specs/0056-reference-repair-sheets.md`, "The rule on a removal", as
+/// `specs/0058-excel-check-and-release-0-2-0.md` rulings H 3 and I 1 and 2
+/// supersede it), `order` being the workbook's worksheets in tab order,
+/// the removed one among them:
+///
+/// - a span qualified with the removed sheet alone, read as
+///   [`rename_qualifiers`] reads one, becomes `#REF!` whole, qualifier,
+///   `!` and what follows together: a reference whatever its form, a
+///   name, a call's name, a structured reference, an error literal;
+/// - a span qualified with a sheet range whose ends are both in `order`:
+///   with the removed sheet strictly between the ends, or at neither end,
+///   it is left; with both ends the removed sheet it becomes `#REF!`
+///   whole; with one end the removed sheet, that end moves to the
+///   neighbouring worksheet toward the other end, and when the two ends
+///   then name one sheet the qualifier is that sheet alone. The new
+///   qualifier is written as [`range_text`] writes it and the text after
+///   its `!` is copied;
+/// - everything else is copied byte for byte: a range with an end not in
+///   `order`, an external workbook's qualifier, a deleted sheet's, an
+///   unqualified span, and all text.
 ///
 /// # Errors
 ///
 /// [`Unreadable`] when [`spans`] cannot read the text.
 #[cfg(test)]
-pub(crate) fn remove_qualifiers(formula: &str, removed: &str) -> Result<Requalified, Unreadable> {
-    remove_qualifiers_counting(formula, removed, &mut 0)
+pub(crate) fn remove_qualifiers(
+    formula: &str,
+    removed: &str,
+    order: &[&str],
+) -> Result<Requalified, Unreadable> {
+    remove_qualifiers_counting(formula, removed, order, &mut RangeCounts::default())
 }
 
-/// [`remove_qualifiers`], and each reference qualified with a sheet range
-/// counted in `ranges`, as [`rename_qualifiers_counting`] counts them.
+/// The sheet-range references a rule read and those a removal rewrote.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+pub(crate) struct RangeCounts {
+    /// References qualified with a sheet range, every one read.
+    pub(crate) read: u64,
+    /// Spans whose sheet range a removal rewrote: an end moved, or the
+    /// whole span written `#REF!`.
+    pub(crate) changed: u64,
+}
+
+/// [`remove_qualifiers`], with each reference qualified with a sheet range
+/// counted in `ranges.read`, as [`rename_qualifiers_counting`] counts them,
+/// and each span whose sheet range it rewrote in `ranges.changed`. The
+/// count in [`Requalified::Changed`] is of the spans rewritten.
 ///
 /// # Errors
 ///
@@ -534,9 +566,118 @@ pub(crate) fn remove_qualifiers(formula: &str, removed: &str) -> Result<Requalif
 pub(crate) fn remove_qualifiers_counting(
     formula: &str,
     removed: &str,
-    ranges: &mut u64,
+    order: &[&str],
+    ranges: &mut RangeCounts,
 ) -> Result<Requalified, Unreadable> {
-    requalify(formula, removed, "#REF", ranges)
+    let mut out = String::new();
+    let mut rewritten = 0u32;
+    let mut copied = 0;
+    for span in spans(formula)? {
+        let Some(qualifier) = span.qualifier.as_ref() else {
+            continue;
+        };
+        if matches!(span.kind, Kind::Reference(_)) && qualifier.sheets == Sheets::Range {
+            ranges.read += 1;
+        }
+        let (bytes, with) = if names_sheet(formula, Some(qualifier), removed, false) {
+            (span.range.clone(), "#REF!".to_owned())
+        } else if qualifier.sheets == Sheets::Range && qualifier.workbook.is_none() {
+            match moved_range(formula, qualifier, removed, order) {
+                None => continue,
+                Some(Moved3d::Whole) => {
+                    ranges.changed += 1;
+                    (span.range.clone(), "#REF!".to_owned())
+                }
+                Some(Moved3d::Qualifier(text)) => {
+                    ranges.changed += 1;
+                    (qualifier.range.clone(), text)
+                }
+            }
+        } else {
+            continue;
+        };
+        out.push_str(&formula[copied..bytes.start]);
+        out.push_str(&with);
+        copied = bytes.end;
+        rewritten += 1;
+    }
+    if rewritten == 0 {
+        return Ok(Requalified::Unchanged);
+    }
+    out.push_str(&formula[copied..]);
+    Ok(Requalified::Changed {
+        text: out,
+        qualifiers: rewritten,
+    })
+}
+
+/// What a removal does to a sheet range's qualifier.
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+enum Moved3d {
+    /// The span becomes `#REF!` whole.
+    Whole,
+    /// The qualifier becomes this text.
+    Qualifier(String),
+}
+
+/// A sheet range's qualifier after `removed` is removed, or `None` when it
+/// stays: see [`remove_qualifiers`]. Names are compared without regard to
+/// ASCII case, a quoted qualifier's doubled quotes undone.
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+fn moved_range(
+    formula: &str,
+    qualifier: &Qualifier,
+    removed: &str,
+    order: &[&str],
+) -> Option<Moved3d> {
+    let written = &formula[qualifier.range.clone()];
+    let inner = if qualifier.quoted {
+        written[1..written.len() - 1].replace("''", "'")
+    } else {
+        written.to_owned()
+    };
+    let (first, last) = inner.split_once(':')?;
+    let at = |name: &str| order.iter().position(|n| n.eq_ignore_ascii_case(name));
+    let (a, b) = (at(first)?, at(last)?);
+    let r = at(removed)?;
+    match (a == r, b == r) {
+        (true, true) => Some(Moved3d::Whole),
+        (false, false) => None,
+        (moving_first, _) => {
+            let (moving, other) = if moving_first { (a, b) } else { (b, a) };
+            let next = if other > moving {
+                moving + 1
+            } else {
+                moving - 1
+            };
+            let other_text = if moving_first { last } else { first };
+            if next == other {
+                return Some(Moved3d::Qualifier(qualifier_text(other_text)));
+            }
+            let new = order[next];
+            Some(Moved3d::Qualifier(if moving_first {
+                range_text(new, other_text)
+            } else {
+                range_text(other_text, new)
+            }))
+        }
+    }
+}
+
+/// A sheet range's qualifier as a removal writes it: `first:last` bare when
+/// [`bare`] holds for both names, otherwise the pair between one pair of
+/// apostrophes with each apostrophe in either name doubled.
+#[cfg_attr(not(any(test, feature = "rowcol")), allow(dead_code))]
+fn range_text(first: &str, last: &str) -> String {
+    if bare(first) && bare(last) {
+        format!("{first}:{last}")
+    } else {
+        format!(
+            "'{}:{}'",
+            first.replace('\'', "''"),
+            last.replace('\'', "''")
+        )
+    }
 }
 
 /// Whether the lexer reads `text` as one reference and nothing else: a

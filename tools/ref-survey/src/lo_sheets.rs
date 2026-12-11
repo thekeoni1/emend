@@ -691,8 +691,10 @@ mod tests {
         assert_eq!(edited(&single, 9, "rename").unwrap_err().0, "open");
         let (order, _, _) = lo::book_with(&removed, true).unwrap();
         assert_eq!(order, ["PLAN"]);
-        // The chart is left as written on a removal, naming the removed sheet.
-        assert_eq!(series(&removed).unwrap(), series(&bytes).unwrap());
+        // A removal writes each chart series naming the removed sheet as
+        // `#REF!`, Excel's own form (`specs/0058` ruling H 3).
+        let gone = ("#REF!".to_string(), "#REF!".to_string());
+        assert_eq!(series(&removed).unwrap(), [gone.clone(), gone]);
         assert!(dangling("Data!$A$1:$A$3", &["PLAN".to_string()]));
     }
 

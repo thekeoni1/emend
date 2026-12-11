@@ -652,9 +652,20 @@ fn check_rename(old: &str, new: &str, cases: &[(&str, Requal)]) {
     }
 }
 
+/// The worksheets in tab order for a removal of `Data`.
+const ORDER: &[&str] = &["Main", "First", "Data", "Other", "Last"];
+
 fn check_remove(removed: &str, cases: &[(&str, Requal)]) {
+    check_remove_in(removed, ORDER, cases);
+}
+
+fn check_remove_in(removed: &str, order: &[&str], cases: &[(&str, Requal)]) {
     for &(formula, expected) in cases {
-        expect(remove_qualifiers(formula, removed), expected, formula);
+        expect(
+            remove_qualifiers(formula, removed, order),
+            expected,
+            formula,
+        );
     }
 }
 
@@ -873,7 +884,7 @@ fn every_text_either_rule_changes_is_read_by_the_lexer() {
         for new in names {
             texts.push(rename_qualifiers(formula, "Data", new));
         }
-        texts.push(remove_qualifiers(formula, "Data"));
+        texts.push(remove_qualifiers(formula, "Data", ORDER));
         for got in texts {
             let Ok(Requalified::Changed { text, .. }) = got else {
                 panic!("{formula}: expected a change, got {got:?}");
@@ -949,7 +960,7 @@ fn an_unreadable_formula_is_refused_by_both_rules() {
             "{formula}"
         );
         assert_eq!(
-            remove_qualifiers(formula, "Data"),
+            remove_qualifiers(formula, "Data", ORDER),
             Err(Unreadable),
             "{formula}"
         );
@@ -957,51 +968,135 @@ fn an_unreadable_formula_is_refused_by_both_rules() {
 }
 
 #[test]
-fn a_removal_writes_ref_in_the_qualifiers_place() {
+fn a_removal_writes_ref_whole_in_the_spans_place() {
+    // `specs/0058` ruling H 3: Excel's own forms, `Gone!B2` as `#REF!`,
+    // `SUM(Gone!B2:B4)` as `SUM(#REF!)`, `Gone!B2+First!B3*2` as
+    // `#REF!+First!B3*2`; ruling I 1: every kind of span the same.
     check_remove(
         "Data",
         &[
-            ("Data!A1", Some(("#REF!A1", 1))),
-            ("SUM(Data!$B$2:C9)", Some(("SUM(#REF!$B$2:C9)", 1))),
+            ("Data!A1", Some(("#REF!", 1))),
+            ("SUM(Data!$B$2:C9)", Some(("SUM(#REF!)", 1))),
+            ("Data!B2+First!B3*2", Some(("#REF!+First!B3*2", 1))),
             ("'My Data'!A1", None),
-            ("'data'!A:A+DATA!3:4", Some(("#REF!A:A+#REF!3:4", 2))),
-            ("Data!Rate", Some(("#REF!Rate", 1))),
+            ("'data'!A:A+DATA!3:4", Some(("#REF!+#REF!", 2))),
+            ("SUM(Data!B:B)", Some(("SUM(#REF!)", 1))),
+            ("Data!Rate", Some(("#REF!", 1))),
+            ("Data!#REF!", Some(("#REF!", 1))),
+            ("Data!Tbl[Col]", Some(("#REF!", 1))),
+            ("Data!Fn(1)", Some(("#REF!(1)", 1))),
+            ("Data!A1:Data!A5", Some(("#REF!:#REF!", 2))),
             // Each kind left as written.
             ("A1+B2", None),
             ("Other!A1", None),
-            ("Data:Other!A1", None),
             ("[1]Data!A1", None),
             ("[0]Data!A1", None),
+            ("'[1]Data'!A1", None),
             ("#REF!A1", None),
+            ("#REF!", None),
             ("\"Data!A1\"", None),
-            (
-                "Data!Fn(1)+Data!Tbl[Col]",
-                Some(("#REF!Fn(1)+#REF!Tbl[Col]", 2)),
-            ),
+            ("Data2!A1", None),
         ],
     );
     check_remove(
         "My Data",
-        &[("'My Data'!A1+Other!B2", Some(("#REF!A1+Other!B2", 1)))],
+        &[("'My Data'!A1+Other!B2", Some(("#REF!+Other!B2", 1)))],
     );
-    check_remove("Bob's", &[("'Bob''s'!A1", Some(("#REF!A1", 1)))]);
+    check_remove("Bob's", &[("'Bob''s'!A1", Some(("#REF!", 1)))]);
 }
 
 #[test]
-fn a_removed_qualifier_reads_back_as_the_deleted_sheet_kind() {
-    for formula in ["Data!A1", "'Data'!B2:C3", "SUM(data!A:A)", "Data!3:4"] {
-        let Ok(Requalified::Changed { text, .. }) = remove_qualifiers(formula, "Data") else {
+fn a_removal_moves_a_sheet_range_end_or_writes_ref_whole() {
+    // `specs/0058` ruling H 3, the order Main, First, Data, Other, Last:
+    // `SUM(First:Gone!B2)` as `SUM(First!B2)` and `SUM(First:Last!B2)`
+    // unchanged were seen in Excel; the rest is inferred.
+    check_remove(
+        "Data",
+        &[
+            // The removed sheet strictly between the ends.
+            ("SUM(First:Last!B2)", None),
+            ("SUM(Main:Other!B2)", None),
+            // Not an end and not between.
+            ("SUM(Other:Last!B2)", None),
+            ("SUM(Main:First!B2)", None),
+            // At the last end, toward the first; the ends then one sheet.
+            ("SUM(First:Data!B2)", Some(("SUM(First!B2)", 1))),
+            ("SUM(Main:Data!B2)", Some(("SUM(Main:First!B2)", 1))),
+            // At the first end, toward the last.
+            ("SUM(Data:Last!B2)", Some(("SUM(Other:Last!B2)", 1))),
+            ("SUM(Data:Other!B2)", Some(("SUM(Other!B2)", 1))),
+            // Ends written last first: the end moves toward the other.
+            ("SUM(Last:Data!B2)", Some(("SUM(Last:Other!B2)", 1))),
+            ("SUM(Data:Main!B2)", Some(("SUM(First:Main!B2)", 1))),
+            // Both ends the removed sheet.
+            ("SUM(Data:Data!B2)", Some(("SUM(#REF!)", 1))),
+            ("Data:Data!Rate", Some(("#REF!", 1))),
+            // The address after the `!` is copied, whatever its form.
+            ("Data:Other!$A$1:B2", Some(("Other!$A$1:B2", 1))),
+            ("Main:Data!C:C", Some(("Main:First!C:C", 1))),
+            ("Data:Last!3:4", Some(("Other:Last!3:4", 1))),
+            // Letter case: compared without regard to it, the kept end as
+            // written, the moved end as the order names it.
+            ("SUM(data:LAST!B2)", Some(("SUM(Other:LAST!B2)", 1))),
+            // Quoted where bare suffices: written bare.
+            ("SUM('Main:Data'!B2)", Some(("SUM(Main:First!B2)", 1))),
+            // An end the order does not hold, or another workbook's range.
+            ("SUM(Data:Nowhere!B2)", None),
+            ("SUM(Nowhere:Data!B2)", None),
+            ("[1]Data:Other!A1", None),
+            // A non-reference span's range moves too.
+            ("Data:Other!Fn(1)", Some(("Other!Fn(1)", 1))),
+            // Two at once.
+            (
+                "First:Data!A1+Data!A1+First:Last!A1",
+                Some(("First!A1+#REF!+First:Last!A1", 2)),
+            ),
+        ],
+    );
+    let order = ["My Main", "X", "Data", "Bob's", "2024"];
+    check_remove_in(
+        "Data",
+        &order,
+        &[
+            ("'My Main:Data'!A1", Some(("'My Main:X'!A1", 1))),
+            ("'Data:Bob''s'!A1", Some(("'Bob''s'!A1", 1))),
+            ("'Data:2024'!A1", Some(("'Bob''s:2024'!A1", 1))),
+            ("'My Main:2024'!A1", None),
+        ],
+    );
+    // The removed sheet not among the order (not a worksheet): every range
+    // is left.
+    check_remove_in(
+        "Data",
+        &["Main", "Other"],
+        &[("Data:Other!A1", None), ("Data!A1", Some(("#REF!", 1)))],
+    );
+}
+
+#[test]
+fn a_removed_span_reads_back_with_no_qualifier_naming_the_sheet() {
+    for formula in [
+        "Data!A1",
+        "'Data'!B2:C3",
+        "SUM(data!A:A)",
+        "Data!3:4",
+        "SUM(First:Data!B2)",
+        "Data:Last!B2",
+        "Data:Data!B2",
+        "'My Main:Data'!A1",
+    ] {
+        let order = ["My Main", "First", "Data", "Other", "Last"];
+        let Ok(Requalified::Changed { text, .. }) = remove_qualifiers(formula, "Data", &order)
+        else {
             panic!("{formula}: expected a change");
         };
         let read = spans(&text).expect("the new text reads");
-        let qualified: Vec<_> = read.iter().filter_map(|s| s.qualifier.as_ref()).collect();
-        assert_eq!(qualified.len(), 1, "{text}");
-        assert_eq!(qualified[0].sheets, Sheets::Deleted, "{text}");
-        assert!(
-            read.iter()
-                .any(|s| matches!(s.kind, Kind::Reference(_)) && s.qualifier.is_some()),
-            "{text}: the reference keeps its qualifier"
-        );
+        for span in &read {
+            if let Some(q) = &span.qualifier {
+                let written = text[q.range.clone()].to_ascii_lowercase();
+                assert!(!written.contains("data"), "{formula} -> {text}");
+            }
+        }
     }
 }
 
@@ -1054,15 +1149,44 @@ fn the_counting_siblings_count_every_sheet_range_reference() {
         })
     );
     assert_eq!(ranges, 2);
-    let got = remove_qualifiers_counting("'Data:Other'!A1+Other!B2", "Data", &mut ranges);
-    assert_eq!(got, Ok(Requalified::Unchanged));
-    assert_eq!(ranges, 3);
-    // A function's or a name's qualifier is not a reference's.
-    assert_eq!(
-        remove_qualifiers_counting("Data:Other!Fn(1)", "Data", &mut ranges),
-        Ok(Requalified::Unchanged)
+    // A removal counts each one read and each one it rewrote.
+    let mut counts = RangeCounts::default();
+    let got = remove_qualifiers_counting(
+        "'Data:Other'!A1+Other!B2+First:Last!C3",
+        "Data",
+        ORDER,
+        &mut counts,
     );
-    assert_eq!(ranges, 3);
+    assert_eq!(
+        got,
+        Ok(Requalified::Changed {
+            text: "Other!A1+Other!B2+First:Last!C3".into(),
+            qualifiers: 1
+        })
+    );
+    assert_eq!(
+        counts,
+        RangeCounts {
+            read: 2,
+            changed: 1
+        }
+    );
+    // A function's or a name's qualifier is not a reference's: rewritten,
+    // not read as a reference.
+    assert_eq!(
+        remove_qualifiers_counting("Data:Other!Fn(1)", "Data", ORDER, &mut counts),
+        Ok(Requalified::Changed {
+            text: "Other!Fn(1)".into(),
+            qualifiers: 1
+        })
+    );
+    assert_eq!(
+        counts,
+        RangeCounts {
+            read: 2,
+            changed: 2
+        }
+    );
 }
 
 #[test]

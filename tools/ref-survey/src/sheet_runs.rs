@@ -73,8 +73,10 @@ const REMOVAL_KEYS: &[&str] = &[
     "qualifiers_removed",
     "formulas_changed",
     "chart_parts",
+    "chart_formulas_changed",
     "hyperlinks_left",
     "sheet_range_references",
+    "sheet_ranges_changed",
     "workbook_unreadable",
 ];
 
@@ -542,12 +544,18 @@ fn removal_book(id: &str, path: &Path, keep: &Path, counts: &mut Counts) -> Resu
         add(counts, "qualifiers_removed", report.qualifiers_removed);
         add(counts, "formulas_changed", report.formulas_changed);
         add(counts, "chart_parts", report.chart_parts);
+        add(
+            counts,
+            "chart_formulas_changed",
+            report.chart_formulas_changed,
+        );
         add(counts, "hyperlinks_left", report.hyperlinks_left);
         add(
             counts,
             "sheet_range_references",
             report.sheet_range_references,
         );
+        add(counts, "sheet_ranges_changed", report.sheet_ranges_changed);
         let after = all_texts(&output)?;
         check_removal(&before, &after, name, &parts[n], counts);
     }

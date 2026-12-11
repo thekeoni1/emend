@@ -4,9 +4,10 @@
 //! cells it moves, in the cell, rule and data-validation formulas of every
 //! worksheet and in the defined names. A sheet's rename or removal, the one
 //! edit of its write, rewrites the qualifiers that name the sheet
-//! (`specs/0056-reference-repair-sheets.md`): in the same places, and on a
-//! rename in hyperlink locations, chart series formulas and pivot cache
-//! sources too.
+//! (`specs/0056-reference-repair-sheets.md`): in the same places and in
+//! chart series formulas, and on a rename in hyperlink locations and pivot
+//! cache sources too. A removal writes Excel's own forms
+//! (`specs/0058-excel-check-and-release-0-2-0.md`, rulings H 3 and I).
 //!
 //! The rule on one formula is [`crate::refs::repair`]'s. This module holds
 //! what the worksheet passes call: [`RepairPass`], the state one pass over
@@ -20,7 +21,7 @@ use super::*;
 #[cfg(feature = "refs")]
 use crate::refs::Axis;
 #[cfg(feature = "refs")]
-use crate::refs::repair::{self as rule, Repaired, Requalified};
+use crate::refs::repair::{self as rule, RangeCounts, Repaired, Requalified};
 
 /// "reference repair takes one insertion, deletion, rename or removal and no
 /// other edit per write" (`specs/0055` ruling C 1, widened by `specs/0056`,
@@ -67,9 +68,11 @@ pub struct RepairReport {
     pub references_removed: u64,
     /// Shared formula groups written unshared.
     pub groups_unshared: u64,
-    /// Chart parts with at least one series formula naming the shifted or
-    /// removed sheet, left as written; counted by
-    /// [`Package::write_to_reporting`] alone. A chart part the removal
+    /// Chart parts left as written, counted by
+    /// [`Package::write_to_reporting`] alone: on an insertion or deletion,
+    /// those with at least one series formula naming the shifted sheet; on
+    /// a removal, those with a series formula the lexer cannot read. One
+    /// counts when such a formula cannot be read. A chart part the removal
     /// itself removes is not counted.
     pub chart_parts: u64,
     /// Pivot cache definitions whose `worksheetSource` names the shifted
@@ -80,16 +83,24 @@ pub struct RepairReport {
     /// shifted sheet's `extLst`, left as written.
     pub extlst_rules: u64,
     /// References qualified with a sheet range in the formulas the repair
-    /// read, left as written.
+    /// read, every one, whether or not a removal rewrote it.
     pub sheet_range_references: u64,
+    /// Spans qualified with a sheet range a removal rewrote, in cell, rule
+    /// and data-validation formulas, defined names and chart series
+    /// formulas: an end at the removed sheet moved to its neighbour, or the
+    /// whole span written `#REF!` when both ends were the removed sheet
+    /// (`specs/0058` ruling H 3).
+    pub sheet_ranges_changed: u64,
     /// Qualifiers a rename rewrote to the new name, in cell, rule and
     /// data-validation formulas and defined names: only those whose bytes
     /// changed (`specs/0056` ruling A 5).
     pub qualifiers_renamed: u64,
-    /// Qualifiers a removal rewrote to `#REF`, in cell, rule and
-    /// data-validation formulas and defined names.
+    /// Spans a removal rewrote, in cell, rule and data-validation formulas
+    /// and defined names: each span qualified with the removed sheet,
+    /// written `#REF!` whole, and each span whose sheet range it rewrote
+    /// (`specs/0058` ruling H 3).
     pub qualifiers_removed: u64,
-    /// Chart series formulas (`c:f`) a rename rewrote.
+    /// Chart series formulas (`c:f`) a rename or a removal rewrote.
     pub chart_formulas_changed: u64,
     /// Pivot cache definitions whose `worksheetSource` `sheet` a rename
     /// rewrote.
@@ -106,15 +117,16 @@ pub struct RepairReport {
 }
 
 /// The sheet edit a repair-only pass applies: the qualifiers naming the
-/// pass's sheet rewritten to a new name, or to `#REF` on a removal
-/// (`specs/0056-reference-repair-sheets.md`).
+/// pass's sheet rewritten to a new name, or on a removal Excel's own forms
+/// (`specs/0056-reference-repair-sheets.md`; `specs/0058` ruling H 3).
 #[cfg(feature = "refs")]
 #[derive(Clone, Copy)]
 pub(super) enum SheetRule<'a> {
     /// The sheet takes this name.
     Rename(&'a str),
-    /// The sheet is removed.
-    Remove,
+    /// The sheet is removed; the workbook's worksheets in tab order, the
+    /// removed one among them, for a sheet range's moved end (ruling I 2).
+    Remove(&'a [&'a str]),
 }
 
 /// The state of one worksheet pass with the repair on: the shift, the
@@ -163,13 +175,8 @@ impl RepairPass<'_> {
     /// The rule on one text, counted: the new text, or `None` when it stays.
     fn text(&mut self, text: &str, unreadable: Error) -> Result<Option<String>, Error> {
         if let Some(edit) = self.sheet_edit {
-            let requalified = requalified(
-                text,
-                self.sheet,
-                edit,
-                &mut self.report.sheet_range_references,
-            )
-            .map_err(|_| unreadable)?;
+            let requalified =
+                requalified(text, self.sheet, edit, self.report).map_err(|_| unreadable)?;
             return Ok(match requalified {
                 Requalified::Unchanged => None,
                 Requalified::Changed { text, qualifiers } => {
@@ -346,18 +353,26 @@ impl RepairPass<'_> {
 #[cfg(feature = "refs")]
 const X14: &[u8] = b"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
 
-/// A sheet edit's rule on one text, with the sheet-range references counted
-/// in `ranges`.
+/// A sheet edit's rule on one text, with the sheet-range references read,
+/// and on a removal those rewritten, counted in `report`.
 #[cfg(feature = "refs")]
 fn requalified(
     text: &str,
     sheet: &str,
     edit: SheetRule<'_>,
-    ranges: &mut u64,
+    report: &mut RepairReport,
 ) -> Result<Requalified, crate::refs::Unreadable> {
     match edit {
-        SheetRule::Rename(new) => rule::rename_qualifiers_counting(text, sheet, new, ranges),
-        SheetRule::Remove => rule::remove_qualifiers_counting(text, sheet, ranges),
+        SheetRule::Rename(new) => {
+            rule::rename_qualifiers_counting(text, sheet, new, &mut report.sheet_range_references)
+        }
+        SheetRule::Remove(order) => {
+            let mut ranges = RangeCounts::default();
+            let out = rule::remove_qualifiers_counting(text, sheet, order, &mut ranges);
+            report.sheet_range_references += ranges.read;
+            report.sheet_ranges_changed += ranges.changed;
+            out
+        }
     }
 }
 
@@ -367,7 +382,7 @@ fn count_qualifiers(report: &mut RepairReport, edit: SheetRule<'_>, qualifiers: 
     report.formulas_changed += 1;
     match edit {
         SheetRule::Rename(_) => report.qualifiers_renamed += u64::from(qualifiers),
-        SheetRule::Remove => report.qualifiers_removed += u64::from(qualifiers),
+        SheetRule::Remove(_) => report.qualifiers_removed += u64::from(qualifiers),
     }
 }
 
@@ -906,12 +921,13 @@ impl Parts<'_> {
     /// sheet edit, its entry replaced only when a text in it changed; the
     /// defined names' new texts, returned for the workbook part's rewrite,
     /// a name scoped to a removed sheet left out since the rewrite drops
-    /// it; on a rename the chart parts' `c:f` and the pivot cache
-    /// definitions' `worksheetSource` `sheet` rewritten in place; on a
-    /// removal, with [`Package::write_to_reporting`], the chart parts left
-    /// as written counted. `changed` is set, for the formula-change rule,
-    /// only when a removal changed a formula text: a rename changes no
-    /// value.
+    /// it; the chart parts' `c:f` rewritten in place, and on a rename the
+    /// pivot cache definitions' `worksheetSource` `sheet` too; on a
+    /// removal, with [`Package::write_to_reporting`], the chart parts with
+    /// a `c:f` the lexer cannot read counted. `changed` is set, for the
+    /// formula-change rule, only when a removal changed a cell, rule or
+    /// name text: a rename changes no value, and a chart rewrite alone
+    /// sets nothing (`specs/0058` ruling I 6).
     fn repair_sheet_edit(
         &mut self,
         edits: &mut Edits,
@@ -925,12 +941,19 @@ impl Parts<'_> {
         if new.as_deref() == Some(sheet.as_str()) {
             return Ok(Vec::new());
         }
+        let file = self.workbook()?.sheets.clone();
+        // The worksheets in tab order, the removed one among them: a sheet
+        // range's end moves onto a worksheet alone (ruling I 2).
+        let order: Vec<&str> = file
+            .iter()
+            .filter(|entry| entry.kind == SheetKind::Worksheet)
+            .map(|entry| entry.name.as_str())
+            .collect();
         let edit = match &new {
             Some(new) => SheetRule::Rename(new),
-            None => SheetRule::Remove,
+            None => SheetRule::Remove(&order),
         };
         let removing = new.is_none();
-        let file = self.workbook()?.sheets.clone();
         let removed_scope = if removing {
             file.iter().position(|entry| entry.name == sheet)
         } else {
@@ -982,7 +1005,7 @@ impl Parts<'_> {
             if removed_scope.is_some() && *scope == removed_scope {
                 continue;
             }
-            match requalified(text, &sheet, edit, &mut report.sheet_range_references) {
+            match requalified(text, &sheet, edit, &mut report) {
                 Err(_) => return Err(NAME_UNREADABLE),
                 Ok(Requalified::Unchanged) => {}
                 Ok(Requalified::Changed { text, qualifiers }) => {
@@ -993,30 +1016,34 @@ impl Parts<'_> {
         }
         if removing {
             *changed |= !repaired.is_empty();
-            if self.edits.reporting {
-                let (charts, _) = self.left_as_written(&sheet)?;
-                report.chart_parts += charts;
-            }
-        } else if let Some(new) = &new {
-            for (name, chart) in self.chart_and_pivot_parts()? {
-                let Some(index) = self.archive.index_of(&name) else {
-                    continue;
-                };
-                let input = self.archive.read(index)?;
-                let (temp, replacement, count) = if chart {
-                    requalify_chart(input, index, &sheet, new)?
-                } else {
-                    requalify_pivot(input, index, &sheet, new)?
-                };
-                if count > 0 {
-                    if chart {
-                        report.chart_formulas_changed += count;
-                    } else {
-                        report.pivot_sources_changed += count;
+        }
+        for (name, chart) in self.chart_and_pivot_parts()? {
+            let Some(index) = self.archive.index_of(&name) else {
+                continue;
+            };
+            let (temp, replacement, count) = match (chart, edit) {
+                (true, _) => {
+                    let input = self.archive.read(index)?;
+                    let (temp, replacement, count, unread) =
+                        requalify_chart(input, index, &sheet, edit, &mut report)?;
+                    if removing && unread && self.edits.reporting {
+                        report.chart_parts += 1;
                     }
-                    temporaries.push(temp);
-                    edits.replace(index, replacement);
+                    (temp, replacement, count)
                 }
+                (false, SheetRule::Rename(new)) => {
+                    requalify_pivot(self.archive.read(index)?, index, &sheet, new)?
+                }
+                (false, SheetRule::Remove(_)) => continue,
+            };
+            if count > 0 {
+                if chart {
+                    report.chart_formulas_changed += count;
+                } else {
+                    report.pivot_sources_changed += count;
+                }
+                temporaries.push(temp);
+                edits.replace(index, replacement);
             }
         }
         self.edits.report = report;
@@ -1109,17 +1136,20 @@ fn part_names_sheet(
     Ok(false)
 }
 
-/// A chart part with each `c:f` naming the renamed sheet `old` rewritten to
-/// `new` (brief point 3): the start and end tags and every other byte as
-/// the input's, the changed text written as [`repaired_text`] writes it; a
-/// `c:f` the lexer cannot read is left. The number of `c:f` changed.
+/// A chart part with each `c:f` through the sheet edit's rule on the sheet
+/// `old`, renamed or removed (brief point 3; `specs/0058` ruling H 3): the
+/// start and end tags and every other byte as the input's, caches
+/// included, the changed text written as [`repaired_text`] writes it; a
+/// `c:f` the lexer cannot read is left. The number of `c:f` changed, and
+/// whether any `c:f` could not be read.
 #[cfg(feature = "refs")]
 fn requalify_chart(
     input: impl Read,
     index: usize,
     old: &str,
-    new: &str,
-) -> Result<(TempFile, Replacement, u64), Error> {
+    edit: SheetRule<'_>,
+    report: &mut RepairReport,
+) -> Result<(TempFile, Replacement, u64, bool), Error> {
     let (temp, file) = temp_for_part()?;
     let mut out = BufWriter::new(file);
     let mut stream = Stream::new(input, index)?;
@@ -1128,6 +1158,7 @@ fn requalify_chart(
     }
     let mut scope = Scope::new(index);
     let mut count = 0u64;
+    let mut unread = false;
     while let Some(token) = stream.next()? {
         match token.event {
             Event::Start(ref start) | Event::Empty(ref start) => {
@@ -1137,12 +1168,22 @@ fn requalify_chart(
                 if namespace == Some(CHART_NS) && local == b"f" && !empty {
                     let tag = token.raw.to_vec();
                     let (inner, end, text) = formula_body(&mut stream, &mut scope, index)?;
-                    let body = match rule::rename_qualifiers(&text, old, new) {
+                    // A rename reads a chart's `c:f` as before, its sheet
+                    // ranges not counted; a removal counts them.
+                    let requalified = match edit {
+                        SheetRule::Rename(new) => rule::rename_qualifiers(&text, old, new),
+                        SheetRule::Remove(_) => requalified(&text, old, edit, report),
+                    };
+                    let body = match requalified {
                         Ok(Requalified::Changed { text, .. }) => {
                             count += 1;
                             repaired_text(&text)
                         }
-                        _ => inner,
+                        Ok(Requalified::Unchanged) => inner,
+                        Err(_) => {
+                            unread = true;
+                            inner
+                        }
                     };
                     out.write_all(&[tag, body, end].concat())?;
                     continue;
@@ -1161,7 +1202,7 @@ fn requalify_chart(
     }
     let (temp, replacement) =
         written_part(temp, out.into_inner().map_err(|e| Error::Io(e.into()))?)?;
-    Ok((temp, replacement, count))
+    Ok((temp, replacement, count, unread))
 }
 
 /// A pivot cache definition with its worksheet source's `sheet` rewritten
