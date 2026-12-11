@@ -1,0 +1,28 @@
+emend Excel check, Milestone 10 part 5: the checklist (specs/0058, P2 point 8)
+Fill each line after the colon: yes, no, or a few words. Every file is under files\output.
+
+case 1a c01a-rename-quoted-new.xlsx, Main!C2: the hyperlink followed reaches the sheet its text names: 
+case 1a c01a-rename-quoted-new.xlsx, Main!C3: the hyperlink followed reaches the sheet its text names: 
+case 1a c01a-rename-quoted-new.xlsx, Main: the chart draws both series: 
+case 1b c01b-rename-bare-new.xlsx, Main!C2: the hyperlink followed reaches the sheet its text names: 
+case 1b c01b-rename-bare-new.xlsx, Main!C3: the hyperlink followed reaches the sheet its text names: 
+case 1b c01b-rename-bare-new.xlsx, Main: the chart draws both series: 
+case 1c c01c-rename-quoted-old.xlsx, Main!C2: the hyperlink followed reaches the sheet its text names: 
+case 1c c01c-rename-quoted-old.xlsx, Main!C3: the hyperlink followed reaches the sheet its text names: 
+case 1c c01c-rename-quoted-old.xlsx, Main: the chart draws both series: 
+case 2 c02-remove.xlsx, Main: the chart draws: 
+case 2 c02-remove.xlsx, Main!A2:A7: the formulas on the removed sheet show an error value: 
+case 2 c02-remove.xlsx, Main: Conditional Formatting, Manage Rules (This Worksheet) shows the rule's formula as: 
+case 5-8 calibri c05-08-calibri-11-fitted.xlsx, Text: no cell shows a run of number signs: 
+case 5-8 calibri c05-08-calibri-11-fitted.xlsx, Numbers: no cell shows a run of number signs: 
+case 5-8 calibri c05-08-calibri-11-fitted.xlsx, Formats: no cell but F1, the negative date shows a run of number signs: 
+case 5-8 calibri c05-08-calibri-11-fitted.xlsx, Layout: no cell shows a run of number signs: 
+case 5-8 arial c05-08-arial-10-fitted.xlsx, Text: no cell shows a run of number signs: 
+case 5-8 arial c05-08-arial-10-fitted.xlsx, Numbers: no cell shows a run of number signs: 
+case 5-8 arial c05-08-arial-10-fitted.xlsx, Formats: no cell but F1, the negative date shows a run of number signs: 
+case 5-8 arial c05-08-arial-10-fitted.xlsx, Layout: no cell shows a run of number signs: 
+case 5-8 aptos c05-08-aptos-narrow-11-fitted.xlsx, Text: no cell shows a run of number signs: 
+case 5-8 aptos c05-08-aptos-narrow-11-fitted.xlsx, Numbers: no cell shows a run of number signs: 
+case 5-8 aptos c05-08-aptos-narrow-11-fitted.xlsx, Formats: no cell but F1, the negative date shows a run of number signs: 
+case 5-8 aptos c05-08-aptos-narrow-11-fitted.xlsx, Layout: no cell shows a run of number signs: 
+any file: Excel offered a repair or showed a recovery notice (name the file): 

@@ -1,0 +1,408 @@
+case	input	output	edit	built	sheet	kind	item
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	cell	A2
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	cell	A3
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	cell	A4
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	cell	A5
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	cell	A6
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	name	DataRange
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	name	OldRange
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	rule	1
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	link	C2
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	link	C3
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	series	1:1
+1a	c01-rename.xlsx	c01a-rename-quoted-new.xlsx	rename:Data:New Data	calls	Main	series	1:2
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	cell	A2
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	cell	A3
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	cell	A4
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	cell	A5
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	cell	A6
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	name	DataRange
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	name	OldRange
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	rule	1
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	link	C2
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	link	C3
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	series	1:1
+1b	c01-rename.xlsx	c01b-rename-bare-new.xlsx	rename:Data:Figures	calls	Main	series	1:2
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	cell	A2
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	cell	A3
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	cell	A4
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	cell	A5
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	cell	A6
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	name	DataRange
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	name	OldRange
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	rule	1
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	link	C2
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	link	C3
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	series	1:1
+1c	c01-rename.xlsx	c01c-rename-quoted-old.xlsx	rename:Old Data:Archive	calls	Main	series	1:2
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A2
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A3
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A4
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A5
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A6
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A7
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A8
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A9
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A10
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A11
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	cell	A12
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	rule	1
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	name	GoneRange
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	series	1:1
+2	c02-remove.xlsx	c02-remove.xlsx	remove:Gone	calls	Main	series	1:2
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A1
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A2
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A3
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A4
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A5
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A6
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	A7
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B1
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B2
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B3
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B4
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B5
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B6
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Calc	cell	B7
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Grid	cell	H2
+3a	c03-shift.xlsx	c03a-insert-rows.xlsx	insert-rows:Grid:5:2	calls	Grid	cell	H3
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A1
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A2
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A3
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A4
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A5
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A6
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	A7
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B1
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B2
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B3
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B4
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B5
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B6
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Calc	cell	B7
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Grid	cell	H2
+3b	c03-shift.xlsx	c03b-delete-rows.xlsx	delete-rows:Grid:5:2	calls	Grid	cell	H3
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A1
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A2
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A3
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A4
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A5
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A6
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	A7
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B1
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B2
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B3
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B4
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B5
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B6
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Calc	cell	B7
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Grid	cell	I2
+3c	c03-shift.xlsx	c03c-insert-columns.xlsx	insert-columns:Grid:3:1	calls	Grid	cell	I3
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A1
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A2
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A3
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A4
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A5
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A6
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	A7
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B1
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B2
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B3
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B4
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B5
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B6
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Calc	cell	B7
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Grid	cell	G2
+3d	c03-shift.xlsx	c03d-delete-columns.xlsx	delete-columns:Grid:3:1	calls	Grid	cell	G3
+4	c04-rules.xlsx	c04-rules-first-cell-deleted.xlsx	delete-rows:Rules:2:1	calls	Rules	rule	1
+4	c04-rules.xlsx	c04-rules-first-cell-deleted.xlsx	delete-rows:Rules:2:1	calls	Rules	validation	C2
+4	c04-rules.xlsx	c04-rules-first-cell-deleted.xlsx	delete-rows:Rules:2:1	calls	Rules	validation	C9
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	A
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	B
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	C
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	D
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	E
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	width	F
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	A
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	B
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	C
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	D
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	E
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	F
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	G
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	H
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	I
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	J
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	K
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	L
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	width	M
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	A
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	B
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	C
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	D
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	E
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	F
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	width	G
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	A
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	B
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	C
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	D
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	E
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	width	F
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	A1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	A2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	A3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	A4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	A5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	B1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	B2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	B3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	B4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	B5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	C1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	C2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	C3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	C4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	C5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	D1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	D2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	D3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	D4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	D5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	E1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	E2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	E3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	E4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	E5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	F1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	F2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	F3
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	F4
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Text	cell	F5
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	A1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	A2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	B1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	B2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	C1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	C2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	D1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	D2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	E1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	E2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	F1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	G1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	H1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	I1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	J1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	K1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	L1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Numbers	cell	M1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	A1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	B1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	C1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	D1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	E1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	F1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Formats	cell	G1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	A1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	A2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	B2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	C1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	C2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	D1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	E1
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	E2
+5-8 calibri	c05-08-calibri-11.xlsx	c05-08-calibri-11-fitted.xlsx	fit	calls	Layout	cell	F1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	A
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	B
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	C
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	D
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	E
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	width	F
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	A
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	B
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	C
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	D
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	E
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	F
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	G
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	H
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	I
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	J
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	K
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	L
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	width	M
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	A
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	B
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	C
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	D
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	E
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	F
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	width	G
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	A
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	B
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	C
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	D
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	E
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	width	F
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	A1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	A2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	A3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	A4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	A5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	B1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	B2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	B3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	B4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	B5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	C1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	C2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	C3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	C4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	C5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	D1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	D2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	D3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	D4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	D5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	E1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	E2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	E3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	E4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	E5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	F1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	F2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	F3
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	F4
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Text	cell	F5
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	A1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	A2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	B1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	B2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	C1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	C2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	D1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	D2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	E1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	E2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	F1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	G1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	H1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	I1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	J1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	K1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	L1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Numbers	cell	M1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	A1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	B1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	C1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	D1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	E1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	F1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Formats	cell	G1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	A1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	A2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	B2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	C1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	C2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	D1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	E1
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	E2
+5-8 arial	c05-08-arial-10.xlsx	c05-08-arial-10-fitted.xlsx	fit	substitution	Layout	cell	F1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	A
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	B
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	C
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	D
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	E
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	width	F
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	A
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	B
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	C
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	D
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	E
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	F
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	G
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	H
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	I
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	J
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	K
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	L
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	width	M
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	A
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	B
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	C
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	D
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	E
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	F
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	width	G
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	A
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	B
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	C
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	D
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	E
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	width	F
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	A1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	A2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	A3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	A4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	A5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	B1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	B2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	B3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	B4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	B5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	C1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	C2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	C3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	C4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	C5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	D1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	D2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	D3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	D4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	D5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	E1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	E2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	E3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	E4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	E5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	F1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	F2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	F3
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	F4
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Text	cell	F5
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	A1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	A2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	B1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	B2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	C1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	C2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	D1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	D2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	E1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	E2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	F1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	G1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	H1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	I1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	J1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	K1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	L1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Numbers	cell	M1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	A1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	B1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	C1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	D1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	E1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	F1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Formats	cell	G1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	A1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	A2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	B2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	C1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	C2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	D1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	E1
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	E2
+5-8 aptos	c05-08-aptos-narrow-11.xlsx	c05-08-aptos-narrow-11-fitted.xlsx	fit	substitution	Layout	cell	F1
+9	c09-history.xlsx	c09-history-unedited.xlsx	none	substitution	History	cell	A1
