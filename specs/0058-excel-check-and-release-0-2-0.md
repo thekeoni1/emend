@@ -350,3 +350,25 @@ commits on origin's e4b213b.
 9. Dry run, stop, planning's word, one logged run, the record
    under `records/logs/m10p5-p2`, stop. Then the maintainer's
    check.
+
+## Planning ruling C in P2 (2026-12-10)
+
+The template holds one default font and no call changes it; no
+call gives a sheet the reserved name. Read: the doc commit
+30108d0's two hashes.
+
+1. For the two autofit workbooks whose default font is not the
+   template's, and for case 9, the generator may pass a part
+   through `Package::replace_part`. The part is the template's
+   own bytes with one recorded substitution: the default font's
+   name and size in the styles part, or the sheet's name in the
+   workbook part. The generator's test checks that the part
+   differs from the template's there and nowhere else. Nothing
+   else is written by hand. No core call is added.
+2. The manifest marks those three inputs as built by
+   substitution, and the record says so.
+3. The opener opens each workbook with alerts on, as the
+   standing mode does, so a repair prompt stops the run at that
+   file. It turns alerts off for the edit alone, reads, closes
+   without saving, and turns alerts on again. Point 4 of the
+   brief is read so.
