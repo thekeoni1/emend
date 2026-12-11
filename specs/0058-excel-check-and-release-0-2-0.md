@@ -207,7 +207,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P1 | doc commit (this spec, `specs/0057`, `ROADMAP.md`); the measurement and a stop; the two fixes; tests; corpus runs; size record | DONE 2026-12-10 (fix b6bbf20, tests ee37a68, record 41f61e4, local; budget 456360) |
 | P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | DONE 2026-12-11 (code bf9a956 and 9ff0c89, record 59808e7, local; 13 outputs, 353 items) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | first check returned 2026-12-11 with gate items (rulings G, H); waits for P3a and the second check |
-| P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | not started |
+| P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
 | P5 | the publication verified, file modes compared | not started |
@@ -683,3 +683,84 @@ these points.
    the crate's documentation follows in the same commit.
 7. This ruling is committed by rule GN before the first code
    commit, so the tree is clean for the dry run.
+
+## Planning ruling J: P3a's second stop and the word (2026-12-11)
+
+Read by planning: the driver 1b7d73c6... in full, the dry log
+fff1cbf5... (186 as expected, 0 not, 0 findings; the probe
+989576, the budget 456360 unmoved; `refs` 58332, 2720 over its
+record; `autofit` 104040 over the core and 54000 over `read`),
+and the diffs of the removal rule, the package pass and the
+General rule.
+
+1. One addition before the run: case 2's input gains
+   `SUM(Gone!B2:Gone!B4)`, two references to the removed sheet
+   joined by the range operator, which the rule writes as two
+   `#REF!` with the colon between. Whether Excel writes and
+   accepts that is not known; the set asks it, and the manifest
+   and the driver's constants follow.
+2. The word for one logged run is given with it, on these
+   terms: the driver changes only in its constants for that
+   addition, the commit list and the subject; a dry run d3
+   reads all as expected with no finding; the diff of the
+   driver from d2's is in the report. Anything else is a stop.
+3. The set carries the conditional format alone; no validation
+   is added, the rule being one call for both.
+4. The development build under the phase directory is removed
+   after the record commit by the form of ruling E 3.
+
+## Planning verification of P3a (2026-12-11)
+
+Read from primaries, not from the report.
+
+- Six commits on a8b8ddb: d3604d5 and bca3e19 the documents,
+  95aded1 the removal, a023d65 the General rule, 81df77a the
+  set's additions, 78faaee the cell of ruling J 1 with its
+  unit test. The rule writes that cell `SUM(#REF!:#REF!)`.
+- The logged run at 78faaee with the driver 53b7ac4f..., which
+  the log prints: 190 lines as expected, 0 not, 0 findings,
+  exit status 0; gate log 19cc03fe... The driver's lines that
+  differ from d2's are the constants ruling J 2 allowed.
+- Tests 1389 on the host and on i686. The probe 989576 and the
+  budget 456360, unmoved. `refs` 58332, 2720 over its record;
+  `autofit` 104040 over the core and 54000 over `read`. The
+  size record is `records/size-m10p5-2026-12-11-78faaee.md`.
+- The set: 407 items, 25 checklist lines; LibreOffice opened
+  13 of 13 outputs. The removal over the corpus: 112 tried, 99
+  written, 13 refused at the call, no text lost, 11 chart
+  formulas rewritten; LibreOffice opened 99 of 99.
+- The zip beside the new stage: 137785 bytes, mode 600, sha256
+  a9632da2..., which the log's line states and the file has.
+- The record commit 955c26b: seven files, no home path but the
+  scan's own pattern, the one trailer line. Planning's privacy
+  scan over 78faaee..955c26b: 1 commit, 0 findings.
+- No `target` stands under the phase directory.
+- The independent check answered partly, yes, partly; its
+  points stand as the README lists them.
+
+P3a is DONE. Local and unpushed: 4b0a364 through 955c26b. The
+second check is the maintainer's: the new zip, both modes, the
+checklist of 25 lines.
+
+## Planning ruling K: the second check's results (2026-12-11)
+
+The maintainer ran both modes on the P3a stage and filled the
+25 lines. The files stand in that stage: `results-read.txt`
+236849a1..., `results-excel.txt` 7d6c0f10...,
+`checklist-filled.txt` b140e507..., and `machine.txt`, the
+first round's file (fc929096...), the machine being the same.
+
+1. Read by planning from the files: the checklist's last line
+   reads no, so no output was repaired; read mode has one
+   message, on case 2's second series, and Excel mode none.
+2. The P3 driver takes both rounds: the first stage with its
+   results as the round that found the gate items, the P3a
+   stage with its results as the round that answers them. It
+   prints each round's comparison, counts and not-equal lines,
+   both checklists and the machine section once. The record is
+   one, `records/excel-check-m10-<date>.md` with the log beside
+   it.
+3. The order: this document committed by rule GN; the driver's
+   change; a dry run; a stop with the second round's not-equal
+   lines; planning's classing and word; one logged run; the
+   record.
