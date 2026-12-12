@@ -25,7 +25,20 @@ include = [
     "LICENSE-APACHE",
     "LICENSE-MIT",
     "README.md",
+    "examples/repair_rows.rs",
+    "examples/autofit_columns.rs",
 ]
+
+# The README's two feature examples (specs/0059, "P2: the brief's points",
+# point 2), packaged with their sections; edit_cell and new_workbook stay
+# out of the package (specs/0053 ruling B).
+[[example]]
+name = "repair_rows"
+required-features = ["rowcol", "refs"]
+
+[[example]]
+name = "autofit_columns"
+required-features = ["autofit"]
 
 [package.metadata.docs.rs]
 all-features = true

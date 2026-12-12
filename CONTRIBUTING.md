@@ -18,9 +18,25 @@ cites, with the logs that produced them.
 
 ## Building and testing
 
-The README's "Building and testing" section has the pinned toolchain,
-the two targets and the commands. `scripts/check.sh` runs every step of
-the gate.
+The crate builds and passes its tests with Rust 1.89 and later
+(`records/logs/m9p1-p1/README.md`). The repository's own gate and
+tools use the pinned 1.98.1.
+
+The toolchain is pinned in `rust-toolchain.toml`, and every change is
+built and tested for the host and for the static target that file names,
+since the core is meant to be embedded in small, static binaries
+(`records/toolchain-2026-09-15.md`). The gate, `scripts/check.sh`, runs
+every step, both targets included:
+
+```sh
+# the toolchain and the targets: records/toolchain-2026-09-15.md
+cargo build --workspace --all-targets
+cargo test --workspace
+cargo test --workspace --target i686-unknown-linux-musl
+cargo test -p emend --all-features
+cargo test -p emend --all-features --target i686-unknown-linux-musl
+scripts/check.sh
+```
 
 ## Pull requests
 

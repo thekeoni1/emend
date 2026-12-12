@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The README is shorter and task-first. The full description of
+  reference repair, of column autofit and of every measurement moved
+  to `docs/reference-repair.md`, `docs/autofit.md` and
+  `docs/measurements.md`, and the build and test commands to
+  `CONTRIBUTING.md`. No library code changed
+  (`specs/0059-umya-comparison-and-docs.md`).
+
+### Added
+
+- A measured comparison with `umya-spreadsheet` 3.1.1 over the test
+  corpus (`records/compare-umya-2026-12-12-55269ed.md`). The measuring
+  program, `tools/umya-roundtrip`, is outside the workspace and is not
+  part of the published crate.
+- Two example programs, `repair_rows` and `autofit_columns`, which the
+  README's reference repair and autofit examples are taken from.
+
 ## 0.2.0 (2026-12-12)
 
 ### Added
