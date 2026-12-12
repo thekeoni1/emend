@@ -457,6 +457,20 @@ fn an_open_error_value_needs_a_boundary() {
 }
 
 #[test]
+fn a_digit_after_an_open_error_value_starts_no_row_range() {
+    // specs/0062 ruling F: a digit after `#N/A` or `#GETTING_DATA` is part
+    // of one literal, so `1:3` after it is not read as whole rows. Without
+    // the boundary of ruling D, `#N/A` would end and `1:3` be rows.
+    for value in ["#N/A", "#n/a", "#GETTING_DATA", "#getting_data"] {
+        let f = format!("{value}1:3");
+        let s = lex(&f);
+        assert_eq!(texts(&f, &s), [f.as_str()], "{f:?}");
+        assert_eq!(s.len(), 1, "{f:?}");
+        assert_eq!(s[0].kind, Kind::Text, "{f:?}");
+    }
+}
+
+#[test]
 fn a_qualified_error_value_ends_where_the_value_ends() {
     let f = "Data!#n/a/2";
     let s = lex(f);
