@@ -32,6 +32,8 @@ const FORMULAS: &[&str] = &[
     "Rate*_xlfn.XLOOKUP(A1,B:B,C:C)",
     "LOG10(100)",
     "IF(TRUE,\"A1\",#DIV/0!)+#N/A",
+    "#N/A/ROUND(A1,0)",
+    "Data!#n/a/2",
     "1.5E+3*2",
     "XFD1048576",
     "XFE1+A1048577",
@@ -114,7 +116,7 @@ fn joined_spans_are_the_input_for_every_formula_here() {
         assert_eq!(joined, *formula);
         read += 1;
     }
-    assert_eq!(read, 38);
+    assert_eq!(read, 40);
 }
 
 #[test]
@@ -351,6 +353,117 @@ fn a_deleted_sheet_and_a_qualified_error() {
         s[0].qualifier,
         Some(qualifier(0..4, false, None, Sheets::One))
     );
+}
+
+/// Excel's error values as the spec lists them, written out here.
+const ERROR_VALUES_WRITTEN: [&str; 15] = [
+    "#NULL!",
+    "#DIV/0!",
+    "#VALUE!",
+    "#REF!",
+    "#NAME?",
+    "#NUM!",
+    "#N/A",
+    "#GETTING_DATA",
+    "#SPILL!",
+    "#CALC!",
+    "#FIELD!",
+    "#BLOCKED!",
+    "#CONNECT!",
+    "#UNKNOWN!",
+    "#BUSY!",
+];
+
+/// The operators and separators a formula may hold after a value.
+const OPERATORS: [&str; 16] = [
+    "+", "-", "*", "/", "^", "&", "=", "<>", "<", ">", "<=", ">=", "%", ",", " ", ":",
+];
+
+#[test]
+fn each_error_value_ends_where_the_value_ends() {
+    for value in ERROR_VALUES_WRITTEN {
+        for written in [value.to_string(), value.to_ascii_lowercase()] {
+            for op in OPERATORS {
+                // A reference after the operator is a reference span, so
+                // the error literal and the operator are one text span
+                // and no more.
+                let f = format!("{written}{op}A1");
+                let s = lex(&f);
+                assert_eq!(
+                    texts(&f, &s),
+                    [format!("{written}{op}"), "A1".to_string()],
+                    "{f:?}"
+                );
+                assert_eq!(s[0].kind, Kind::Text, "{f:?}");
+                assert_eq!(reference(&s[1]).form, Form::Cell, "{f:?}");
+                // A function call after the operator is a function's name.
+                let f = format!("{written}{op}ROUND(B2,0)");
+                let s = lex(&f);
+                assert_eq!(
+                    texts(&f, &s),
+                    [
+                        format!("{written}{op}"),
+                        "ROUND".to_string(),
+                        "(".to_string(),
+                        "B2".to_string(),
+                        ",0)".to_string()
+                    ],
+                    "{f:?}"
+                );
+                assert_eq!(s[1].kind, Kind::Function, "{f:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_qualified_error_value_ends_where_the_value_ends() {
+    let f = "Data!#n/a/2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["Data!#n/a", "/2"]);
+    assert_eq!(s[0].kind, Kind::Text);
+    assert_eq!(
+        s[0].qualifier,
+        Some(qualifier(0..4, false, None, Sheets::One))
+    );
+    assert_eq!(s[1].qualifier, None);
+    let f = "#N/A/ROUND(A1,0)";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["#N/A/", "ROUND", "(", "A1", ",0)"]);
+    assert_eq!(s[1].kind, Kind::Function);
+}
+
+#[test]
+fn a_deleted_sheet_qualifier_is_still_read_as_one() {
+    for (f, want) in [
+        ("#REF!A1", ["#REF!A1"].as_slice()),
+        ("#ref!$B$2:C3", ["#ref!$B$2:C3"].as_slice()),
+        ("#REF!Rate*2", ["#REF!Rate", "*2"].as_slice()),
+    ] {
+        let s = lex(f);
+        assert_eq!(texts(f, &s), want, "{f:?}");
+        assert_eq!(
+            s[0].qualifier,
+            Some(qualifier(0..4, false, None, Sheets::Deleted)),
+            "{f:?}"
+        );
+    }
+}
+
+#[test]
+fn other_text_after_a_hash_is_read_as_before() {
+    // Not one of Excel's error values: the run of letters, digits, `/` and
+    // `_` to a `!` or `?` is one literal, so a reference inside it is not
+    // found.
+    for (f, want) in [
+        ("#WHAT/A1+B2", ["#WHAT/A1+", "B2"].as_slice()),
+        ("#X_1!*C3", ["#X_1!*", "C3"].as_slice()),
+        ("#+D4", ["#+", "D4"].as_slice()),
+    ] {
+        let s = lex(f);
+        assert_eq!(texts(f, &s), want, "{f:?}");
+        assert_eq!(s[0].kind, Kind::Text, "{f:?}");
+    }
 }
 
 #[test]

@@ -667,9 +667,10 @@ fn split_text(
             }
             What::Text
         } else if c == b'#' {
-            // Excel's error literals by name: the lexer's own rule takes
-            // `/`, letters and digits after one, so `#N/A/2` is one text
-            // span that is `#N/A`, `/` and `2`.
+            // Excel's error literals by name. The lexer ends an error value
+            // where the value ends, and joins it with the text after it in
+            // one text span, so `#N/A/2` is one span that is `#N/A`, `/`
+            // and `2`.
             let rest = &b[i..end];
             let Some(e) = ERRORS.iter().find(|e| {
                 rest.len() >= e.len() && rest[..e.len()].eq_ignore_ascii_case(e.as_bytes())

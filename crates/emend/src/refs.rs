@@ -25,6 +25,10 @@
 //! - A reference, a name, a function's name, a structured reference and an
 //!   error literal may carry a [`Qualifier`]: a sheet, a sheet range, an
 //!   external workbook's index, or Excel's `#REF!` in a sheet's place.
+//! - An error literal is one of Excel's error values, case ignored, and
+//!   ends where the value ends: in `#N/A/2` the `/` and `2` follow it. Other
+//!   text after `#` runs over its letters, digits, `/` and `_`, to a `!` or
+//!   `?` that ends it.
 //!
 //! # Errors
 //!
@@ -538,10 +542,39 @@ fn bracket_end(bytes: &[u8], start: usize) -> Result<usize, Unreadable> {
     Err(Unreadable)
 }
 
-/// The index past an error literal: `#` and its letters, digits, `/` and
-/// `_`, with the `!` or `?` that ends it (`#REF!`, `#DIV/0!`, `#NAME?`), or
-/// without one (`#N/A`).
+/// Excel's error values: the standard's seven and the later ones Excel
+/// writes, longest first, so that no value is read where a longer one
+/// starts (`specs/0062-calc-values-and-operators.md`, "The lexer fix").
+const ERROR_VALUES: [&[u8]; 15] = [
+    b"#GETTING_DATA",
+    b"#BLOCKED!",
+    b"#CONNECT!",
+    b"#UNKNOWN!",
+    b"#DIV/0!",
+    b"#VALUE!",
+    b"#SPILL!",
+    b"#FIELD!",
+    b"#NULL!",
+    b"#NAME?",
+    b"#CALC!",
+    b"#BUSY!",
+    b"#REF!",
+    b"#NUM!",
+    b"#N/A",
+];
+
+/// The index past an error literal at `start`. One of Excel's error values,
+/// case ignored, ends where the value ends, so `#N/A/2` is `#N/A`, `/` and
+/// `2`. Any other text after `#` is read as `#` and its letters, digits,
+/// `/` and `_`, with the `!` or `?` that ends it, if one does.
 fn error_end(bytes: &[u8], start: usize) -> usize {
+    let rest = &bytes[start..];
+    if let Some(value) = ERROR_VALUES
+        .iter()
+        .find(|value| rest.len() >= value.len() && rest[..value.len()].eq_ignore_ascii_case(value))
+    {
+        return start + value.len();
+    }
     let mut i = start + 1;
     while i < bytes.len()
         && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'/' || bytes[i] == b'_')

@@ -28,6 +28,14 @@
 - Two example programs, `repair_rows` and `autofit_columns`, which the
   README's reference repair and autofit examples are taken from.
 
+### Fixed
+
+- `refs`: an error value followed directly by an operator, as in
+  `#N/A/A1`, ends where the value ends, so the reference or function
+  after it is found; before, the lexer read `/` and the letters and
+  digits after it as part of the error literal
+  (`specs/0062-calc-values-and-operators.md`, "The lexer fix").
+
 ## 0.2.0 (2026-12-12)
 
 ### Added

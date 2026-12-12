@@ -292,9 +292,9 @@ fn each_refusal_class() {
     assert_eq!(class("A1@B1"), Class::UnknownCharacter);
     assert_eq!(class("$"), Class::UnknownCharacter);
     assert_eq!(class("#WHAT"), Class::UnknownCharacter);
-    // The lexer reads `#N/A/ROUND` as one text span, so `ROUND` is not a
-    // function's name to the parser: a limit of the lexer's error rule.
-    assert_eq!(class("#N/A/ROUND(1,0)"), Class::UnknownCharacter);
+    // The lexer ends an error value where the value ends, so `ROUND` after
+    // `#N/A/` is a function's name (specs/0062 ruling A).
+    assert_eq!(shape_of("#N/A/ROUND(1,0)"), "(#N/A/ROUND<1|0>)");
     assert_eq!(class("1+"), Class::ExpectedOperand);
     assert_eq!(class("*1"), Class::ExpectedOperand);
     assert_eq!(class("()"), Class::ExpectedOperand);
