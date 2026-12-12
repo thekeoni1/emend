@@ -209,7 +209,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-11 (two rounds; record 7dc860c, `records/excel-check-m10-2026-12-11.md`; no repair in round 2, each gate item fixed or decided) |
 | P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-12 (version a89ad81, texts 8cfdf2d, record f19d76c, local; budget 456360, `refs` 58332, `autofit` 104040 and 54000; 87 files packaged) |
-| Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
+| Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | DONE and PUSHED 2026-12-12 (e4b213b..fcc7310, 28 commits, tag `v0.2.0` lightweight on fcc7310; `ci` 48918946153 and `msrv` 48918946141 success; whole history 1077 commits, 5103 blobs, 0 findings; record a5604e0 local; ruling O) |
 | P5 | the publication verified, file modes compared | not started |
 
 ## Out of scope
@@ -982,3 +982,119 @@ The close-out, as "Close-out push" above and `specs/0053`
     the `ci` and `msrv` runs of the pushed head read by `gh run
     view --json`; the scans again. The record is under
     `records/logs/m10p5-close`, local.
+
+## Planning ruling O: the close-out's pre dry run and the word (2026-12-12)
+
+Given before the logged pre run, drafted outside the tree (the
+doc commit fcc7310 must stay the tip that is tagged); written
+into the spec after the push, with the verification.
+
+Read from primaries: fcc7310 (parent f19d76c; four blobs match:
+spec bbcbeabd..., ROADMAP c878bacf..., README a25596f5...,
+CHANGELOG 5b7a21ec...); its diff of the two texts against
+8cfdf2d is ruling N's points 1 to 4 and 6 and no other line; the
+close driver in full (851 lines, sha256 b61fd8a3...); dry1's pre
+log (sha256 388f04e4..., 1884 lines, 267 as expected, 1 not, 0
+FINDING).
+
+1. The one "no" (line 1871) is a driver defect: the NUL-warning
+   scan read the extracted archive, whose committed records quote
+   the warning. The fix, excluding that directory, is the whole
+   diff between the two drivers. Accepted, no second dry run.
+2. Range 28 commits, privacy 0 findings; whole history at HEAD
+   1077 commits, 5103 blobs, 0 findings (966 and 4731 at v0.1.2).
+3. The word: the logged pre run with driver b61fd8a3, one
+   independent check, then a stop. The tag and the push need this
+   word and the maintainer's typed authorisation naming main and
+   v0.2.0.
+4. The logged pre run: pre.log sha256 37eb6a6b..., 1878 lines,
+   268 as expected, 0 not, 0 FINDING, exit 0. Planning's own
+   range scan: 28 commits, 3375 blobs, 0 findings; its own count
+   of the maintainer's name, email domain and user paths in the
+   range's diff: 0; one identity over the range, e4b213b's. The
+   drivers' diff also widens the shown command's text; display
+   alone (the check's note on item 1). The word for the push is
+   given; the maintainer's typed authorisation is theirs.
+
+## Planning verification of the close-out (2026-12-12)
+
+Read from primaries after the implementing session's report:
+`git ls-remote origin`, `git cat-file -t v0.2.0`, `gh run view
+--json` of both runs, the record commit a5604e0 and its six
+files, planning's own scan of that commit.
+
+1. The remote: main and `refs/tags/v0.2.0` both name fcc7310;
+   the tags are v0.1.0, v0.1.1, v0.1.2 and v0.2.0 alone. The
+   tag's object is a commit, so the tag is lightweight.
+2. The push, from `push-output.txt` (sha256 4500ccc1...): one
+   command; the hook's scan of main's range 28 commits, 3375
+   blobs, 0 findings; of the tag's whole history 1077 commits,
+   5103 blobs, 0 findings; "e4b213b..fcc7310 main -> main" and
+   the new tag. No force.
+3. The authorisation, as the record's README quotes it: the
+   maintainer typed "push main and origin"; the session asked
+   whether the tag was meant, having reported the 28 commits
+   and the tag `v0.2.0` on fcc7310 as what would be pushed; the
+   maintainer typed "push main and tag". Accepted as naming
+   main and the tag: the one tag in question was `v0.2.0`, and
+   the session asked before acting on words that did not name
+   it.
+4. The runs, read by planning: `ci` 48918946153 and `msrv`
+   48918946141, each a push event on fcc7310, completed,
+   success; jobs `check` and `msrv` success.
+5. The post run: `post.log` sha256 1fda83b6..., 1543 lines,
+   driver b61fd8a3; "FINDING lines: 0", "checks and controls
+   not as expected: 0", exit 0; the range's scan 28 commits, 0
+   findings; the whole history at the tag 1077 commits, 5103
+   blobs, 0 findings beside 966 and 4731 at v0.1.2.
+6. The record a5604e0 (parent fcc7310, local): six files under
+   `records/logs/m10p5-close`, each blob's sha256 equal to the
+   message's; `pre.log` 37eb6a6b... is the logged pre run's;
+   the commit holds no home path and no non-ASCII byte; the
+   trailer alone ends the message. Planning's own scan of
+   fcc7310..a5604e0: 1 commit, 3330 blobs, 0 findings.
+7. Nothing was published by a session and no token was seen.
+   The publication of 0.2.0 is the maintainer's, from a clean
+   clone of the tag `v0.2.0`. P5 follows it.
+
+The close-out is DONE and PUSHED. This ruling, this verification
+and the `ROADMAP.md` rows are uncommitted and go with P5's doc
+commit.
+
+## P5: the brief's points (planning, 2026-12-12)
+
+The maintainer told planning 0.2.0 is published. Planning's own
+read of the registry and the index the same day: 0.2.0 listed,
+yanked false, rust_version 1.89, crate file 820441 bytes, cksum
+7174df80...; 0.1.0 (8e0aae29...), 0.1.1 (170be41f...) and 0.1.2
+(aad8fe0f...) listed, yanked false.
+
+1. The doc commit (rule GN) holds this spec and `ROADMAP.md` as
+   they stand in the tree: ruling O, the close-out's
+   verification, these points.
+2. The driver is `specs/0053` P2's, with 0.2.0 for 0.1.2 and
+   that spec's ruling C: the client name "emend-verify", `curl
+   -q`, no credentials; the registry page read kept; the two
+   examples alone unpackaged, with the control.
+3. The reads: the crate file's sha256 equal to the index's
+   cksum for 0.2.0, yanked false, rust_version 1.89; 0.1.0,
+   0.1.1 and 0.1.2 each one line, yanked false, cksums equal
+   to `records/logs/m9p3-p2/verify.log`'s; the keywords and
+   categories.
+4. Every packaged file against the tree of `v0.2.0` by bytes:
+   88 files expected (the close-out's 87 and
+   `.cargo_vcs_info.json`); the files cargo writes named.
+5. New by ruling C 5 there: the mode of each packaged file is
+   read and compared with the tag's tree, and with 0.1.2's
+   published crate file (73 files 0755, cargo's three 0644).
+   A mode differing from the tag's is printed as a count and a
+   list, a NOTE and not a FINDING or a STOP: the maintainer
+   accepted 0.1.2's modes and decides on 0.2.0's. The counts
+   of the planted-file controls are printed; the STOP line is
+   worded for the controls that still run after it.
+6. A byte difference, a cksum difference, a missing or yanked
+   version is a FINDING and a stop.
+7. One dry run with its negative (one changed byte gives one
+   FINDING, exit 1), a stop, planning's word, one logged run on
+   a clean tree, one independent check, the record under
+   `records/logs/m10p5-p5`, local. No push, no token.
