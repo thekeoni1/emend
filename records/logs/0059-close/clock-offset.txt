@@ -1,0 +1,6 @@
+# local clock against GitHub's API Date header, measured after the post run (gh api -i /rate_limit; local date -u before and after each call, seconds since the epoch)
+local_before=1797095026.291571717 local_after=1797095026.730698103 github=1797095076 (Sat, 12 Dec 2026 17:04:36 GMT) github_minus_local_after=49.3
+local_before=1797095026.760293702 local_after=1797095027.238436487 github=1797095076 (Sat, 12 Dec 2026 17:04:36 GMT) github_minus_local_after=48.8
+local_before=1797095027.263766186 local_after=1797095027.732021172 github=1797095077 (Sat, 12 Dec 2026 17:04:37 GMT) github_minus_local_after=49.3
+local_before=1797095027.752426971 local_after=1797095028.218841088 github=1797095077 (Sat, 12 Dec 2026 17:04:37 GMT) github_minus_local_after=48.8
+local_before=1797095028.244345889 local_after=1797095028.703147521 github=1797095078 (Sat, 12 Dec 2026 17:04:38 GMT) github_minus_local_after=49.3
