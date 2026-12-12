@@ -123,7 +123,7 @@ spec's.
 |---|---|---|
 | P1 | the program, the runs, the comparison record | DONE 2026-12-12 (doc a3a1e9a, code 55269ed, record a7c8ab8, local; umya-spreadsheet 3.1.1 over the 39: 36 written, 3 panics; `records/compare-umya-2026-12-12-55269ed.md`; ruling A) |
 | P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | DONE 2026-12-12 (doc 683834e + da7562b, code 9dac41c, record a1200ba, local; two examples added; `records/logs/0059-p2/`; rulings B, C) |
-| Close | the close-out push | not started |
+| Close | the close-out push | DONE and PUSHED 2026-12-12 (main at 490f545, eleven commits, no tag; ci and msrv success; record f6b9f7e local; rulings D, E) |
 
 ## Out of scope
 
@@ -343,3 +343,60 @@ ones it labels as its own findings.
 P2 is DONE. The close-out push carries a5604e0, 33b91e2, ca5bb10,
 a3a1e9a, 55269ed, a7c8ab8, 683834e, da7562b, 9dac41c, a1200ba and
 the doc commit of this text.
+
+## Planning ruling D: the close-out's dry run and the word (2026-12-12)
+
+Read from primaries: doc commit 490f545 (parent a1200ba; ROADMAP
+622d8c1a... and specs/0059 98ea5f45..., both blobs equal to the
+brief's hashes and named in the message by rule GN), the driver
+fb027c00... (641 lines by `wc -l`; the report said 637), dry run
+dry1 pre.log 2afc2800... (1031 lines, 129 as-expected, 0 no,
+FINDING 0, exit 0; range 11 commits; identity 11 compared, 0
+differ; privacy 11 commits, 3370 blobs, 0 findings; nine PASS
+lines of the gate; 0 home paths in the log).
+
+1. Planning's word is given for the push of main at 490f545: the
+   eleven commits fcc7310..490f545, no tag, no force.
+2. The push also needs the maintainer's typed authorisation in the
+   implementing session. This ruling is not that authorisation.
+3. Order: the logged pre run with this driver unchanged, the push,
+   the post run once the ci and msrv runs of the pushed head have
+   finished, the record commit (local, goes with the next push),
+   stop.
+4. A workflow run that does not conclude success is a FINDING and
+   a stop. No rerun.
+5. The record states the driver's line count as `wc -l` prints it.
+
+## Planning verification of the close-out (2026-12-12)
+
+The maintainer typed the authorisation in the implementing session
+(its report; the word is not in a file). Read from primaries:
+
+- `git ls-remote origin`: main is 490f545; the tags are the four
+  of before, v0.1.0 to v0.2.0.
+- Record commit f6b9f7e (parent 490f545, local): seven files under
+  `records/logs/0059-close/`, each blob equal to the hash the
+  report gave. The driver is fb027c00..., unchanged from dry1.
+- pre.log 0c848960...: 1031 lines, 129 as-expected, 0 no, FINDING
+  0, exit 0; privacy 11 commits, 3370 blobs, 0 findings.
+- post.log 45b0ae04...: 1000 lines, 130 as-expected, 0 no, FINDING
+  0, exit 0; ci run 49000764401 and msrv run 49000764377 each
+  completed with success, one job each.
+- The push output: the pre-push scan 11 commits, 3370 blobs, 0
+  findings, then "fcc7310..490f545  main -> main".
+- Planning's own read with `gh run list` for the pushed head: ci
+  and msrv completed, success.
+- No home path and no byte outside ASCII in the seven files.
+
+Ruling E, the post run's start time. The post log's local start
+(16:59:34Z) is earlier than the jobs' completion times as GitHub
+gives them (16:59:53Z and 17:00:13Z). The local clock was measured
+after the run at about 49 seconds behind GitHub's
+(`clock-offset.txt`). Ruled: no deviation from ruling D 3 that
+changes a result. The post log itself reads both runs as completed
+with success, which it could not do before they finished, and
+planning's later read agrees. Nothing is rerun. A later close-out
+driver prints the offset in the log before it reads the runs.
+
+The close-out is DONE and PUSHED. specs/0059 is DONE. The record
+f6b9f7e and the doc commit of this text go with the next push.

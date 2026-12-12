@@ -1573,13 +1573,65 @@ release.
 |---|---|---|
 | P1 | the measuring program, the runs, the comparison record | DONE 2026-12-12 (doc a3a1e9a, code 55269ed, record a7c8ab8, local; umya-spreadsheet 3.1.1 over the 39: 36 written, 3 panics; ruling A) |
 | P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | DONE 2026-12-12 (doc 683834e + da7562b, code 9dac41c, record a1200ba, local; two examples added; `records/logs/0059-p2/`; rulings B, C) |
-| Close | the close-out push, carrying a5604e0, 33b91e2, ca5bb10 and the P1 and P2 commits | not started |
+| Close | the close-out push, carrying a5604e0, 33b91e2, ca5bb10 and the P1 and P2 commits | DONE and PUSHED 2026-12-12 (main at 490f545, eleven commits, no tag; ci and msrv success; record f6b9f7e local; rulings D, E) |
 
-## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, not scoped)
+## Docs: the feature size figures at one commit (`specs/0060-size-figures-at-one-commit.md`, APPROVED 2026-12-12)
 
-A separate crate. The function set is chosen from Milestone 10
-part 1's survey. The oracle is the cached value Excel stored in
-each corpus workbook. Scoped after Milestone 10's release.
+The feature costs in the README and `docs/measurements.md` cite
+three records taken at three commits. The maintainer chose one
+fresh run of every size probe, cited by every row. No library
+change and no release.
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | the run and the size record | not started |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG line | not started |
+| Close | the close-out push, carrying f6b9f7e | not started |
+
+## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, SCOPED 2026-12-12)
+
+A separate crate, `emend-calc`, that evaluates formulas and
+recalculates a workbook after an edit. The oracle is the cached
+value Excel stored beside each corpus formula.
+
+The input, from Milestone 10 part 1's survey
+(`records/logs/m10p1-p2/survey.txt`): 262987 cell formulas over
+the 39 workbooks; 6568 function calls, of which 207 name
+something outside the standard's function list; 53 listed
+functions in use; 4434 table references; 501 defined-name uses; 5
+array formulas.
+
+Decisions taken 2026-12-12, each the recommended option:
+
+1. The function set is all 53 listed functions the corpus uses.
+2. 0.3.0 recalculates after an edit: a parser, the functions, a
+   dependency graph, and a call that recalculates the formulas an
+   edit affects and writes their cached values. Defined names and
+   table references are followed.
+3. The crate is `emend-calc`, in this workspace, depending on
+   emend and on nothing else new. Both crates are released as
+   0.3.0 together.
+4. An Excel check gates the publish, as for 0.2.0.
+
+Carried from 2026-12-08: a formula the crate cannot evaluate
+keeps its cached value and is reported.
+
+| Part | Scope | Status |
+|---|---|---|
+| 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | not started |
+| 2 | values, operators, coercion and errors; function-free formulas evaluated from their precedents' cached values and compared with their own | not started |
+| 3 | functions, first set: lookup, logic, arithmetic and aggregates | not started |
+| 4 | functions, second set: dates, text and the rest of the 53 | not started |
+| 5 | recalculation: the dependency graph, names, table references, shared formulas, cycles, cached values written; a whole-workbook recalculation compared with the cached values | not started |
+| 6 | the Excel check, the documents, the release of 0.3.0 | not started |
+
+Limits stated at scoping: array formulas, references into other
+workbooks and names outside the standard's list keep their cached
+values and are reported; a volatile function (`TODAY`) cannot be
+compared with a cached value; the rule for comparing a computed
+number with a cached one is set in part 2; `emend-calc`'s size is
+measured by a probe of its own and the core's budget is not
+touched; rendering stays out.
 
 ## Unscoped
 
