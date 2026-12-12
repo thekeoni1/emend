@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/emend",
+    "crates/emend-calc",
     "tools/autofit-survey",
     "tools/calc-survey",
     "tools/emend-copy",

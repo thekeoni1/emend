@@ -22,6 +22,16 @@
 //! then the summary lines. With `--rules`, the rule lines alone. Exit status
 //! 0 when every workbook was read and the plan accounts for every formula
 //! cell; 1 when not; 2 on a usage or directory error.
+//!
+//! With `--proof <corpus directory>`, the parser's corpus proof
+//! (`specs/0061`, "The parser (P2)", ruling B 3; `proof`): the same
+//! workbooks and formula texts, each parsed by `emend-calc`, printed back
+//! and compared byte for byte. It prints, under the same rule, one line per
+//! count of a workbook that is not 0, then `total` for every proof key, 0
+//! included (formulas read, parsed, printed back equal and unequal,
+//! refused, and refused by class), then the summary lines. Exit status 0
+//! when every workbook was read, read = parsed + refused and none printed
+//! back unequal; 1 when not; 2 on a usage or directory error.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -29,6 +39,7 @@ mod functions;
 
 mod analyse;
 mod book;
+mod proof;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -37,7 +48,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -270,20 +281,60 @@ fn main() -> ExitCode {
         print_rules(&mut out);
         return ExitCode::SUCCESS;
     }
-    let [dir] = args.as_slice() else {
-        let _ = writeln!(io::stderr(), "error: {USAGE}");
+    let (proof, dir) = match args.as_slice() {
+        [flag, dir] if flag == "--proof" => (true, dir),
+        [dir] if dir != "--proof" => (false, dir),
+        _ => {
+            let _ = writeln!(io::stderr(), "error: {USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let Some((paths, other_files)) = corpus(dir) else {
         return ExitCode::from(2);
     };
+    let whole = if proof {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| proof::book(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print_proof(&books, other_files, &mut out)
+    } else {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| book::survey(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print(&books, other_files, &mut out)
+    };
+    if whole {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
+/// The corpus workbooks by id, and the count of other files. `None`, after
+/// a fixed message, when the directory cannot be read.
+fn corpus(dir: &std::ffi::OsStr) -> Option<(BTreeMap<String, std::path::PathBuf>, u64)> {
     let Ok(entries) = fs::read_dir(dir) else {
         let _ = writeln!(io::stderr(), "error: the corpus directory cannot be read");
-        return ExitCode::from(2);
+        return None;
     };
     let mut paths = BTreeMap::new();
     let mut other_files = 0u64;
     for entry in entries {
         let Ok(entry) = entry else {
             let _ = writeln!(io::stderr(), "error: the corpus directory cannot be listed");
-            return ExitCode::from(2);
+            return None;
         };
         match entry.file_name().to_str().and_then(corpus_id) {
             Some(id) => {
@@ -292,18 +343,71 @@ fn main() -> ExitCode {
             None => other_files += 1,
         }
     }
-    let mut books = Vec::new();
-    for (id, path) in paths {
-        let result = File::open(&path)
-            .map_err(|_| ())
-            .and_then(|f| book::survey(BufReader::new(f)));
-        books.push((id, result));
+    Some((paths, other_files))
+}
+
+/// Prints the proof: one line per count of a workbook that is not 0, then
+/// `total` for every proof key, 0 included, then the summary. Whether the
+/// proof is whole: every workbook read, read = parsed + refused, and no text
+/// printed back unequal.
+fn print_proof(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
     }
-    if print(&books, other_files, &mut out) {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::from(1)
+    let mut keys: std::collections::BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(proof::keys());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
     }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let accounted = get("proof.read") == get("proof.parsed") + get("proof.refused");
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\tformulas_read\t{}", get("proof.read"));
+    let _ = writeln!(out, "summary\tparsed\t{}", get("proof.parsed"));
+    let _ = writeln!(out, "summary\tprinted_back_equal\t{}", get("proof.equal"));
+    let _ = writeln!(
+        out,
+        "summary\tprinted_back_unequal\t{}",
+        get("proof.unequal")
+    );
+    let _ = writeln!(out, "summary\trefused\t{}", get("proof.refused"));
+    let _ = writeln!(
+        out,
+        "summary\tread_is_parsed_plus_refused\t{}",
+        yes(accounted)
+    );
+    let whole = accounted
+        && get("proof.unequal") == 0
+        && get("workbook.unreadable") == 0
+        && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    whole
 }
 
 #[cfg(test)]
@@ -347,6 +451,29 @@ mod tests {
         assert!(out.contains("total\top.intersection\t0\n"));
         assert!(out.contains("summary\tplan_accounts_for_every_formula_cell\tyes\n"));
         assert!(out.starts_with("rule\t1\t"));
+    }
+
+    #[test]
+    fn the_proof_prints_every_key_and_is_whole_only_with_no_unequal() {
+        let mut a = Counts::new();
+        proof::prove("1+1", &mut a);
+        proof::prove("1+", &mut a);
+        let books = vec![("000000000001".to_string(), Ok(a.clone()))];
+        let mut out = Vec::new();
+        assert!(print_proof(&books, 0, &mut out));
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains("total\trefused.too_deep\t0\n"));
+        assert!(out.contains("000000000001\trefused.expected_operand\t1\n"));
+        assert!(out.contains("summary\tread_is_parsed_plus_refused\tyes\n"));
+        assert!(!out.contains("1+"));
+        a.insert("proof.unequal".into(), 1);
+        let books = vec![("000000000001".to_string(), Ok(a))];
+        assert!(!print_proof(&books, 0, &mut Vec::new()));
+        assert!(!print_proof(
+            &[("000000000002".to_string(), Err(()))],
+            0,
+            &mut Vec::new()
+        ));
     }
 
     #[test]
