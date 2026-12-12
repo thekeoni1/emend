@@ -21,9 +21,11 @@ is umya-spreadsheet's.
    install, three examples, a feature table, one limits list,
    short measured claims, a numbered sources list. The long
    reference text moves whole to three pages under `docs/`.
-3. No library code changes. No manifest change in the crate. The
-   crates.io page shows the new README with the next release;
-   nothing is published by this task.
+3. No library code changes. The crate's manifest gains example
+   entries and include lines alone (ruling B 4): no dependency
+   and no feature changes. The crates.io page shows the new
+   README with the next release; nothing is published by this
+   task.
 
 ## Decisions (the maintainer, 2026-12-12)
 
@@ -107,7 +109,8 @@ spec's.
 
 - The comparison record committed, its figures from the run
   directories, with the program's source and lock file.
-- The root lock file and the crate's manifest unchanged; the
+- The root lock file unchanged; the crate's manifest changed by
+  example entries and include lines alone (ruling B 4); the
   core's budget figure unchanged (456360).
 - Every record path the README cited at ca5bb10 is cited in the
   new README or the three pages, and every cited path exists.
@@ -242,3 +245,35 @@ not an edit by the implementing session.
    the privacy scan over the range.
 5. One dry run, the stop report, planning's word, one logged run,
    the record commit with the independent check, and stop.
+
+## Planning ruling B: P2's stop before the driver (2026-12-12)
+
+The implementing session stopped with three stop conditions met
+and one conflict. Doc commit 683834e holds the three files of the
+brief. Nothing else is committed.
+
+1. The first README block and `edit_cell`. The example takes the
+   README's block and a `main` that calls it, the shape of the two
+   new examples. Its usage and what it does stay.
+2. rustfmt. The three README blocks take rustfmt's chain form for
+   the line that reads the first sheet's part, as `edit_cell` has
+   it. The README draft is changed by planning; a new sha256 goes
+   with the word.
+3. The gate reads one "with Rust <version>" in the README. The
+   README's sentence becomes "emend builds with Rust 1.89 and
+   later". The gate does not change.
+4. The conflict is planning's slip. "Goal" 3 and "Acceptance" say
+   the crate's manifest does not change; the examples need two
+   example entries with `required-features` and two include
+   lines. The brief stands. Those two sentences now read: no
+   dependency, no feature and no file under the crate's `src`
+   changes; the manifest gains the example entries and include
+   lines alone.
+5. The README's Excel bullet says "five differences from Excel",
+   since three of the five compare with Excel's AutoFit and two
+   with Excel's own edits.
+6. Nine feature costs are cited from the size record of Milestone
+   6 part 6, as the README at the tag cites them, where the size
+   record of Milestone 8 part 2 holds later readings. Each figure
+   is supported by the record it cites. Moving them to the later
+   readings is not in this task.
