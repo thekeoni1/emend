@@ -160,8 +160,8 @@ record commit local, STOP. The close-out pushes main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the lexer's error-literal rule | not started |
-| P2 | values, coercion, errors, operators | not started |
+| P1 | the lexer's error-literal rule | DONE 2026-12-12 (doc 6cb7230, code de52e66 + 9cda41d, records 9c084c6 + ca350c8 local; rulings A to F) |
+| P2 | values, coercion, errors, operators | briefed 2026-12-12 (ruling G) |
 | P3 | the corpus comparison and the size probe | not started |
 | Close | the close-out push | not started |
 
@@ -172,3 +172,171 @@ members, the dependency graph and written cached values (part 5).
 Array formulas and references into other workbooks keep their
 cached values (Milestone 11's stated limits). Any change to the
 core.
+
+## Planning ruling A: P1 and the parser's test of the old rule (2026-12-12)
+
+The lexer fix makes one `emend-calc` test fail:
+`parser::tests::each_refusal_class` pinned the old rule by expecting
+`#N/A/ROUND(1,0)` to be refused. The implementing session stopped
+and asked before touching `emend-calc`.
+
+1. The test line changes to assert that the formula parses to the
+   shape `(#N/A/ROUND<1|0>)` and prints back equal.
+2. The comment in `parser.rs` that describes the old lexer rule is
+   corrected. No parser logic changes. The parser's own split at
+   Excel's error names stays.
+3. The `emend-calc` test count stays 17.
+4. Both edits go in P1's code commit, named in its message.
+
+## Planning ruling B: P1's first dry run and the second (2026-12-12)
+
+The first dry run (log 86a3c630..., driver 57b5500d...) ended 78 as
+expected, 1 not, 0 FINDING, exit 1. The one "no" is a control of
+the driver: its two key patterns reach awk through `-v`, which
+reads `\.` as any character, so a planted key with a space passed.
+Every code result of the run is as expected. Planning read the
+driver in full, the code diff and the log, and checked the two
+committed outputs under the strict pattern itself: 0 lines outside
+the form in each.
+
+1. The fix is named: `[.]` in place of `\.` in the two key
+   patterns, and nothing else in the driver.
+2. A second dry run follows, then the stop report. The first dry
+   log is kept and goes in the record with the second.
+3. Part 1 P2's committed log holds no such awk warning (0 lines).
+
+## Planning ruling C: P1's second dry run and the word (2026-12-12)
+
+Planning read: the driver d80f23b2... as a diff against the first
+(lines 268 and 269 alone); the second dry log eef0b7a6... (1431
+lines; 79 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, 0 awk
+warnings, nine gate PASS, 0 home paths, ASCII alone); the tree
+clean at de52e66.
+
+1. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+2. The record holds both dry logs, the first driver and the
+   logged run's files. Its README says why there are two dry runs.
+3. The cost of `refs` rose by 368 section bytes (58700) and the
+   lexer alone by 416 (7156). The README's feature table and
+   `docs/measurements.md` still give 58332 and 6740 from the 0060
+   record. P1 changes no document. The two figures are replaced,
+   citing P1's record, in a text commit of this part's close-out,
+   which planning briefs then.
+
+## Planning verification: P1's record (2026-12-12)
+
+The record commit 9c084c6 (parent de52e66) adds ten files and
+nothing else. Each blob's sha256 equals the reported one, and the
+committed run.log equals the logged run's file. run.log ac831be6...:
+1431 lines, 79 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, 0 awk
+warnings, nine gate PASS; the survey equals Milestone 10's byte for
+byte, before and after the fix; the proof reads 262987, parses
+262987 and prints 262987 back equal; the budget is 456360; `refs`
+costs 58700 over a `rowcol` build and the lexer alone 7156. The ten
+files hold no home path (one line of the check quotes its own
+search pattern) and no non-ASCII byte. Planning's privacy scan of
+de52e66..HEAD: 1 commit, 3411 blobs, 0 findings. The independent
+check answered yes, yes and partly; the partly is five README
+statements that no log backs, two reworded before the commit and
+three stated as unrecorded by the README itself.
+
+## Planning ruling D: the boundary after an unclosed error value (2026-12-12)
+
+The check's note (a): the match is by prefix. `#N/A` and
+`#GETTING_DATA` end in no closing character, so text such as
+`#N/AB2`, one literal before the fix, is now `#N/A` and `B2`. The
+spec says any other text after `#` is read as before. Excel refuses
+such text when typed and the corpus holds none.
+
+1. The rule gains a boundary: `#N/A` and `#GETTING_DATA` match only
+   when the next byte is not a letter, a digit or `_`. Text that
+   fails the boundary is read by the old rule, as before the fix.
+   The thirteen values that end in `!` or `?` need no boundary.
+2. Tests on both targets: each of the two values followed by a
+   letter, a digit and `_` is one literal, as before the fix; each
+   followed by an operator still ends at the value.
+3. This is P1a: a code commit in `crates/emend` `refs` alone, ONE
+   dry run with P1's driver (constants and test counts changed),
+   planning's word, one logged run, the check, the record commit
+   local, STOP. The size record of P1 is replaced by P1a's.
+4. P1 is done when P1a's record is verified.
+
+## Planning ruling E: P1a's dry run and the word (2026-12-12)
+
+Planning read: the code commit 9cda41d (parent 9c084c6; refs.rs and
+its tests alone; the boundary as ruling D 1 states it); the driver
+a387a778... as a diff against P1's; the dry log c7dd4000... (1439
+lines; 82 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, 0 awk
+warnings, nine gate PASS, 0 home paths, ASCII alone).
+
+1. The driver's three changed logic lines are accepted: the doc
+   commit is named by its hash since the code commit's parent is
+   now P1's record, two checks place the code commit, and the file
+   list is read from P1's record.
+2. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+3. The figures to carry: `refs` 58780 over a `rowcol` build, the
+   lexer alone 7236, the budget 456360.
+
+## Planning verification: P1a's record, and P1 (2026-12-12)
+
+The record commit ca350c8 (parent 9cda41d) adds eight files and
+nothing else. Each blob's sha256 equals the reported one, and the
+committed run.log equals the logged run's file. run.log de612144...:
+1439 lines, 82 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, 0 awk
+warnings, nine gate PASS. The eight files hold no home path and no
+non-ASCII byte. Planning's privacy scan of 9cda41d..HEAD: 1 commit,
+3417 blobs, 0 findings. The independent check answered yes to its
+three questions with notes.
+
+| Figure | Value |
+| --- | --- |
+| reference survey against Milestone 10's | the same bytes |
+| formula texts read, parsed, printed back equal | 262987 |
+| refused | 0 |
+| lexer tests under `refs::` | 57 |
+| the core's budget | 456360 |
+| `refs` over a build that has `rowcol` | 58780 |
+| the lexer alone | 7236 |
+
+P1 is DONE (code de52e66 and 9cda41d, records 9c084c6 and ca350c8,
+all local).
+
+## Planning ruling F: the digit case of the boundary test (2026-12-12)
+
+The check's note: a digit after `#N/A` gives the same spans with
+and without the boundary, since a number there is text and text
+spans join. The test does not prove the digit boundary.
+
+1. P2's first code commit adds the assertions that do: `#N/A1:3`
+   and `#GETTING_DATA1:3` read as one literal followed by text,
+   with no row range. Tests alone change in `crates/emend`.
+2. No P1b. P2's run counts the lexer tests and names this one.
+
+## Planning ruling G: P2's brief (2026-12-12)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else.
+2. The code: `emend_calc::value` and `emend_calc::eval` as "Values
+   and operators (P2)" states, their tests, and the two assertions
+   of ruling F. `emend-calc` still depends on emend with `refs`
+   alone. No corpus is read by the crate or its tests.
+3. Names are the implementing session's to propose, as in
+   `specs/0061` ruling C: every public type is `#[non_exhaustive]`
+   where a later part may add to it, and nothing is frozen before
+   part 6.
+4. The refusal classes of the evaluator are counted keys, as the
+   parser's are: one each for a function call, a name, a table
+   reference, an array constant, an area or whole row or column
+   in a place that needs one value, and the range, union and
+   intersection operators. A reference to another sheet or
+   workbook is passed to the caller's trait, which may refuse it.
+5. The driver prints: the commits' checks; the gate's nine PASS;
+   the tests of `emend-calc`, the lexer and the tools on both
+   targets with their counts; the parser's corpus proof, unchanged
+   (262987, 0 refused); the core's budget; the parser's section
+   bytes beside 24164 and the evaluator's, for information.
+6. Order: the doc commit, the code, ONE dry run, a stop report,
+   planning's word, one logged run, the check, the record commit
+   local, STOP.
