@@ -208,7 +208,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P2 | the generator, the opener's two modes, the comparison tool, the checklist, the stage and its zip | DONE 2026-12-11 (code bf9a956 and 9ff0c89, record 59808e7, local; 13 outputs, 353 items) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-11 (two rounds; record 7dc860c, `records/excel-check-m10-2026-12-11.md`; no repair in round 2, each gate item fixed or decided) |
 | P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
-| P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | not started |
+| P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-12 (version a89ad81, texts 8cfdf2d, record f19d76c, local; budget 456360, `refs` 58332, `autofit` 104040 and 54000; 87 files packaged) |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | not started |
 | P5 | the publication verified, file modes compared | not started |
 
@@ -872,3 +872,113 @@ unpushed: 4b0a364 through 7dc860c.
    README, the changelog and the crate's documents for
    planning's reading. Then planning's word, one logged run,
    the record.
+
+## Planning ruling M: P4's dry run and the word (2026-12-11)
+
+Given before the logged run and drafted outside the tree, so
+that the tree stayed clean; written here after the record.
+
+Planning read from primaries: the doc commit c8bcda3 (both
+blobs match), a89ad81 (the two version lines alone), 8cfdf2d
+(the whole diff of the README, the CHANGELOG and three crate
+sources, doc comments alone), the driver in full (474 lines,
+sha256 5e1561dd...) and dry d1's log (sha256 e8e06942..., 120
+as expected, 1 not, 0 FINDING).
+
+1. The one "no" of d1 is a driver defect: the phrase `part 5`
+   matched an unrelated, correct README sentence. The fix, two
+   narrower phrases, is the whole diff between the two drivers.
+   Accepted without a second dry run.
+2. The figures at the 0.2.0 manifest are 456360, 58332, 104040
+   and 54000, unmoved. The texts cite this phase's gate log, as
+   `specs/0053` ruling A allowed; the record commit holds that
+   log at that path, and a size record beside the others.
+3. The README's "from the size record" sentence stays. The
+   lexer's `Sheets::Deleted` comment stays: it names a form the
+   lexer reads, not one emend writes. The dev target is removed
+   with the record by ruling E 3's form.
+4. The case 4 sentence holds: the round 2 comparison's three
+   case 4 items read equal in text and in range.
+5. The word: one logged run at 8cfdf2d with driver 5e1561dd.
+
+## Planning verification of P4 (2026-12-12)
+
+Read from primaries, after the implementing session's report.
+
+- The record commit f19d76c (parent 8cfdf2d, local) adds five
+  files and nothing else: the gate log (sha256 3be7338f...),
+  the driver (5e1561dd...), the README (57474f5f...), the
+  independent check (cee126d1...) and
+  `records/size-m10p5-2026-12-11-8cfdf2d.md` (cc9b37b8...).
+  Each blob's sha256 is the reported one. The committed gate
+  log is the logged run's file byte for byte.
+- The gate log: 5355 lines, 122 ending "as-expected", none
+  ending "no", "FINDING lines: 0", exit status 0; the driver's
+  sha256 on its line 10; the run's target, 5079199744 bytes,
+  removed last.
+- Sizes on its lines 4934 to 4944: the format probe 989576,
+  the budget 456360, 2392 under the ceiling; `refs` 58332;
+  `autofit` 104040 over the core and 54000 over `read`.
+- "PASS msrv 1.89"; the docs built with every feature and with
+  none; 87 files packaged, 12 names added since v0.1.2, each a
+  source file added; the three warnings of `specs/0053` ruling
+  B and no error; privacy 3 commits, 3326 blobs, 0 findings.
+- Planning's own scan of 8cfdf2d..f19d76c: 1 commit, 3324
+  blobs, 0 findings. No home path and no byte outside ASCII in
+  the commit. No target remains under the phase's directory.
+- The independent check: partly, yes, yes with a caveat (the
+  dry run's figures stand in no committed primary; planning
+  read them in the phase's directory, ruling M).
+
+P4 is DONE. The check's points on the texts are ruling N's.
+
+## Planning ruling N: the check's points, the close-out (2026-12-12)
+
+The check found no false sentence. Four of its points are
+amended in the close-out doc commit, in `README.md` and
+`CHANGELOG.md` alone; no source file changes after 8cfdf2d, so
+the gated code is the tagged code.
+
+1. README, the removal paragraph's citation reads "rulings H 3
+   and I" where it read "ruling H 3" (the worksheet order and
+   the chart rewrite setting nothing are ruling I's).
+2. README, same paragraph: "when `Data` is the worksheet next
+   after `First`" where it read "when `Data` follows `First`".
+3. README: "as Excel does" becomes "as Excel's own saved
+   removal did in the cells read", citing the Excel record.
+4. CHANGELOG, Measured: the 96 names its source, 0.1.2's
+   456264 beside `records/logs/m9p3-p1/gate.log`.
+5. The limits list and the Excel paragraph stay: their
+   sentences repeat records and specs the README cites nearby.
+   The crate document's "follows" stays; the sentence before
+   it names the neighbouring worksheet.
+6. The CHANGELOG heading takes the UTC date of the close-out
+   doc commit, as `specs/0053` "Close-out" ruled for 0.1.2.
+
+The close-out, as "Close-out push" above and `specs/0053`
+"Close-out":
+
+7. The doc commit (rule GN) holds this spec, `ROADMAP.md`,
+   `README.md` and `CHANGELOG.md`. Its diff of the two texts
+   against 8cfdf2d is points 1 to 4 and 6 and no other line.
+8. The pre mode checks: the range from e4b213b as an exact
+   list; the manifest's version 0.2.0; the heading "## 0.2.0
+   (<date>)" equal to the doc commit's UTC date above an
+   unchanged 0.1.2 entry, with a control; no source, manifest
+   or lock change since 8cfdf2d; P4's text checks at the tip,
+   every cited record now present with no exception; the gate
+   at the tip with ruling E 3; the packaging list and the
+   publish dry run as P4's; no token; the range's privacy scan
+   and the whole-history scan, its counts beside the last
+   whole-history run's; the repository's visibility. The pre
+   mode creates no tag.
+9. One dry run of the pre mode, a stop, planning's word, the
+   logged pre run, one independent check. Then the
+   maintainer's typed authorisation in the implementing
+   session, naming main and the tag `v0.2.0`; the lightweight
+   tag on the tip; one `git push origin main v0.2.0`.
+10. The post mode: the remote's main and the tag at the same
+    commit; the tags v0.1.0, v0.1.1, v0.1.2 and v0.2.0 alone;
+    the `ci` and `msrv` runs of the pushed head read by `gh run
+    view --json`; the scans again. The record is under
+    `records/logs/m10p5-close`, local.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (2026-12-11)
+## 0.2.0 (2026-12-12)
 
 ### Added
 
@@ -33,7 +33,8 @@
 ### Measured
 
 - The core's budget at the 0.2.0 manifest is 456360 section bytes, 2392
-  under the ceiling of 458752, 96 more than at the 0.1.2 manifest. The
+  under the ceiling of 458752, 96 more than the 0.1.2 manifest's 456264
+  (`records/logs/m9p3-p1/gate.log`). The
   feature `refs` costs 58332 over a build that has `rowcol`, and
   `autofit` 104040 over the core probe and 54000 over a build that has
   `read` (`records/logs/m10p5-p4/gate.log`).

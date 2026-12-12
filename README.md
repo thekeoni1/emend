@@ -212,13 +212,14 @@ qualified with the removed sheet becomes `#REF!` whole, so `Data!A1`
 reads `#REF!` and `SUM(Data!B2:B4)` reads `SUM(#REF!)`. A sheet range
 with the removed sheet at one end has that end moved to the neighbouring
 worksheet toward the other end, so `SUM(First:Data!B2)` reads
-`SUM(First!B2)` when `Data` follows `First`. A sheet range with the
+`SUM(First!B2)` when `Data` is the worksheet next after `First`.
+A sheet range with the
 removed sheet at both ends becomes `#REF!` whole, and one with the
 removed sheet strictly between its ends is left. A removal sets
 `fullCalcOnLoad` when a cell, rule or name text changed; a chart
 series formula's rewrite alone sets nothing, and the chart's cached
-values are left (`specs/0058-excel-check-and-release-0-2-0.md`, ruling
-H 3; `records/logs/m10p5-p3a/README.md`). A move repairs nothing. The
+values are left (`specs/0058-excel-check-and-release-0-2-0.md`, rulings
+H 3 and I; `records/logs/m10p5-p3a/README.md`). A move repairs nothing. The
 `RepairReport` that `Package::write_to_reporting` returns counts what
 the repair changed and what it left as written.
 
@@ -246,8 +247,9 @@ LibreOffice does not write back 21 other locations at all. On the corpus
 removals, 2232 of 2403 texts were equal, and all 171 others differed the
 same way: LibreOffice writes `#REF!` for the whole reference, where
 emend then kept the cell after `#REF!` (`records/logs/m10p3-p3/README.md`).
-emend now writes `#REF!` whole, as Excel does; this comparison was not
-made again.
+emend now writes `#REF!` whole, as Excel's own saved removal did in the
+cells read (`records/excel-check-m10-2026-12-11.md`); this comparison
+was not made again.
 
 The sheet repair has these limits. As above, sheet names compare without
 regard to ASCII case only. On a rename, a reference qualified with a
