@@ -210,7 +210,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-12 (version a89ad81, texts 8cfdf2d, record f19d76c, local; budget 456360, `refs` 58332, `autofit` 104040 and 54000; 87 files packaged) |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | DONE and PUSHED 2026-12-12 (e4b213b..fcc7310, 28 commits, tag `v0.2.0` lightweight on fcc7310; `ci` 48918946153 and `msrv` 48918946141 success; whole history 1077 commits, 5103 blobs, 0 findings; record a5604e0 local; ruling O) |
-| P5 | the publication verified, file modes compared | not started |
+| P5 | the publication verified, file modes compared | DONE 2026-12-12 (doc 33b91e2, record ca5bb10, local; 88 of 88 files, 85 equal to the tag and 3 written by cargo, 0 findings; 85 files mode 0755 against the tag's 0644, as 0.1.2's, with the maintainer; rulings P) |
 
 ## Out of scope
 
@@ -1098,3 +1098,65 @@ yanked false, rust_version 1.89, crate file 820441 bytes, cksum
    FINDING, exit 1), a stop, planning's word, one logged run on
    a clean tree, one independent check, the record under
    `records/logs/m10p5-p5`, local. No push, no token.
+
+## Planning ruling P: P5's dry run and the word (2026-12-12)
+
+Given before the logged run, drafted outside the tree; written
+into the spec after the record commit.
+
+Read from primaries: the doc commit 33b91e2 (parent a5604e0; the
+two blobs 58be9b62... and 178c9184...); the driver (sha256
+825fcbeb..., 794 lines) as its whole diff against the 0.1.2
+driver f9509ff3..., which planning read in full on 2026-11-26;
+the logged wrapper (6a812211...); dry d2's two logs.
+
+1. Dry d2 positive: sha256 fe2c5658..., 2347 lines, 101 as
+   expected, 0 not, 0 FINDING, 0 STOP, exit 0; "compared: 88 of
+   88; equal 85; differing 0"; 0.1.2's modes "644:3 755:73";
+   75 NOTE lines. Negative: e2686ca8..., 1486 lines, one
+   FINDING, one STOP at sec_compare, exit 1.
+2. The dry package was built locally (all 644), so the dry run
+   says nothing of the published file's modes. The logged run
+   reads them.
+3. The implementing session reported no network during the dry
+   run. Before logged.sh it makes one reachability read of the
+   index with the same client name, outside the log. If that
+   fails it does not start the logged run, changes no proxy
+   setting, and reports.
+4. The word for the one logged run is given.
+
+## Planning verification of P5 (2026-12-12)
+
+Read from primaries: the record commit ca5bb10 (parent 33b91e2,
+local), its four files, the logged run's own log file, planning's
+scan of a5604e0..ca5bb10.
+
+1. The four blobs under `records/logs/m10p5-p5` hash as the
+   message gave them: `verify.log` 9d1eab26..., the driver
+   825fcbeb..., `README.md` bd5e809d..., the check 85bfc978....
+   The committed log equals the logged file byte for byte. No
+   home path, no non-ASCII byte, the trailer alone.
+2. `verify.log`: 2362 lines, 101 as expected, 0 not, "FINDING
+   lines: 0", "STOP lines: 0", exit 0. The crate file's sha256
+   7174df80... is the index's cksum for 0.2.0, yanked false;
+   0.1.0, 0.1.1 and 0.1.2 one line each, yanked false, with the
+   recorded cksums. "compared: 88 of 88; equal 85; differing 0;
+   outside the tag's tree 0; written by cargo 3".
+3. Modes, a NOTE and no finding: the package reads "644:3
+   755:85", the tag "644:87"; against the tag "0 85 3 0",
+   against 0.1.2's crate file "76 0 12 0". The 85 files copied
+   from the tag are 0755 in the published file, as 0.1.2's 73
+   were; their bytes equal the tag's. The cause is not
+   measured. The decision is the maintainer's, as it was for
+   0.1.2.
+4. Planning's own scan of a5604e0..ca5bb10: 2 commits, 3334
+   blobs, 0 findings. Planning's own read of the registry and
+   the index before the brief printed the same four lines.
+5. The independent check answered yes, yes, partly; the four
+   statements it named were given a source in the record's
+   README before the commit.
+
+0.2.0 is PUBLISHED and read back equal. Part 5 is DONE but for
+the maintainer's word on the modes. The local commits a5604e0,
+33b91e2 and ca5bb10, and the doc commit that carries this
+section, go with the next push.
