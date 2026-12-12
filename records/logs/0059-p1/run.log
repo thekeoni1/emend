@@ -1,0 +1,1031 @@
+# ## 0059 P1 run.log: the umya-spreadsheet measurement
+# mode logged; run logged; started 2026-12-12T14:01:23Z
+# roots: <phase> <home>/.cache/emend-build/0059-p1; <run> <phase>/logged; <corpus> <home>/emend-testing; <repo> the repository
+$ sha256sum <phase>/scripts/0059-p1-run.sh
+622f0432eea6b1b60e6bee77978fae097285c4362181aef5702967b19dd36cd7  <phase>/scripts/0059-p1-run.sh
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+# ## 2. the commit, crates/emend and the root lock file
+$ git rev-parse HEAD
+55269ed8307dac782c60062233761c4e54aae531
+$ git merge-base --is-ancestor a3a1e9a6e8689c52f95baa55bf95de012f6cbe83 HEAD
+# HEAD descends from the P1 doc commit a3a1e9a6e8689c52f95baa55bf95de012f6cbe83: as-expected
+$ git diff --stat a3a1e9a6e8689c52f95baa55bf95de012f6cbe83 HEAD -- crates/emend Cargo.lock
+# crates/emend and the root Cargo.lock are unchanged since the doc commit: as-expected
+# the root Cargo.lock: at the doc commit dd7b50583ed73f25b03734871c18538345317fc9182440e29a98af1a4cdab2b9; in the tree dd7b50583ed73f25b03734871c18538345317fc9182440e29a98af1a4cdab2b9
+# the root Cargo.lock's sha256 is the doc commit's: as-expected
+$ git diff --stat a89ad81c16e93802fa73da8cada5c527eb4c0f7b^ a89ad81c16e93802fa73da8cada5c527eb4c0f7b -- Cargo.lock
+ Cargo.lock | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+# control: the same diff check sees the last commit that changed Cargo.lock (a89ad81c16e93802fa73da8cada5c527eb4c0f7b): as-expected
+# ## 3. the root workspace holds no umya package
+$ cargo metadata --format-version 1 --locked --offline | <package names>
+autofit-survey
+cfg-if
+crc32fast
+emend
+emend-copy
+equivalent
+excel-set
+flate2
+hashbrown
+indexmap
+memchr
+passthrough
+quick-xml
+ref-survey
+size-probe
+ttf-parser
+typed-path
+width-table
+xlsx-diff
+zip
+zlib-rs
+# root workspace packages, members and dependencies: 21
+# the root metadata reads: as-expected
+# no package umya-spreadsheet or umya-roundtrip in the root workspace's metadata: as-expected
+$ (cd tools/umya-roundtrip && cargo metadata --format-version 1 --locked --offline) | <package names>
+aes
+aho-corasick
+android_system_properties
+autocfg
+base64
+bit-set
+bit-vec
+block-buffer
+block-padding
+bumpalo
+bytemuck
+byteorder
+cbc
+cc
+cfb
+cfg-if
+chacha20
+chrono
+cipher
+cmov
+const-oid
+core-foundation-sys
+core_detect
+cpubits
+cpufeatures
+crc32fast
+crypto-common
+ctutils
+digest
+encoding_rs
+equivalent
+fancy-regex
+fastrand
+find-msvc-tools
+flate2
+fnv
+futures-core
+futures-task
+futures-util
+getrandom
+hashbrown
+hmac
+html5gum
+hybrid-array
+iana-time-zone
+iana-time-zone-haiku
+imagesize
+indexmap
+inout
+jetscii
+jiff
+jiff-core
+jiff-static
+js-sys
+libc
+log
+md-5
+memchr
+multiversion_no_op
+num-traits
+phf
+phf_generator
+phf_macros
+phf_shared
+pin-project-lite
+portable-atomic
+portable-atomic-util
+proc-macro2
+quick-xml
+quote
+r-efi
+rand
+rand_core
+regex-automata
+regex-syntax
+rgb
+rustversion
+scopeguard
+serde
+serde_core
+serde_derive
+sha2
+shlex
+simd-adler32
+simdutf8
+siphasher
+slab
+syn
+thousands
+typed-path
+typenum
+umya-roundtrip
+umya-spreadsheet
+unicode-ident
+uuid
+wasm-bindgen
+wasm-bindgen-macro
+wasm-bindgen-macro-support
+wasm-bindgen-shared
+web-time
+windows-core
+windows-implement
+windows-interface
+windows-link
+windows-result
+windows-strings
+zip
+zlib-rs
+zopfli
+# control: the same reader finds umya-spreadsheet and umya-roundtrip in the program's own metadata: as-expected
+# ## 4. the umya-spreadsheet version
+$ curl -q -sS --fail -A emend-verify https://crates.io/api/v1/crates/umya-spreadsheet | <max_stable_version, max_version>
+max_stable_version 3.1.1
+max_version 4.0.0-beta.1
+# crates.io answers: as-expected
+# the newest stable version is 3.1.1: as-expected
+# the newest version of any kind: 4.0.0-beta.1
+$ grep -n -F umya-spreadsheet =  tools/umya-roundtrip/Cargo.toml
+16:umya-spreadsheet = "=3.1.1"
+# the program's manifest pins umya-spreadsheet = "=3.1.1": as-expected
+# the program's lock file names umya-spreadsheet 3.1.1: as-expected
+# control: the same reading refuses a planted lock naming 4.0.0-beta.1: as-expected
+# tools/umya-roundtrip: Cargo.lock 6fb378c1556161822535ce25a7a66ca858c6fc92297b2d4257c2768c3cf2b8ee; Cargo.toml ef1afee9f66719de08858c06fe45231278e83f2c3b03d3ab50237cd4ab132320; src/main.rs e592d93c958a1e1d3e098b4a436984bd7a06793f9b4b776ded37aff06c5cce20
+# ## 5. the licences of the program's whole dependency tree, and C in the build
+$ (cd tools/umya-roundtrip && cargo metadata --format-version 1 --locked --offline) >w/meta.json
+# the program's metadata is read: as-expected
+$ (cd tools/umya-roundtrip && cargo tree --locked --offline -e normal,build --prefix none) | sort -u
+aes v0.9.4
+aho-corasick v1.1.5
+autocfg v1.5.1
+base64 v0.22.1
+bit-set v0.8.0
+bit-vec v0.8.0
+block-buffer v0.12.2
+block-padding v0.4.2
+bumpalo v3.20.4
+bytemuck v1.25.2
+byteorder v1.5.1
+cbc v0.2.1
+cfb v0.14.0
+cfg-if v1.0.5
+chacha20 v0.10.2
+chrono v0.4.46
+cipher v0.5.2
+cipher v0.5.2 (*)
+cmov v0.5.4
+const-oid v0.10.3
+core_detect v1.0.0
+cpubits v0.1.1
+cpufeatures v0.3.2
+crc32fast v1.5.6
+crc32fast v1.5.6 (*)
+crypto-common v0.2.2
+crypto-common v0.2.2 (*)
+ctutils v0.4.9
+digest v0.11.3
+digest v0.11.3 (*)
+encoding_rs v0.8.44
+equivalent v1.0.3
+fancy-regex v0.18.0
+fastrand v2.5.0
+flate2 v1.1.11
+fnv v1.0.7
+getrandom v0.4.4
+hashbrown v0.17.2
+hmac v0.13.0
+html5gum v0.8.4
+hybrid-array v0.4.16
+hybrid-array v0.4.16 (*)
+iana-time-zone v0.1.65
+imagesize v0.14.0
+indexmap v2.15.0
+inout v0.2.6
+jetscii v0.5.3
+jiff v0.2.46
+jiff-core v0.1.8
+libc v0.2.191
+log v0.4.35
+md-5 v0.11.0
+memchr v2.8.4
+multiversion_no_op v1.0.0 (proc-macro)
+num-traits v0.2.19
+num-traits v0.2.19 (*)
+phf v0.14.0
+phf_generator v0.14.0
+phf_macros v0.14.0 (proc-macro)
+phf_shared v0.14.0
+phf_shared v0.14.0 (*)
+proc-macro2 v1.0.107
+proc-macro2 v1.0.107 (*)
+quick-xml v0.41.0
+quote v1.0.47
+quote v1.0.47 (*)
+rand v0.10.5
+rand_core v0.10.1
+regex-automata v0.4.19
+regex-syntax v0.8.12
+rgb v0.8.53
+rustversion v1.0.23 (proc-macro)
+scopeguard v1.2.0
+serde v1.0.230
+serde_core v1.0.230
+sha2 v0.11.3
+simd-adler32 v0.3.10
+simdutf8 v0.1.5
+siphasher v1.0.5
+syn v2.0.119
+thousands v0.2.0
+typed-path v0.12.4
+typenum v1.20.1
+umya-roundtrip v0.0.0 (<repo>/tools/umya-roundtrip)
+umya-spreadsheet v3.1.1
+unicode-ident v1.0.27
+uuid v1.29.3
+web-time v1.1.0
+zip v8.6.0
+zlib-rs v0.6.9
+zopfli v0.8.4
+# the program's host build tree is read: as-expected
+$ python3 -I -B w/licence.py tree w/meta.json w/host-tree w/licences.tsv
+packages 109; on this host 81; refused 0
+$ cat w/licences.tsv  (package, version, licence, in this host's build tree)
+aes	0.9.4	MIT OR Apache-2.0	yes
+aho-corasick	1.1.5	Unlicense OR MIT	yes
+android_system_properties	0.1.7	MIT OR Apache-2.0	no
+autocfg	1.5.1	Apache-2.0 OR MIT	yes
+base64	0.22.1	MIT OR Apache-2.0	yes
+bit-set	0.8.0	Apache-2.0 OR MIT	yes
+bit-vec	0.8.0	Apache-2.0 OR MIT	yes
+block-buffer	0.12.2	MIT OR Apache-2.0	yes
+block-padding	0.4.2	MIT OR Apache-2.0	yes
+bumpalo	3.20.4	MIT OR Apache-2.0	yes
+bytemuck	1.25.2	Zlib OR Apache-2.0 OR MIT	yes
+byteorder	1.5.1	Unlicense OR MIT	yes
+cbc	0.2.1	MIT OR Apache-2.0	yes
+cc	1.14.0	MIT OR Apache-2.0	no
+cfb	0.14.0	MIT	yes
+cfg-if	1.0.5	MIT OR Apache-2.0	yes
+chacha20	0.10.2	MIT OR Apache-2.0	yes
+chrono	0.4.46	MIT OR Apache-2.0	yes
+cipher	0.5.2	MIT OR Apache-2.0	yes
+cmov	0.5.4	Apache-2.0 OR MIT	yes
+const-oid	0.10.3	Apache-2.0 OR MIT	yes
+core-foundation-sys	0.8.7	MIT OR Apache-2.0	no
+core_detect	1.0.0	MIT/Apache-2.0	yes
+cpubits	0.1.1	MIT OR Apache-2.0	yes
+cpufeatures	0.3.2	MIT OR Apache-2.0	yes
+crc32fast	1.5.6	MIT OR Apache-2.0	yes
+crypto-common	0.2.2	MIT OR Apache-2.0	yes
+ctutils	0.4.9	Apache-2.0 OR MIT	yes
+digest	0.11.3	MIT OR Apache-2.0	yes
+encoding_rs	0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	yes
+equivalent	1.0.3	Apache-2.0 OR MIT	yes
+fancy-regex	0.18.0	MIT	yes
+fastrand	2.5.0	Apache-2.0 OR MIT	yes
+find-msvc-tools	0.1.18	MIT OR Apache-2.0	no
+flate2	1.1.11	MIT OR Apache-2.0	yes
+fnv	1.0.7	Apache-2.0 / MIT	yes
+futures-core	0.3.34	MIT OR Apache-2.0	no
+futures-task	0.3.34	MIT OR Apache-2.0	no
+futures-util	0.3.34	MIT OR Apache-2.0	no
+getrandom	0.4.4	MIT OR Apache-2.0	yes
+hashbrown	0.17.2	MIT OR Apache-2.0	yes
+hmac	0.13.0	MIT OR Apache-2.0	yes
+html5gum	0.8.4	MIT	yes
+hybrid-array	0.4.16	MIT OR Apache-2.0	yes
+iana-time-zone	0.1.65	MIT OR Apache-2.0	yes
+iana-time-zone-haiku	0.1.2	MIT OR Apache-2.0	no
+imagesize	0.14.0	MIT	yes
+indexmap	2.15.0	Apache-2.0 OR MIT	yes
+inout	0.2.6	MIT OR Apache-2.0	yes
+jetscii	0.5.3	MIT OR Apache-2.0	yes
+jiff	0.2.46	Unlicense OR MIT	yes
+jiff-core	0.1.8	Unlicense OR MIT	yes
+jiff-static	0.2.46	Unlicense OR MIT	no
+js-sys	0.3.107	MIT OR Apache-2.0	no
+libc	0.2.191	MIT OR Apache-2.0	yes
+log	0.4.35	MIT OR Apache-2.0	yes
+md-5	0.11.0	MIT OR Apache-2.0	yes
+memchr	2.8.4	Unlicense OR MIT	yes
+multiversion_no_op	1.0.0	Apache-2.0 OR MIT	yes
+num-traits	0.2.19	MIT OR Apache-2.0	yes
+phf	0.14.0	MIT	yes
+phf_generator	0.14.0	MIT	yes
+phf_macros	0.14.0	MIT	yes
+phf_shared	0.14.0	MIT	yes
+pin-project-lite	0.2.19	Apache-2.0 OR MIT	no
+portable-atomic	1.15.0	Apache-2.0 OR MIT	no
+portable-atomic-util	0.2.8	Apache-2.0 OR MIT	no
+proc-macro2	1.0.107	MIT OR Apache-2.0	yes
+quick-xml	0.41.0	MIT	yes
+quote	1.0.47	MIT OR Apache-2.0	yes
+r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	no
+rand	0.10.5	MIT OR Apache-2.0	yes
+rand_core	0.10.1	MIT OR Apache-2.0	yes
+regex-automata	0.4.19	MIT OR Apache-2.0	yes
+regex-syntax	0.8.12	MIT OR Apache-2.0	yes
+rgb	0.8.53	MIT	yes
+rustversion	1.0.23	MIT OR Apache-2.0	yes
+scopeguard	1.2.0	MIT OR Apache-2.0	yes
+serde	1.0.230	MIT OR Apache-2.0	yes
+serde_core	1.0.230	MIT OR Apache-2.0	yes
+serde_derive	1.0.230	MIT OR Apache-2.0	no
+sha2	0.11.3	MIT OR Apache-2.0	yes
+shlex	2.0.1	MIT OR Apache-2.0	no
+simd-adler32	0.3.10	MIT	yes
+simdutf8	0.1.5	MIT OR Apache-2.0	yes
+siphasher	1.0.5	MIT OR Apache-2.0	yes
+slab	0.4.12	MIT	no
+syn	2.0.119	MIT OR Apache-2.0	yes
+syn	3.0.10	MIT OR Apache-2.0	no
+thousands	0.2.0	MIT/Apache-2.0	yes
+typed-path	0.12.4	MIT OR Apache-2.0	yes
+typenum	1.20.1	MIT OR Apache-2.0	yes
+umya-spreadsheet	3.1.1	MIT	yes
+unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	yes
+uuid	1.29.3	Apache-2.0 OR MIT	yes
+wasm-bindgen	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	no
+web-time	1.1.0	MIT OR Apache-2.0	yes
+windows-core	0.62.2	MIT OR Apache-2.0	no
+windows-implement	0.60.2	MIT OR Apache-2.0	no
+windows-interface	0.59.3	MIT OR Apache-2.0	no
+windows-link	0.2.1	MIT OR Apache-2.0	no
+windows-result	0.4.1	MIT OR Apache-2.0	no
+windows-strings	0.5.1	MIT OR Apache-2.0	no
+zip	8.6.0	MIT	yes
+zlib-rs	0.6.9	Zlib	yes
+zopfli	0.8.4	Apache-2.0	yes
+# every package allows a licence of CLAUDE.md's permissive list: as-expected
+$ python3 -I -B w/licence.py expr <planted expressions>
+refused	GPL-3.0
+allowed	MIT OR GPL-3.0
+refused	(Apache-2.0 OR MIT) AND LGPL-2.1
+allowed	Unlicense OR MIT
+refused	CC0-1.0 OR MIT-0
+allowed	MIT/Apache-2.0
+# control: the same check refuses GPL-3.0, an AND with LGPL and CC0-1.0 OR MIT-0, and allows MIT OR GPL-3.0, Unlicense OR MIT and MIT/Apache-2.0: as-expected
+# cc, cmake or bindgen in this host's build tree: none
+# this host's build tree holds no cc, cmake or bindgen: as-expected
+# in the whole tree for every target: cc 1.14.0 (host no) 
+# control: the same reading finds cc in a planted tree: as-expected
+# ## 6. free space (specs/0058 ruling E 3)
+$ df -BG --output=avail <phase>
+Avail
+ 212G
+# free: 212 GB
+# at least 40 GB free: as-expected
+# ## 7. the builds, into <run>/target
+$ build_prog
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling cpufeatures v0.3.2
+   Compiling proc-macro2 v1.0.107
+   Compiling rustversion v1.0.23
+   Compiling unicode-ident v1.0.27
+   Compiling memchr v2.8.4
+   Compiling cmov v0.5.4
+   Compiling quote v1.0.47
+   Compiling siphasher v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling autocfg v1.5.1
+   Compiling serde_core v1.0.230
+   Compiling const-oid v0.10.3
+   Compiling libc v0.2.191
+   Compiling rand_core v0.10.1
+   Compiling serde v1.0.230
+   Compiling fastrand v2.5.0
+   Compiling phf_shared v0.14.0
+   Compiling getrandom v0.4.4
+   Compiling jetscii v0.5.3
+   Compiling ctutils v0.4.9
+   Compiling zlib-rs v0.6.9
+   Compiling bumpalo v3.20.4
+   Compiling num-traits v0.2.19
+   Compiling phf_generator v0.14.0
+   Compiling log v0.4.35
+   Compiling simd-adler32 v0.3.10
+   Compiling bit-vec v0.8.0
+   Compiling regex-syntax v0.8.12
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling aho-corasick v1.1.5
+   Compiling zopfli v0.8.4
+   Compiling bit-set v0.8.0
+   Compiling chacha20 v0.10.2
+   Compiling encoding_rs v0.8.44
+   Compiling hybrid-array v0.4.16
+   Compiling web-time v1.1.0
+   Compiling iana-time-zone v0.1.65
+   Compiling multiversion_no_op v1.0.0
+   Compiling scopeguard v1.2.0
+   Compiling syn v2.0.119
+   Compiling bytemuck v1.25.2
+   Compiling uuid v1.29.3
+   Compiling typed-path v0.12.4
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling cpubits v0.1.1
+   Compiling jiff-core v0.1.8
+   Compiling indexmap v2.15.0
+   Compiling fnv v1.0.7
+   Compiling chrono v0.4.46
+   Compiling cfb v0.14.0
+   Compiling rgb v0.8.53
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling block-padding v0.4.2
+   Compiling inout v0.2.6
+   Compiling html5gum v0.8.4
+   Compiling base64 v0.22.1
+   Compiling rand v0.10.5
+   Compiling jiff v0.2.46
+   Compiling imagesize v0.14.0
+   Compiling digest v0.11.3
+   Compiling cipher v0.5.2
+   Compiling flate2 v1.1.11
+   Compiling regex-automata v0.4.19
+   Compiling md-5 v0.11.0
+   Compiling cbc v0.2.1
+   Compiling aes v0.9.4
+   Compiling hmac v0.13.0
+   Compiling sha2 v0.11.3
+   Compiling byteorder v1.5.1
+   Compiling thousands v0.2.0
+   Compiling zip v8.6.0
+   Compiling quick-xml v0.41.0
+   Compiling phf_macros v0.14.0
+   Compiling phf v0.14.0
+   Compiling fancy-regex v0.18.0
+   Compiling umya-spreadsheet v3.1.1
+   Compiling umya-roundtrip v0.0.0 (<repo>/tools/umya-roundtrip)
+    Finished `release` profile [optimized] target(s) in 27.30s
+# the program builds: as-expected
+# crates compiled: 82
+# no Compiling line names cc, cmake or bindgen: as-expected
+# control: the same count finds a planted Compiling cc line: as-expected
+$ build_emend
+   Compiling crc32fast v1.5.2
+   Compiling hashbrown v0.17.1
+   Compiling memchr v2.8.3
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling equivalent v1.0.2
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling xlsx-diff v0.1.0 (<repo>/tools/xlsx-diff)
+   Compiling emend-copy v0.1.0 (<repo>/tools/emend-copy)
+    Finished `release` profile [optimized] target(s) in 32.48s
+# emend-copy and xlsx-diff build at HEAD: as-expected
+# the three binaries are there: as-expected
+# sha256: umya-roundtrip 7f291cf325245b0f484b3441f0adbdb3488fa3c49ffae93bc6e594a30ac8e13f; emend-copy 8e63c55b8fa494003923fbcba1822457c79b56b501a88f1f591ead370ea1d412; xlsx-diff 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b
+# the root Cargo.lock is unchanged after the builds: as-expected
+$ git status --porcelain
+# the tree is clean after the builds: as-expected
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# ## 8. the runs
+# workbooks per run: 39
+$ scripts/passthrough-run.sh --label host --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-12-55269ed-0059-logged-roundtrip-emend --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>]
+d8245b84086f host ok 0 0.00 7736
+f56906d42e0a host ok 0 0.01 8112
+0fbf4e5e3be9 host ok 0 0.00 8076
+bdfe649d5b97 host ok 0 0.01 8088
+ae7e17525a35 host ok 0 0.00 8260
+63e820d98612 host ok 0 0.00 8008
+054df34b1472 host ok 0 0.00 8108
+9132ce5303d8 host ok 0 0.03 8112
+ed2fbd304d51 host ok 0 0.00 8076
+80adab651c77 host ok 0 0.01 8192
+9ada43d71c80 host ok 0 0.01 8036
+885819a9642e host ok 0 0.01 7848
+f2ba081da509 host ok 0 0.01 8144
+16c3be622455 host ok 0 0.01 8112
+a72460f992a8 host ok 0 0.00 8108
+f8459281d739 host ok 0 0.00 8144
+ab0e6a529465 host ok 0 0.02 7940
+f9efcac9808f host ok 0 0.01 8124
+8aaebea134fb host ok 0 0.01 8104
+6778a242d1f9 host ok 0 0.01 8044
+75387404b8af host ok 0 0.01 8024
+40d747fb5d9e host ok 0 0.00 8132
+3084c0591814 host ok 0 0.01 8156
+f3a462783621 host ok 0 0.01 8064
+ed4c55f07c69 host ok 0 0.00 8164
+7935c5119065 host ok 0 0.01 8068
+18d1e8ba72b5 host ok 0 0.01 8076
+91d2bdffa46a host ok 0 0.00 8136
+90a5b01f9541 host ok 0 0.00 8088
+453a166dcdfe host ok 0 0.01 8192
+15205770ae5c host ok 0 0.01 8004
+6e0be3d0f2b1 host ok 0 0.01 8184
+4bd861696651 host ok 0 0.01 8128
+7055450ada76 host ok 0 0.01 8096
+495c7b79b183 host ok 0 0.00 8120
+0d7a34c16e9d host ok 0 0.00 8012
+9de2ee20fc6a host ok 0 0.00 7836
+9956034c4326 host ok 0 0.00 7960
+2adafe76df11 host ok 0 0.01 7972
+files 39 ok 39 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for roundtrip emend and counts 39 files: as-expected
+$ scripts/passthrough-run.sh --label host --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-12-55269ed-0059-logged-edit-emend --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg --edit-sample
+d8245b84086f host ok 1 0.01 8076
+f56906d42e0a host ok 1 0.01 8048
+0fbf4e5e3be9 host ok 1 0.01 8212
+bdfe649d5b97 host ok 1 0.01 8076
+ae7e17525a35 host ok 1 0.01 8196
+63e820d98612 host ok 1 0.01 8056
+054df34b1472 host ok 1 0.01 8132
+9132ce5303d8 host ok 1 4.06 8088
+ed2fbd304d51 host ok 1 0.01 8032
+80adab651c77 host ok 1 0.01 8068
+9ada43d71c80 host ok 1 0.01 8212
+885819a9642e host ok 1 0.01 8052
+f2ba081da509 host ok 1 0.01 7976
+16c3be622455 host ok 1 0.01 8300
+a72460f992a8 host ok 1 0.01 8124
+f8459281d739 host ok 1 0.01 8048
+ab0e6a529465 host ok 1 4.06 7736
+f9efcac9808f host ok 1 0.01 8144
+8aaebea134fb host ok 1 0.01 8052
+6778a242d1f9 host ok 1 0.01 8244
+75387404b8af host ok 1 0.01 7984
+40d747fb5d9e host ok 1 0.01 8044
+3084c0591814 host ok 1 0.01 8120
+f3a462783621 host ok 1 0.01 8176
+ed4c55f07c69 host ok 1 0.01 8180
+7935c5119065 host ok 1 0.01 7996
+18d1e8ba72b5 host ok 1 0.01 8068
+91d2bdffa46a host ok 1 0.01 8100
+90a5b01f9541 host ok 1 0.01 8048
+453a166dcdfe host ok 1 0.01 8072
+15205770ae5c host ok 1 0.01 8136
+6e0be3d0f2b1 host ok 1 0.01 8168
+4bd861696651 host ok 1 0.01 8096
+7055450ada76 host ok 1 0.01 8136
+495c7b79b183 host ok 1 0.01 7996
+0d7a34c16e9d host ok 1 0.01 8052
+9de2ee20fc6a host ok 1 0.01 8024
+9956034c4326 host ok 1 0.01 8016
+2adafe76df11 host ok 1 0.01 8056
+files 39 ok 39 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for edit emend and counts 39 files: as-expected
+$ scripts/passthrough-run.sh --label umya --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-12-55269ed-0059-logged-roundtrip-umya --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg roundtrip
+d8245b84086f umya ok 1 0.01 8296
+f56906d42e0a umya ok 1 0.01 8180
+0fbf4e5e3be9 umya ok 1 0.01 8284
+bdfe649d5b97 umya ok 1 0.01 8252
+ae7e17525a35 umya ok 1 0.01 8244
+63e820d98612 umya ok 1 0.01 7980
+054df34b1472 umya ok 1 0.01 8468
+9132ce5303d8 umya ok 1 7.39 540732
+ed2fbd304d51 umya ok 1 0.01 8196
+80adab651c77 umya ok 1 0.01 8408
+9ada43d71c80 umya ok 1 0.01 8164
+885819a9642e umya ok 1 0.01 8208
+f2ba081da509 umya ok 1 0.01 8128
+16c3be622455 umya ok 1 0.01 8156
+a72460f992a8 umya ok 1 0.01 7972
+f8459281d739 umya ok 1 0.01 8260
+ab0e6a529465 umya ok 1 7.32 544856
+f9efcac9808f umya ok 1 0.10 50044
+8aaebea134fb umya panic - 0.06 49860
+6778a242d1f9 umya ok 1 0.01 8128
+75387404b8af umya ok 1 0.17 68336
+40d747fb5d9e umya ok 1 0.01 8576
+3084c0591814 umya panic - 0.06 35208
+f3a462783621 umya ok 1 0.20 76480
+ed4c55f07c69 umya ok 1 0.05 34424
+7935c5119065 umya panic - 0.15 62492
+18d1e8ba72b5 umya ok 1 0.06 34804
+91d2bdffa46a umya ok 1 0.00 7916
+90a5b01f9541 umya ok 1 0.01 8892
+453a166dcdfe umya ok 1 0.04 14180
+15205770ae5c umya ok 1 0.01 8860
+6e0be3d0f2b1 umya ok 1 0.02 9832
+4bd861696651 umya ok 1 0.00 7752
+7055450ada76 umya ok 1 0.00 8028
+495c7b79b183 umya ok 1 0.00 8144
+0d7a34c16e9d umya ok 1 0.00 8156
+9de2ee20fc6a umya ok 1 0.00 8164
+9956034c4326 umya ok 1 0.00 8084
+2adafe76df11 umya ok 1 0.00 8300
+files 39 ok 36 error 0 timeout 0 panic 3 crash 0
+# the runner exits 0 for roundtrip umya and counts 39 files: as-expected
+$ scripts/passthrough-run.sh --label umya --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-12-55269ed-0059-logged-edit-umya --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg edit
+d8245b84086f umya ok 1 0.01 8276
+f56906d42e0a umya ok 1 0.01 8216
+0fbf4e5e3be9 umya ok 1 0.01 8348
+bdfe649d5b97 umya ok 1 0.00 8184
+ae7e17525a35 umya ok 1 0.01 8180
+63e820d98612 umya ok 1 0.01 8032
+054df34b1472 umya ok 1 0.01 8380
+9132ce5303d8 umya ok 1 7.07 541056
+ed2fbd304d51 umya ok 1 0.01 8312
+80adab651c77 umya ok 1 0.01 8288
+9ada43d71c80 umya ok 1 0.01 8020
+885819a9642e umya ok 1 0.01 8344
+f2ba081da509 umya ok 1 0.00 8020
+16c3be622455 umya ok 1 0.01 8324
+a72460f992a8 umya ok 1 0.01 8012
+f8459281d739 umya ok 1 0.01 8300
+ab0e6a529465 umya ok 1 7.29 544876
+f9efcac9808f umya ok 1 0.10 50184
+8aaebea134fb umya panic - 0.06 49964
+6778a242d1f9 umya ok 1 0.01 8280
+75387404b8af umya ok 1 0.16 68308
+40d747fb5d9e umya ok 1 0.01 8540
+3084c0591814 umya panic - 0.05 35216
+f3a462783621 umya ok 1 0.20 76388
+ed4c55f07c69 umya ok 1 0.05 34684
+7935c5119065 umya panic - 0.16 62480
+18d1e8ba72b5 umya ok 1 0.06 34904
+91d2bdffa46a umya ok 1 0.00 7976
+90a5b01f9541 umya ok 1 0.01 8884
+453a166dcdfe umya ok 1 0.04 14512
+15205770ae5c umya ok 1 0.01 8892
+6e0be3d0f2b1 umya ok 1 0.02 9660
+4bd861696651 umya ok 1 0.00 8140
+7055450ada76 umya ok 1 0.00 8156
+495c7b79b183 umya ok 1 0.00 8112
+0d7a34c16e9d umya ok 1 0.00 8120
+9de2ee20fc6a umya ok 1 0.00 8260
+9956034c4326 umya ok 1 0.00 7952
+2adafe76df11 umya ok 1 0.00 7980
+files 39 ok 36 error 0 timeout 0 panic 3 crash 0
+# the runner exits 0 for edit umya and counts 39 files: as-expected
+# ## 10. the record
+# ids in the m6p6 emend roundtrip run: 27
+# that run holds the 27 workbooks: as-expected
+# subset ids among this run's workbooks: 27
+$ python3 -I -B scripts/compare-umya-record.py --facts w/facts --licences w/licences.tsv --subset w/subset <the four runs> > <run>/compare-umya-2026-12-12-55269ed.md
+# umya-spreadsheet comparison, specs/0059 P1
+
+Written by `scripts/compare-umya-record.py` from the run directories' summary and run files (`specs/0059-umya-comparison-and-docs.md`, "The measurement (P1)"). Counts, times and bytes only; ids, never a name. Each tool's output is compared with its input by `xlsx-diff`; the two tools' outputs are never compared with each other. Wall time and peak RSS are the process's own, as `scripts/passthrough-run.sh` measures them. Medians are over the rows that hold a value. A refusal (error), panic or timeout is a result, counted, not fixed and not retried.
+
+## Facts
+
+- mode: logged
+- commit (the phase HEAD): 55269ed8307dac782c60062233761c4e54aae531
+- umya-spreadsheet: 3.1.1, pinned exactly (=3.1.1); crates.io at the run: newest stable 3.1.1, newest of any kind 4.0.0-beta.1
+- tools/umya-roundtrip/Cargo.lock sha256: 6fb378c1556161822535ce25a7a66ca858c6fc92297b2d4257c2768c3cf2b8ee
+- tools/umya-roundtrip/Cargo.toml sha256: ef1afee9f66719de08858c06fe45231278e83f2c3b03d3ab50237cd4ab132320
+- tools/umya-roundtrip/src/main.rs sha256: e592d93c958a1e1d3e098b4a436984bd7a06793f9b4b776ded37aff06c5cce20
+- root Cargo.lock sha256: dd7b50583ed73f25b03734871c18538345317fc9182440e29a98af1a4cdab2b9, equal to the P1 doc commit a3a1e9a
+- umya read mode: umya_spreadsheet::reader::xlsx::read, the default (eager) reader
+- umya edit: sheet index 0 of the library sheet collection, M its highest_row: 42.5 in (M+1, A), "emend compare" in (M+1, B), true in (M+1, C), as the edit op of scripts/openpyxl-ops.py
+- emend edit: emend-copy --edit-sample, as records/compare-m6p6-2026-10-24-d88f735.md ran it
+- settings: timeout 600 s and memory 4096 MiB, as the openpyxl comparison ran, for all four runs; host, LibreOffice image localhost/emend-lo:25.2.3-2-deb13u6, lo-timeout 600 s
+- rustc: rustc 1.98.1 (48a229cea 2026-09-01)
+- C in the build: cc is in the tree only as a build dependency of iana-time-zone-haiku, for the Haiku target; not in this host build tree, and no Compiling line of the build names cc
+- workbooks: 39 per run; the second totals over 27 of the 27 ids of records/compare-m6p6-2026-10-24-d88f735.md
+
+## Totals over all 39 workbooks of the corpus manifest
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 39 | 39 | 0 | 0 | 0 | 0 | 1045 | 0 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0.01 | 0.03 | 8096.00 | 8260 |
+| edit | emend | host | 39 | 39 | 0 | 0 | 0 | 0 | 1006 | 0 | 39 | 0 | 0 | 39 | 0 | 0 | 0 | 39 | 0 | 0 | 0 | 0.01 | 4.06 | 8072.00 | 8300 |
+| roundtrip | umya | umya | 39 | 36 | 0 | 0 | 3 | 0 | 2 | 50 | 442 | 354 | 199 | 34 | 0 | 2 | 3 | 39 | 0 | 0 | 0 | 0.01 | 7.39 | 8284.00 | 544856 |
+| edit | umya | umya | 39 | 36 | 0 | 0 | 3 | 0 | 2 | 50 | 442 | 354 | 201 | 34 | 0 | 2 | 3 | 39 | 0 | 0 | 0 | 0.01 | 7.29 | 8312.00 | 544876 |
+
+## Totals over the 27 workbooks of records/compare-m6p6-2026-10-24-d88f735.md
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 27 | 27 | 0 | 0 | 0 | 0 | 870 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0.01 | 0.03 | 8104.00 | 8260 |
+| edit | emend | host | 27 | 27 | 0 | 0 | 0 | 0 | 843 | 0 | 27 | 0 | 0 | 27 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 0.01 | 4.06 | 8076.00 | 8300 |
+| roundtrip | umya | umya | 27 | 24 | 0 | 0 | 3 | 0 | 2 | 26 | 324 | 321 | 189 | 22 | 0 | 2 | 3 | 27 | 0 | 0 | 0 | 0.01 | 7.39 | 8296.00 | 544856 |
+| edit | umya | umya | 27 | 24 | 0 | 0 | 3 | 0 | 2 | 26 | 324 | 321 | 189 | 22 | 0 | 2 | 3 | 27 | 0 | 0 | 0 | 0.01 | 7.29 | 8344.00 | 544876 |
+
+## The runs
+
+| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 2026-12-12-55269ed-0059-logged-roundtrip-emend | 55269ed8307dac782c60062233761c4e54aae531 | 600 | 4096 | 600 | 8e63c55b8fa494003923fbcba1822457c79b56b501a88f1f591ead370ea1d412 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-12T14:02:24Z | 2026-12-12T14:05:54Z |
+| edit | emend | host | 2026-12-12-55269ed-0059-logged-edit-emend | 55269ed8307dac782c60062233761c4e54aae531 | 600 | 4096 | 600 | 8e63c55b8fa494003923fbcba1822457c79b56b501a88f1f591ead370ea1d412 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | --edit-sample | 2026-12-12T14:05:54Z | 2026-12-12T14:09:41Z |
+| roundtrip | umya | umya | 2026-12-12-55269ed-0059-logged-roundtrip-umya | 55269ed8307dac782c60062233761c4e54aae531 | 600 | 4096 | 600 | 7f291cf325245b0f484b3441f0adbdb3488fa3c49ffae93bc6e594a30ac8e13f | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | roundtrip | 2026-12-12T14:09:41Z | 2026-12-12T14:13:30Z |
+| edit | umya | umya | 2026-12-12-55269ed-0059-logged-edit-umya | 55269ed8307dac782c60062233761c4e54aae531 | 600 | 4096 | 600 | 7f291cf325245b0f484b3441f0adbdb3488fa3c49ffae93bc6e594a30ac8e13f | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | edit | 2026-12-12T14:13:30Z | 2026-12-12T14:17:17Z |
+
+## Every workbook, every run
+
+| id | in subset | op | tool | outcome | exit | wall s | peak RSS kB | identical | recompressed | changed | dropped | added | lo | lo_in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 054df34b1472 | yes | roundtrip | emend | ok | 0 | 0.00 | 8108 | 25 | 0 | 0 | 0 | 0 | ok | ok |
+| 054df34b1472 | yes | edit | emend | ok | 0 | 0.01 | 8132 | 24 | 0 | 1 | 0 | 0 | ok | ok |
+| 054df34b1472 | yes | roundtrip | umya | ok | 0 | 0.01 | 8468 | 0 | 1 | 24 | 0 | 0 | ok | ok |
+| 054df34b1472 | yes | edit | umya | ok | 0 | 0.01 | 8380 | 0 | 1 | 24 | 0 | 0 | ok | ok |
+| 0d7a34c16e9d | no | roundtrip | emend | ok | 0 | 0.00 | 8012 | 10 | 0 | 0 | 0 | 0 | ok | ok |
+| 0d7a34c16e9d | no | edit | emend | ok | 0 | 0.01 | 8052 | 9 | 0 | 1 | 0 | 0 | ok | ok |
+| 0d7a34c16e9d | no | roundtrip | umya | ok | 0 | 0.00 | 8156 | 0 | 2 | 8 | 0 | 0 | ok | ok |
+| 0d7a34c16e9d | no | edit | umya | ok | 0 | 0.00 | 8120 | 0 | 2 | 8 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | roundtrip | emend | ok | 0 | 0.00 | 8076 | 21 | 0 | 0 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | edit | emend | ok | 0 | 0.01 | 8212 | 20 | 0 | 1 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | roundtrip | umya | ok | 0 | 0.01 | 8284 | 0 | 0 | 21 | 0 | 0 | error | ok |
+| 0fbf4e5e3be9 | yes | edit | umya | ok | 0 | 0.01 | 8348 | 0 | 0 | 21 | 0 | 0 | error | ok |
+| 15205770ae5c | no | roundtrip | emend | ok | 0 | 0.01 | 8004 | 15 | 0 | 0 | 0 | 0 | ok | ok |
+| 15205770ae5c | no | edit | emend | ok | 0 | 0.01 | 8136 | 14 | 0 | 1 | 0 | 0 | ok | ok |
+| 15205770ae5c | no | roundtrip | umya | ok | 0 | 0.01 | 8860 | 0 | 0 | 11 | 4 | 2 | ok | ok |
+| 15205770ae5c | no | edit | umya | ok | 0 | 0.01 | 8892 | 0 | 0 | 11 | 4 | 2 | ok | ok |
+| 16c3be622455 | yes | roundtrip | emend | ok | 0 | 0.01 | 8112 | 13 | 0 | 0 | 0 | 0 | ok | ok |
+| 16c3be622455 | yes | edit | emend | ok | 0 | 0.01 | 8300 | 12 | 0 | 1 | 0 | 0 | ok | ok |
+| 16c3be622455 | yes | roundtrip | umya | ok | 0 | 0.01 | 8156 | 0 | 0 | 12 | 1 | 0 | ok | ok |
+| 16c3be622455 | yes | edit | umya | ok | 0 | 0.01 | 8324 | 0 | 0 | 12 | 1 | 0 | ok | ok |
+| 18d1e8ba72b5 | yes | roundtrip | emend | ok | 0 | 0.01 | 8076 | 82 | 0 | 0 | 0 | 0 | ok | ok |
+| 18d1e8ba72b5 | yes | edit | emend | ok | 0 | 0.01 | 8068 | 81 | 0 | 1 | 0 | 0 | ok | ok |
+| 18d1e8ba72b5 | yes | roundtrip | umya | ok | 0 | 0.06 | 34804 | 0 | 2 | 7 | 73 | 59 | ok | ok |
+| 18d1e8ba72b5 | yes | edit | umya | ok | 0 | 0.06 | 34904 | 0 | 2 | 7 | 73 | 59 | ok | ok |
+| 2adafe76df11 | no | roundtrip | emend | ok | 0 | 0.01 | 7972 | 9 | 0 | 0 | 0 | 0 | ok | ok |
+| 2adafe76df11 | no | edit | emend | ok | 0 | 0.01 | 8056 | 8 | 0 | 1 | 0 | 0 | ok | ok |
+| 2adafe76df11 | no | roundtrip | umya | ok | 0 | 0.00 | 8300 | 0 | 2 | 7 | 0 | 0 | ok | ok |
+| 2adafe76df11 | no | edit | umya | ok | 0 | 0.00 | 7980 | 0 | 2 | 7 | 0 | 1 | ok | ok |
+| 3084c0591814 | yes | roundtrip | emend | ok | 0 | 0.01 | 8156 | 48 | 0 | 0 | 0 | 0 | ok | ok |
+| 3084c0591814 | yes | edit | emend | ok | 0 | 0.01 | 8120 | 47 | 0 | 1 | 0 | 0 | ok | ok |
+| 3084c0591814 | yes | roundtrip | umya | panic | 101 | 0.06 | 35208 | - | - | - | - | - | - | ok |
+| 3084c0591814 | yes | edit | umya | panic | 101 | 0.05 | 35216 | - | - | - | - | - | - | ok |
+| 40d747fb5d9e | yes | roundtrip | emend | ok | 0 | 0.00 | 8132 | 28 | 0 | 0 | 0 | 0 | ok | ok |
+| 40d747fb5d9e | yes | edit | emend | ok | 0 | 0.01 | 8044 | 27 | 0 | 1 | 0 | 0 | ok | ok |
+| 40d747fb5d9e | yes | roundtrip | umya | ok | 0 | 0.01 | 8576 | 0 | 2 | 7 | 19 | 9 | ok | ok |
+| 40d747fb5d9e | yes | edit | umya | ok | 0 | 0.01 | 8540 | 0 | 2 | 7 | 19 | 9 | ok | ok |
+| 453a166dcdfe | no | roundtrip | emend | ok | 0 | 0.01 | 8192 | 24 | 0 | 0 | 0 | 0 | ok | ok |
+| 453a166dcdfe | no | edit | emend | ok | 0 | 0.01 | 8072 | 23 | 0 | 1 | 0 | 0 | ok | ok |
+| 453a166dcdfe | no | roundtrip | umya | ok | 0 | 0.04 | 14180 | 0 | 8 | 15 | 1 | 2 | ok | ok |
+| 453a166dcdfe | no | edit | umya | ok | 0 | 0.04 | 14512 | 0 | 8 | 15 | 1 | 2 | ok | ok |
+| 495c7b79b183 | no | roundtrip | emend | ok | 0 | 0.00 | 8120 | 22 | 0 | 0 | 0 | 0 | ok | ok |
+| 495c7b79b183 | no | edit | emend | ok | 0 | 0.01 | 7996 | 21 | 0 | 1 | 0 | 0 | ok | ok |
+| 495c7b79b183 | no | roundtrip | umya | ok | 0 | 0.00 | 8144 | 0 | 3 | 12 | 7 | 0 | ok | ok |
+| 495c7b79b183 | no | edit | umya | ok | 0 | 0.00 | 8112 | 0 | 3 | 12 | 7 | 0 | ok | ok |
+| 4bd861696651 | no | roundtrip | emend | ok | 0 | 0.01 | 8128 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | edit | emend | ok | 0 | 0.01 | 8096 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | roundtrip | umya | ok | 0 | 0.00 | 7752 | 0 | 3 | 8 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | edit | umya | ok | 0 | 0.00 | 8140 | 0 | 3 | 8 | 0 | 0 | ok | ok |
+| 63e820d98612 | yes | roundtrip | emend | ok | 0 | 0.00 | 8008 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 63e820d98612 | yes | edit | emend | ok | 0 | 0.01 | 8056 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| 63e820d98612 | yes | roundtrip | umya | ok | 0 | 0.01 | 7980 | 0 | 0 | 11 | 0 | 0 | ok | ok |
+| 63e820d98612 | yes | edit | umya | ok | 0 | 0.01 | 8032 | 0 | 0 | 11 | 0 | 0 | ok | ok |
+| 6778a242d1f9 | yes | roundtrip | emend | ok | 0 | 0.01 | 8044 | 43 | 0 | 0 | 0 | 0 | ok | ok |
+| 6778a242d1f9 | yes | edit | emend | ok | 0 | 0.01 | 8244 | 42 | 0 | 1 | 0 | 0 | ok | ok |
+| 6778a242d1f9 | yes | roundtrip | umya | ok | 0 | 0.01 | 8128 | 0 | 3 | 7 | 33 | 17 | ok | ok |
+| 6778a242d1f9 | yes | edit | umya | ok | 0 | 0.01 | 8280 | 0 | 3 | 7 | 33 | 17 | ok | ok |
+| 6e0be3d0f2b1 | no | roundtrip | emend | ok | 0 | 0.01 | 8184 | 20 | 0 | 0 | 0 | 0 | ok | ok |
+| 6e0be3d0f2b1 | no | edit | emend | ok | 0 | 0.01 | 8168 | 19 | 0 | 1 | 0 | 0 | ok | ok |
+| 6e0be3d0f2b1 | no | roundtrip | umya | ok | 0 | 0.02 | 9832 | 0 | 0 | 14 | 6 | 2 | ok | ok |
+| 6e0be3d0f2b1 | no | edit | umya | ok | 0 | 0.02 | 9660 | 0 | 0 | 14 | 6 | 2 | ok | ok |
+| 7055450ada76 | no | roundtrip | emend | ok | 0 | 0.01 | 8096 | 12 | 0 | 0 | 0 | 0 | ok | ok |
+| 7055450ada76 | no | edit | emend | ok | 0 | 0.01 | 8136 | 11 | 0 | 1 | 0 | 0 | ok | ok |
+| 7055450ada76 | no | roundtrip | umya | ok | 0 | 0.00 | 8028 | 0 | 2 | 10 | 0 | 0 | ok | ok |
+| 7055450ada76 | no | edit | umya | ok | 0 | 0.00 | 8156 | 0 | 2 | 10 | 0 | 1 | ok | ok |
+| 75387404b8af | yes | roundtrip | emend | ok | 0 | 0.01 | 8024 | 59 | 0 | 0 | 0 | 0 | ok | ok |
+| 75387404b8af | yes | edit | emend | ok | 0 | 0.01 | 7984 | 58 | 0 | 1 | 0 | 0 | ok | ok |
+| 75387404b8af | yes | roundtrip | umya | ok | 0 | 0.17 | 68336 | 0 | 6 | 10 | 43 | 25 | ok | ok |
+| 75387404b8af | yes | edit | umya | ok | 0 | 0.16 | 68308 | 0 | 6 | 10 | 43 | 25 | ok | ok |
+| 7935c5119065 | yes | roundtrip | emend | ok | 0 | 0.01 | 8068 | 51 | 0 | 0 | 0 | 0 | ok | ok |
+| 7935c5119065 | yes | edit | emend | ok | 0 | 0.01 | 7996 | 50 | 0 | 1 | 0 | 0 | ok | ok |
+| 7935c5119065 | yes | roundtrip | umya | panic | 101 | 0.15 | 62492 | - | - | - | - | - | - | ok |
+| 7935c5119065 | yes | edit | umya | panic | 101 | 0.16 | 62480 | - | - | - | - | - | - | ok |
+| 80adab651c77 | yes | roundtrip | emend | ok | 0 | 0.01 | 8192 | 16 | 0 | 0 | 0 | 0 | ok | ok |
+| 80adab651c77 | yes | edit | emend | ok | 0 | 0.01 | 8068 | 15 | 0 | 1 | 0 | 0 | ok | ok |
+| 80adab651c77 | yes | roundtrip | umya | ok | 0 | 0.01 | 8408 | 0 | 0 | 13 | 3 | 0 | ok | ok |
+| 80adab651c77 | yes | edit | umya | ok | 0 | 0.01 | 8288 | 0 | 0 | 13 | 3 | 0 | ok | ok |
+| 885819a9642e | yes | roundtrip | emend | ok | 0 | 0.01 | 7848 | 22 | 0 | 0 | 0 | 0 | ok | ok |
+| 885819a9642e | yes | edit | emend | ok | 0 | 0.01 | 8052 | 21 | 0 | 1 | 0 | 0 | ok | ok |
+| 885819a9642e | yes | roundtrip | umya | ok | 0 | 0.01 | 8208 | 0 | 0 | 21 | 1 | 0 | error | ok |
+| 885819a9642e | yes | edit | umya | ok | 0 | 0.01 | 8344 | 0 | 0 | 21 | 1 | 0 | error | ok |
+| 8aaebea134fb | yes | roundtrip | emend | ok | 0 | 0.01 | 8104 | 98 | 0 | 0 | 0 | 0 | ok | ok |
+| 8aaebea134fb | yes | edit | emend | ok | 0 | 0.01 | 8052 | 97 | 0 | 1 | 0 | 0 | ok | ok |
+| 8aaebea134fb | yes | roundtrip | umya | panic | 101 | 0.06 | 49860 | - | - | - | - | - | - | ok |
+| 8aaebea134fb | yes | edit | umya | panic | 101 | 0.06 | 49964 | - | - | - | - | - | - | ok |
+| 90a5b01f9541 | no | roundtrip | emend | ok | 0 | 0.00 | 8088 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 90a5b01f9541 | no | edit | emend | ok | 0 | 0.01 | 8048 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| 90a5b01f9541 | no | roundtrip | umya | ok | 0 | 0.01 | 8892 | 0 | 0 | 9 | 2 | 2 | ok | ok |
+| 90a5b01f9541 | no | edit | umya | ok | 0 | 0.01 | 8884 | 0 | 0 | 9 | 2 | 2 | ok | ok |
+| 9132ce5303d8 | yes | roundtrip | emend | ok | 0 | 0.03 | 8112 | 10 | 0 | 0 | 0 | 0 | ok | ok |
+| 9132ce5303d8 | yes | edit | emend | ok | 0 | 4.06 | 8088 | 9 | 0 | 1 | 0 | 0 | ok | ok |
+| 9132ce5303d8 | yes | roundtrip | umya | ok | 0 | 7.39 | 540732 | 0 | 0 | 10 | 0 | 0 | ok | ok |
+| 9132ce5303d8 | yes | edit | umya | ok | 0 | 7.07 | 541056 | 0 | 0 | 10 | 0 | 0 | ok | ok |
+| 91d2bdffa46a | no | roundtrip | emend | ok | 0 | 0.00 | 8136 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 91d2bdffa46a | no | edit | emend | ok | 0 | 0.01 | 8100 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| 91d2bdffa46a | no | roundtrip | umya | ok | 0 | 0.00 | 7916 | 0 | 0 | 8 | 3 | 2 | ok | ok |
+| 91d2bdffa46a | no | edit | umya | ok | 0 | 0.00 | 7976 | 0 | 0 | 8 | 3 | 2 | ok | ok |
+| 9956034c4326 | no | roundtrip | emend | ok | 0 | 0.00 | 7960 | 13 | 0 | 0 | 0 | 0 | ok | ok |
+| 9956034c4326 | no | edit | emend | ok | 0 | 0.01 | 8016 | 12 | 0 | 1 | 0 | 0 | ok | ok |
+| 9956034c4326 | no | roundtrip | umya | ok | 0 | 0.00 | 8084 | 0 | 2 | 8 | 3 | 0 | ok | ok |
+| 9956034c4326 | no | edit | umya | ok | 0 | 0.00 | 7952 | 0 | 2 | 8 | 3 | 0 | ok | ok |
+| 9ada43d71c80 | yes | roundtrip | emend | ok | 0 | 0.01 | 8036 | 19 | 0 | 0 | 0 | 0 | ok | ok |
+| 9ada43d71c80 | yes | edit | emend | ok | 0 | 0.01 | 8212 | 18 | 0 | 1 | 0 | 0 | ok | ok |
+| 9ada43d71c80 | yes | roundtrip | umya | ok | 0 | 0.01 | 8164 | 0 | 0 | 18 | 1 | 0 | ok | ok |
+| 9ada43d71c80 | yes | edit | umya | ok | 0 | 0.01 | 8020 | 0 | 0 | 18 | 1 | 0 | ok | ok |
+| 9de2ee20fc6a | no | roundtrip | emend | ok | 0 | 0.00 | 7836 | 17 | 0 | 0 | 0 | 0 | ok | ok |
+| 9de2ee20fc6a | no | edit | emend | ok | 0 | 0.01 | 8024 | 16 | 0 | 1 | 0 | 0 | ok | ok |
+| 9de2ee20fc6a | no | roundtrip | umya | ok | 0 | 0.00 | 8164 | 0 | 2 | 8 | 7 | 0 | ok | ok |
+| 9de2ee20fc6a | no | edit | umya | ok | 0 | 0.00 | 8260 | 0 | 2 | 8 | 7 | 0 | ok | ok |
+| a72460f992a8 | yes | roundtrip | emend | ok | 0 | 0.00 | 8108 | 12 | 0 | 0 | 0 | 0 | ok | ok |
+| a72460f992a8 | yes | edit | emend | ok | 0 | 0.01 | 8124 | 11 | 0 | 1 | 0 | 0 | ok | ok |
+| a72460f992a8 | yes | roundtrip | umya | ok | 0 | 0.01 | 7972 | 0 | 0 | 11 | 1 | 0 | ok | ok |
+| a72460f992a8 | yes | edit | umya | ok | 0 | 0.01 | 8012 | 0 | 0 | 11 | 1 | 0 | ok | ok |
+| ab0e6a529465 | yes | roundtrip | emend | ok | 0 | 0.02 | 7940 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| ab0e6a529465 | yes | edit | emend | ok | 0 | 4.06 | 7736 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| ab0e6a529465 | yes | roundtrip | umya | ok | 0 | 7.32 | 544856 | 0 | 0 | 10 | 1 | 0 | ok | ok |
+| ab0e6a529465 | yes | edit | umya | ok | 0 | 7.29 | 544876 | 0 | 0 | 10 | 1 | 0 | ok | ok |
+| ae7e17525a35 | yes | roundtrip | emend | ok | 0 | 0.00 | 8260 | 12 | 0 | 0 | 0 | 0 | ok | ok |
+| ae7e17525a35 | yes | edit | emend | ok | 0 | 0.01 | 8196 | 11 | 0 | 1 | 0 | 0 | ok | ok |
+| ae7e17525a35 | yes | roundtrip | umya | ok | 0 | 0.01 | 8244 | 0 | 0 | 12 | 0 | 0 | ok | ok |
+| ae7e17525a35 | yes | edit | umya | ok | 0 | 0.01 | 8180 | 0 | 0 | 12 | 0 | 0 | ok | ok |
+| bdfe649d5b97 | yes | roundtrip | emend | ok | 0 | 0.01 | 8088 | 21 | 0 | 0 | 0 | 0 | ok | ok |
+| bdfe649d5b97 | yes | edit | emend | ok | 0 | 0.01 | 8076 | 20 | 0 | 1 | 0 | 0 | ok | ok |
+| bdfe649d5b97 | yes | roundtrip | umya | ok | 0 | 0.01 | 8252 | 1 | 2 | 17 | 1 | 0 | ok | ok |
+| bdfe649d5b97 | yes | edit | umya | ok | 0 | 0.00 | 8184 | 1 | 2 | 17 | 1 | 0 | ok | ok |
+| d8245b84086f | yes | roundtrip | emend | ok | 0 | 0.00 | 7736 | 15 | 0 | 0 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | edit | emend | ok | 0 | 0.01 | 8076 | 14 | 0 | 1 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | roundtrip | umya | ok | 0 | 0.01 | 8296 | 0 | 0 | 13 | 2 | 0 | ok | ok |
+| d8245b84086f | yes | edit | umya | ok | 0 | 0.01 | 8276 | 0 | 0 | 13 | 2 | 0 | ok | ok |
+| ed2fbd304d51 | yes | roundtrip | emend | ok | 0 | 0.00 | 8076 | 18 | 0 | 0 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | edit | emend | ok | 0 | 0.01 | 8032 | 17 | 0 | 1 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | roundtrip | umya | ok | 0 | 0.01 | 8196 | 0 | 0 | 18 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | edit | umya | ok | 0 | 0.01 | 8312 | 0 | 0 | 18 | 0 | 0 | ok | ok |
+| ed4c55f07c69 | yes | roundtrip | emend | ok | 0 | 0.00 | 8164 | 24 | 0 | 0 | 0 | 0 | ok | ok |
+| ed4c55f07c69 | yes | edit | emend | ok | 0 | 0.01 | 8180 | 23 | 0 | 1 | 0 | 0 | ok | ok |
+| ed4c55f07c69 | yes | roundtrip | umya | ok | 0 | 0.05 | 34424 | 0 | 2 | 7 | 15 | 5 | ok | ok |
+| ed4c55f07c69 | yes | edit | umya | ok | 0 | 0.05 | 34684 | 0 | 2 | 7 | 15 | 5 | ok | ok |
+| f2ba081da509 | yes | roundtrip | emend | ok | 0 | 0.01 | 8144 | 22 | 0 | 0 | 0 | 0 | ok | ok |
+| f2ba081da509 | yes | edit | emend | ok | 0 | 0.01 | 7976 | 21 | 0 | 1 | 0 | 0 | ok | ok |
+| f2ba081da509 | yes | roundtrip | umya | ok | 0 | 0.01 | 8128 | 1 | 2 | 17 | 2 | 0 | ok | ok |
+| f2ba081da509 | yes | edit | umya | ok | 0 | 0.00 | 8020 | 1 | 2 | 17 | 2 | 0 | ok | ok |
+| f3a462783621 | yes | roundtrip | emend | ok | 0 | 0.01 | 8064 | 71 | 0 | 0 | 0 | 0 | ok | ok |
+| f3a462783621 | yes | edit | emend | ok | 0 | 0.01 | 8176 | 70 | 0 | 1 | 0 | 0 | ok | ok |
+| f3a462783621 | yes | roundtrip | umya | ok | 0 | 0.20 | 76480 | 0 | 3 | 8 | 60 | 41 | ok | ok |
+| f3a462783621 | yes | edit | umya | ok | 0 | 0.20 | 76388 | 0 | 3 | 8 | 60 | 41 | ok | ok |
+| f56906d42e0a | yes | roundtrip | emend | ok | 0 | 0.01 | 8112 | 18 | 0 | 0 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | edit | emend | ok | 0 | 0.01 | 8048 | 17 | 0 | 1 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | roundtrip | umya | ok | 0 | 0.01 | 8180 | 0 | 0 | 18 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | edit | umya | ok | 0 | 0.01 | 8216 | 0 | 0 | 18 | 0 | 0 | ok | ok |
+| f8459281d739 | yes | roundtrip | emend | ok | 0 | 0.00 | 8144 | 26 | 0 | 0 | 0 | 0 | ok | ok |
+| f8459281d739 | yes | edit | emend | ok | 0 | 0.01 | 8048 | 25 | 0 | 1 | 0 | 0 | ok | ok |
+| f8459281d739 | yes | roundtrip | umya | ok | 0 | 0.01 | 8260 | 0 | 1 | 24 | 1 | 0 | ok | ok |
+| f8459281d739 | yes | edit | umya | ok | 0 | 0.01 | 8300 | 0 | 1 | 24 | 1 | 0 | ok | ok |
+| f9efcac9808f | yes | roundtrip | emend | ok | 0 | 0.01 | 8124 | 74 | 0 | 0 | 0 | 0 | ok | ok |
+| f9efcac9808f | yes | edit | emend | ok | 0 | 0.01 | 8144 | 73 | 0 | 1 | 0 | 0 | ok | ok |
+| f9efcac9808f | yes | roundtrip | umya | ok | 0 | 0.10 | 50044 | 0 | 2 | 8 | 64 | 33 | ok | ok |
+| f9efcac9808f | yes | edit | umya | ok | 0 | 0.10 | 50184 | 0 | 2 | 8 | 64 | 33 | ok | ok |
+
+## The program's dependency tree and its licences
+
+Every package of `tools/umya-roundtrip/Cargo.lock` for every target, from `cargo metadata`; "host" yes for a package in this host's build tree (`cargo tree -e normal,build`).
+
+| package | version | licence | host |
+| --- | --- | --- | --- |
+| aes | 0.9.4 | MIT OR Apache-2.0 | yes |
+| aho-corasick | 1.1.5 | Unlicense OR MIT | yes |
+| android_system_properties | 0.1.7 | MIT OR Apache-2.0 | no |
+| autocfg | 1.5.1 | Apache-2.0 OR MIT | yes |
+| base64 | 0.22.1 | MIT OR Apache-2.0 | yes |
+| bit-set | 0.8.0 | Apache-2.0 OR MIT | yes |
+| bit-vec | 0.8.0 | Apache-2.0 OR MIT | yes |
+| block-buffer | 0.12.2 | MIT OR Apache-2.0 | yes |
+| block-padding | 0.4.2 | MIT OR Apache-2.0 | yes |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | yes |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | yes |
+| byteorder | 1.5.1 | Unlicense OR MIT | yes |
+| cbc | 0.2.1 | MIT OR Apache-2.0 | yes |
+| cc | 1.14.0 | MIT OR Apache-2.0 | no |
+| cfb | 0.14.0 | MIT | yes |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | yes |
+| chacha20 | 0.10.2 | MIT OR Apache-2.0 | yes |
+| chrono | 0.4.46 | MIT OR Apache-2.0 | yes |
+| cipher | 0.5.2 | MIT OR Apache-2.0 | yes |
+| cmov | 0.5.4 | Apache-2.0 OR MIT | yes |
+| const-oid | 0.10.3 | Apache-2.0 OR MIT | yes |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | no |
+| core_detect | 1.0.0 | MIT/Apache-2.0 | yes |
+| cpubits | 0.1.1 | MIT OR Apache-2.0 | yes |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | yes |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | yes |
+| crypto-common | 0.2.2 | MIT OR Apache-2.0 | yes |
+| ctutils | 0.4.9 | Apache-2.0 OR MIT | yes |
+| digest | 0.11.3 | MIT OR Apache-2.0 | yes |
+| encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | yes |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | yes |
+| fancy-regex | 0.18.0 | MIT | yes |
+| fastrand | 2.5.0 | Apache-2.0 OR MIT | yes |
+| find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | no |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | yes |
+| fnv | 1.0.7 | Apache-2.0 / MIT | yes |
+| futures-core | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-task | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-util | 0.3.34 | MIT OR Apache-2.0 | no |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | yes |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | yes |
+| hmac | 0.13.0 | MIT OR Apache-2.0 | yes |
+| html5gum | 0.8.4 | MIT | yes |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 | yes |
+| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | yes |
+| iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | no |
+| imagesize | 0.14.0 | MIT | yes |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | yes |
+| inout | 0.2.6 | MIT OR Apache-2.0 | yes |
+| jetscii | 0.5.3 | MIT OR Apache-2.0 | yes |
+| jiff | 0.2.46 | Unlicense OR MIT | yes |
+| jiff-core | 0.1.8 | Unlicense OR MIT | yes |
+| jiff-static | 0.2.46 | Unlicense OR MIT | no |
+| js-sys | 0.3.107 | MIT OR Apache-2.0 | no |
+| libc | 0.2.191 | MIT OR Apache-2.0 | yes |
+| log | 0.4.35 | MIT OR Apache-2.0 | yes |
+| md-5 | 0.11.0 | MIT OR Apache-2.0 | yes |
+| memchr | 2.8.4 | Unlicense OR MIT | yes |
+| multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT | yes |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | yes |
+| phf | 0.14.0 | MIT | yes |
+| phf_generator | 0.14.0 | MIT | yes |
+| phf_macros | 0.14.0 | MIT | yes |
+| phf_shared | 0.14.0 | MIT | yes |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | no |
+| portable-atomic | 1.15.0 | Apache-2.0 OR MIT | no |
+| portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT | no |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | yes |
+| quick-xml | 0.41.0 | MIT | yes |
+| quote | 1.0.47 | MIT OR Apache-2.0 | yes |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | no |
+| rand | 0.10.5 | MIT OR Apache-2.0 | yes |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 | yes |
+| regex-automata | 0.4.19 | MIT OR Apache-2.0 | yes |
+| regex-syntax | 0.8.12 | MIT OR Apache-2.0 | yes |
+| rgb | 0.8.53 | MIT | yes |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | yes |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | yes |
+| serde | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | no |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | yes |
+| shlex | 2.0.1 | MIT OR Apache-2.0 | no |
+| simd-adler32 | 0.3.10 | MIT | yes |
+| simdutf8 | 0.1.5 | MIT OR Apache-2.0 | yes |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | yes |
+| slab | 0.4.12 | MIT | no |
+| syn | 2.0.119 | MIT OR Apache-2.0 | yes |
+| syn | 3.0.10 | MIT OR Apache-2.0 | no |
+| thousands | 0.2.0 | MIT/Apache-2.0 | yes |
+| typed-path | 0.12.4 | MIT OR Apache-2.0 | yes |
+| typenum | 1.20.1 | MIT OR Apache-2.0 | yes |
+| umya-spreadsheet | 3.1.1 | MIT | yes |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
+| uuid | 1.29.3 | Apache-2.0 OR MIT | yes |
+| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | no |
+| web-time | 1.1.0 | MIT OR Apache-2.0 | yes |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 | no |
+| windows-implement | 0.60.2 | MIT OR Apache-2.0 | no |
+| windows-interface | 0.59.3 | MIT OR Apache-2.0 | no |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | no |
+| windows-result | 0.4.1 | MIT OR Apache-2.0 | no |
+| windows-strings | 0.5.1 | MIT OR Apache-2.0 | no |
+| zip | 8.6.0 | MIT | yes |
+| zlib-rs | 0.6.9 | Zlib | yes |
+| zopfli | 0.8.4 | Apache-2.0 | yes |
+# the record generator exits 0: as-expected
+# record compare-umya-2026-12-12-55269ed.md: 324 lines, sha256 1f071d0e99622dda872270de4b663cd8a16bc88640dd9359bbda9fa8643417dc
+# the record holds no byte outside ASCII: as-expected
+# the record holds no home path: as-expected
+# manifest original names in the record (found outside the scripts' own text, left out as in it): 0 1
+# the record holds none of the manifest's original names outside the scripts' own text: as-expected
+# a planted file holding the longest original name reads: 2 0
+# control: the same count finds the planted name (counts printed, never the name): as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# STOP lines: 0
+# ## 11. the target
+$ du -sh <run>/target
+266M	<run>/target
+# removed: yes
+# run ended 2026-12-12T14:17:17Z
+# run log checks all as expected: yes
+# script exit status: 0
