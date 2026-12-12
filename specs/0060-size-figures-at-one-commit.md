@@ -72,8 +72,8 @@ verified. The implementing session commits them as supplied.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the run and the size record | not started |
-| P2 | the README, `docs/measurements.md`, the CHANGELOG line | not started |
+| P1 | the run and the size record | DONE 2026-12-12 (doc e629446, record e2d6b51 local; ruling A) |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG line | drafts supplied 2026-12-12 (ruling B) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -81,3 +81,87 @@ verified. The implementing session commits them as supplied.
 Any change to the library, to a probe's source or to the ceiling.
 A new release: the registry's page shows the new figures with
 0.3.0.
+
+## Planning ruling A: P1's dry run and the word (2026-12-12)
+
+Read from primaries: doc commit e629446 (parent f6b9f7e; three
+blobs equal to the brief's hashes), the driver 181a36dd... (498
+lines), dry d1 run.log 024437b1... (1903 lines, 178 as-expected, 0
+no, FINDING 0, STOP 0, exit 0) and its record c741c50b... (94
+lines). No code commit: the driver writes the record itself.
+
+1. The word is given for the one logged run with this driver
+   unchanged.
+2. Thirty-three builds. The refs probe built with `refs` alone is
+   a size probe of the workspace and stays in the record, though
+   no cost in the spec's list uses it. "Every size probe" is the
+   goal.
+3. "The fourteen costs" are the fourteen features' costs. The
+   record's table has fifteen rows because `autofit` has two
+   readings. No change.
+4. The `refs` row names one binary twice and gives the two
+   feature sets in the sentence under the table. Accepted as
+   written; no second dry run for it.
+5. The record is copied into `records/` under the name the logged
+   run prints, byte for byte, and the record commit holds it with
+   the driver, the log and the independent check.
+
+## Planning verification: P1 (2026-12-12)
+
+Read from primaries, not from the report.
+
+- Record commit e2d6b51, parent e629446, four files. Each blob's
+  sha256 equals the commit message's and the report's:
+  - the record `records/size-0060-2026-12-12-e629446.md`,
+    c741c50b..., 94 lines, the same bytes as the dry record;
+  - `records/logs/0060-p1/run.log`, fd97a9a4..., 1903 lines;
+  - the driver, 181a36dd..., unchanged from the dry run;
+  - `independent-check-1.md`, 6fb9fd91....
+- The committed log and record are byte for byte the files the
+  logged run wrote (`cmp`).
+- The log: 178 as-expected outside the embedded driver, FINDING
+  0, STOP 0, exit status 0, the target removed.
+- The record: budget 989576 - 533216 = 456360, equal to the
+  gate's. Fifteen cost rows, each within 2000 of its newest
+  earlier reading; the largest difference is 128 (`comments`).
+  Findings: none.
+- The four files hold no home path, no temporary path and no
+  non-ASCII byte.
+- Planning's own `scripts/privacy.sh --range f6b9f7e..HEAD`: 2
+  commits, 3365 blobs, 0 findings.
+- The independent check answered PASS. Its three remarks were
+  taken into the draft report before the commit. Its note stands
+  as a statement here: the gate log prints no `rowcol` or `read`
+  cost, and the record's earlier readings 76792 and 113224 are
+  subtractions of the gate log's own probe figures, which the
+  run log writes out.
+
+P1 is DONE.
+
+## Planning ruling B: the P2 drafts (2026-12-12)
+
+The three files are supplied whole, outside the tree, and are
+committed as supplied. Each is named with its sha256 in the brief.
+
+1. `README.md`: the twelve single-figure costs are the record's.
+   Source 4 is the record alone.
+2. The `refs` row gains the lexer's cost alone, 6740. The record
+   lists the `refs` probe at 996316 and the core probe at 989576
+   and writes no subtraction for the pair, so
+   `docs/measurements.md` writes it out in the row. Milestone 10
+   part 1 measured the same figure.
+3. `docs/measurements.md`: every row cites the record as source
+   21, added at the end so no source is renumbered. One sentence
+   names the two earlier size records as earlier readings. The
+   sentence about `probe-emend-fullstyles-write-xml` keeps source
+   18: the description of what that probe does is there, and the
+   new record lists sizes only.
+4. `CHANGELOG.md`: one entry under "Unreleased", "Changed". It
+   says the printed figures change by up to 2412 (`tables`),
+   because the README's figure for a feature can change by more
+   than its difference from the newest earlier reading.
+5. P2's driver checks: every cost in the two documents equals the
+   record's; the root lock file, the manifests and
+   `crates/emend/src` are unchanged since e629446; the gate
+   passes; the package list is unchanged. One dry run, planning's
+   word, one logged run, an independent check, the record commit.

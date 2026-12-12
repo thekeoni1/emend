@@ -1584,8 +1584,8 @@ change and no release.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the run and the size record | not started |
-| P2 | the README, `docs/measurements.md`, the CHANGELOG line | not started |
+| P1 | the run and the size record | DONE 2026-12-12 (doc e629446, record e2d6b51 local; budget 456360, no finding) |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG line | drafts supplied 2026-12-12 |
 | Close | the close-out push, carrying f6b9f7e | not started |
 
 ## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, SCOPED 2026-12-12)
