@@ -417,6 +417,46 @@ fn each_error_value_ends_where_the_value_ends() {
 }
 
 #[test]
+fn an_open_error_value_needs_a_boundary() {
+    // `#N/A` and `#GETTING_DATA` end in neither `!` nor `?`. Followed by a
+    // letter, a digit or `_` the text is one literal, read as before the
+    // fix (specs/0062 ruling D); followed by an operator the value ends.
+    for value in ["#N/A", "#n/a", "#GETTING_DATA", "#getting_data"] {
+        for next in ["B", "b", "2", "_"] {
+            let f = format!("{value}{next}+C3");
+            let s = lex(&f);
+            assert_eq!(
+                texts(&f, &s),
+                [format!("{value}{next}+"), "C3".to_string()],
+                "{f:?}"
+            );
+            assert_eq!(s[0].kind, Kind::Text, "{f:?}");
+            assert_eq!(s.len(), 2, "{f:?}");
+        }
+        // Before the fix the literal ran over `B2`; it still does.
+        let f = format!("{value}B2");
+        let s = lex(&f);
+        assert_eq!(texts(&f, &s), [f.as_str()], "{f:?}");
+        assert_eq!(s[0].kind, Kind::Text, "{f:?}");
+        for op in OPERATORS {
+            let f = format!("{value}{op}D4");
+            let s = lex(&f);
+            assert_eq!(
+                texts(&f, &s),
+                [format!("{value}{op}"), "D4".to_string()],
+                "{f:?}"
+            );
+            assert_eq!(reference(&s[1]).form, Form::Cell, "{f:?}");
+        }
+    }
+    // A value that ends in `!` or `?` needs no boundary.
+    let f = "#NAME?B2";
+    let s = lex(f);
+    assert_eq!(texts(f, &s), ["#NAME?", "B2"]);
+    assert_eq!(reference(&s[1]).form, Form::Cell);
+}
+
+#[test]
 fn a_qualified_error_value_ends_where_the_value_ends() {
     let f = "Data!#n/a/2";
     let s = lex(f);

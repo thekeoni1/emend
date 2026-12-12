@@ -26,9 +26,10 @@
 //!   error literal may carry a [`Qualifier`]: a sheet, a sheet range, an
 //!   external workbook's index, or Excel's `#REF!` in a sheet's place.
 //! - An error literal is one of Excel's error values, case ignored, and
-//!   ends where the value ends: in `#N/A/2` the `/` and `2` follow it. Other
-//!   text after `#` runs over its letters, digits, `/` and `_`, to a `!` or
-//!   `?` that ends it.
+//!   ends where the value ends: in `#N/A/2` the `/` and `2` follow it.
+//!   `#N/A` and `#GETTING_DATA`, which end in neither `!` nor `?`, end there
+//!   only when no letter, digit or `_` follows. Other text after `#` runs
+//!   over its letters, digits, `/` and `_`, to a `!` or `?` that ends it.
 //!
 //! # Errors
 //!
@@ -565,15 +566,26 @@ const ERROR_VALUES: [&[u8]; 15] = [
 
 /// The index past an error literal at `start`. One of Excel's error values,
 /// case ignored, ends where the value ends, so `#N/A/2` is `#N/A`, `/` and
-/// `2`. Any other text after `#` is read as `#` and its letters, digits,
-/// `/` and `_`, with the `!` or `?` that ends it, if one does.
+/// `2`. The two values that end in neither `!` nor `?`, `#N/A` and
+/// `#GETTING_DATA`, end there only when no letter, digit or `_` follows
+/// (`specs/0062` ruling D). Any other text after `#` is read as `#` and its
+/// letters, digits, `/` and `_`, with the `!` or `?` that ends it, if one
+/// does.
 fn error_end(bytes: &[u8], start: usize) -> usize {
     let rest = &bytes[start..];
     if let Some(value) = ERROR_VALUES
         .iter()
         .find(|value| rest.len() >= value.len() && rest[..value.len()].eq_ignore_ascii_case(value))
     {
-        return start + value.len();
+        let end = start + value.len();
+        let closed = matches!(value.last(), Some(b'!' | b'?'));
+        if closed
+            || !bytes
+                .get(end)
+                .is_some_and(|&b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return end;
+        }
     }
     let mut i = start + 1;
     while i < bytes.len()
