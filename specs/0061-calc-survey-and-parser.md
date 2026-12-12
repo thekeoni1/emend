@@ -98,7 +98,8 @@ cached values.
 
 - The survey record committed; its totals agree with Milestone
   10 part 1's survey where the two count the same thing (cell
-  formulas 262987, function calls 6568).
+  formulas 262987). The cells' function calls are at most that
+  survey's 6568, which counts every formula place (ruling A 3).
 - The parser's corpus proof: 0 unequal; every refusal counted
   under a class.
 - The gate passes on both targets with the new member; the core's
@@ -117,11 +118,124 @@ function names only.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the survey tool and its record | not started |
-| P2 | the crate, the parser, its tests and corpus proof | not started |
+| P1 | the survey tool and its record | DONE 2026-12-12 (doc 9d39a10, code 674f51a, record ae1ba27 local; ruling A) |
+| P2 | the crate, the parser, its tests and corpus proof | briefed 2026-12-12 (ruling B) |
 | Close | the close-out push | not started |
 
 ## Out of scope
 
 Evaluation of anything. The dependency graph. A published
 release. Any change to emend's public API without a ruling.
+
+## Planning ruling A: P1's dry runs and the word (2026-12-12)
+
+Read from primaries: doc commit 9d39a10 (parent 6af5463; three
+blobs equal to the brief's hashes), code commit 674f51a (the
+tool's four files, the root manifest's one member line, the lock
+file's one new package), the tool's `main.rs` and every print and
+panic path of the other two sources, the driver 4dc7f5d4... (395
+lines, read in full), dry2 run.log ad0006f0... (980 lines, 49 as
+expected, 0 not, 1 FINDING, STOP 0, exit status 0, nine gate PASS
+lines, 30 tests on each target, 0 home paths) and the survey's
+output d6b96f2c... (1254 lines, the same bytes in both dry runs;
+planning's own check found no line outside the allowed forms).
+
+1. The word is given for the one logged run with this driver
+   unchanged.
+2. Two dry runs were made where the brief named one. The first
+   had three faults, all in the driver and each named in the stop
+   report; the survey's output is byte for byte the same in both.
+   Accepted. The record's README states both dry runs and the
+   three faults.
+3. The function-call figure. The spec's acceptance named 6568 as
+   a figure the two surveys count alike. That was planning's
+   error: 6568 is Milestone 10 part 1's count over every formula
+   place, and this survey counts worksheet cells alone. The two
+   do not count the same thing. The acceptance is amended: cell
+   formulas 262987 agree; the cells' function calls, 5665, are at
+   most 6568. The FINDING line stays in the log as written, with
+   no stop. The survey is not extended to other places: the
+   calculation crate evaluates cell formulas, and a defined
+   name's formula is read when a cell formula follows it (part
+   5).
+4. The counting rules 1 to 12 printed by the tool are accepted as
+   written. `plan.kept.volatile` means a formula whose stored
+   value cannot be compared, and says nothing of whether the
+   function is evaluated.
+5. `zip` as a dev-dependency of the tool, pinned as the core pins
+   it and already in the lock file, is accepted. The lock file
+   gains one package.
+6. The record commit holds the record, the survey's output, the
+   log, the driver and the independent check.
+7. A statement for the later parts: the cells' formulas call 41
+   of the standard's listed functions. Milestone 10 part 1
+   counted 53 over every formula place.
+
+## Planning verification: P1 (2026-12-12)
+
+Read from primaries, not from the report.
+
+- Record commit ae1ba27, parent 674f51a, six files. Each blob's
+  sha256 equals the report's: the record
+  `records/calc-survey-2026-12-12-674f51a.md` f0ffa1d2...; under
+  `records/logs/m11p1-p1/` the log 32cbbd9d..., the survey's
+  output d6b96f2c... (the dry runs' bytes), the driver
+  4dc7f5d4... (the one the word named), the README 111172a3...
+  and the independent check b3cba66c....
+- The committed log is byte for byte the file the logged run
+  wrote (`cmp`): 980 lines, 49 as expected, 0 not, 1 FINDING (the
+  function-call line of ruling A 3), STOP 0, exit status 0, the
+  target removed.
+- The six files hold no home path and no non-ASCII byte.
+- Planning's own `scripts/privacy.sh --range 3f3f6b6..HEAD`: 4
+  commits, 3389 blobs, 0 findings.
+- The independent check answered yes to its three questions. Its
+  remark stands as a statement: the "at most 6568" acceptance has
+  no as-expected line of its own in the log, and shows through
+  the FINDING line and STOP 0.
+
+The survey's totals, for the later parts:
+
+| Count | Formula cells |
+|---|---|
+| formula cells (262987 texts and 541 shared members) | 263528 |
+| a stored number, text or error beside the formula | 263528 |
+| part 2 can compare (no function) | 260730 |
+| parts 3 and 4 can compare (listed functions) | 838 |
+| part 5 can compare (names, tables, shared members) | 1613 |
+| kept: a function outside the standard's list | 271 |
+| kept: a volatile function | 70 |
+| kept: an array formula | 5 |
+| kept: a reference to another workbook | 1 |
+
+The lexer read every formula text. The deepest nesting is 4 and
+the most arguments in one call 24.
+
+P1 is DONE.
+
+## Planning ruling B: P2's brief (2026-12-12)
+
+1. The survey found no formula the lexer could not read and a
+   deepest nesting of 4. The parser's depth limit is the
+   implementing session's to choose and state; it is at least 64
+   and is tested at the limit and one past it on both targets.
+2. The public API of `emend-calc` in this part is the parser
+   alone: a parse function over a formula's text, the tree, the
+   refusal with its class and position, and a function that
+   prints a tree back. Nothing evaluates. The names are the
+   implementing session's to propose in its stop report, for
+   planning's ruling before part 2 builds on them.
+3. The corpus proof is run by a tool in the workspace, not by the
+   crate's tests, and prints ids, counts, booleans and refusal
+   class keys only. It reads the formula texts as the survey
+   does, cells alone, so its "formulas read" is 262987.
+4. A formula text is printed back from the tree, not from a kept
+   copy of the input: the tree holds no string of the whole
+   formula. Whitespace and the case of names are kept by the
+   tokens that carry them.
+5. `emend-calc` is `publish = false`, depends on emend with
+   `refs` and on nothing else, has no `unsafe`, and builds and
+   tests on both targets. The root lock file gains `emend-calc`
+   and the proof tool and no other package. `crates/emend` is
+   unchanged; if the parser needs something the lexer does not
+   give, stop and report.
