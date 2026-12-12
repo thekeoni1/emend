@@ -1,0 +1,428 @@
+# ## 0059 P2 run.log: the README restructure, the pages and the examples
+# mode logged; run logged; started 2026-12-12T15:05:32Z
+# roots: <phase> <home>/.cache/emend-build/0059-p2; <run> <phase>/logged; <drafts> <home>/.cache/emend-planning/docs-draft; <repo> the repository
+$ sha256sum <phase>/scripts/0059-p2-run.sh
+059cfd36b64bfd8a9dc8221df6269cbf2d40436cff5b192ddf9ed386df245cef  <phase>/scripts/0059-p2-run.sh
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+$ df -B1 --output=avail <phase>
+       Avail
+225438298112
+# free: 225438298112 bytes (209 GiB); the stop is under 42949672960 bytes (40 GiB)
+# at least 40 GiB free before building (specs/0058 ruling E 3): as-expected
+# ## 2. the commits
+$ git log --format=%H %P %s -4 HEAD
+9dac41c7b787ed2887fe39b8adaae0b30720ba6a da7562be5677371a58bfc24e047047436f744b17 0059 P2: the README restructure, three docs pages, the examples
+da7562be5677371a58bfc24e047047436f744b17 683834ee5050a8818fac2b520c9daa7d3ceb7993 0059 P2: commit planning docs (0059 ruling B)
+683834ee5050a8818fac2b520c9daa7d3ceb7993 a7c8ab847e7fd5a3e9a8431a9bf6b43d52953f0b 0059 P2: commit planning docs (0059 ruling A, P1 verification, P2 brief; 0058; ROADMAP)
+a7c8ab847e7fd5a3e9a8431a9bf6b43d52953f0b 55269ed8307dac782c60062233761c4e54aae531 0059 P1 record: the umya-spreadsheet comparison over the corpus
+# HEAD is the code commit 9dac41c: as-expected
+# the chain is code 9dac41c, ruling B doc da7562b, brief doc 683834e, P1 record a7c8ab8: as-expected
+$ git diff --name-status da7562b 9dac41c
+M	CHANGELOG.md
+M	CONTRIBUTING.md
+M	README.md
+M	crates/emend/Cargo.toml
+A	crates/emend/examples/autofit_columns.rs
+M	crates/emend/examples/edit_cell.rs
+A	crates/emend/examples/repair_rows.rs
+A	docs/autofit.md
+A	docs/measurements.md
+A	docs/reference-repair.md
+# the code commit's files are the ten of the brief: as-expected
+$ git diff --name-only 683834e da7562b; git diff --name-only a7c8ab8 683834e
+specs/0059-umya-comparison-and-docs.md
+ROADMAP.md
+specs/0058-excel-check-and-release-0-2-0.md
+specs/0059-umya-comparison-and-docs.md
+# the doc commits hold specs/0059 alone, then specs/0058, specs/0059 and ROADMAP.md: as-expected
+$ git diff --stat a7c8ab8 HEAD -- crates/emend/src Cargo.lock
+# no file under crates/emend/src and not the root Cargo.lock changed since the P1 record: as-expected
+# the root Cargo.lock: dd7b50583ed73f25b03734871c18538345317fc9182440e29a98af1a4cdab2b9
+$ git diff --stat 8cfdf2d^ 8cfdf2d -- crates/emend/src
+ crates/emend/src/autofit.rs | 17 ++++++++++++-----
+ crates/emend/src/lib.rs     |  3 ++-
+ crates/emend/src/package.rs | 12 +++++++++---
+ 3 files changed, 23 insertions(+), 9 deletions(-)
+# control: the same diff check sees the last commit that changed crates/emend/src (8cfdf2d): as-expected
+$ git diff -U0 a7c8ab8 HEAD -- crates/emend/Cargo.toml | <added and removed lines>
++    "examples/repair_rows.rs",
++    "examples/autofit_columns.rs",
++# The README's two feature examples (specs/0059, "P2: the brief's points",
++# point 2), packaged with their sections; edit_cell and new_workbook stay
++# out of the package (specs/0053 ruling B).
++[[example]]
++name = "repair_rows"
++required-features = ["rowcol", "refs"]
++
++[[example]]
++name = "autofit_columns"
++required-features = ["autofit"]
++
+# the manifest removes no line: as-expected
+# the manifest's added lines are 2 include lines, 2 [[example]] entries (name, required-features), 3 comment lines and 2 blank lines: as-expected
+# ## 3. the texts
+# README.md sha256 457e1519dd1ca4c8ddb2d945550b0f0c78c45e099ab13c61aa454f3d6b368348
+# README.md has the brief's sha256: as-expected
+# docs/reference-repair.md sha256 1d7513acda4055489361f54a037dc20c20e568f649ce19e9787aa37526e598d2
+# docs/reference-repair.md has the brief's sha256: as-expected
+# docs/autofit.md sha256 bd5e02d7b0e78a53a795bf3b291a3750edc7a1f010cf9d15e1f4a47d1415e47a
+# docs/autofit.md has the brief's sha256: as-expected
+# docs/measurements.md sha256 3856b7e2f164bec700e669775042a70a60ae663672dec0f5af50d07287b45a7c
+# docs/measurements.md has the brief's sha256: as-expected
+# the draft README.md has the brief's sha256: as-expected
+# the draft docs/reference-repair.md has the brief's sha256: as-expected
+# the draft docs/autofit.md has the brief's sha256: as-expected
+# the draft docs/measurements.md has the brief's sha256: as-expected
+# the draft CONTRIBUTING-building-section.md has the brief's sha256: as-expected
+# the draft CHANGELOG-unreleased.md has the brief's sha256: as-expected
+$ python3 -I -B w/splice.py contributing <P1 record's CONTRIBUTING.md> <draft section> CONTRIBUTING.md
+expected 1677 bytes, file 1677 bytes, equal yes
+# CONTRIBUTING.md is the P1 record's with the section replaced and nothing else: as-expected
+$ python3 -I -B w/splice.py changelog <P1 record's CHANGELOG.md> <draft entry> CHANGELOG.md
+expected 18631 bytes, file 18631 bytes, equal yes
+# CHANGELOG.md is the P1 record's with the entry inserted, one blank line each side: as-expected
+$ python3 -I -B w/splice.py contributing <...> <...> <a copy with one byte added>
+expected 1677 bytes, file 1678 bytes, equal no
+# control: the same comparison refuses a copy with one byte added: as-expected
+# ## 4. the old README's paths and figures, carried over
+# the README at the P1 record is the README at ca5bb10: as-expected
+$ python3 -I -B w/p2check.py carried <README at the P1 record> README.md docs/reference-repair.md docs/autofit.md docs/measurements.md CONTRIBUTING.md
+paths 64 missing 0
+figures 102 missing 0
+# every path is carried over (64 paths, 0 missing) and every figure (102 figures, 0 missing): as-expected
+$ python3 -I -B w/p2check.py carried <planted old text> <the same new set>
+paths 2 missing 1
+missing-path records/x-planted.md
+figures 3 missing 1
+missing-figure 9876543
+# control: the same check over a planted old text finds the one missing path and the one missing figure: as-expected
+# ## 5. the cited paths and the page links
+# files in the tree of HEAD: 3367
+$ python3 -I -B w/p2check.py cited <tree of HEAD> README.md docs/reference-repair.md docs/autofit.md docs/measurements.md CONTRIBUTING.md CHANGELOG.md
+cited 90 absent 0
+# every cited path is in the tree of HEAD (more than 0 cited, 0 absent): as-expected
+# the check read cited paths: as-expected
+$ python3 -I -B w/p2check.py cited <tree of HEAD> <planted text>
+cited 3 absent 1
+absent records/missing-planted.md
+# control: the same check over a planted text finds the one missing path and passes a spec cited by number: as-expected
+$ python3 -I -B w/p2check.py links README.md <tree of HEAD>
+links 3
+link repair docs/reference-repair.md in-tree yes
+link autofit docs/autofit.md in-tree yes
+link measurements docs/measurements.md in-tree yes
+labels used 3 undefined 0
+# the README's three page links name the three pages, in the tree, and every label used is defined: as-expected
+# the three pages are added by the code commit: as-expected
+$ python3 -I -B w/p2check.py links <README with the autofit link moved to a page not in the tree> <tree of HEAD>
+links 3
+link repair docs/reference-repair.md in-tree yes
+link autofit docs/autofit-missing.md in-tree no
+link measurements docs/measurements.md in-tree yes
+labels used 3 undefined 0
+# control: the same check reads the moved link as not in the tree: as-expected
+# ## 6. no byte outside ASCII in the code commit's files
+$ python3 -I -B w/p2check.py nonascii <the ten files>
+CHANGELOG.md 0
+CONTRIBUTING.md 0
+README.md 0
+crates/emend/Cargo.toml 0
+crates/emend/examples/autofit_columns.rs 0
+crates/emend/examples/edit_cell.rs 0
+crates/emend/examples/repair_rows.rs 0
+docs/autofit.md 0
+docs/measurements.md 0
+docs/reference-repair.md 0
+total 0
+# the ten files hold 0 bytes outside ASCII: as-expected
+$ python3 -I -B <run>/w/p2check.py nonascii <run>/w/ctl-nonascii.txt
+<run>/w/ctl-nonascii.txt 2
+total 2
+# control: the same count reads a planted two-byte character as 2: as-expected
+# ## 7. the README's Rust blocks in their examples
+$ python3 -I -B w/p2check.py blocks README.md crates/emend/examples/edit_cell.rs crates/emend/examples/repair_rows.rs crates/emend/examples/autofit_columns.rs
+blocks 3
+block 1 lines 21 in edit_cell.rs found yes
+block 2 lines 22 in repair_rows.rs found yes
+block 3 lines 21 in autofit_columns.rs found yes
+# three blocks, each found whole in its example: as-expected
+$ python3 -I -B w/p2check.py blocks README.md crates/emend/examples/repair_rows.rs crates/emend/examples/edit_cell.rs crates/emend/examples/autofit_columns.rs
+blocks 3
+block 1 lines 21 in repair_rows.rs found no
+block 2 lines 22 in edit_cell.rs found no
+block 3 lines 21 in autofit_columns.rs found yes
+# control: the same check with the first two examples swapped finds the third block alone: as-expected
+$ python3 -I -B <run>/w/p2check.py blocks README.md crates/emend/examples/edit_cell.rs crates/emend/examples/repair_rows.rs <run>/w/ctl-autofit_columns.rs
+blocks 3
+block 1 lines 21 in edit_cell.rs found yes
+block 2 lines 22 in repair_rows.rs found yes
+block 3 lines 21 in ctl-autofit_columns.rs found no
+# control: the same check over a copy of autofit_columns.rs with one byte removed finds two blocks: as-expected
+$ cargo metadata --format-version 1 --locked --offline --no-deps | <emend's example targets and their required-features>
+autofit_columns autofit
+edit_cell -
+new_workbook -
+repair_rows rowcol,refs
+# the example entries: autofit_columns needs autofit, repair_rows needs rowcol and refs, edit_cell and new_workbook none: as-expected
+# ## 8. the examples build and run
+$ CARGO_TARGET_DIR=<run>/target/main cargo build --locked --offline -p emend --features rowcol,refs,autofit --examples
+   Compiling crc32fast v1.5.2
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.77s
+# the examples build: as-expected
+$ <target>/debug/examples/new_workbook <run>/w/gen.xlsx
+# new_workbook writes a generated workbook: as-expected
+# generated workbook: 2135 bytes, sha256 143dc907f7ab896961e1e3f9983660e8ae6260b1aba4a629edcf5bc497859542
+$ <target>/debug/examples/edit_cell <run>/w/gen.xlsx <run>/w/edit_cell.xlsx
+# edit_cell exits 0 and writes an output: as-expected
+# edit_cell output: 2138 bytes, sha256 bcc52aa1e20aeec282875ce5d1e0d7827aa74e1c705b674d5957c08769bdfcd9
+$ <target>/debug/examples/repair_rows <run>/w/gen.xlsx <run>/w/repair_rows.xlsx
+0 formulas changed
+# repair_rows exits 0 and writes an output: as-expected
+# repair_rows output: 2134 bytes, sha256 b03c7213350bad93ca02b67cacaef9757b778552bb6b8a737ccd611983912d47
+$ <target>/debug/examples/autofit_columns <run>/w/gen.xlsx <run>/w/autofit_columns.xlsx
+2 columns set
+# autofit_columns exits 0 and writes an output: as-expected
+# autofit_columns output: 2191 bytes, sha256 4558a765667b46c034e51fd0bb609593fdeaf42579392b56d858de939bcc49d7
+# edit_cell prints nothing, repair_rows its formulas line, autofit_columns its columns line: as-expected
+# each output differs from the generated workbook: as-expected
+$ <target>/debug/examples/edit_cell
+usage: edit_cell <input> <output>
+# control: edit_cell with no argument exits 2 with its usage: as-expected
+# ## 9. the gate
+$ CARGO_TARGET_DIR=<run>/target/main scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# control: the same count over a planted output that stopped at clippy is 3: as-expected
+# ## 10. the package list
+$ (cd <run>/w/arch-base && CARGO_TARGET_DIR=<run>/target/arch cargo package -p emend --list --offline)
+Cargo.lock
+Cargo.toml
+Cargo.toml.orig
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+src/archive/tests.rs
+src/archive.rs
+src/autofit/format.rs
+src/autofit/table.rs
+src/autofit.rs
+src/cells/tests.rs
+src/cells.rs
+src/dates/tests.rs
+src/dates.rs
+src/lib.rs
+src/package/chart.rs
+src/package/chart_edit.rs
+src/package/chart_write.rs
+src/package/extlink.rs
+src/package/pivot.rs
+src/package/repair.rs
+src/package/sheet_read.rs
+src/package/survey.rs
+src/package/tests/agreement.rs
+src/package/tests/chart.rs
+src/package/tests/chart_write.rs
+src/package/tests/chartsheet.rs
+src/package/tests/colors.rs
+src/package/tests/comments/boxes.rs
+src/package/tests/comments/rich.rs
+src/package/tests/comments.rs
+src/package/tests/conditional.rs
+src/package/tests/copy.rs
+src/package/tests/dxf.rs
+src/package/tests/extlink.rs
+src/package/tests/gradient.rs
+src/package/tests/grouping.rs
+src/package/tests/images/anchors.rs
+src/package/tests/images/removal.rs
+src/package/tests/images.rs
+src/package/tests/linestyle.rs
+src/package/tests/links.rs
+src/package/tests/named_style.rs
+src/package/tests/namedstyles.rs
+src/package/tests/names/print.rs
+src/package/tests/names.rs
+src/package/tests/pivot.rs
+src/package/tests/pivot_remove.rs
+src/package/tests/properties.rs
+src/package/tests/protection.rs
+src/package/tests/readback.rs
+src/package/tests/repair/sheets.rs
+src/package/tests/repair.rs
+src/package/tests/richtext.rs
+src/package/tests/rowcol.rs
+src/package/tests/sheetprops.rs
+src/package/tests/sheetread.rs
+src/package/tests/shift.rs
+src/package/tests/survey.rs
+src/package/tests/tables.rs
+src/package/tests/translate.rs
+src/package/tests/validation.rs
+src/package/tests/visual.rs
+src/package/tests.rs
+src/package/translate.rs
+src/package.rs
+src/refs/repair/tests.rs
+src/refs/repair.rs
+src/refs/tests.rs
+src/refs.rs
+src/shift.rs
+src/styles/colors.rs
+src/styles/elements/tests.rs
+src/styles/elements.rs
+src/styles/read.rs
+src/styles/tests.rs
+src/styles.rs
+src/testing.rs
+src/xml/tests.rs
+src/xml.rs
+template/[Content_Types].xml
+template/_rels/.rels
+template/xl/_rels/workbook.xml.rels
+template/xl/styles.xml
+template/xl/workbook.xml
+template/xl/worksheets/sheet1.xml
+# the list over an archive of the P1 record reads: as-expected
+$ (cd <run>/w/arch-head && CARGO_TARGET_DIR=<run>/target/arch cargo package -p emend --list --offline)
+Cargo.lock
+Cargo.toml
+Cargo.toml.orig
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+examples/autofit_columns.rs
+examples/repair_rows.rs
+src/archive/tests.rs
+src/archive.rs
+src/autofit/format.rs
+src/autofit/table.rs
+src/autofit.rs
+src/cells/tests.rs
+src/cells.rs
+src/dates/tests.rs
+src/dates.rs
+src/lib.rs
+src/package/chart.rs
+src/package/chart_edit.rs
+src/package/chart_write.rs
+src/package/extlink.rs
+src/package/pivot.rs
+src/package/repair.rs
+src/package/sheet_read.rs
+src/package/survey.rs
+src/package/tests/agreement.rs
+src/package/tests/chart.rs
+src/package/tests/chart_write.rs
+src/package/tests/chartsheet.rs
+src/package/tests/colors.rs
+src/package/tests/comments/boxes.rs
+src/package/tests/comments/rich.rs
+src/package/tests/comments.rs
+src/package/tests/conditional.rs
+src/package/tests/copy.rs
+src/package/tests/dxf.rs
+src/package/tests/extlink.rs
+src/package/tests/gradient.rs
+src/package/tests/grouping.rs
+src/package/tests/images/anchors.rs
+src/package/tests/images/removal.rs
+src/package/tests/images.rs
+src/package/tests/linestyle.rs
+src/package/tests/links.rs
+src/package/tests/named_style.rs
+src/package/tests/namedstyles.rs
+src/package/tests/names/print.rs
+src/package/tests/names.rs
+src/package/tests/pivot.rs
+src/package/tests/pivot_remove.rs
+src/package/tests/properties.rs
+src/package/tests/protection.rs
+src/package/tests/readback.rs
+src/package/tests/repair/sheets.rs
+src/package/tests/repair.rs
+src/package/tests/richtext.rs
+src/package/tests/rowcol.rs
+src/package/tests/sheetprops.rs
+src/package/tests/sheetread.rs
+src/package/tests/shift.rs
+src/package/tests/survey.rs
+src/package/tests/tables.rs
+src/package/tests/translate.rs
+src/package/tests/validation.rs
+src/package/tests/visual.rs
+src/package/tests.rs
+src/package/translate.rs
+src/package.rs
+src/refs/repair/tests.rs
+src/refs/repair.rs
+src/refs/tests.rs
+src/refs.rs
+src/shift.rs
+src/styles/colors.rs
+src/styles/elements/tests.rs
+src/styles/elements.rs
+src/styles/read.rs
+src/styles/tests.rs
+src/styles.rs
+src/testing.rs
+src/xml/tests.rs
+src/xml.rs
+template/[Content_Types].xml
+template/_rels/.rels
+template/xl/_rels/workbook.xml.rels
+template/xl/styles.xml
+template/xl/workbook.xml
+template/xl/worksheets/sheet1.xml
+# the list over an archive of HEAD reads: as-expected
+# files listed: P1 record 87, HEAD 89
+# added: examples/autofit_columns.rs examples/repair_rows.rs 
+# removed: 0
+# HEAD's list is the P1 record's plus the two examples exactly: as-expected
+# the list holds no file under docs/ or tools/: as-expected
+# control: the same count over a planted list with docs/autofit.md is 1: as-expected
+# ## 11. the privacy scan and the end state
+$ scripts/privacy.sh --range a7c8ab8..9dac41c
+privacy: 3 commit(s), 3355 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0 and prints PASS privacy: as-expected
+# it scanned 3 commits with 0 findings: as-expected
+$ git status --porcelain
+# the working tree is clean at the end: as-expected
+# HEAD did not move: as-expected
+# ## summary
+# checks and controls not as expected: 0
+# STOP lines: 0
+# checks and controls as expected: 59
+# ## 12. the target
+$ du -sh <run>/target
+3.5G	<run>/target
+# removed: yes
+# run ended 2026-12-12T15:15:29Z
+# run log checks all as expected: yes
+# script exit status: 0
