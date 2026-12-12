@@ -19,7 +19,7 @@
 set -uo pipefail
 umask 077
 
-readonly USAGE="usage: scripts/passthrough-run.sh --label <host|i686> --passthrough <path> --xlsx-diff <path> [--corpus <dir>] [--out <dir>] [--timeout <secs>] [--memory <MiB>] [--ids <file>] [--libreoffice <image>] [--lo-timeout <secs>] [--tool-arg <arg>]..."
+readonly USAGE="usage: scripts/passthrough-run.sh --label <host|i686|umya> --passthrough <path> --xlsx-diff <path> [--corpus <dir>] [--out <dir>] [--timeout <secs>] [--memory <MiB>] [--ids <file>] [--libreoffice <image>] [--lo-timeout <secs>] [--tool-arg <arg>]..."
 readonly G=/usr/bin/grep
 readonly MANIFEST_HEADER=$'id\tsha256\tbytes\text\tproducer\tproducer_version\tapp\tsource\ttags\tadded\toriginal_name\tnote'
 readonly SUMMARY_HEADER=$'id\tlabel\tproducer\ttags\toutcome\texit\tsignal\twall_s\tpeak_rss_kb\tin_bytes\tout_bytes\tdiff_exit\tidentical\trecompressed\tchanged\tdropped\tadded\tflagged\torder_preserved\tcomment_equal\tfiles_identical\tleftover\tlo\tlo_in'
@@ -82,9 +82,11 @@ if [ "${#TOOL_ARGS[@]}" -gt 0 ]; then
 fi
 readonly TOOL_ARGS_JOINED
 
+# umya: the umya-spreadsheet comparison program, tools/umya-roundtrip, run
+# on the host (specs/0059-umya-comparison-and-docs.md, "The measurement (P1)").
 case "$LABEL" in
-  host | i686) ;;
-  *) die "--label must be host or i686; $USAGE" ;;
+  host | i686 | umya) ;;
+  *) die "--label must be host, i686 or umya; $USAGE" ;;
 esac
 [ -n "$PT" ] && [ -f "$PT" ] && [ -x "$PT" ] || die "--passthrough must name an executable file"
 [ -n "$XD" ] && [ -f "$XD" ] && [ -x "$XD" ] || die "--xlsx-diff must name an executable file"

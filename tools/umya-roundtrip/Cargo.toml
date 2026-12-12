@@ -1,0 +1,18 @@
+# The umya-spreadsheet side of the comparison (specs/0059-umya-comparison-and-docs.md,
+# "Decisions" 1 and "The measurement (P1)"). A package of its own: its own
+# [workspace] table and lock file, named in the root manifest's `exclude`,
+# built by no gate step and never packaged. It links umya-spreadsheet, which
+# the emend crate and the root workspace never do (CLAUDE.md, "Dependencies
+# and licences", as the maintainer's decision 1 reads it).
+[package]
+name = "umya-roundtrip"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Pinned exactly; the record names the version and this package's lock file.
+umya-spreadsheet = "=3.1.1"
+
+[workspace]
