@@ -1,0 +1,360 @@
+//! calc-survey: what each corpus formula needs to be evaluated, and whether
+//! Excel stored a value beside it to compare with
+//! (`specs/0061-calc-survey-and-parser.md`, "The survey (P1)").
+//!
+//! It reads every file of the directory named `<id>.xlsx`, `<id>.xlsm` or
+//! `<id>.xltx`, `<id>` twelve lower-case hexadecimal digits, in the order of
+//! the ids, and counts any other file without naming it. Each worksheet's
+//! cells are read through emend's cell reader; each formula's text is split
+//! by `emend::refs::spans` and read by `analyse`.
+//!
+//! Printing rule (`specs/0054`, the survey's rule, carried by
+//! `tools/ref-survey`): workbook ids, fixed keys, counts, booleans and the
+//! names of the standard's listed functions alone. No formula text, sheet
+//! name, table name, defined name, cell value, number format code or file
+//! name is printed, on any path: errors print fixed text, and a panic prints
+//! a fixed line and nothing of its payload.
+//!
+//! Output: the counting rules, one line each, `rule\t<n>\t<text>`; then one
+//! line per count, `<id>\t<key>\t<count>`, for each count of a workbook that
+//! is not 0; then `total\t<key>\t<count>` for every key the tool knows, 0
+//! included (a `max.` key is the largest of the workbooks', not their sum);
+//! then the summary lines. With `--rules`, the rule lines alone. Exit status
+//! 0 when every workbook was read and the plan accounts for every formula
+//! cell; 1 when not; 2 on a usage or directory error.
+
+#[path = "../../ref-survey/src/functions.rs"]
+#[allow(dead_code)]
+mod functions;
+
+mod analyse;
+mod book;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs::{self, File};
+use std::io::{self, BufReader, Write};
+use std::process::ExitCode;
+
+use analyse::Counts;
+
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules";
+
+/// The counting rules, printed first so the output states them.
+pub const RULES: &[&str] = &[
+    "a formula cell is a worksheet cell with an f element; a formula text is a formula cell's text when it is not empty, so a shared formula's members are formula cells and not formula texts",
+    "the holds, operator, literal, function, depth, argument, reference and area counts are over formula texts; a member's own text is empty and is counted under formula.shared_member alone",
+    "for the plan, a member takes its master's holds, found by si within its sheet; a member whose master is not found is plan.kept.member_without_master",
+    "the cached value is the cell's: number (t absent or n), text (s, inlineStr, str), boolean (b), error (e), date (d), none when the cell has no v, empty when a v is empty on a cell that is not text",
+    "a defined name is a name span whose text, upper-cased, is a defined name of the workbook at any scope; any other name span is name.unresolved",
+    "another sheet is a qualifier naming one sheet other than the formula's own, or a sheet range; another workbook is a qualifier with a workbook index or naming no sheet",
+    "a volatile function is one of CELL INDIRECT INFO NOW OFFSET RAND RANDBETWEEN TODAY",
+    "depth is the deepest nesting of parentheses, calls and groups, braces not counted; bands 0, 1, 2, 3_4, 5_8, 9_16, 17_plus",
+    "an argument count is per call: 0 for an empty call, else the commas at its level plus one, empty arguments included; bands 0, 1, 2, 3, 4_8, 9_16, 17_plus",
+    "a reference is an A1 span (cell, area, whole columns, whole rows); its area is its cells, a whole column 1048576 rows and a whole row 16384 columns; structured references and names have no area; refcount bands 0, 1, 2, 3_4, 5_16, 17_plus",
+    "a comma is an argument separator in a call, a column separator in braces, and the union operator elsewhere; whitespace between two operands is the intersection operator",
+    "the plan puts each formula cell under one key, the first that holds of: kept.unlexed, kept.no_cached, kept.array, kept.data_table, kept.other_workbook, kept.other_function, kept.volatile, kept.unread_token, kept.deleted_sheet, kept.unresolved_name, kept.member_without_master, part5 (a member, a defined name or a table reference), part3_4 (a listed function), part2 (the rest)",
+];
+
+/// Every fixed key, so the totals print each one, 0 included.
+pub const KEYS: &[&str] = &[
+    "workbook.read",
+    "workbook.unreadable",
+    "sheet.worksheets",
+    "formula.cells",
+    "formula.texts",
+    "formula.normal",
+    "formula.shared_master",
+    "formula.shared_member",
+    "formula.array",
+    "formula.data_table",
+    "formula.empty_text",
+    "holds.no_function",
+    "holds.listed_function",
+    "holds.other_function",
+    "holds.name",
+    "holds.defined_name",
+    "holds.unresolved_name",
+    "holds.table",
+    "holds.other_sheet",
+    "holds.own_sheet_qualified",
+    "holds.deleted_sheet",
+    "holds.other_workbook",
+    "holds.volatile",
+    "holds.unlexed",
+    "holds.unread_token",
+    "cached.number",
+    "cached.text",
+    "cached.boolean",
+    "cached.error",
+    "cached.date",
+    "cached.none",
+    "cached.empty",
+    "calls.function",
+    "function.other",
+    "function.prefixed",
+    "name.defined",
+    "name.unresolved",
+    "span.table",
+    "op.add",
+    "op.subtract",
+    "op.multiply",
+    "op.divide",
+    "op.power",
+    "op.concatenate",
+    "op.equal",
+    "op.not_equal",
+    "op.less",
+    "op.less_or_equal",
+    "op.greater",
+    "op.greater_or_equal",
+    "op.percent",
+    "op.unary_plus",
+    "op.unary_minus",
+    "op.range",
+    "op.union",
+    "op.intersection",
+    "op.implicit_intersection",
+    "lit.number",
+    "lit.text",
+    "lit.boolean",
+    "lit.error",
+    "lit.array",
+    "lit.empty_argument",
+    "token.other",
+    "token.other_span",
+    "token.unterminated_text",
+    "token.unbalanced",
+    "depth.0",
+    "depth.1",
+    "depth.2",
+    "depth.3_4",
+    "depth.5_8",
+    "depth.9_16",
+    "depth.17_plus",
+    "args.0",
+    "args.1",
+    "args.2",
+    "args.3",
+    "args.4_8",
+    "args.9_16",
+    "args.17_plus",
+    "refs.total",
+    "refcount.0",
+    "refcount.1",
+    "refcount.2",
+    "refcount.3_4",
+    "refcount.5_16",
+    "refcount.17_plus",
+    "area.none",
+    "area.1",
+    "area.2_100",
+    "area.101_10000",
+    "area.10001_1000000",
+    "area.1000001_plus",
+    "max.depth",
+    "max.args",
+    "max.refs",
+    "max.area",
+    "plan.part2",
+    "plan.part3_4",
+    "plan.part5",
+    "plan.kept.unlexed",
+    "plan.kept.no_cached",
+    "plan.kept.array",
+    "plan.kept.data_table",
+    "plan.kept.other_workbook",
+    "plan.kept.other_function",
+    "plan.kept.volatile",
+    "plan.kept.unread_token",
+    "plan.kept.deleted_sheet",
+    "plan.kept.unresolved_name",
+    "plan.kept.member_without_master",
+];
+
+/// Adds a book's counts into the totals: a `max.` key takes the larger.
+fn merge(totals: &mut Counts, key: &str, n: u64) {
+    let entry = totals.entry(key.to_string()).or_insert(0);
+    if key.starts_with("max.") {
+        *entry = (*entry).max(n);
+    } else {
+        *entry += n;
+    }
+}
+
+/// The id of a corpus file's name, `<id>.<ext>`, when it has that form.
+fn corpus_id(name: &str) -> Option<String> {
+    let (stem, ext) = name.rsplit_once('.')?;
+    let ok = stem.len() == 12
+        && stem
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        && matches!(ext, "xlsx" | "xlsm" | "xltx");
+    ok.then(|| stem.to_string())
+}
+
+fn print_rules(out: &mut impl Write) {
+    for (i, rule) in RULES.iter().enumerate() {
+        let _ = writeln!(out, "rule\t{}\t{rule}", i + 1);
+    }
+}
+
+/// Prints the books' counts, the totals and the summary; returns whether
+/// the survey is whole.
+fn print(books: &[(String, Result<Counts, ()>)], other_files: u64, out: &mut impl Write) -> bool {
+    print_rules(out);
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    for key in KEYS {
+        keys.insert((*key).to_string());
+    }
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let planned: u64 = totals
+        .iter()
+        .filter(|(k, _)| k.starts_with("plan."))
+        .map(|(_, n)| *n)
+        .sum();
+    let cells = get("formula.cells");
+    let accounted = planned == cells;
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\tformula_cells\t{cells}");
+    let _ = writeln!(out, "summary\tformula_texts\t{}", get("formula.texts"));
+    let _ = writeln!(out, "summary\tplanned\t{planned}");
+    let _ = writeln!(
+        out,
+        "summary\tplan_accounts_for_every_formula_cell\t{}",
+        if accounted { "yes" } else { "no" }
+    );
+    let whole = accounted && get("workbook.unreadable") == 0 && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", if whole { "yes" } else { "no" });
+    whole
+}
+
+fn main() -> ExitCode {
+    // A panic's payload or location could carry nothing private today, but
+    // the rule is that no path prints anything but fixed text.
+    std::panic::set_hook(Box::new(|_| {
+        let _ = writeln!(
+            io::stderr(),
+            "error: the survey stopped (a panic; no detail is printed)"
+        );
+    }));
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let mut out = io::stdout().lock();
+    if args.len() == 1 && args[0] == "--rules" {
+        print_rules(&mut out);
+        return ExitCode::SUCCESS;
+    }
+    let [dir] = args.as_slice() else {
+        let _ = writeln!(io::stderr(), "error: {USAGE}");
+        return ExitCode::from(2);
+    };
+    let Ok(entries) = fs::read_dir(dir) else {
+        let _ = writeln!(io::stderr(), "error: the corpus directory cannot be read");
+        return ExitCode::from(2);
+    };
+    let mut paths = BTreeMap::new();
+    let mut other_files = 0u64;
+    for entry in entries {
+        let Ok(entry) = entry else {
+            let _ = writeln!(io::stderr(), "error: the corpus directory cannot be listed");
+            return ExitCode::from(2);
+        };
+        match entry.file_name().to_str().and_then(corpus_id) {
+            Some(id) => {
+                paths.insert(id, entry.path());
+            }
+            None => other_files += 1,
+        }
+    }
+    let mut books = Vec::new();
+    for (id, path) in paths {
+        let result = File::open(&path)
+            .map_err(|_| ())
+            .and_then(|f| book::survey(BufReader::new(f)));
+        books.push((id, result));
+    }
+    if print(&books, other_files, &mut out) {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_corpus_name_gives_its_id_and_any_other_name_none() {
+        assert_eq!(
+            corpus_id("0123456789ab.xlsx").as_deref(),
+            Some("0123456789ab")
+        );
+        assert_eq!(
+            corpus_id("0123456789ab.xlsm").as_deref(),
+            Some("0123456789ab")
+        );
+        assert_eq!(corpus_id("0123456789AB.xlsx"), None);
+        assert_eq!(corpus_id("0123456789a.xlsx"), None);
+        assert_eq!(corpus_id("notes.txt"), None);
+    }
+
+    #[test]
+    fn the_totals_print_every_key_and_take_the_largest_max() {
+        let mut a = Counts::new();
+        a.insert("formula.cells".into(), 2);
+        a.insert("plan.part2".into(), 2);
+        a.insert("max.depth".into(), 3);
+        let mut b = Counts::new();
+        b.insert("formula.cells".into(), 1);
+        b.insert("plan.kept.no_cached".into(), 1);
+        b.insert("max.depth".into(), 5);
+        let books = vec![
+            ("000000000001".to_string(), Ok(a)),
+            ("000000000002".to_string(), Ok(b)),
+        ];
+        let mut out = Vec::new();
+        assert!(print(&books, 0, &mut out));
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains("total\tmax.depth\t5\n"));
+        assert!(out.contains("total\tformula.cells\t3\n"));
+        assert!(out.contains("total\top.intersection\t0\n"));
+        assert!(out.contains("summary\tplan_accounts_for_every_formula_cell\tyes\n"));
+        assert!(out.starts_with("rule\t1\t"));
+    }
+
+    #[test]
+    fn an_unreadable_book_makes_the_survey_not_whole() {
+        let books = vec![("000000000001".to_string(), Err(()))];
+        let mut out = Vec::new();
+        assert!(!print(&books, 0, &mut out));
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains("000000000001\tworkbook.unreadable\t1\n"));
+    }
+}

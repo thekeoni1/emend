@@ -1,0 +1,20 @@
+[package]
+name = "calc-survey"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+# The calculation survey of specs/0061-calc-survey-and-parser.md, "The survey
+# (P1)": a workspace tool that is not packaged. It reads each workbook through
+# emend's cell reader and splits each formula with `emend::refs::spans`
+# (feature `refs`); the defined names come from `Workbook::defined_names`
+# (feature `metadata`). It depends on nothing else. Its tests build small
+# fictional workbooks with `zip`, pinned as the core pins it, already in the
+# lock file.
+[dependencies]
+emend = { path = "../../crates/emend", features = ["refs", "metadata"] }
+
+[dev-dependencies]
+zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
