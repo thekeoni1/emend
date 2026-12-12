@@ -161,8 +161,8 @@ record commit local, STOP. The close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the lexer's error-literal rule | DONE 2026-12-12 (doc 6cb7230, code de52e66 + 9cda41d, records 9c084c6 + ca350c8 local; rulings A to F) |
-| P2 | values, coercion, errors, operators | briefed 2026-12-12 (ruling G) |
-| P3 | the corpus comparison and the size probe | not started |
+| P2 | values, coercion, errors, operators | DONE 2026-12-12 (doc ca8e1a1, code 599d5e4, record 5d0161d local; rulings G to J) |
+| P3 | the corpus comparison and the size probe | briefed 2026-12-12 (ruling K) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -340,3 +340,119 @@ spans join. The test does not prove the digit boundary.
 6. Order: the doc commit, the code, ONE dry run, a stop report,
    planning's word, one logged run, the check, the record commit
    local, STOP.
+
+## Planning ruling H: P2's first dry run and the second (2026-12-12)
+
+The first dry run (log 722d30e2..., driver 656d6880...) ended 86 as
+expected, 3 not, 0 FINDING, exit 1. The three are the per-module
+test counts of `emend-calc`: the driver's loop set the positional
+parameters and then read them inside `check`, which had shifted
+them. The tests themselves passed, 50 on each target. Planning read
+value.rs and eval.rs in full, the driver as a diff against P1a's,
+and the log.
+
+1. The fix is named: the loop reads the module and the count into
+   two variables, and the control runs the same checked string over
+   a planted file. Nothing else in the driver changes.
+2. A second dry run follows, then the stop report. The first dry
+   log and driver are kept and go in the record.
+3. The public names and the nine refusal keys are accepted as
+   proposed and are not frozen before part 6.
+4. The ten choices where Excel's behaviour was not certain are
+   accepted as the rules P3 tests. Planning adds two it expects the
+   corpus to speak on: Excel compares two numbers to 15 digits, and
+   it rounds a sum or difference that is nearly zero to zero. Both
+   stay as written until P3 shows a difference.
+
+## Planning ruling I: P2's second dry run and the word (2026-12-12)
+
+Planning read: the driver 884856eb... as a diff against the first
+(three hunks, the loop and its control alone); the second dry log
+013c3a70... (1545 lines; 89 as-expected, 0 not, 0 FINDING, STOP 0,
+exit 0, nine gate PASS, 0 home paths, ASCII alone); the tree clean
+at 599d5e4.
+
+1. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+2. The record holds both dry logs, both drivers, the logged run's
+   log and proof, and a record of the section bytes (parser 24052,
+   evaluator 60882) with the commit.
+
+## Planning verification: P2 (2026-12-12)
+
+The record commit 5d0161d (parent 599d5e4) adds nine files and
+nothing else. Each blob's sha256 equals the reported one, and the
+committed run.log equals the logged run's file. run.log 8dd3edc4...:
+1545 lines, 89 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, nine
+gate PASS. The nine files hold no home path and no non-ASCII byte.
+Planning's privacy scan of 599d5e4..HEAD: 1 commit, 3429 blobs, 0
+findings. Planning read value.rs and eval.rs in full and found no
+defect in the logic.
+
+| Figure | Value |
+| --- | --- |
+| `emend-calc` tests on each target (parser, eval, value) | 50 (17, 23, 10) |
+| formula texts read, parsed, printed back equal | 262987 |
+| the core's budget | 456360 |
+| the parser's section bytes, for information | 24052 |
+| the evaluator's section bytes, for information | 60882 |
+
+The independent check answered partly, yes and partly. Its points
+on the record's wording were answered in the record before the
+commit. Its three points on the code's documents are ruled below.
+P2 is DONE.
+
+## Planning ruling J: three statements in P2's module documents (2026-12-12)
+
+1. value.rs says texts are lower-cased by Unicode's simple rule.
+   The code uses the full mapping. The document changes to say so.
+2. eval.rs says the first refusal in evaluation order is returned.
+   A chain's range, union or intersection operator is refused
+   before its operands are read. The document states that, and a
+   test pins it.
+3. Two rules the code holds are added to the documents: an error
+   text outside the fifteen is `#NAME?`, and a number literal too
+   large for a double is `#NUM!`.
+4. No logic changes and there is no P2a. The three edits and the
+   test go in P3's first code commit, and P3's run counts the
+   test.
+
+## Planning ruling K: P3's brief (2026-12-12)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else.
+2. The code: a mode of `calc-survey` (as its proof mode is), the
+   edits of ruling J, and nothing else. The mode reads each
+   formula cell the survey's plan puts under `plan.part2`, by the
+   survey's own rule, so the two counts cannot drift apart.
+3. A precedent's value is its cell's cached value: a number, a
+   text, a boolean, an error, or empty when the cell is absent or
+   holds no value. A precedent on another sheet of the same
+   workbook is read. A precedent in another workbook is refused
+   by the caller.
+4. The comparison (decision 1): two numbers agree as the same
+   double, or as the same 15 significant digits when each is
+   printed to 15. A text agrees byte for byte, a boolean and an
+   error by value. A computed kind unlike the cached kind is a
+   difference of kind.
+5. The output prints ids, counts, booleans and keys only. Keys:
+   formulas read, evaluated, refused by class, each kind of
+   agreement, each kind of difference. For a difference between
+   two numbers it also counts the relative gap in fixed bands,
+   and the operators the formula holds, by key. These counts are
+   how a cause is found. No formula text, value, address or
+   sheet name is printed in a log, a record or a report.
+6. Formulas read must equal 260730. Another count is a FINDING
+   and a stop.
+7. A difference does not stop the run. The stop report gives the
+   counts by key. Planning rules on each class of difference:
+   a fix, with the fix named before the next run, or a limit
+   with its count (decision 3). Nothing is run again until a fix
+   is named.
+8. Size: the consumers of P2's driver are kept. The log prints
+   the byte delta of the consumer that links `emend-calc` with
+   its evaluator over the consumer that links emend with `refs`
+   alone, and the record gives it with the commit. The core's
+   budget is printed.
+9. Order: the doc commit, the code, ONE dry run, a stop report,
+   planning's ruling, and a logged run only on planning's word.
