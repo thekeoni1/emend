@@ -2,6 +2,7 @@
 
 Status: APPROVED 2026-12-12 (the maintainer, in the planning
 session: "agree", decisions 1 to 3 A). Follows `specs/0060`.
+DONE and PUSHED 2026-12-12 (main at 0228977, no tag).
 
 Milestone 11 builds `emend-calc`, a crate that evaluates formulas
 and recalculates a workbook after an edit (`ROADMAP.md`,
@@ -120,7 +121,7 @@ function names only.
 |---|---|---|
 | P1 | the survey tool and its record | DONE 2026-12-12 (doc 9d39a10, code 674f51a, record ae1ba27 local; ruling A) |
 | P2 | the crate, the parser, its tests and corpus proof | DONE 2026-12-12 (doc 09ad946, code 8a3020c, record 53cafde local; rulings B, C) |
-| Close | the close-out push | briefed 2026-12-12 (ruling D) |
+| Close | the close-out push | DONE and PUSHED 2026-12-12 (main at 0228977, no tag; record 73c9552 local; rulings D, E) |
 
 ## Out of scope
 
@@ -334,3 +335,59 @@ C 9 goes to part 2.
    pre, the maintainer's typed authorisation in the implementing
    session, the push, the post, the independent check, the record
    commit local, STOP.
+
+## Planning ruling E: the close-out's pre dry run and the word (2026-12-12)
+
+Planning read: 0228977 (parent 53cafde; its two blobs equal
+0e421ff8... and c9e353f8...); the range 3f3f6b6..HEAD, eight commits
+in the order of ruling D 2; origin by its own `ls-remote` (main
+3f3f6b6, tags v0.1.0 to v0.2.0); the driver 39c8108c... as a diff
+against records/logs/0060-close/close.sh (constants, range texts,
+header and ruling citations alone; the clock-offset step unchanged);
+the dry log 4fc83a92... (1012 lines; 117 as-expected, 0 no, 0
+FINDING, exit 0, nine gate PASS, privacy 8 commits, 3408 blobs, 0
+findings, identity 8 compared 0 differ, 0 home paths, ASCII alone).
+
+1. The word: the logged pre with the driver unchanged. Planning's
+   word for the push of main (eight commits, no tag) is given on a
+   logged pre that ends as the dry run did.
+2. The push itself needs the maintainer's typed authorisation in the
+   implementing session. This ruling is not that authorisation.
+
+## Planning verification: the close-out (2026-12-12)
+
+The implementing session reported that the maintainer typed the
+authorisation there after the logged pre. Planning read the
+primaries.
+
+- Origin by planning's own `ls-remote`: main at 0228977a2b70, the
+  four tags v0.1.0 to v0.2.0 unchanged, no new tag.
+- The record commit 73c9552 (parent 0228977) adds six files under
+  records/logs/m11p1-close/ and nothing else. Each blob's sha256
+  equals the reported one. The committed driver equals the one
+  planning read (39c8108c...).
+- pre.log ff9c4e30...: 1012 lines, 117 as-expected, 0 not, 0
+  FINDING, exit 0, privacy 8 commits, 3408 blobs, 0 findings.
+- push-output.txt 265013de...: the pre-push privacy scan passes
+  and one line moves main from 3f3f6b6 to 0228977.
+- post.log 40c6e618...: 991 lines, 124 as-expected, 0 not, 0
+  FINDING, exit 0. Three clock samples (GitHub 49.0, 49.5 and 49.0
+  s ahead) come before the workflow runs are read. ci run
+  49025610255 and msrv run 49025610155 ended in success. Planning's
+  own `gh run list` for the pushed head shows the same two runs.
+- The six files hold no home path and no non-ASCII byte. The commit
+  message is ASCII and ends with the Co-Authored-By line alone.
+  Planning's privacy scan of 0228977..HEAD: 1 commit, 3402 blobs,
+  0 findings.
+
+The independent check answered yes to its three questions with two
+remarks on the README's wording, which the implementing session
+answered by rewording it before the commit. The check read README
+78ded0ba...; the committed one is ea5466fb..., and the commit
+message says so. Two slips in the check's text change no figure:
+it counts six reworded citations where the driver holds five, and
+its line numbers for post.log are 12 lower than the committed
+file's.
+
+Part 1 is DONE and PUSHED. Next is part 2, the evaluator, with the
+lexer finding of C 9 as its first phase.
