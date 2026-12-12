@@ -73,8 +73,8 @@ verified. The implementing session commits them as supplied.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the run and the size record | DONE 2026-12-12 (doc e629446, record e2d6b51 local; ruling A) |
-| P2 | the README, `docs/measurements.md`, the CHANGELOG line | drafts supplied 2026-12-12 (ruling B) |
-| Close | the close-out push | not started |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG line | DONE 2026-12-12 (doc bb0d432, code 3f1d55b, record 135d8ce local; rulings B to D) |
+| Close | the close-out push | briefed 2026-12-12 (ruling E) |
 
 ## Out of scope
 
@@ -165,3 +165,68 @@ committed as supplied. Each is named with its sha256 in the brief.
    `crates/emend/src` are unchanged since e629446; the gate
    passes; the package list is unchanged. One dry run, planning's
    word, one logged run, an independent check, the record commit.
+
+## Planning ruling C: P2's dry run and the word (2026-12-12)
+
+Read from primaries: doc commit bb0d432 (parent e2d6b51; two
+blobs equal to the brief's hashes), code commit 3f1d55b (three
+files, blobs equal to the drafts' hashes), the driver e9135e19...
+(310 lines, read in full) and dry d1 run.log ae3692cb... (674
+lines, 74 as expected, 0 not, nine gate PASS lines, exit status
+0, 0 home paths, 0 non-ASCII bytes).
+
+1. The word is given for the one logged run with this driver
+   unchanged.
+2. Then the independent check and the record commit (driver, log,
+   check under `records/logs/0060-p2/`), local, and STOP.
+
+## Planning verification: P2 (2026-12-12)
+
+Read from primaries, not from the report.
+
+- Record commit 135d8ce, parent 3f1d55b, three files under
+  `records/logs/0060-p2/`. Each blob's sha256 equals the
+  report's: `run.log` 1fa0c515..., the driver e9135e19...
+  (unchanged from the dry run), `independent-check-1.md`
+  41915b59....
+- The committed log is byte for byte the file the logged run
+  wrote (`cmp`): 674 lines, 74 as expected, 0 not, nine gate PASS
+  lines, exit status 0, the target removed, 0 home paths.
+- The package list holds 89 files at 490f545 and at the code
+  commit, and the two lists are the same.
+- The three files hold no home path and no non-ASCII byte.
+- Planning's own `scripts/privacy.sh --range e2d6b51..HEAD`: 3
+  commits, 3371 blobs, 0 findings.
+- The independent check answered PASS on its three questions.
+
+P2 is DONE.
+
+## Planning ruling D: the P2 check's remarks (2026-12-12)
+
+1. The check's extracted answer held one U+2014. The committed
+   file writes it as two hyphens, says so in its header and gives
+   both sha256. Accepted in that form: the repository holds no
+   U+2014, and the change is disclosed.
+2. The sentence in `docs/measurements.md` that no cost differs
+   from its newest earlier reading by more than 128 stands as
+   written. Its support is the record, source 21, cited in the
+   same paragraph. The record's table names each earlier reading,
+   the 0.2.0 gate's log among them. No change.
+3. The driver's sha256 equal to the dry run's is planning's to
+   state: ruling C read e9135e19... before the word, and the
+   committed driver has that sha256.
+
+## Planning ruling E: the close-out (2026-12-12)
+
+1. A doc commit first (rule GN): this spec and `ROADMAP.md`.
+2. The close-out runs as `specs/0059`'s did: the driver's `pre`
+   as one dry run, planning's word, the logged `pre`, the push of
+   `main` with no tag, `post`, the record commit, local.
+3. The driver prints the local clock's offset before it reads the
+   CI runs (`specs/0059`, ruling E).
+4. The range is 490f545 to the doc commit: f6b9f7e, e629446,
+   e2d6b51, bb0d432, 3f1d55b, 135d8ce and the doc commit. `pre`
+   runs the privacy scan over that range and the identity check
+   over its commits.
+5. The push needs planning's word after the dry run and the
+   maintainer's authorisation typed in the implementing session.
