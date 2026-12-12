@@ -119,8 +119,8 @@ function names only.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the survey tool and its record | DONE 2026-12-12 (doc 9d39a10, code 674f51a, record ae1ba27 local; ruling A) |
-| P2 | the crate, the parser, its tests and corpus proof | briefed 2026-12-12 (ruling B) |
-| Close | the close-out push | not started |
+| P2 | the crate, the parser, its tests and corpus proof | DONE 2026-12-12 (doc 09ad946, code 8a3020c, record 53cafde local; rulings B, C) |
+| Close | the close-out push | briefed 2026-12-12 (ruling D) |
 
 ## Out of scope
 
@@ -239,3 +239,98 @@ P1 is DONE.
    and the proof tool and no other package. `crates/emend` is
    unchanged; if the parser needs something the lexer does not
    give, stop and report.
+
+## Planning ruling C: P2's dry run and the word (2026-12-12)
+
+Planning read from primaries: 09ad946 (parent ae1ba27; the two blobs
+equal 40b84395... and 3280f5d4...), 8a3020c (nine files; the lock gains
+emend-calc alone; crates/emend unchanged since 3f3f6b6; the one
+"unsafe" is the forbid line), the driver 18617e32... in full (512
+lines), parser.rs and proof.rs in full, and the dry log 428a00a7...
+(1120 lines; 63 as-expected, 0 no, 0 FINDING, STOP 0, exit 0, nine
+PASS, 17 and 33 tests on each target, 0 home paths, ASCII alone).
+proof.txt fba4668d...: read 262987 = P1's formula.texts, parsed
+262987, equal 262987, unequal 0, refused 0. Budget 456360; parser
+24164 for information (417488 - 393324).
+
+1. The word: ONE logged run with the driver unchanged, the independent
+   check, the record commit local, then STOP.
+2. The API names are accepted as proposed: `parse`, `print_back`,
+   `MAX_DEPTH`, `Formula`, `Token`, `Expr` and its variants, `Step`,
+   `Binary`, `Prefix`, `Argument`, `Array`, `Row`, `Element`,
+   `Refusal`, `Class` with `key()` and `ALL`. They are not frozen: the
+   crate is unpublished until part 6 and part 2 may change them with a
+   ruling.
+3. Depth limit 64 accepted, with the non-recursive parser, print-back
+   and drop. The 64 KiB stack test stays as a permanent test.
+4. The nine refusal classes are accepted. No class holds a corpus
+   formula, so decision 3 brings nothing to the maintainer.
+5. The proof as a mode of calc-survey, not a new package, is accepted:
+   it reads the survey's own formula texts through the same reader.
+6. rust-version: the workspace pin stands while the crate is
+   unpublished. Part 6 sets emend's floor (1.89) on emend-calc and puts
+   it under the msrv job before it is published.
+7. The hand trial build of the two consumers before the dry run is
+   noted. It was not a run of the driver and counts as none. The record
+   README says it happened.
+8. The parser accepts an intersection between any two operands (two
+   numbers, two texts). That is a matter for evaluation: part 2 decides
+   what such a tree evaluates to. No change now.
+9. The lexer's error-literal rule (a `/`, letters and digits after `#`
+   are taken, so a division written directly after `#N/A` joins the
+   literal and a reference or function there is not seen) is a FINDING
+   against crates/emend's `refs`. It is recorded in the P2 record's
+   README as found, with the two test lines that show it. No change in
+   part 1. Planning scopes the fix (the lexer matches Excel's error
+   names exactly) as the first phase of part 2 and tells the
+   maintainer. The corpus holds 0 error literals.
+10. The check's remark on ruling B 5: the lock gains `emend-calc`
+    alone because the proof is a mode of calc-survey (C 5). B 5's
+    wording is superseded by C 5.
+
+## Planning verification: P2 (2026-12-12)
+
+Record commit 53cafde (parent 8a3020c), local. Planning read:
+
+- the six blobs, each with the sha256 the report gave: the record
+  0e6f1356..., README fe029270..., check 98464fc2..., driver
+  18617e32... (the one read in full for ruling C), proof.txt
+  fba4668d... (the dry run's, byte for byte), run.log 301070b7...;
+- the committed log against the logged run's file with `cmp`: equal;
+- the log: 1120 lines, 63 as-expected, 0 no, 0 FINDING, STOP 0,
+  script exit status 0, nine PASS, 0 home paths;
+- the six files: ASCII alone; the one home-path line is the check
+  quoting its own grep pattern;
+- planning's own privacy scan over 3f3f6b6..HEAD: 7 commits, 3406
+  blobs, 0 findings; `ANTHROPIC_API_KEY` absent.
+
+| Figure | Value |
+| --- | --- |
+| formula texts read (P1's `formula.texts`) | 262987 |
+| parsed | 262987 |
+| printed back equal | 262987 |
+| printed back unequal | 0 |
+| refused (nine classes, each 0) | 0 |
+| the core's budget | 456360 |
+| the parser's section bytes, for information | 24164 |
+
+The independent check answered yes to its three questions with four
+observations and no disagreement. P2 is DONE. The lexer finding of
+C 9 goes to part 2.
+
+## Planning ruling D: the close-out's brief (2026-12-12)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else. No README, CHANGELOG or
+   docs sentence changes: `emend-calc` is unpublished and no
+   published text speaks of it yet.
+2. The push carries eight commits to main and no tag: 6af5463,
+   9d39a10, 674f51a, ae1ba27, 09ad946, 8a3020c, 53cafde and the
+   close-out doc commit.
+3. The driver is specs/0060's close-out driver with its constants
+   and range texts changed, the clock-offset step kept (0059 ruling
+   E). It is read by planning as a diff against that driver.
+4. Order: ONE pre dry run, stop report, planning's word, the logged
+   pre, the maintainer's typed authorisation in the implementing
+   session, the push, the post, the independent check, the record
+   commit local, STOP.

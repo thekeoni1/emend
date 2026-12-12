@@ -1618,7 +1618,7 @@ keeps its cached value and is reported.
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | `specs/0061-calc-survey-and-parser.md` APPROVED 2026-12-12 (decisions 1 to 3 A); P1 DONE 2026-12-12 (record ae1ba27 local; 263528 formula cells, 260730 without a function); P2 briefed |
+| 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | `specs/0061-calc-survey-and-parser.md` APPROVED 2026-12-12 (decisions 1 to 3 A); P1 DONE 2026-12-12 (record ae1ba27 local; 263528 formula cells, 260730 without a function); P2 DONE 2026-12-12 (record 53cafde local; 262987 formula texts parsed and printed back equal, 0 refused; parser 24164 section bytes); close-out next |
 | 2 | values, operators, coercion and errors; function-free formulas evaluated from their precedents' cached values and compared with their own | not started |
 | 3 | functions, first set: lookup, logic, arithmetic and aggregates | not started |
 | 4 | functions, second set: dates, text and the rest of the 53 | not started |
