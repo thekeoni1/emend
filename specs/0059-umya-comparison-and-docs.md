@@ -122,7 +122,7 @@ spec's.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the program, the runs, the comparison record | DONE 2026-12-12 (doc a3a1e9a, code 55269ed, record a7c8ab8, local; umya-spreadsheet 3.1.1 over the 39: 36 written, 3 panics; `records/compare-umya-2026-12-12-55269ed.md`; ruling A) |
-| P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | not started |
+| P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | DONE 2026-12-12 (doc 683834e + da7562b, code 9dac41c, record a1200ba, local; two examples added; `records/logs/0059-p2/`; rulings B, C) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -277,3 +277,69 @@ brief. Nothing else is committed.
    record of Milestone 8 part 2 holds later readings. Each figure
    is supported by the record it cites. Moving them to the later
    readings is not in this task.
+
+## Planning ruling C: P2's dry run and the word (2026-12-12)
+
+Read from primaries: doc commit da7562b (specs/0059 alone, blob
+cc850200...), code commit 9dac41c (ten files; README 457e1519...,
+docs/autofit.md bd5e02d7..., docs/measurements.md 3856b7e2...,
+docs/reference-repair.md 1d7513ac..., each equal to its draft;
+both drafts for CONTRIBUTING and CHANGELOG found whole in the
+committed files; no change under crates/emend/src, to the root
+Cargo.lock or the root manifest since a7c8ab8), the three examples'
+diffs, the driver 1d7f3c90... (482 lines), dry d2 run.log
+36180c21... (428 lines, 59 as-expected, 0 no, STOP 0, exit 0, nine
+PASS lines of the gate, 0 home paths, 0 bytes outside ASCII).
+
+1. The word is given for the one logged run with this driver.
+2. One change to the driver is allowed before it: the description
+   of the manifest check says "1 blank line" and the check counts
+   2. The description is corrected to "2 blank lines". No other
+   byte changes; the record names the new sha256 and this point.
+3. The manifest's three comment lines are accepted under ruling
+   B 4: they name the entries' purpose and change no build input.
+4. repair_rows printed "0 formulas changed" because the generated
+   workbook holds no formula. The run shows that the example
+   builds, runs and writes. The repair itself is measured by the
+   specs/0055 records. The record says so in those terms.
+5. Dry d1 stopped on a wrong expected file name in the driver, a
+   fault of the driver and not of the tree. The record names it.
+6. After the logged run: the independent check, the record commit
+   (local), the logged prune of the dev target, then stop. Nothing
+   is pushed.
+
+## Planning verification of P2 (2026-12-12)
+
+Read from primaries: record commit a1200ba (parent 9dac41c; four
+files under `records/logs/0059-p2/`, each blob equal to the hash the
+report gave: run.log 4f0cdaf7..., the driver 059cfd36..., README
+eb29b2a3..., independent-check-1 5de15d1a...). The committed run.log
+equals the file the run wrote. The committed driver differs from
+d2's in the one description of ruling C 2 and nothing else.
+
+- The log: 428 lines, 59 as-expected, 0 no, STOP 0, exit 0, nine
+  PASS lines of the gate with host and i686 among them.
+- Carried over: 64 paths and 102 figures of the README at ca5bb10,
+  0 missing. Cited: 90 paths, 0 absent. Three page links in the
+  tree. Three Rust blocks found whole in their examples.
+- The package list: 87 files, then 89; the two examples added, no
+  file removed, none under `docs/` or `tools/`.
+- No home path, no temporary path and no byte outside ASCII in
+  the four committed files.
+- Planning's own scan, `scripts/privacy.sh --range ca5bb10..HEAD`:
+  7 commits, 3364 blobs, 0 findings, PASS.
+
+The independent check answered "partly" twice. On its second
+question: "The documents (P2)" asks for a list of the cited paths
+and figures before and after, and the log prints counts and any
+missing item. Ruled: the counts with 0 missing and a control that
+names a planted missing path and figure meet the point; the lists
+are derivable from the two commits by the driver's own script. On
+its third question the implementing session amended the record's
+README at the eight statements before the commit; planning read the
+committed README and found no statement without a primary but the
+ones it labels as its own findings.
+
+P2 is DONE. The close-out push carries a5604e0, 33b91e2, ca5bb10,
+a3a1e9a, 55269ed, a7c8ab8, 683834e, da7562b, 9dac41c, a1200ba and
+the doc commit of this text.

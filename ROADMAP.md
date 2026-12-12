@@ -1572,8 +1572,8 @@ release.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the measuring program, the runs, the comparison record | DONE 2026-12-12 (doc a3a1e9a, code 55269ed, record a7c8ab8, local; umya-spreadsheet 3.1.1 over the 39: 36 written, 3 panics; ruling A) |
-| P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | not started |
-| Close | the close-out push, carrying a5604e0, 33b91e2, ca5bb10 and the P1 commits | not started |
+| P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | DONE 2026-12-12 (doc 683834e + da7562b, code 9dac41c, record a1200ba, local; two examples added; `records/logs/0059-p2/`; rulings B, C) |
+| Close | the close-out push, carrying a5604e0, 33b91e2, ca5bb10 and the P1 and P2 commits | not started |
 
 ## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, not scoped)
 
