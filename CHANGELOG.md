@@ -10,6 +10,14 @@
   `docs/measurements.md`, and the build and test commands to
   `CONTRIBUTING.md`. No library code changed
   (`specs/0059-umya-comparison-and-docs.md`).
+- The feature costs in the README and in `docs/measurements.md` are
+  now one run's, measured at one commit
+  (`records/size-0060-2026-12-12-e629446.md`). Ten of them were cited
+  from the oldest of three records, and the printed figures change by
+  up to 2412 bytes (`tables`). Against each cost's newest earlier
+  reading the largest difference is 128 bytes. The `refs` row now
+  also gives the lexer's cost alone, 6740. No library code changed
+  (`specs/0060-size-figures-at-one-commit.md`).
 
 ### Added
 

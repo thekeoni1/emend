@@ -195,19 +195,19 @@ core unless the row says otherwise [4].
 
 | Feature | What it adds | Cost |
 |---|---|---|
-| `dates` | date arithmetic to and from a cell's serial number | 4840 |
-| `rowcol` | row and column insertions and deletions | 76872 |
-| `metadata` | defined names, hyperlinks, document properties, protection | 49748 |
-| `rules` | data validations and conditional formats | 48888 |
-| `tables` | tables | 46196 |
-| `comments` | cell comments | 66388 |
-| `images` | images | 56956 |
-| `richtext` | rich text runs | 13704 |
-| `sheetprops` | sheet and print settings | 27092 |
-| `read` | typed reads of formats and settings | 113528 |
-| `copy` | worksheet copy | 13452 |
-| `charts` | charts read, added, formatted and removed; chartsheets | 166680 |
-| `refs` | the reference lexer; with `rowcol`, reference repair | 58332 over a build that has `rowcol` |
+| `dates` | date arithmetic to and from a cell's serial number | 4824 |
+| `rowcol` | row and column insertions and deletions | 76792 |
+| `metadata` | defined names, hyperlinks, document properties, protection | 52048 |
+| `rules` | data validations and conditional formats | 48872 |
+| `tables` | tables | 48608 |
+| `comments` | cell comments | 66516 |
+| `images` | images | 58056 |
+| `richtext` | rich text runs | 13640 |
+| `sheetprops` | sheet and print settings | 27204 |
+| `read` | typed reads of formats and settings | 113224 |
+| `copy` | worksheet copy | 13508 |
+| `charts` | charts read, added, formatted and removed; chartsheets | 168160 |
+| `refs` | the reference lexer; with `rowcol`, reference repair | 6740 alone; 58332 over a build that has `rowcol` |
 | `autofit` | column autofit; turns on `dates` and `read` | 104040, or 54000 over a build that has `read` |
 
 `dates` is measured over the styles probe. The core writes and
@@ -309,10 +309,7 @@ licence (`LICENSE-APACHE`), at your option.
 1. `records/compare-m6p6-2026-10-24-d88f735.md`
 2. `records/compare-umya-2026-12-12-55269ed.md`
 3. `records/logs/m9p1-p1/README.md`
-4. `records/size-m6p6-2026-10-24-7ac8b74.md`;
-   `records/size-m8p2-2026-11-10-8065795.md` for `rowcol` and
-   `comments`; `records/logs/m10p5-p4/gate.log` for `refs` and
-   `autofit`
+4. `records/size-0060-2026-12-12-e629446.md`
 5. `records/logs/m10p5-p4/gate.log`
 6. `records/excel-check-m10-2026-12-11.md`
 7. [Measurements][measurements], "Fidelity", which lists each

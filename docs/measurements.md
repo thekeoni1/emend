@@ -42,24 +42,28 @@ under the ceiling of 458752, at the 0.2.0 manifest [6]. The 0.1.2
 manifest measured 456264 [7].
 
 Each feature's cost is in section bytes over the core probe, unless
-its row says otherwise:
+its row says otherwise. One run measured every size probe at one
+commit, and every cost below is that run's [21]. It measured the
+same budget figure, 456360. Two earlier size records read the
+costs at earlier commits [18] [19]. No cost differs from its
+newest earlier reading by more than 128 section bytes.
 
 | Feature | Cost | Spec | Record |
 |---|---|---|---|
-| `dates` | 4840 over the styles probe | `specs/0012-styles.md` | [18] |
-| `rowcol` | 76872 | `specs/0018-rows-and-columns.md` | [19] |
-| `metadata` | 49748 | `specs/0019-names-links-properties-protection.md` | [18] |
-| `rules` | 48888 | `specs/0020-validation-and-conditional-formatting.md` | [18] |
-| `tables` | 46196 | `specs/0021-tables.md` | [18] |
-| `comments` | 66388 | `specs/0022-comments-and-images.md` | [19] |
-| `images` | 56956 | `specs/0022-comments-and-images.md` | [18] |
-| `richtext` | 13704 | `specs/0024-rich-text.md` | [18] |
-| `sheetprops` | 27092 | `specs/0025-sheet-and-print-settings.md` | [18] |
-| `read` | 113528 | `specs/0027-read-back.md`, `specs/0032-read-breadth-styles.md`, `specs/0033-read-breadth-survey.md` | [18] |
-| `copy` | 13452 | `specs/0028-images-and-comments-second-half.md` | [18] |
-| `charts` | 166680 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [18] |
-| `refs` | 58332 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [6] |
-| `autofit` | 104040, or 54000 over a build that has `read` | `specs/0057-autofit.md` | [6] |
+| `dates` | 4824 over the styles probe | `specs/0012-styles.md` | [21] |
+| `rowcol` | 76792 | `specs/0018-rows-and-columns.md` | [21] |
+| `metadata` | 52048 | `specs/0019-names-links-properties-protection.md` | [21] |
+| `rules` | 48872 | `specs/0020-validation-and-conditional-formatting.md` | [21] |
+| `tables` | 48608 | `specs/0021-tables.md` | [21] |
+| `comments` | 66516 | `specs/0022-comments-and-images.md` | [21] |
+| `images` | 58056 | `specs/0022-comments-and-images.md` | [21] |
+| `richtext` | 13640 | `specs/0024-rich-text.md` | [21] |
+| `sheetprops` | 27204 | `specs/0025-sheet-and-print-settings.md` | [21] |
+| `read` | 113224 | `specs/0027-read-back.md`, `specs/0032-read-breadth-styles.md`, `specs/0033-read-breadth-survey.md` | [21] |
+| `copy` | 13508 | `specs/0028-images-and-comments-second-half.md` | [21] |
+| `charts` | 168160 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [21] |
+| `refs` | 6740 alone (996316 - 989576); 58332 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [21] |
+| `autofit` | 104040, or 54000 over a build that has `read` | `specs/0057-autofit.md` | [21] |
 
 The core writes and reads gradient fills and named styles with no
 feature (`specs/0042-gradient-fills-and-named-styles.md`). The size
@@ -288,3 +292,4 @@ Excel's own AutoFit is compared under "Excel" above.
 18. `records/size-m6p6-2026-10-24-7ac8b74.md`
 19. `records/size-m8p2-2026-11-10-8065795.md`
 20. `records/compare-umya-2026-12-12-55269ed.md`
+21. `records/size-0060-2026-12-12-e629446.md`
