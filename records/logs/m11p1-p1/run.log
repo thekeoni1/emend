@@ -1,0 +1,980 @@
+# M11 part 1 P1 run log (specs/0061-calc-survey-and-parser.md, "The survey (P1)"; planning's P1 brief)
+# run started 2026-12-12T19:36:26Z
+# root: <target-root> stands for <run>/target, this run's build directory
+# root: <run> stands for RUN_DIR, under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/m11p1-p1, the phase's directory
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <corpus> stands for <home>/emend-testing/corpus, the directory that directly holds the corpus workbooks
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m11p1-p1-run.sh run 674f51a9218095208b2c5f9a69ef2e53eb63727e
+# tool guard: command -v found every tool this script calls (27): git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp comm basename env bash cargo rustc rustup find df du rm
+# script sha256: 4dc7f5d47497e6b953191e13444d15f5ea622552d61724b4481060bcd3528786
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 11 part 1 P1 (specs/0061-calc-survey-and-parser.md, "The survey
+#     # (P1)", and planning's P1 brief): the gate at the code commit, the
+#     # calculation survey over the corpus on the host, its agreement with
+#     # Milestone 10 part 1's survey where the two count the same thing, the
+#     # printing rule checked over the survey's own output, and the record.
+#     #
+#     # Usage: RUN_DIR=<dir> bash m11p1-p1-run.sh run <code commit>
+#     #
+#     # Writes RUN_DIR/run.log, RUN_DIR/survey.txt (the survey's stdout) and
+#     # RUN_DIR/record.md (RUN_DIR must not exist and must be under the phase
+#     # directory). <code commit> must be HEAD and the tree clean; its parent is
+#     # the doc commit. It builds into RUN_DIR/target and removes it last. It
+#     # changes no file of the repository; the record and survey.txt are copied
+#     # into the tree by hand after the run.
+#     #
+#     # The corpus is read by the survey alone. This script counts the corpus
+#     # directory's files with find | wc -l and never prints a file name. The
+#     # survey's output goes to survey.txt and is not printed into the log; the
+#     # log prints its sha256, its line counts and the checks over it.
+#     #
+#     # Before it creates its directory the script checks with command -v every
+#     # external tool it calls and refuses to start if one is missing or the list
+#     # is empty. No control passes on an empty or missing input.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output (stdout and stderr) and nothing else, except where a
+#     # line says the output went to a file; every line the script itself prints
+#     # begins "# ". A check prints "# <what>: as-expected" or "# <what>: no"; a
+#     # control "# control: <what>: ..."; a result that is not a failure of the
+#     # run prints "# FINDING: ...". The roots <target-root>, <run>, <phase>,
+#     # <repo>, <corpus> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
+#     export CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<dir> bash m11p1-p1-run.sh run <code commit>"
+#     MODE=${1:-}
+#     AT_ARG=${2:-}
+#     RUN=${RUN_DIR:-}
+#     if [ "$#" -ne 2 ] || [ -z "$RUN" ] || [ "$MODE" != run ]; then echo "$USAGE" >&2; exit 2; fi
+#     TOOLS="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp comm basename env bash cargo rustc rustup find df du rm"
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p1-p1
+#     readonly CORPUS=$HOME/emend-testing/corpus
+#     case "$RUN" in "$PHASE"/*) ;; *) echo "RUN_DIR is not under the phase directory" >&2; exit 2 ;; esac
+#     [ ! -e "$RUN" ] || { echo "RUN_DIR exists; each run takes a new directory" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TR=$RUN/target
+#     readonly W=$RUN/work
+#     readonly OUT=$RUN/survey.txt
+#     readonly REC=$RUN/record.md
+#     mkdir -p "$W" || exit 2
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     
+#     # The last pushed commit (main), the local 0060 close-out record commit
+#     # that the doc commit follows, and the doc commit's three files with the
+#     # brief's sha256.
+#     readonly BASE=3f3f6b62b5a21a46ef530ec65d60fc4fec5c1949
+#     readonly PREV=6af546393625f48e048d23608f9edce35dd2e561
+#     readonly DOC_FILES="ROADMAP.md specs/0060-size-figures-at-one-commit.md specs/0061-calc-survey-and-parser.md "
+#     readonly DOC_SHAS="58c174b9a23440b3028d390c2a680e3a2cdc7528b16c4ecee3d45c0ac83a99ac b5f231ee07031ce044efbbddf3725e9d497be1360a82c5db0e92934d1622682b 967447b9459c6d21da926ec4925665c4d4de151c0db8d6fdb48135669f2086e6 "
+#     readonly M10=records/logs/m10p1-p2/survey.txt
+#     readonly FUNCS=tools/ref-survey/src/functions.rs
+#     readonly WANT_BOOKS=39
+#     readonly MIN_FREE=$((40 * 1024 * 1024 * 1024))
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     
+#     FAILS=0
+#     OKS=0
+#     FINDINGS=0
+#     STOP=0
+#     FINDING_TEXT=()
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; OKS=$((OKS + 1)); }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); FINDING_TEXT+=("$1"); }
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     EMDASH=$(printf '\342\200\224')
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     blob_sha() { git show "$1:$2" | sha256sum | cut -d' ' -f1; }
+#     # total <file> <key>: the count of a "total" line, or "none".
+#     total() { awk -F'\t' -v k="$2" '$1 == "total" && $2 == k { print $3; f = 1 } END { if (!f) print "none" }' "$1"; }
+#     summary() { awk -F'\t' -v k="$2" '$1 == "summary" && $2 == k { print $3; f = 1 } END { if (!f) print "none" }' "$1"; }
+#     
+#     header() {
+#       note "M11 part 1 P1 run log (specs/0061-calc-survey-and-parser.md, \"The survey (P1)\"; planning's P1 brief)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <target-root> stands for <run>/target, this run's build directory"
+#       note "root: <run> stands for RUN_DIR, under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m11p1-p1, the phase's directory"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <corpus> stands for <home>/emend-testing/corpus, the directory that directly holds the corpus workbooks"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m11p1-p1-run.sh $MODE $AT_ARG"
+#       # shellcheck disable=SC2086
+#       note "tool guard: command -v found every tool this script calls ($(echo $TOOLS | wc -w | tr -d ' ')): $TOOLS"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#     }
+#     
+#     env_check() {
+#       note "## the environment"
+#       SHOW="df -B1 --output=avail <phase>"
+#       run "$W/free" df -B1 --output=avail "$PHASE"
+#       local free
+#       free=$(tail -n 1 "$W/free" | tr -d ' ')
+#       digits "$free" || { bad "the free space is a number"; return 1; }
+#       note "free space of the file system holding <phase>: $free bytes ($((free / 1024 / 1024 / 1024)) GiB); the stop is under $MIN_FREE bytes (40 GiB)"
+#       if [ "$free" -lt "$MIN_FREE" ]; then bad "at least 40 GiB free before building"; return 1; fi
+#       ok "at least 40 GiB free before building"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; return 1; fi
+#       ok "ANTHROPIC_API_KEY is unset"
+#       local v
+#       for v in CARGO_REGISTRY_TOKEN CARGO_REGISTRIES_CRATES_IO_TOKEN; do
+#         if [ -n "${!v+set}" ]; then note "$v: present"; bad "$v is absent"; else note "$v: absent"; ok "$v is absent"; fi
+#       done
+#       run "$W/rustup" rustup --version
+#       run "$W/rustc" rustc --version
+#       check "rustc is the pinned 1.98.1 (rust-toolchain.toml)" grep -q -E '^rustc 1\.98\.1 ' "$W/rustc"
+#       SHOW="find <corpus> -maxdepth 1 -type f | wc -l"
+#       run "$W/corpus-files" bash -c 'find "$1" -maxdepth 1 -type f | wc -l' _ "$CORPUS"
+#       SHOW="find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)' | wc -l"
+#       run "$W/corpus-books" bash -c 'find "$1" -maxdepth 1 -type f -regextype posix-extended -regex ".*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)" | wc -l' _ "$CORPUS"
+#       check "the corpus directory directly holds $WANT_BOOKS files, each named as a corpus workbook" same "$(tr -d ' ' <"$W/corpus-files"):$(tr -d ' ' <"$W/corpus-books")" "$WANT_BOOKS:$WANT_BOOKS"
+#     }
+#     
+#     # commits: sets CODE, DOC.
+#     commits() {
+#       note "## the commits"
+#       CODE=$(git rev-parse --verify "$AT_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       DOC=$(git rev-parse --verify "$CODE^1")
+#       run "$W/log" git log -3 --format='%H %P %s' "$CODE"
+#       check "the code commit is HEAD" same "$CODE" "$(git rev-parse HEAD)"
+#       run "$W/status" git status --porcelain
+#       check "the work tree is clean (no status line)" same "$(wc -c <"$W/status" | tr -d ' ')" 0
+#       [ "$CODE" = "$(git rev-parse HEAD)" ] && [ ! -s "$W/status" ] || return 1
+#       check "the doc commit's parent is $PREV (the 0060 close-out record, local)" same "$(git rev-parse "$DOC^1")" "$PREV"
+#       check "that commit's parent is $BASE (main, pushed)" same "$(git rev-parse "$PREV^1")" "$BASE"
+#       check "each message is ASCII alone and ends with the one Co-Authored-By line" eval '
+#         for c in "$CODE" "$DOC"; do
+#           m=$(git log -1 --format=%B "$c")
+#           [ -z "$(printf "%s" "$m" | LC_ALL=C tr -d "\n -~")" ] || exit 1
+#           [ "$(printf "%s\n" "$m" | sed "/^$/d" | tail -n 1)" = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" ] || exit 1
+#           [ "$(printf "%s\n" "$m" | grep -c -E "^[A-Za-z-]+: ")" = 1 ] || exit 1
+#         done'
+#       run "$W/doc-names" git diff --name-only "$PREV" "$DOC"
+#       check "the doc commit names ROADMAP.md, specs/0060 and specs/0061 alone" same "$(names "$W/doc-names")" "$DOC_FILES"
+#       check "the doc commit's three files have the brief's sha256" same "$(for f in $DOC_FILES; do blob_sha "$DOC" "$f"; done | tr '\n' ' ')" "$DOC_SHAS"
+#       run "$W/code-names" git diff --name-only "$DOC" "$CODE"
+#       check "the code commit names Cargo.lock, Cargo.toml and tools/calc-survey alone" same "$(names "$W/code-names")" "Cargo.lock Cargo.toml tools/calc-survey/Cargo.toml tools/calc-survey/src/analyse.rs tools/calc-survey/src/book.rs tools/calc-survey/src/main.rs "
+#       SHOW="git diff --name-only $BASE $CODE -- crates/emend"
+#       run "$W/emend-names" git diff --name-only "$BASE" "$CODE" -- crates/emend
+#       check "crates/emend (its sources, manifest and template) unchanged since ${BASE:0:7} (no name)" same "$RC:$(wc -c <"$W/emend-names" | tr -d ' ')" "0:0"
+#       # The lock file's packages, before and after: exactly calc-survey added.
+#       git show "$BASE:Cargo.lock" | grep -E '^name = ' | sort >"$W/lock-base"
+#       git show "$CODE:Cargo.lock" | grep -E '^name = ' | sort >"$W/lock-code"
+#       SHOW="comm -3 <the lock's package names at ${BASE:0:7}> <at the code commit>"
+#       run "$W/lock-comm" comm -3 "$W/lock-base" "$W/lock-code"
+#       check "the root lock file gains calc-survey and no other package, and loses none" eval '[ -s "$W/lock-base" ] && same "$(tr -d "\t" <"$W/lock-comm")" "name = \"calc-survey\""'
+#       SHOW="git diff $DOC $CODE -- Cargo.toml"
+#       run "$W/root-diff" git diff "$DOC" "$CODE" -- Cargo.toml
+#       check "the root manifest's one change is the member tools/calc-survey" same "$(grep -E '^[-+][^-+]' "$W/root-diff" | tr '\n' '|')" '+    "tools/calc-survey",|'
+#       check "the tool's manifest says publish = false and depends on emend alone (zip a dev-dependency)" eval 'm=$(git show "$CODE:tools/calc-survey/Cargo.toml"); printf "%s\n" "$m" | grep -q -x "publish = false" && same "$(printf "%s\n" "$m" | awk "/^\\[dependencies\\]/ { on = 1; next } /^\\[/ { on = 0 } on && /=/" )" "emend = { path = \"../../crates/emend\", features = [\"refs\", \"metadata\"] }"'
+#       check "no U+2014 and no non-ASCII byte in the code commit's files" eval 'for f in $(cat "$W/code-names"); do git show "$CODE:$f" >"$W/blob"; [ "$(grep -c -F "$EMDASH" "$W/blob")" = 0 ] || exit 1; [ -z "$(LC_ALL=C tr -d "\n\t -~" <"$W/blob")" ] || exit 1; done'
+#     }
+#     
+#     gate() {
+#       note "## the gate, both targets"
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main scripts/check.sh"
+#       run "$W/gate" env CARGO_TARGET_DIR="$TR/main" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$W/gate")" 9
+#       printf 'PASS host\nPASS i686\nPASS fmt\nFAIL clippy: x\n' >"$RUN/ctl-gate"
+#       accept "the same count over a planted output that stopped at clippy is 3" same "$(grep -c -E "$PASS_RE" "$RUN/ctl-gate")" 3
+#       note "## the survey's tests on both targets"
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p calc-survey"
+#       run "$W/test-host" env CARGO_TARGET_DIR="$TR/main" cargo test --locked -p calc-survey
+#       check "the survey's tests pass on the host (exit 0, 'test result: ok. 30 passed')" eval 'same "$RC" 0 && grep -q -E "^test result: ok\. 30 passed; 0 failed" "$W/test-host"'
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p calc-survey --target i686-unknown-linux-musl"
+#       run "$W/test-i686" env CARGO_TARGET_DIR="$TR/main" cargo test --locked -p calc-survey --target i686-unknown-linux-musl
+#       check "the survey's tests pass on i686 (exit 0, 'test result: ok. 30 passed')" eval 'same "$RC" 0 && grep -q -E "^test result: ok\. 30 passed; 0 failed" "$W/test-i686"'
+#     }
+#     
+#     # The allowed lines of the survey's output: the rule lines exactly as
+#     # `--rules` prints them; then an id, total or summary, a key, and a count
+#     # (or yes or no for a summary). A key is lower case, digits, _ and dots,
+#     # or function.<NAME> / volatile.<NAME> whose NAME is on the standard's list.
+#     # allowed_bad <file> <rules file> <list file>: prints the count of lines
+#     # that are not allowed.
+#     allowed_bad() {
+#       local f=$1 rules=$2 list=$3 nr
+#       nr=$(wc -l <"$rules" | tr -d ' ')
+#       {
+#         head -n "$nr" "$f" | cmp -s - "$rules" || echo "rules"
+#         tail -n +"$((nr + 1))" "$f" | awk -F'\t' -v list="$list" '
+#           BEGIN { while ((getline n < list) > 0) ok[n] = 1 }
+#           {
+#             if (NF != 3) { print "fields"; next }
+#             if ($1 !~ /^([0-9a-f]{12}|total|summary)$/) { print "first"; next }
+#             if ($1 == "summary") { if ($2 !~ /^[a-z_]+$/ || $3 !~ /^([0-9]+|yes|no)$/) print "summary"; next }
+#             if ($3 !~ /^[0-9]+$/) { print "count"; next }
+#             if ($2 ~ /^(function|volatile)\.[A-Z0-9.]+$/) { n = $2; sub(/^[a-z]+\./, "", n); if (!(n in ok)) print "name"; next }
+#             if ($2 !~ /^[a-z0-9_]+(\.[a-z0-9_]+)*$/) print "key"
+#           }'
+#       } | wc -l | tr -d ' '
+#     }
+#     
+#     survey() {
+#       note "## the survey over the corpus, on the host"
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main cargo build --locked --release -p calc-survey"
+#       run "$W/build" env CARGO_TARGET_DIR="$TR/main" cargo build --locked --release -p calc-survey
+#       check "the survey builds (exit 0)" same "$RC" 0
+#       local bin=$TR/main/release/calc-survey
+#       SHOW="<target-root>/main/release/calc-survey --rules"
+#       run "$W/rules" "$bin" --rules
+#       check "--rules exits 0 and prints twelve rule lines" same "$RC:$(wc -l <"$W/rules" | tr -d ' ')" "0:12"
+#       echo "\$ <target-root>/main/release/calc-survey <corpus> (stdout to <run>/survey.txt, not printed here; stderr below)"
+#       "$bin" "$CORPUS" >"$OUT" 2>"$W/survey.err"
+#       SURVEY_RC=$?
+#       cat "$W/survey.err"
+#       note "survey exit status: $SURVEY_RC"
+#       note "survey.txt: $(wc -l <"$OUT" | tr -d ' ') lines; $(grep -c '^rule' "$OUT") rule, $(grep -c -E '^[0-9a-f]{12}	' "$OUT") by workbook id, $(grep -c '^total' "$OUT") total, $(grep -c '^summary' "$OUT") summary; sha256 $(sha256sum <"$OUT" | cut -d' ' -f1)"
+#       check "the survey exits 0 with nothing on stderr" same "$SURVEY_RC:$(wc -c <"$W/survey.err" | tr -d ' ')" "0:0"
+#       check "the survey read $WANT_BOOKS workbooks and no other file, and is whole" same "$(summary "$OUT" workbooks):$(summary "$OUT" other_files):$(total "$OUT" workbook.read):$(total "$OUT" workbook.unreadable):$(summary "$OUT" whole)" "$WANT_BOOKS:0:$WANT_BOOKS:0:yes"
+#       check "the plan accounts for every formula cell" same "$(summary "$OUT" plan_accounts_for_every_formula_cell):$(summary "$OUT" planned)" "yes:$(summary "$OUT" formula_cells)"
+#       run "$W/summary" grep '^summary' "$OUT"
+#     
+#       note "## the printing rule over the survey's own output"
+#       grep -E '^    "[A-Z0-9.]+",$' "$FUNCS" | tr -d ' ",' >"$W/list"
+#       note "the standard's list read from $FUNCS: $(wc -l <"$W/list" | tr -d ' ') names"
+#       check "the list holds the standard's names (more than 300, SUM among them, sorted)" eval '[ "$(wc -l <"$W/list" | tr -d " ")" -gt 300 ] && grep -q -x SUM "$W/list" && sort -c "$W/list"'
+#       check "every line of survey.txt is an allowed line (count of others 0)" same "$(allowed_bad "$OUT" "$W/rules" "$W/list")" 0
+#       { cat "$W/rules"; printf 'total\tfunction.SUM\t3\n'; } >"$RUN/ctl-good.txt"
+#       accept "a planted output of the rules and one listed function reads 0" same "$(allowed_bad "$RUN/ctl-good.txt" "$W/rules" "$W/list")" 0
+#       { cat "$W/rules"; printf 'total\tfunction.SECRETNAME\t1\n0123456789ab\tholds.no_function\tsome text\nfree text\n'; } >"$RUN/ctl-bad.txt"
+#       accept "a planted output with an unlisted name, a text count and a free line reads exactly 3" same "$(allowed_bad "$RUN/ctl-bad.txt" "$W/rules" "$W/list")" 3
+#       { head -n 3 "$W/rules"; printf 'total\tfunction.SUM\t3\n'; } >"$RUN/ctl-rules.txt"
+#       accept "a planted output whose rule lines are cut short reads at least 1" not same "$(allowed_bad "$RUN/ctl-rules.txt" "$W/rules" "$W/list")" 0
+#     
+#       note "## the agreement with Milestone 10 part 1's survey ($M10), read from that file"
+#       local pair m10key mykey a b
+#       for pair in "summary:workbooks:summary:workbooks" "total:place.cell_formula:total:formula.texts" "total:formulas.shared_member:total:formula.shared_member" "total:formulas.array:total:formula.array" "total:formulas.data_table:total:formula.data_table" "total:formulas.shared_master:total:formula.shared_master"; do
+#         IFS=: read -r _ m10key _ mykey <<<"$pair"
+#         if [ "${pair%%:*}" = summary ]; then a=$(summary "$M10" "$m10key"); b=$(summary "$OUT" "$mykey"); else a=$(total "$M10" "$m10key"); b=$(total "$OUT" "$mykey"); fi
+#         note "M10 $m10key $a; this survey $mykey $b"
+#         check "both were read (digits)" eval 'digits "$a" && digits "$b"'
+#         if [ "$a" != "$b" ]; then
+#           finding "this survey's $mykey is $b, Milestone 10 part 1's $m10key is $a: a STOP"
+#           STOP=1
+#         fi
+#       done
+#       # Function calls: M10's spans.function counts function spans over every
+#       # formula place (cells, defined names, print areas and titles, CF, DV,
+#       # charts, tables, ext), and its file has no split by place; this survey
+#       # counts cells alone. So a cell-only count at most M10's is reported as a
+#       # FINDING for planning's ruling, not a stop; a count above it is a stop.
+#       a=$(total "$M10" spans.function); b=$(total "$OUT" calls.function)
+#       note "M10 spans.function (all formula places) $a; this survey calls.function (worksheet cells alone) $b"
+#       check "both were read (digits)" eval 'digits "$a" && digits "$b"'
+#       if digits "$a" && digits "$b" && [ "$b" -le "$a" ]; then
+#         [ "$a" = "$b" ] || finding "function calls: this survey's calls.function (cells alone) is $b, Milestone 10 part 1's spans.function (all formula places) is $a, a difference of $((a - b)) outside worksheet cells as far as these files show; for ruling, not a stop"
+#       else
+#         finding "function calls: this survey's calls.function is $b, above Milestone 10 part 1's spans.function $a over all places: a STOP"
+#         STOP=1
+#       fi
+#       check "M10's cell formulas and function calls read 262987 and 6568, the spec's figures" same "$(total "$M10" place.cell_formula):$(total "$M10" spans.function)" "262987:6568"
+#       printf 'total\tspans.function\t6568\nsummary\tworkbooks\t39\n' >"$RUN/ctl-m10.txt"
+#       accept "the readers take exactly 6568 and 39 from a planted file, and none for an absent key" same "$(total "$RUN/ctl-m10.txt" spans.function):$(summary "$RUN/ctl-m10.txt" workbooks):$(total "$RUN/ctl-m10.txt" nothing)" "6568:39:none"
+#     }
+#     
+#     record() {
+#       note "## the record"
+#       local date short name g
+#       date=$(date -u +%Y-%m-%d); short=$(git rev-parse --short=7 "$CODE")
+#       name="calc-survey-$date-$short.md"
+#       t() { total "$OUT" "$1"; }
+#       {
+#         printf '# The calculation survey: %s-%s\n\n' "$date" "$short"
+#         printf 'Milestone 11 part 1 P1 (`specs/0061-calc-survey-and-parser.md`, "The\n'
+#         printf 'survey (P1)"): `tools/calc-survey` at %s over the corpus\n' "$CODE"
+#         printf 'of %s workbooks, run once by `records/logs/m11p1-p1/run.log`. Its whole\n' "$(summary "$OUT" workbooks)"
+#         printf 'output is `records/logs/m11p1-p1/survey.txt`; every figure below is a\n'
+#         printf '`total` or `summary` line of that file. The counting rules are the\n'
+#         printf 'file'"'"'s first twelve lines, repeated here.\n\n'
+#         printf '## The counting rules\n\n'
+#         awk -F'\t' '{ printf "%s. %s\n", $2, $3 }' "$W/rules"
+#         printf '\n## Agreement with Milestone 10 part 1\n\n'
+#         printf '| This survey | Count | `records/logs/m10p1-p2/survey.txt` | Count |\n| --- | --- | --- | --- |\n'
+#         printf '| workbooks | %s | workbooks | %s |\n' "$(summary "$OUT" workbooks)" "$(summary "$M10" workbooks)"
+#         printf '| `formula.texts` | %s | `place.cell_formula` | %s |\n' "$(t formula.texts)" "$(total "$M10" place.cell_formula)"
+#         printf '| `calls.function` | %s | `spans.function` | %s |\n' "$(t calls.function)" "$(total "$M10" spans.function)"
+#         printf '| `formula.shared_master` | %s | `formulas.shared_master` | %s |\n' "$(t formula.shared_master)" "$(total "$M10" formulas.shared_master)"
+#         printf '| `formula.shared_member` | %s | `formulas.shared_member` | %s |\n' "$(t formula.shared_member)" "$(total "$M10" formulas.shared_member)"
+#         printf '| `formula.array` | %s | `formulas.array` | %s |\n' "$(t formula.array)" "$(total "$M10" formulas.array)"
+#         printf '| `formula.data_table` | %s | `formulas.data_table` | %s |\n' "$(t formula.data_table)" "$(total "$M10" formulas.data_table)"
+#         printf '\n## The plan\n\n'
+#         printf 'Each formula cell is under one plan key (rule 12): %s formula cells,\n' "$(summary "$OUT" formula_cells)"
+#         printf '%s planned.\n\n' "$(summary "$OUT" planned)"
+#         printf '| Part | Key | Formula cells |\n| --- | --- | --- |\n'
+#         printf '| 2, no function | `plan.part2` | %s |\n' "$(t plan.part2)"
+#         printf '| 3 and 4, listed functions | `plan.part3_4` | %s |\n' "$(t plan.part3_4)"
+#         printf '| 5, names, tables, shared members | `plan.part5` | %s |\n' "$(t plan.part5)"
+#         for g in unlexed no_cached array data_table other_workbook other_function volatile unread_token deleted_sheet unresolved_name member_without_master; do
+#           printf '| kept | `plan.kept.%s` | %s |\n' "$g" "$(t "plan.kept.$g")"
+#         done
+#         for g in workbook sheet formula holds cached name span calls function volatile op lit token depth args refs refcount area max plan; do
+#           printf '\n## `%s.`\n\n| Key | Total |\n| --- | --- |\n' "$g"
+#           awk -F'\t' -v g="$g." '$1 == "total" && index($2, g) == 1 { printf "| `%s` | %s |\n", $2, $3 }' "$OUT"
+#         done
+#       } >"$REC"
+#       RECNAME=$name
+#       note "the record's name: records/$name"
+#       note "the record's sha256: $(sha256sum <"$REC" | cut -d' ' -f1)"
+#       check "the record is not empty and is ASCII alone, with no U+2014" eval '[ -s "$REC" ] && [ -z "$(LC_ALL=C tr -d "\n -~" <"$REC")" ] && [ "$(grep -c -F "$EMDASH" "$REC")" = 0 ]'
+#       check "every total line of survey.txt is a row of the record (key and count)" eval '[ "$(grep -c "^total" "$OUT")" -gt 0 ] && same "$(awk -F"\t" "\$1 == \"total\" { print \"| \`\" \$2 \"\` | \" \$3 \" |\" }" "$OUT" | grep -v -x -F -f "$REC" | wc -l | tr -d " ")" 0'
+#       note "the record, as written:"
+#       sed 's/^/#     /' "$REC"
+#     }
+#     
+#     end_checks() {
+#       note "## the end"
+#       run "$W/status-end" git status --porcelain
+#       check "the work tree is clean at the end (no status line)" same "$(wc -c <"$W/status-end" | tr -d ' ')" 0
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$CODE"
+#       accept "the tool guard refuses a tool name that does not exist, and names it" \
+#         eval 'same "$(tools_missing git emend-no-such-tool-m11)" emend-no-such-tool-m11 && not tools_missing emend-no-such-tool-m11 >/dev/null'
+#       accept "the tool guard refuses an empty tool list, and says so" \
+#         eval 'same "$(tools_missing)" "(no tool named)" && not tools_missing >/dev/null'
+#     }
+#     
+#     remove_target() {
+#       note "## the run's target removed, last"
+#       if [ -d "$TR" ]; then
+#         SHOW="du -s -B1 <target-root>"
+#         run "$W/target-size" du -s -B1 "$TR"
+#         SHOW='rm -r "${TR:?}"'
+#         run "$W/target-rm" rm -r "${TR:?}"
+#       fi
+#       if [ -e "$TR" ]; then note "the run's target is removed: no"; else note "the run's target is removed: yes"; fi
+#     }
+#     
+#     main() {
+#       header
+#       env_check || { note "## summary"; note "stopped before building"; note "run log checks all as expected: no"; return 1; }
+#       commits || { note "## summary"; note "stopped at the commits"; note "run log checks all as expected: no"; return 1; }
+#       gate
+#       survey
+#       record
+#       end_checks
+#       note "## summary"
+#       note "checks and controls as expected: $OKS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "FINDING lines: $FINDINGS"
+#       note "STOP: $STOP"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       local rc=0
+#       [ "$FAILS" -eq 0 ] && [ "$STOP" -eq 0 ] || rc=1
+#       remove_target
+#       return "$rc"
+#     }
+#     
+#     scrub() { sed -u -e "s#$TR#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     rc=${PIPESTATUS[0]}
+#     homes=$(grep -c -F "$HOME/" "$RUN/run.log")
+#     echo "# home paths in the log above (lines holding the home directory followed by /): $homes" >>"$RUN/run.log"
+#     [ "$homes" = 0 ] || rc=1
+#     exit "$rc"
+# ## the environment
+$ df -B1 --output=avail <phase>
+       Avail
+222457712640
+# free space of the file system holding <phase>: 222457712640 bytes (207 GiB); the stop is under 42949672960 bytes (40 GiB)
+# at least 40 GiB free before building: as-expected
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN: absent
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+$ rustup --version
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.98.1 (48a229cea 2026-09-01)`
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# rustc is the pinned 1.98.1 (rust-toolchain.toml): as-expected
+$ find <corpus> -maxdepth 1 -type f | wc -l
+39
+$ find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\.(xlsx|xlsm|xltx)' | wc -l
+39
+# the corpus directory directly holds 39 files, each named as a corpus workbook: as-expected
+# ## the commits
+$ git log -3 --format=%H %P %s 674f51a9218095208b2c5f9a69ef2e53eb63727e
+674f51a9218095208b2c5f9a69ef2e53eb63727e 9d39a104e6e6438a082d3de22edea0a6d18e3603 M11 part 1 P1: tools/calc-survey, the calculation survey
+9d39a104e6e6438a082d3de22edea0a6d18e3603 6af546393625f48e048d23608f9edce35dd2e561 M11 part 1 P1: commit planning docs (0061 spec; 0060 ruling F, close-out verification; ROADMAP)
+6af546393625f48e048d23608f9edce35dd2e561 3f3f6b62b5a21a46ef530ec65d60fc4fec5c1949 0060 close-out record: pre and post logs, driver, push output, check
+# the code commit is HEAD: as-expected
+$ git status --porcelain
+# the work tree is clean (no status line): as-expected
+# the doc commit's parent is 6af546393625f48e048d23608f9edce35dd2e561 (the 0060 close-out record, local): as-expected
+# that commit's parent is 3f3f6b62b5a21a46ef530ec65d60fc4fec5c1949 (main, pushed): as-expected
+# each message is ASCII alone and ends with the one Co-Authored-By line: as-expected
+$ git diff --name-only 6af546393625f48e048d23608f9edce35dd2e561 9d39a104e6e6438a082d3de22edea0a6d18e3603
+ROADMAP.md
+specs/0060-size-figures-at-one-commit.md
+specs/0061-calc-survey-and-parser.md
+# the doc commit names ROADMAP.md, specs/0060 and specs/0061 alone: as-expected
+# the doc commit's three files have the brief's sha256: as-expected
+$ git diff --name-only 9d39a104e6e6438a082d3de22edea0a6d18e3603 674f51a9218095208b2c5f9a69ef2e53eb63727e
+Cargo.lock
+Cargo.toml
+tools/calc-survey/Cargo.toml
+tools/calc-survey/src/analyse.rs
+tools/calc-survey/src/book.rs
+tools/calc-survey/src/main.rs
+# the code commit names Cargo.lock, Cargo.toml and tools/calc-survey alone: as-expected
+$ git diff --name-only 3f3f6b62b5a21a46ef530ec65d60fc4fec5c1949 674f51a9218095208b2c5f9a69ef2e53eb63727e -- crates/emend
+# crates/emend (its sources, manifest and template) unchanged since 3f3f6b6 (no name): as-expected
+$ comm -3 <the lock's package names at 3f3f6b6> <at the code commit>
+	name = "calc-survey"
+# the root lock file gains calc-survey and no other package, and loses none: as-expected
+$ git diff 9d39a104e6e6438a082d3de22edea0a6d18e3603 674f51a9218095208b2c5f9a69ef2e53eb63727e -- Cargo.toml
+diff --git a/Cargo.toml b/Cargo.toml
+index 3accaf1..170a84a 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -3,6 +3,7 @@ resolver = "3"
+ members = [
+     "crates/emend",
+     "tools/autofit-survey",
++    "tools/calc-survey",
+     "tools/emend-copy",
+     "tools/excel-set",
+     "tools/passthrough",
+# the root manifest's one change is the member tools/calc-survey: as-expected
+# the tool's manifest says publish = false and depends on emend alone (zip a dev-dependency): as-expected
+# no U+2014 and no non-ASCII byte in the code commit's files: as-expected
+# ## the gate, both targets
+$ CARGO_TARGET_DIR=<target-root>/main scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# control: the same count over a planted output that stopped at clippy is 3: as-expected
+# ## the survey's tests on both targets
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p calc-survey
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.99s
+     Running unittests src/main.rs (<target-root>/main/debug/deps/calc_survey-2bb0cf53088afa0e)
+
+running 30 tests
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+# the survey's tests pass on the host (exit 0, 'test result: ok. 30 passed'): as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p calc-survey --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.38s
+     Running unittests src/main.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/calc_survey-1e229049cb652069)
+
+running 30 tests
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+# the survey's tests pass on i686 (exit 0, 'test result: ok. 30 passed'): as-expected
+# ## the survey over the corpus, on the host
+$ CARGO_TARGET_DIR=<target-root>/main cargo build --locked --release -p calc-survey
+   Compiling crc32fast v1.5.2
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 12.27s
+# the survey builds (exit 0): as-expected
+$ <target-root>/main/release/calc-survey --rules
+rule	1	a formula cell is a worksheet cell with an f element; a formula text is a formula cell's text when it is not empty, so a shared formula's members are formula cells and not formula texts
+rule	2	the holds, operator, literal, function, depth, argument, reference and area counts are over formula texts; a member's own text is empty and is counted under formula.shared_member alone
+rule	3	for the plan, a member takes its master's holds, found by si within its sheet; a member whose master is not found is plan.kept.member_without_master
+rule	4	the cached value is the cell's: number (t absent or n), text (s, inlineStr, str), boolean (b), error (e), date (d), none when the cell has no v, empty when a v is empty on a cell that is not text
+rule	5	a defined name is a name span whose text, upper-cased, is a defined name of the workbook at any scope; any other name span is name.unresolved
+rule	6	another sheet is a qualifier naming one sheet other than the formula's own, or a sheet range; another workbook is a qualifier with a workbook index or naming no sheet
+rule	7	a volatile function is one of CELL INDIRECT INFO NOW OFFSET RAND RANDBETWEEN TODAY
+rule	8	depth is the deepest nesting of parentheses, calls and groups, braces not counted; bands 0, 1, 2, 3_4, 5_8, 9_16, 17_plus
+rule	9	an argument count is per call: 0 for an empty call, else the commas at its level plus one, empty arguments included; bands 0, 1, 2, 3, 4_8, 9_16, 17_plus
+rule	10	a reference is an A1 span (cell, area, whole columns, whole rows); its area is its cells, a whole column 1048576 rows and a whole row 16384 columns; structured references and names have no area; refcount bands 0, 1, 2, 3_4, 5_16, 17_plus
+rule	11	a comma is an argument separator in a call, a column separator in braces, and the union operator elsewhere; whitespace between two operands is the intersection operator
+rule	12	the plan puts each formula cell under one key, the first that holds of: kept.unlexed, kept.no_cached, kept.array, kept.data_table, kept.other_workbook, kept.other_function, kept.volatile, kept.unread_token, kept.deleted_sheet, kept.unresolved_name, kept.member_without_master, part5 (a member, a defined name or a table reference), part3_4 (a listed function), part2 (the rest)
+# --rules exits 0 and prints twelve rule lines: as-expected
+$ <target-root>/main/release/calc-survey <corpus> (stdout to <run>/survey.txt, not printed here; stderr below)
+# survey exit status: 0
+# survey.txt: 1254 lines; 12 rule, 1081 by workbook id, 154 total, 7 summary; sha256 d6b96f2cb8a1d8b3fb9635dc567c2b2c38c8f525b896062352b12d4c04f09ce9
+# the survey exits 0 with nothing on stderr: as-expected
+# the survey read 39 workbooks and no other file, and is whole: as-expected
+# the plan accounts for every formula cell: as-expected
+$ grep ^summary <run>/survey.txt
+summary	workbooks	39
+summary	other_files	0
+summary	formula_cells	263528
+summary	formula_texts	262987
+summary	planned	263528
+summary	plan_accounts_for_every_formula_cell	yes
+summary	whole	yes
+# ## the printing rule over the survey's own output
+# the standard's list read from tools/ref-survey/src/functions.rs: 355 names
+# the list holds the standard's names (more than 300, SUM among them, sorted): as-expected
+# every line of survey.txt is an allowed line (count of others 0): as-expected
+# control: a planted output of the rules and one listed function reads 0: as-expected
+# control: a planted output with an unlisted name, a text count and a free line reads exactly 3: as-expected
+# control: a planted output whose rule lines are cut short reads at least 1: as-expected
+# ## the agreement with Milestone 10 part 1's survey (records/logs/m10p1-p2/survey.txt), read from that file
+# M10 workbooks 39; this survey workbooks 39
+# both were read (digits): as-expected
+# M10 place.cell_formula 262987; this survey formula.texts 262987
+# both were read (digits): as-expected
+# M10 formulas.shared_member 541; this survey formula.shared_member 541
+# both were read (digits): as-expected
+# M10 formulas.array 5; this survey formula.array 5
+# both were read (digits): as-expected
+# M10 formulas.data_table 0; this survey formula.data_table 0
+# both were read (digits): as-expected
+# M10 formulas.shared_master 63; this survey formula.shared_master 63
+# both were read (digits): as-expected
+# M10 spans.function (all formula places) 6568; this survey calls.function (worksheet cells alone) 5665
+# both were read (digits): as-expected
+# FINDING: function calls: this survey's calls.function (cells alone) is 5665, Milestone 10 part 1's spans.function (all formula places) is 6568, a difference of 903 outside worksheet cells as far as these files show; for ruling, not a stop
+# M10's cell formulas and function calls read 262987 and 6568, the spec's figures: as-expected
+# control: the readers take exactly 6568 and 39 from a planted file, and none for an absent key: as-expected
+# ## the record
+# the record's name: records/calc-survey-2026-12-12-674f51a.md
+# the record's sha256: f0ffa1d2124512f0e6cf4318ee0b96485024246df893cbb71d17b4efb1db5124
+# the record is not empty and is ASCII alone, with no U+2014: as-expected
+# every total line of survey.txt is a row of the record (key and count): as-expected
+# the record, as written:
+#     # The calculation survey: 2026-12-12-674f51a
+#     
+#     Milestone 11 part 1 P1 (`specs/0061-calc-survey-and-parser.md`, "The
+#     survey (P1)"): `tools/calc-survey` at 674f51a9218095208b2c5f9a69ef2e53eb63727e over the corpus
+#     of 39 workbooks, run once by `records/logs/m11p1-p1/run.log`. Its whole
+#     output is `records/logs/m11p1-p1/survey.txt`; every figure below is a
+#     `total` or `summary` line of that file. The counting rules are the
+#     file's first twelve lines, repeated here.
+#     
+#     ## The counting rules
+#     
+#     1. a formula cell is a worksheet cell with an f element; a formula text is a formula cell's text when it is not empty, so a shared formula's members are formula cells and not formula texts
+#     2. the holds, operator, literal, function, depth, argument, reference and area counts are over formula texts; a member's own text is empty and is counted under formula.shared_member alone
+#     3. for the plan, a member takes its master's holds, found by si within its sheet; a member whose master is not found is plan.kept.member_without_master
+#     4. the cached value is the cell's: number (t absent or n), text (s, inlineStr, str), boolean (b), error (e), date (d), none when the cell has no v, empty when a v is empty on a cell that is not text
+#     5. a defined name is a name span whose text, upper-cased, is a defined name of the workbook at any scope; any other name span is name.unresolved
+#     6. another sheet is a qualifier naming one sheet other than the formula's own, or a sheet range; another workbook is a qualifier with a workbook index or naming no sheet
+#     7. a volatile function is one of CELL INDIRECT INFO NOW OFFSET RAND RANDBETWEEN TODAY
+#     8. depth is the deepest nesting of parentheses, calls and groups, braces not counted; bands 0, 1, 2, 3_4, 5_8, 9_16, 17_plus
+#     9. an argument count is per call: 0 for an empty call, else the commas at its level plus one, empty arguments included; bands 0, 1, 2, 3, 4_8, 9_16, 17_plus
+#     10. a reference is an A1 span (cell, area, whole columns, whole rows); its area is its cells, a whole column 1048576 rows and a whole row 16384 columns; structured references and names have no area; refcount bands 0, 1, 2, 3_4, 5_16, 17_plus
+#     11. a comma is an argument separator in a call, a column separator in braces, and the union operator elsewhere; whitespace between two operands is the intersection operator
+#     12. the plan puts each formula cell under one key, the first that holds of: kept.unlexed, kept.no_cached, kept.array, kept.data_table, kept.other_workbook, kept.other_function, kept.volatile, kept.unread_token, kept.deleted_sheet, kept.unresolved_name, kept.member_without_master, part5 (a member, a defined name or a table reference), part3_4 (a listed function), part2 (the rest)
+#     
+#     ## Agreement with Milestone 10 part 1
+#     
+#     | This survey | Count | `records/logs/m10p1-p2/survey.txt` | Count |
+#     | --- | --- | --- | --- |
+#     | workbooks | 39 | workbooks | 39 |
+#     | `formula.texts` | 262987 | `place.cell_formula` | 262987 |
+#     | `calls.function` | 5665 | `spans.function` | 6568 |
+#     | `formula.shared_master` | 63 | `formulas.shared_master` | 63 |
+#     | `formula.shared_member` | 541 | `formulas.shared_member` | 541 |
+#     | `formula.array` | 5 | `formulas.array` | 5 |
+#     | `formula.data_table` | 0 | `formulas.data_table` | 0 |
+#     
+#     ## The plan
+#     
+#     Each formula cell is under one plan key (rule 12): 263528 formula cells,
+#     263528 planned.
+#     
+#     | Part | Key | Formula cells |
+#     | --- | --- | --- |
+#     | 2, no function | `plan.part2` | 260730 |
+#     | 3 and 4, listed functions | `plan.part3_4` | 838 |
+#     | 5, names, tables, shared members | `plan.part5` | 1613 |
+#     | kept | `plan.kept.unlexed` | 0 |
+#     | kept | `plan.kept.no_cached` | 0 |
+#     | kept | `plan.kept.array` | 5 |
+#     | kept | `plan.kept.data_table` | 0 |
+#     | kept | `plan.kept.other_workbook` | 1 |
+#     | kept | `plan.kept.other_function` | 271 |
+#     | kept | `plan.kept.volatile` | 70 |
+#     | kept | `plan.kept.unread_token` | 0 |
+#     | kept | `plan.kept.deleted_sheet` | 0 |
+#     | kept | `plan.kept.unresolved_name` | 0 |
+#     | kept | `plan.kept.member_without_master` | 0 |
+#     
+#     ## `workbook.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `workbook.read` | 39 |
+#     | `workbook.unreadable` | 0 |
+#     
+#     ## `sheet.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `sheet.worksheets` | 112 |
+#     
+#     ## `formula.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `formula.array` | 5 |
+#     | `formula.cells` | 263528 |
+#     | `formula.data_table` | 0 |
+#     | `formula.empty_text` | 0 |
+#     | `formula.normal` | 262919 |
+#     | `formula.shared_master` | 63 |
+#     | `formula.shared_member` | 541 |
+#     | `formula.texts` | 262987 |
+#     
+#     ## `holds.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `holds.defined_name` | 336 |
+#     | `holds.deleted_sheet` | 0 |
+#     | `holds.listed_function` | 2021 |
+#     | `holds.name` | 336 |
+#     | `holds.no_function` | 260956 |
+#     | `holds.other_function` | 199 |
+#     | `holds.other_sheet` | 423 |
+#     | `holds.other_workbook` | 1 |
+#     | `holds.own_sheet_qualified` | 67 |
+#     | `holds.table` | 863 |
+#     | `holds.unlexed` | 0 |
+#     | `holds.unread_token` | 0 |
+#     | `holds.unresolved_name` | 0 |
+#     | `holds.volatile` | 63 |
+#     
+#     ## `cached.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `cached.boolean` | 0 |
+#     | `cached.date` | 0 |
+#     | `cached.empty` | 0 |
+#     | `cached.error` | 25 |
+#     | `cached.none` | 0 |
+#     | `cached.number` | 263122 |
+#     | `cached.text` | 381 |
+#     
+#     ## `name.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `name.defined` | 443 |
+#     | `name.unresolved` | 0 |
+#     
+#     ## `span.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `span.table` | 3657 |
+#     
+#     ## `calls.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `calls.function` | 5665 |
+#     
+#     ## `function.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `function.AND` | 16 |
+#     | `function.AVERAGE` | 5 |
+#     | `function.AVERAGEIF` | 26 |
+#     | `function.CHOOSE` | 2 |
+#     | `function.COLUMN` | 13 |
+#     | `function.COUNTIF` | 10 |
+#     | `function.COUNTIFS` | 2 |
+#     | `function.DATE` | 135 |
+#     | `function.DAY` | 4 |
+#     | `function.EDATE` | 2 |
+#     | `function.EOMONTH` | 2 |
+#     | `function.FALSE` | 14 |
+#     | `function.IF` | 375 |
+#     | `function.IFERROR` | 260 |
+#     | `function.INDEX` | 1369 |
+#     | `function.ISNUMBER` | 14 |
+#     | `function.LARGE` | 4 |
+#     | `function.LOWER` | 14 |
+#     | `function.MATCH` | 866 |
+#     | `function.MAX` | 4 |
+#     | `function.MIN` | 1 |
+#     | `function.MONTH` | 12 |
+#     | `function.NA` | 52 |
+#     | `function.NETWORKDAYS` | 2 |
+#     | `function.PMT` | 2 |
+#     | `function.RANK` | 24 |
+#     | `function.ROUND` | 272 |
+#     | `function.ROW` | 873 |
+#     | `function.SLOPE` | 2 |
+#     | `function.SUBTOTAL` | 218 |
+#     | `function.SUM` | 291 |
+#     | `function.SUMIF` | 90 |
+#     | `function.SUMIFS` | 108 |
+#     | `function.SUMPRODUCT` | 2 |
+#     | `function.TEXT` | 136 |
+#     | `function.TODAY` | 65 |
+#     | `function.TRUE` | 28 |
+#     | `function.VALUE` | 3 |
+#     | `function.VLOOKUP` | 9 |
+#     | `function.WEEKDAY` | 5 |
+#     | `function.YEAR` | 126 |
+#     | `function.other` | 207 |
+#     | `function.prefixed` | 0 |
+#     
+#     ## `volatile.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `volatile.TODAY` | 65 |
+#     
+#     ## `op.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `op.add` | 266 |
+#     | `op.concatenate` | 206 |
+#     | `op.divide` | 434 |
+#     | `op.equal` | 282 |
+#     | `op.greater` | 58 |
+#     | `op.greater_or_equal` | 24 |
+#     | `op.implicit_intersection` | 0 |
+#     | `op.intersection` | 0 |
+#     | `op.less` | 14 |
+#     | `op.less_or_equal` | 0 |
+#     | `op.multiply` | 260296 |
+#     | `op.not_equal` | 9 |
+#     | `op.percent` | 0 |
+#     | `op.power` | 0 |
+#     | `op.range` | 2 |
+#     | `op.subtract` | 1208 |
+#     | `op.unary_minus` | 4 |
+#     | `op.unary_plus` | 0 |
+#     | `op.union` | 0 |
+#     
+#     ## `lit.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `lit.array` | 4 |
+#     | `lit.boolean` | 0 |
+#     | `lit.empty_argument` | 502 |
+#     | `lit.error` | 0 |
+#     | `lit.number` | 3484 |
+#     | `lit.text` | 1060 |
+#     
+#     ## `token.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `token.other` | 0 |
+#     | `token.other_span` | 0 |
+#     | `token.unbalanced` | 0 |
+#     | `token.unterminated_text` | 0 |
+#     
+#     ## `depth.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `depth.0` | 260955 |
+#     | `depth.1` | 1237 |
+#     | `depth.17_plus` | 0 |
+#     | `depth.2` | 489 |
+#     | `depth.3_4` | 306 |
+#     | `depth.5_8` | 0 |
+#     | `depth.9_16` | 0 |
+#     
+#     ## `args.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `args.0` | 591 |
+#     | `args.1` | 1116 |
+#     | `args.17_plus` | 1 |
+#     | `args.2` | 959 |
+#     | `args.3` | 2936 |
+#     | `args.4_8` | 61 |
+#     | `args.9_16` | 1 |
+#     
+#     ## `refs.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `refs.total` | 523160 |
+#     
+#     ## `refcount.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `refcount.0` | 1175 |
+#     | `refcount.1` | 683 |
+#     | `refcount.17_plus` | 0 |
+#     | `refcount.2` | 260973 |
+#     | `refcount.3_4` | 140 |
+#     | `refcount.5_16` | 16 |
+#     
+#     ## `area.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `area.1` | 261401 |
+#     | `area.1000001_plus` | 0 |
+#     | `area.10001_1000000` | 0 |
+#     | `area.101_10000` | 0 |
+#     | `area.2_100` | 411 |
+#     | `area.none` | 1175 |
+#     
+#     ## `max.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `max.area` | 98 |
+#     | `max.args` | 24 |
+#     | `max.depth` | 4 |
+#     | `max.refs` | 12 |
+#     
+#     ## `plan.`
+#     
+#     | Key | Total |
+#     | --- | --- |
+#     | `plan.kept.array` | 5 |
+#     | `plan.kept.data_table` | 0 |
+#     | `plan.kept.deleted_sheet` | 0 |
+#     | `plan.kept.member_without_master` | 0 |
+#     | `plan.kept.no_cached` | 0 |
+#     | `plan.kept.other_function` | 271 |
+#     | `plan.kept.other_workbook` | 1 |
+#     | `plan.kept.unlexed` | 0 |
+#     | `plan.kept.unread_token` | 0 |
+#     | `plan.kept.unresolved_name` | 0 |
+#     | `plan.kept.volatile` | 70 |
+#     | `plan.part2` | 260730 |
+#     | `plan.part3_4` | 838 |
+#     | `plan.part5` | 1613 |
+# ## the end
+$ git status --porcelain
+# the work tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# ## summary
+# checks and controls as expected: 49
+# checks and controls not as expected: 0
+# FINDING lines: 1
+# STOP: 0
+# run ended 2026-12-12T19:45:10Z
+# run log checks all as expected: yes
+# ## the run's target removed, last
+$ du -s -B1 <target-root>
+3943309312	<target-root>
+$ rm -r "${TR:?}"
+# the run's target is removed: yes
+# script exit status: 0
+# home paths in the log above (lines holding the home directory followed by /): 0
