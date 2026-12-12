@@ -210,7 +210,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3a | the removal's forms as Excel writes them, the autofit General rule, the set generated again (ruling H) | DONE 2026-12-11 (code 95aded1, a023d65, 81df77a, 78faaee; record 955c26b; budget 456360 unmoved) |
 | P4 | the manifest, the README, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-12 (version a89ad81, texts 8cfdf2d, record f19d76c, local; budget 456360, `refs` 58332, `autofit` 104040 and 54000; 87 files packaged) |
 | Close | the close-out push with the tag `v0.2.0`, carrying 4b0a364 | DONE and PUSHED 2026-12-12 (e4b213b..fcc7310, 28 commits, tag `v0.2.0` lightweight on fcc7310; `ci` 48918946153 and `msrv` 48918946141 success; whole history 1077 commits, 5103 blobs, 0 findings; record a5604e0 local; ruling O) |
-| P5 | the publication verified, file modes compared | DONE 2026-12-12 (doc 33b91e2, record ca5bb10, local; 88 of 88 files, 85 equal to the tag and 3 written by cargo, 0 findings; 85 files mode 0755 against the tag's 0644, as 0.1.2's, with the maintainer; rulings P) |
+| P5 | the publication verified, file modes compared | DONE 2026-12-12 (doc 33b91e2, record ca5bb10, local; 88 of 88 files, 85 equal to the tag and 3 written by cargo, 0 findings; 85 files mode 0755 against the tag's 0644, as 0.1.2's, ACCEPTED by the maintainer 2026-12-12, no 0.2.1; rulings P) |
 
 ## Out of scope
 
@@ -1160,3 +1160,14 @@ scan of a5604e0..ca5bb10.
 the maintainer's word on the modes. The local commits a5604e0,
 33b91e2 and ca5bb10, and the doc commit that carries this
 section, go with the next push.
+
+## The file modes: the maintainer's decision (2026-12-12)
+
+The maintainer accepted the published 0.2.0 as it is: 85 files
+carry mode 0755 where the tag has 0644, the bytes are equal, and
+no 0.2.1 is published for it. The cause is not measured. Before
+the next publish the maintainer runs `stat -c %a Cargo.toml` in
+the clean clone; 644 is expected, and 755 means the clone sits on
+a file system that does not keep modes.
+
+Part 5 and Milestone 10 are DONE, PUSHED and PUBLISHED.

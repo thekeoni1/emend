@@ -118,7 +118,7 @@ spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the program, the runs, the comparison record | not started |
+| P1 | the program, the runs, the comparison record | DONE 2026-12-12 (doc a3a1e9a, code 55269ed, record a7c8ab8, local; umya-spreadsheet 3.1.1 over the 39: 36 written, 3 panics; `records/compare-umya-2026-12-12-55269ed.md`; ruling A) |
 | P2 | the README, the three pages, `CONTRIBUTING.md`, the CHANGELOG entry | not started |
 | Close | the close-out push | not started |
 
@@ -127,3 +127,118 @@ spec's.
 Any change to the library. A new release. umya's lazy mode, and
 any op beyond the round trip and the one-cell edit. A rerun of
 openpyxl. The announcement, which is the maintainer's.
+
+## Planning ruling A: P1's dry run and the word (2026-12-12)
+
+Read from primaries: doc commit a3a1e9a (three blobs equal to the
+brief's hashes), code commit 55269ed (six files; root Cargo.lock
+dd7b5058... equal at both commits; crates/emend untouched), the
+program (66 lines), the record script (228 lines), the driver
+622f0432... (460 lines), dry d2 run.log 73533658... (914 lines, 41
+as-expected, 0 no, FINDING 0, STOP 0, exit 0).
+
+1. Version. "The newest version" of the spec reads as the newest
+   stable release: 3.1.1. A pre-release is not what a user's manifest
+   resolves to. crates.io read by planning: max stable 3.1.1, newest
+   4.0.0-beta.1. The record names both.
+2. C in the build. The stop condition is a build script that compiles
+   C in the build that runs. cc 1.14.0 is in the lock file for the
+   Haiku target only, is not in the host build tree, and no Compiling
+   line names it. Not met. The record keeps the sentence saying so.
+3. Settings. Timeout 600 and memory 4096 for all four runs stand.
+4. The emend edit is emend-copy --edit-sample, as m6p6 ran it. It is
+   not cell for cell the umya program's edit. Each tool's output is
+   compared with its own input, and the README must word the edit
+   figures with that in mind.
+5. The name check that leaves out stems found in the scripts' own
+   text stands: counts only, and the left-out count is printed.
+6. dev-target is removed after the record commit by a generated,
+   logged script, rm -r "${X:?}".
+7. The word: one logged run at 55269ed, tree clean, once. A umya
+   refusal, panic or timeout is a counted result. A STOP is reported,
+   not re-run.
+
+## Planning verification of P1 (2026-12-12)
+
+Read from primaries, not from the report.
+
+- Record commit a7c8ab8, parent 55269ed, local. Five blobs equal
+  to the hashes in its message: the record 1f071d0e..., run.log
+  c4ccaf11..., the driver 622f0432... (the one the word was given
+  on), the log README 6e566723..., the independent check
+  91ad4c3b.... Trailer only. Tree clean.
+- The committed run.log equals the logged file (cmp). 1031 lines,
+  38 as-expected, 0 no, FINDING 0, STOP 0, exit 0, mode logged,
+  39 workbooks per run, 27 subset ids, target removed.
+- No home path and no non-ASCII byte in the record, the log, the
+  README or the check. The driver holds the bare home prefix
+  once, the pattern of its own check, with no name after it.
+- `scripts/privacy.sh --range ca5bb10..HEAD` by planning: 3
+  commits, 3346 blobs, 0 findings, PASS.
+- Licences: "packages 109; on this host 81; refused 0".
+
+The record's totals over the 39, each tool's output compared with
+its own input:
+
+| run | written | panic | identical | recompressed | changed | dropped | added | LO ok | LO error |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| emend roundtrip | 39 | 0 | 1045 | 0 | 0 | 0 | 0 | 39 | 0 |
+| emend edit | 39 | 0 | 1006 | 0 | 39 | 0 | 0 | 39 | 0 |
+| umya roundtrip | 36 | 3 | 2 | 50 | 442 | 354 | 199 | 34 | 2 |
+| umya edit | 36 | 3 | 2 | 50 | 442 | 354 | 201 | 34 | 2 |
+
+Over the 27: emend roundtrip 870 identical, as m6p6 measured;
+umya roundtrip 24 written, 3 panics, 2 identical, 26
+recompressed, 324 changed, 321 dropped, 189 added. Largest peak
+RSS on the roundtrip: emend 8260 kB, umya 544856 kB. Largest wall
+time: emend 0.03 s, umya 7.39 s. Medians are 0.01 s for both.
+
+Reading notes for P2's texts:
+
+1. The three panics are the same three ids in both ops. They are
+   counted, not examined.
+2. "LO error" is the open check not reaching a result: on two of
+   umya's outputs the conversion was killed. LibreOffice opened
+   the same two inputs. The README says "did not open", with the
+   runner's word given in the Measurements page.
+3. The figures are for 3.1.1 with its default reader. The README
+   names the version.
+4. Independent check: Q2 yes; Q1 and Q3 partly, each statement
+   given a source in the log README before the commit, two left
+   as written because no log can show them.
+
+## P2: the brief's points (planning, 2026-12-12)
+
+The maintainer read the drafts and said "great, lets go"
+(2026-12-12). Planning's texts are outside the tree, named in the
+brief with their sha256s. They go in as written. A text that
+cannot go in as written (an example that does not compile, a gate
+step that reads the README's old shape) is a stop with the reason,
+not an edit by the implementing session.
+
+1. `README.md` is replaced whole. `docs/reference-repair.md`,
+   `docs/autofit.md` and `docs/measurements.md` are new.
+   `CONTRIBUTING.md`'s "Building and testing" section is replaced
+   by the supplied section. `CHANGELOG.md` gains the supplied
+   "Unreleased" block above the 0.2.0 heading.
+2. Doc tests or examples: examples. Two example programs,
+   `repair_rows` and `autofit_columns`, are added under the
+   crate's `examples`, each with `required-features` naming the
+   features its README section names. Each holds the README's
+   code block for its section, byte for byte, and a `main` that
+   takes an input and an output path as `edit_cell` does. The
+   driver checks that each of the README's three Rust blocks is
+   found whole in its example file, with a control.
+3. No file under the crate's `src` changes. The root lock file
+   does not change. The budget figure is not measured again.
+4. The driver's checks, each with a control where it counts:
+   every record and spec path the old README cites is in the new
+   README, the three pages or `CONTRIBUTING.md`; every figure of
+   three digits or more in the old README is there too; every
+   path the new texts cite exists in the tree; the three page
+   links of the README name files of this commit; no byte outside
+   ASCII in the changed texts; the gate; the package list, which
+   holds the two examples and no file under `docs` or `tools`;
+   the privacy scan over the range.
+5. One dry run, the stop report, planning's word, one logged run,
+   the record commit with the independent check, and stop.
