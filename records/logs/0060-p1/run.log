@@ -1,0 +1,1903 @@
+# specs/0060 P1 run log (specs/0060-size-figures-at-one-commit.md, "The measurement (P1)")
+# run started 2026-12-12T17:51:50Z
+# root: <target-root> stands for <run>/target, this run's build directory
+# root: <run> stands for RUN_DIR, under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/0060-p1, the phase's directory
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/0060-p1-run.sh run e62944641124a9578f703e48e9c91f4359aee2c7
+# tool guard: command -v found every tool this script calls (28): git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp basename env bash cargo rustc rustup size stat cp df du rm
+# script sha256: 181a36dd91d7745d704c0d8e23e10b760bdcd4057901293a20c3c7406d85937c
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # specs/0060-size-figures-at-one-commit.md P1, "The measurement (P1)": every
+#     # size probe of the workspace measured once at one commit, built stripped for
+#     # i686-unknown-linux-musl as the earlier size records built them (the
+#     # twenty-nine of Milestone 8 part 2's record, records/logs/m8p2-p3/size.log,
+#     # and the Milestone 10 builds of the 0.2.0 gate, records/logs/m10p5-p4:
+#     # rowcol with refs, autofit, autofit's read build), with the refs probe
+#     # Milestone 10 part 1 added. The build command is the 0.2.0 gate's form.
+#     #
+#     # Usage: RUN_DIR=<dir> bash 0060-p1-run.sh run <commit>
+#     #
+#     # Writes RUN_DIR/run.log and RUN_DIR/record.md (RUN_DIR must not exist and
+#     # must be under the phase directory). <commit> must be HEAD and the tree
+#     # clean. It builds into RUN_DIR/target and removes it last. It changes no
+#     # file of the repository; the record is copied into records/ by hand after
+#     # the run, with its name printed by the run.
+#     #
+#     # Before it creates its directory the script checks with command -v every
+#     # external tool it calls and refuses to start if one is missing or the list
+#     # is empty. No control passes on an empty or missing input.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output (stdout and stderr) and nothing else; every line the
+#     # script itself prints begins "# ". A check prints "# <what>: as-expected" or
+#     # "# <what>: no"; a control "# control: <what>: ..."; a result that is not a
+#     # failure of the run prints "# FINDING: ...". The roots <target-root>,
+#     # <run>, <phase>, <repo> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
+#     export CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<dir> bash 0060-p1-run.sh run <commit>"
+#     MODE=${1:-}
+#     AT_ARG=${2:-}
+#     RUN=${RUN_DIR:-}
+#     if [ "$#" -ne 2 ] || [ -z "$RUN" ] || [ "$MODE" != run ]; then echo "$USAGE" >&2; exit 2; fi
+#     TOOLS="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp basename env bash cargo rustc rustup size stat cp df du rm"
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/0060-p1
+#     case "$RUN" in "$PHASE"/*) ;; *) echo "RUN_DIR is not under the phase directory" >&2; exit 2 ;; esac
+#     [ ! -e "$RUN" ] || { echo "RUN_DIR exists; each run takes a new directory" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TR=$RUN/target
+#     readonly W=$RUN/work
+#     readonly BINS=$RUN/bins
+#     readonly REC=$RUN/record.md
+#     mkdir -p "$W" "$BINS" || exit 2
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     
+#     # The 0.2.0 gate's release commit, whose gate log measured the budget.
+#     readonly GATE_AT=8cfdf2d04aec619e9ecea17c038b106ed5a131e4
+#     readonly GATE_LOG=records/logs/m10p5-p4/gate.log
+#     readonly M8_REC=records/size-m8p2-2026-11-10-8065795.md
+#     readonly I686=i686-unknown-linux-musl
+#     readonly CEILING=458752
+#     readonly WANT_BUDGET=456360
+#     readonly LIMIT=2000
+#     readonly MIN_FREE=$((40 * 1024 * 1024 * 1024))
+#     # The earlier readings as the stop report quoted them from the two primaries;
+#     # the run reads each one from its primary again and checks it equals these.
+#     declare -A WANT_EARLIER=(
+#       [dates]=4840 [metadata]=52032 [rules]=48856 [tables]=48592 [comments]=66388
+#       [images]=58008 [richtext]=13624 [sheetprops]=27188 [copy]=13492 [charts]=168128
+#       [rowcol]=76792 [read]=113224 [refs]=58332 [autofit]=104040 [autofit-read]=54000
+#     )
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     STOP=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); FINDING_TEXT+=("$1"); }
+#     FINDING_TEXT=()
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     # run <file> <command...>: print "$ <command>" (or SHOW), run it with stdout
+#     # and stderr into <file>, print the file; sets RC.
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     EMDASH=$(printf '\342\200\224')
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     fixture() {
+#       local f=$1; shift
+#       # shellcheck disable=SC2059
+#       printf -- "$@" >"$f"
+#       local okf=no
+#       # shellcheck disable=SC2059
+#       [ -s "$f" ] && cmp -s "$f" <(printf -- "$@") && okf=yes
+#       check "the fixture $(basename "$f") was written as meant and is not empty" same "$okf" yes
+#     }
+#     # The readers of a `size -A` output: the Total line's figure, the .text
+#     # line's figure, and the count of symbol or debug sections (0 when stripped).
+#     total_of() { awk '$1 == "Total" { print $2 }' "$1"; }
+#     text_of() { awk '$1 == ".text" { print $2 }' "$1"; }
+#     unstripped_of() { grep -c -E '^\.(symtab|strtab|debug_[a-z_]+)[[:space:]]' "$1"; }
+#     # abs <n>
+#     abs() { if [ "$1" -lt 0 ]; then echo $((-$1)); else echo "$1"; fi; }
+#     
+#     # The builds: label, binary, features (empty for none). The first
+#     # twenty-nine are Milestone 8 part 2's, in its order and with its feature
+#     # sets (records/logs/m8p2-p3/size.log, features_of); the last four are
+#     # Milestone 10's: the refs probe (records/size-m10p3-2026-12-10-63a5d3d.md)
+#     # and the 0.2.0 gate's rowcol,refs, autofit and readautofit builds.
+#     BUILDS=(
+#       "zip probe-zip -"
+#       "zipxml probe-zip-xml xml"
+#       "zipxmlwrite probe-zip-xml-write xml"
+#       "emendcopy probe-emend-copy emend"
+#       "edit probe-emend-edit emend"
+#       "editxml probe-emend-edit-xml emend,xml"
+#       "package probe-emend-package-xml emend,xml"
+#       "cells probe-emend-cells-xml emend,xml"
+#       "cellswrite probe-emend-cells-write-xml emend,xml"
+#       "styles probe-emend-styles-write-xml emend,xml"
+#       "dates probe-emend-dates-write-xml dates"
+#       "formulas probe-emend-formulas-write-xml emend,xml"
+#       "sheets probe-emend-sheets-write-xml emend,xml"
+#       "fullstyles probe-emend-fullstyles-write-xml emend,xml"
+#       "format probe-emend-format-write-xml emend,xml"
+#       "rowcol probe-emend-rowcol-write-xml rowcol"
+#       "metadata probe-emend-metadata-write-xml metadata"
+#       "rules probe-emend-rules-write-xml rules"
+#       "tables probe-emend-tables-write-xml tables"
+#       "comments probe-emend-comments-write-xml comments"
+#       "images probe-emend-images-write-xml images"
+#       "richtext probe-emend-richtext-write-xml richtext"
+#       "richcomment probe-emend-richcomment-write-xml comments,richtext"
+#       "sheetprops probe-emend-sheetprops-write-xml sheetprops"
+#       "printnames probe-emend-printnames-write-xml metadata,sheetprops"
+#       "read probe-emend-read-write-xml read"
+#       "copy probe-emend-copy-write-xml copy"
+#       "copycomments probe-emend-copycomments-write-xml copy,comments"
+#       "charts probe-emend-charts-write-xml charts"
+#       "refs probe-emend-refs-write-xml refs"
+#       "rowcolrefs probe-emend-rowcol-write-xml rowcol,refs"
+#       "autofit probe-emend-autofit-write-xml autofit"
+#       "readautofit probe-emend-readautofit-write-xml autofit"
+#     )
+#     declare -A FILEB SECT TEXT BIN FEAT
+#     
+#     header() {
+#       note "specs/0060 P1 run log (specs/0060-size-figures-at-one-commit.md, \"The measurement (P1)\")"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <target-root> stands for <run>/target, this run's build directory"
+#       note "root: <run> stands for RUN_DIR, under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/0060-p1, the phase's directory"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/0060-p1-run.sh $MODE $AT_ARG"
+#       # shellcheck disable=SC2086
+#       note "tool guard: command -v found every tool this script calls ($(echo $TOOLS | wc -w | tr -d ' ')): $TOOLS"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#     }
+#     
+#     env_check() {
+#       note "## the environment"
+#       SHOW="df -B1 --output=avail <phase>"
+#       run "$W/free" df -B1 --output=avail "$PHASE"
+#       local free
+#       free=$(tail -n 1 "$W/free" | tr -d ' ')
+#       digits "$free" || { bad "the free space is a number"; return 1; }
+#       note "free space of the file system holding <phase>: $free bytes ($((free / 1024 / 1024 / 1024)) GiB); the stop is under $MIN_FREE bytes (40 GiB)"
+#       if [ "$free" -lt "$MIN_FREE" ]; then bad "at least 40 GiB free before building"; return 1; fi
+#       ok "at least 40 GiB free before building"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; return 1; fi
+#       ok "ANTHROPIC_API_KEY is unset"
+#       local v
+#       for v in CARGO_REGISTRY_TOKEN CARGO_REGISTRIES_CRATES_IO_TOKEN; do
+#         if [ -n "${!v+set}" ]; then note "$v: present"; bad "$v is absent"; else note "$v: absent"; ok "$v is absent"; fi
+#       done
+#       run "$W/rustup" rustup --version
+#       run "$W/rustc" rustc --version
+#       check "rustc is the pinned 1.98.1 (rust-toolchain.toml)" grep -q -E '^rustc 1\.98\.1 ' "$W/rustc"
+#       run "$W/cargo" cargo --version
+#     }
+#     
+#     # commit: sets AT.
+#     commit_check() {
+#       note "## the commit"
+#       AT=$(git rev-parse --verify "$AT_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       run "$W/head" git log -1 --format='%H %s' "$AT"
+#       check "the commit is HEAD" same "$AT" "$(git rev-parse HEAD)"
+#       run "$W/status" git status --porcelain
+#       check "the work tree is clean (no status line)" same "$(wc -c <"$W/status" | tr -d ' ')" 0
+#       [ "$AT" = "$(git rev-parse HEAD)" ] && [ ! -s "$W/status" ] || return 1
+#       note "## nothing the probes link changed since the 0.2.0 gate's commit"
+#       SHOW="git diff --name-only $GATE_AT $AT -- crates/emend/src crates/emend/template Cargo.lock tools/size-probe rust-toolchain.toml"
+#       run "$W/lib-names" git diff --name-only "$GATE_AT" "$AT" -- crates/emend/src crates/emend/template Cargo.lock tools/size-probe rust-toolchain.toml
+#       check "the library's sources, the lock file, the probes and the toolchain pin are the gate commit's (no name)" same "$RC:$(wc -c <"$W/lib-names" | tr -d ' ')" "0:0"
+#       SHOW="git diff --name-only $GATE_AT $AT -- Cargo.toml crates/emend/Cargo.toml"
+#       run "$W/man-names" git diff --name-only "$GATE_AT" "$AT" -- Cargo.toml crates/emend/Cargo.toml
+#       SHOW="git diff $GATE_AT $AT -- Cargo.toml crates/emend/Cargo.toml"
+#       run "$W/man-diff" git diff "$GATE_AT" "$AT" -- Cargo.toml crates/emend/Cargo.toml
+#       # The manifests' changes since then are specs/0059's alone: the root's
+#       # exclude of tools/umya-roundtrip and the crate's two examples. Every added
+#       # or removed line, file headers aside, is one of these.
+#       grep -E '^[-+]' "$W/man-diff" | grep -v -E '^(\+\+\+|---) ' >"$W/man-lines"
+#       printf '%s\n' \
+#         '+# The umya-spreadsheet comparison program is a package of its own, with its' \
+#         '+# own workspace and lock file, outside this workspace' \
+#         '+# (specs/0059-umya-comparison-and-docs.md, "Decisions" 1).' \
+#         '+exclude = ["tools/umya-roundtrip"]' \
+#         '+    "examples/repair_rows.rs",' \
+#         '+    "examples/autofit_columns.rs",' \
+#         "+# The README's two feature examples (specs/0059, \"P2: the brief's points\"," \
+#         "+# point 2), packaged with their sections; edit_cell and new_workbook stay" \
+#         '+# out of the package (specs/0053 ruling B).' \
+#         '+[[example]]' \
+#         '+name = "repair_rows"' \
+#         '+required-features = ["rowcol", "refs"]' \
+#         '+' \
+#         '+[[example]]' \
+#         '+name = "autofit_columns"' \
+#         '+required-features = ["autofit"]' \
+#         '+' >"$W/man-want"
+#       check "the manifests' changed lines since then are specs/0059's exclude and two examples, exactly" eval '[ -s "$W/man-lines" ] && cmp -s "$W/man-lines" "$W/man-want"'
+#       # The size profile and the crate's features, read at both commits.
+#       sect() { git show "$1:$2" | awk -v h="$3" '$0 == h { on = 1; print; next } /^\[/ { on = 0 } on'; }
+#       check "the root's [profile.size] is the gate commit's, and strips" eval '[ -n "$(sect "$AT" Cargo.toml "[profile.size]")" ] && same "$(sect "$AT" Cargo.toml "[profile.size]")" "$(sect "$GATE_AT" Cargo.toml "[profile.size]")" && sect "$AT" Cargo.toml "[profile.size]" | grep -q -x "strip = true"'
+#       check "the crate's [features] is the gate commit's" eval '[ -n "$(sect "$AT" crates/emend/Cargo.toml "[features]")" ] && same "$(sect "$AT" crates/emend/Cargo.toml "[features]")" "$(sect "$GATE_AT" crates/emend/Cargo.toml "[features]")"'
+#       printf 'a\n[x]\nb\nc\n[y]\nd\n' >"$RUN/ctl-sect"
+#       accept "the section reader over a planted file gives exactly [x] b c" same "$(awk -v h='[x]' '$0 == h { on = 1; print; next } /^\[/ { on = 0 } on' "$RUN/ctl-sect" | tr '\n' ' ')" "[x] b c "
+#       printf '+x\n' >"$RUN/ctl-man"
+#       accept "the manifest lines test refuses a planted other line" not cmp -s "$RUN/ctl-man" "$W/man-want"
+#     }
+#     
+#     probes_listed() {
+#       note "## every probe binary of tools/size-probe is built"
+#       grep -E '^name = "probe-' tools/size-probe/Cargo.toml | sed -E 's/^name = "(.*)"$/\1/' | sort >"$W/bins-manifest"
+#       local b
+#       for b in "${BUILDS[@]}"; do set -- $b; echo "$2"; done | sort -u >"$W/bins-built"
+#       SHOW="comm -3 <the manifest's probe binaries> <the binaries built>"
+#       run "$W/bins-comm" comm -3 "$W/bins-manifest" "$W/bins-built"
+#       note "probe binaries in the manifest: $(wc -l <"$W/bins-manifest" | tr -d ' '); builds: ${#BUILDS[@]}"
+#       check "the manifest names 32 probe binaries and every one is built" eval '[ "$(wc -l <"$W/bins-manifest" | tr -d " ")" = 32 ] && [ ! -s "$W/bins-comm" ]'
+#       check "33 builds: the twenty-nine, the refs probe and the three Milestone 10 builds" same "${#BUILDS[@]}" 33
+#     }
+#     
+#     builds() {
+#       note "## the builds for $I686, one target directory, each binary copied out after its build"
+#       local b label bin feat f
+#       for b in "${BUILDS[@]}"; do
+#         set -- $b; label=$1; bin=$2; feat=$3
+#         BIN[$label]=$bin; FEAT[$label]=$feat
+#         if [ "$feat" = - ]; then
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin $bin --profile size --target $I686"
+#           run "$W/build-$label" env CARGO_TARGET_DIR="$TR" cargo build --locked -p size-probe --bin "$bin" --profile size --target "$I686"
+#         else
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin $bin --features $feat --profile size --target $I686"
+#           run "$W/build-$label" env CARGO_TARGET_DIR="$TR" cargo build --locked -p size-probe --bin "$bin" --features "$feat" --profile size --target "$I686"
+#         fi
+#         check "the $label build exits 0" same "$RC" 0
+#         check "the $label build prints no warning" same "$(grep -c -E '^warning' "$W/build-$label")" 0
+#         SHOW="cp <target-root>/$I686/size/$bin <run>/bins/$label"
+#         run "$W/cp-$label" cp "$TR/$I686/size/$bin" "$BINS/$label"
+#         SHOW="stat -c %s <run>/bins/$label"
+#         run "$W/stat-$label" stat -c %s "$BINS/$label"
+#         SHOW="size -A <run>/bins/$label"
+#         run "$W/size-$label" size -A "$BINS/$label"
+#         f="$W/size-$label"
+#         FILEB[$label]=$(tail -n 1 "$W/stat-$label"); SECT[$label]=$(total_of "$f"); TEXT[$label]=$(text_of "$f")
+#         check "the $label figures were read (digits)" eval 'digits "${FILEB[$label]}" && digits "${SECT[$label]}" && digits "${TEXT[$label]}"'
+#         check "the $label binary is stripped (no symbol or debug section)" same "$(unstripped_of "$f")" 0
+#         note "probe $label ($bin, features ${feat}): file $(printf %s "${FILEB[$label]}"), sections ${SECT[$label]}, .text ${TEXT[$label]}"
+#       done
+#       fixture "$RUN/ctl-size" 'x  :\nsection   size   addr\n.text   10   0\n.symtab   5   0\nTotal   12345\n'
+#       accept "the readers take exactly 12345, 10 and one symbol section from a planted size output" same "$(total_of "$RUN/ctl-size") $(text_of "$RUN/ctl-size") $(unstripped_of "$RUN/ctl-size")" "12345 10 1"
+#       check "the two rowcol builds are two binaries (rowcol,refs larger)" eval '[ "${SECT[rowcolrefs]}" -gt "${SECT[rowcol]}" ]'
+#     }
+#     
+#     # The earlier readings, read from the primaries at the commit.
+#     earlier() {
+#       note "## the earlier readings, read from their primaries"
+#       SHOW="git show $AT:$M8_REC | grep -F \"feature's cost, \""
+#       run "$W/m8-costs" bash -c 'git show "$1:$2" | grep -F "feature'"'"'s cost, "' _ "$AT" "$M8_REC"
+#       SHOW="git show $AT:$GATE_LOG | grep -E '^# (probe [a-z]+: |refs cost: |autofit cost over )'"
+#       run "$W/gate-figs" bash -c 'git show "$1:$2" | grep -E "^# (probe [a-z]+: |refs cost: |autofit cost over )"' _ "$AT" "$GATE_LOG"
+#       declare -g -A EARLIER SOURCE
+#       local k v
+#       for k in dates metadata rules tables comments images richtext sheetprops copy charts; do
+#         v=$(grep -F "| the \`$k\` feature's cost, " "$W/m8-costs" | awk -F'|' '{ gsub(/ /, "", $3); print $3 }')
+#         EARLIER[$k]=$v; SOURCE[$k]="\`$M8_REC\`"
+#       done
+#       gp() { awk -v k="$1" '$2 == "probe" && $3 == k":" { print $4 }' "$W/gate-figs"; }
+#       GP_FORMAT=$(gp format); GP_ROWCOL=$(gp rowcol); GP_ROWCOLREFS=$(gp rowcolrefs); GP_READ=$(gp read); GP_AUTOFIT=$(gp autofit); GP_READAUTOFIT=$(gp readautofit)
+#       check "the gate log's six probe figures were read (digits)" eval 'for x in "$GP_FORMAT" "$GP_ROWCOL" "$GP_ROWCOLREFS" "$GP_READ" "$GP_AUTOFIT" "$GP_READAUTOFIT"; do digits "$x" || exit 1; done'
+#       EARLIER[rowcol]=$((GP_ROWCOL - GP_FORMAT)); EARLIER[read]=$((GP_READ - GP_FORMAT))
+#       EARLIER[refs]=$(awk '$2 == "refs" && $3 == "cost:" { print $NF }' "$W/gate-figs")
+#       EARLIER[autofit]=$(awk '$2 == "autofit" && $6 == "core:" { print $NF }' "$W/gate-figs")
+#       EARLIER[autofit-read]=$(awk '$2 == "autofit" && $5 == "read:" { print $NF }' "$W/gate-figs")
+#       for k in rowcol read refs autofit autofit-read; do SOURCE[$k]="\`$GATE_LOG\`"; done
+#       note "the gate log's rowcol cost: $GP_ROWCOL - $GP_FORMAT = ${EARLIER[rowcol]}; its read cost: $GP_READ - $GP_FORMAT = ${EARLIER[read]}"
+#       for k in dates rowcol metadata rules tables comments images richtext sheetprops read copy charts refs autofit autofit-read; do
+#         check "the earlier reading of $k is ${WANT_EARLIER[$k]} (read ${EARLIER[$k]:-none})" same "${EARLIER[$k]:-none}" "${WANT_EARLIER[$k]}"
+#       done
+#       printf '| the `dates` feature'"'"'s cost, `a` over `b`, outside the budget | 4840 | 4096 | 4400 |\n' >"$RUN/ctl-m8"
+#       accept "the record reader takes exactly 4840 from a planted row" same "$(grep -F "| the \`dates\` feature's cost, " "$RUN/ctl-m8" | awk -F'|' '{ gsub(/ /, "", $3); print $3 }')" 4840
+#     }
+#     
+#     COSTS=()
+#     costs() {
+#       note "## the budget"
+#       BUDGET=$((${SECT[format]} - ${SECT[zipxml]}))
+#       note "the budget: probe-emend-format-write-xml ${SECT[format]} - probe-zip-xml ${SECT[zipxml]} = $BUDGET, $((CEILING - BUDGET)) under the ceiling $CEILING"
+#       if [ "$BUDGET" = "$WANT_BUDGET" ]; then
+#         ok "the budget is $WANT_BUDGET, the 0.2.0 gate's"
+#       else
+#         finding "the budget is $BUDGET, not the 0.2.0 gate's $WANT_BUDGET; no library code changed since that gate: a STOP"
+#         STOP=1
+#       fi
+#       note "## the costs"
+#       # name, minuend label, subtrahend label, what it is over
+#       COSTS=(
+#         "dates dates styles the styles probe"
+#         "rowcol rowcol format the core probe"
+#         "metadata metadata format the core probe"
+#         "rules rules format the core probe"
+#         "tables tables format the core probe"
+#         "comments comments format the core probe"
+#         "images images format the core probe"
+#         "richtext richtext format the core probe"
+#         "sheetprops sheetprops format the core probe"
+#         "read read format the core probe"
+#         "copy copy format the core probe"
+#         "charts charts format the core probe"
+#         "refs rowcolrefs rowcol a build that has rowcol"
+#         "autofit autofit format the core probe"
+#         "autofit-read readautofit read a build that has read"
+#       )
+#       declare -g -A COST DIFF
+#       local c k a s over d
+#       for c in "${COSTS[@]}"; do
+#         set -- $c; k=$1; a=$2; s=$3; shift 3; over=$*
+#         COST[$k]=$((${SECT[$a]} - ${SECT[$s]}))
+#         d=$((${COST[$k]} - ${EARLIER[$k]})); DIFF[$k]=$d
+#         note "cost $k: ${BIN[$a]} (${FEAT[$a]}) ${SECT[$a]} - ${BIN[$s]} (${FEAT[$s]}) ${SECT[$s]} = ${COST[$k]}; earlier ${EARLIER[$k]}, difference $d"
+#         if [ "$(abs "$d")" -gt "$LIMIT" ]; then
+#           finding "the $k cost is ${COST[$k]}, $d against its earlier reading ${EARLIER[$k]}, more than $LIMIT"
+#         fi
+#       done
+#       accept "abs reads 2001 from -2001 and 7 from 7" same "$(abs -2001) $(abs 7)" "2001 7"
+#       note "## the 0.2.0 gate's six probes against this run's (not judged)"
+#       note "format: gate $GP_FORMAT, now ${SECT[format]}; rowcol: gate $GP_ROWCOL, now ${SECT[rowcol]}; rowcolrefs: gate $GP_ROWCOLREFS, now ${SECT[rowcolrefs]}"
+#       note "read: gate $GP_READ, now ${SECT[read]}; autofit: gate $GP_AUTOFIT, now ${SECT[autofit]}; readautofit: gate $GP_READAUTOFIT, now ${SECT[readautofit]}"
+#     }
+#     
+#     record() {
+#       note "## the record"
+#       local date short name
+#       date=$(date -u +%Y-%m-%d); short=$(git rev-parse --short=7 "$AT")
+#       name="size-0060-$date-$short.md"
+#       RECNAME=$name
+#       {
+#         printf '# Size, specs/0060 P1: %s-%s\n\n' "$date" "$short"
+#         printf 'The stripped `%s` sizes of every size probe of the workspace,\n' "$I686"
+#         printf 'measured once at %s by `records/logs/0060-p1/run.log`\n' "$AT"
+#         printf '(`specs/0060-size-figures-at-one-commit.md`, "The measurement (P1)").\n'
+#         printf 'Each build is `cargo build --locked -p size-probe --bin <probe> --features\n'
+#         printf '<set> --profile size --target %s` into one fresh target\n' "$I686"
+#         printf 'directory, the 0.2.0 gate'"'"'s form (`%s`); the binary is\n' "$GATE_LOG"
+#         printf 'copied out after its build and measured with `stat -c %%s` and `size -A`.\n'
+#         printf 'The first twenty-nine builds are Milestone 8 part 2'"'"'s, with its feature\n'
+#         printf 'sets (`records/logs/m8p2-p3/size.log`); the refs probe is Milestone 10\n'
+#         printf 'part 1'"'"'s; the last three are the 0.2.0 gate'"'"'s Milestone 10 builds. What\n'
+#         printf 'each probe does is described in `%s` and the\n' "$M8_REC"
+#         printf 'Milestone 10 size records. No library source, lock file, probe source or\n'
+#         printf 'toolchain pin changed since the 0.2.0 gate'"'"'s commit %s.\n\n' "$GATE_AT"
+#         printf '## The probes\n\n'
+#         printf '| Binary | Features | File bytes | Section bytes | .text bytes |\n'
+#         printf '| --- | --- | --- | --- | --- |\n'
+#         local b label
+#         for b in "${BUILDS[@]}"; do
+#           set -- $b; label=$1
+#           printf '| `%s` | %s | %s | %s | %s |\n' "${BIN[$label]}" "$( [ "${FEAT[$label]}" = - ] && echo none || echo "\`${FEAT[$label]}\`")" "${FILEB[$label]}" "${SECT[$label]}" "${TEXT[$label]}"
+#         done
+#         printf '\n## The budget\n\n'
+#         printf 'The core probe over `probe-zip-xml`: %s - %s = %s section bytes,\n' "${SECT[format]}" "${SECT[zipxml]}" "$BUDGET"
+#         printf '%s under the ceiling of %s. ' "$((CEILING - BUDGET))" "$CEILING"
+#         if [ "$BUDGET" = "$WANT_BUDGET" ]; then
+#           printf 'The 0.2.0 gate measured %s; equal.\n' "$WANT_BUDGET"
+#         else
+#           printf 'The 0.2.0 gate measured %s; a FINDING and a stop.\n' "$WANT_BUDGET"
+#         fi
+#         printf '\n## The costs\n\n'
+#         printf 'Each cost in section bytes, its subtraction written out, against its\n'
+#         printf 'newest earlier reading: the 0.2.0 gate (`%s`) for\n' "$GATE_LOG"
+#         printf '`rowcol`, `read`, `refs` and `autofit`, Milestone 8 part 2'"'"'s record\n'
+#         printf '(`%s`) for the rest. A difference above\n' "$M8_REC"
+#         printf '%s section bytes either way is a FINDING, recorded and not fixed.\n\n' "$LIMIT"
+#         printf '| Feature | Over | Subtraction | Cost | Earlier | Difference | Judgment |\n'
+#         printf '| --- | --- | --- | --- | --- | --- | --- |\n'
+#         local c k a s over j fname
+#         for c in "${COSTS[@]}"; do
+#           set -- $c; k=$1; a=$2; s=$3; shift 3; over=$*
+#           fname=${k%-read}
+#           if [ "$(abs "${DIFF[$k]}")" -gt "$LIMIT" ]; then j="above $LIMIT, a FINDING"; else j="within $LIMIT"; fi
+#           printf '| `%s` | %s | `%s` %s - `%s` %s | %s | %s (%s) | %s | %s |\n' \
+#             "$fname" "$over" "${BIN[$a]}" "${SECT[$a]}" "${BIN[$s]}" "${SECT[$s]}" "${COST[$k]}" "${EARLIER[$k]}" "${SOURCE[$k]}" "${DIFF[$k]}" "$j"
+#         done
+#         printf '\nThe `refs` row'"'"'s two binaries are `probe-emend-rowcol-write-xml` built\n'
+#         printf 'with `rowcol,refs` and with `rowcol`; the `autofit` rows'"'"' are\n'
+#         printf '`probe-emend-autofit-write-xml` and `probe-emend-readautofit-write-xml`,\n'
+#         printf 'each built with `autofit`, which turns on `dates` and `read`, over the\n'
+#         printf 'core probe and over `probe-emend-read-write-xml` built with `read`.\n'
+#         printf '\n## Findings\n\n'
+#         if [ "${#FINDING_TEXT[@]}" -eq 0 ]; then
+#           printf 'None.\n'
+#         else
+#           local t
+#           for t in "${FINDING_TEXT[@]}"; do printf -- '- FINDING: %s\n' "$t"; done
+#         fi
+#       } >"$REC"
+#       note "the record's name: records/$name"
+#       note "the record's sha256: $(sha256sum <"$REC" | cut -d' ' -f1)"
+#       check "the record is not empty and is ASCII alone" eval '[ -s "$REC" ] && [ -z "$(LC_ALL=C tr -d "\n -~" <"$REC")" ]'
+#       check "the record holds no U+2014" same "$(grep -c -F "$EMDASH" "$REC")" 0
+#       check "the record's probe table has 33 rows" same "$(grep -c -E '^\| `probe-' "$REC")" 33
+#       check "the record's cost table has 15 rows" same "$(grep -c -E '^\| `[a-z]+` \| (the|a build)' "$REC")" 15
+#       note "the record, as written:"
+#       sed 's/^/#     /' "$REC"
+#     }
+#     
+#     end_checks() {
+#       note "## the end"
+#       run "$W/status-end" git status --porcelain
+#       check "the work tree is clean at the end (no status line)" same "$(wc -c <"$W/status-end" | tr -d ' ')" 0
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$AT"
+#       SHOW="grep -r -l -F '<the NUL warning>' <run>/work"
+#       run "$RUN/null-scan" grep -r -l -F "$NULWARN" "$W"
+#       check "no output file of the run holds bash's NUL warning (grep exit 1, no line)" same "$RC:$(wc -c <"$RUN/null-scan" | tr -d ' ')" "1:0"
+#       accept "the tool guard refuses a tool name that does not exist, and names it" \
+#         eval 'same "$(tools_missing git emend-no-such-tool-0060)" emend-no-such-tool-0060 && not tools_missing emend-no-such-tool-0060 >/dev/null'
+#       accept "the tool guard refuses an empty tool list, and says so" \
+#         eval 'same "$(tools_missing)" "(no tool named)" && not tools_missing >/dev/null'
+#     }
+#     
+#     remove_target() {
+#       note "## the run's target removed, last"
+#       if [ -d "$TR" ]; then
+#         SHOW="du -s -B1 <target-root>"
+#         run "$W/target-size" du -s -B1 "$TR"
+#         SHOW='rm -r "${TR:?}"'
+#         run "$W/target-rm" rm -r "${TR:?}"
+#       fi
+#       if [ -e "$TR" ]; then note "the run's target is removed: no"; else note "the run's target is removed: yes"; fi
+#     }
+#     
+#     main() {
+#       header
+#       env_check || { note "## summary"; note "stopped before building"; note "run log checks all as expected: no"; return 1; }
+#       commit_check || { note "## summary"; note "stopped at the commit"; note "run log checks all as expected: no"; return 1; }
+#       probes_listed
+#       builds
+#       earlier
+#       costs
+#       record
+#       end_checks
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "STOP: $STOP"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       local rc=0
+#       [ "$FAILS" -eq 0 ] && [ "$STOP" -eq 0 ] || rc=1
+#       remove_target
+#       return "$rc"
+#     }
+#     
+#     scrub() { sed -u -e "s#$TR#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     exit "${PIPESTATUS[0]}"
+# ## the environment
+$ df -B1 --output=avail <phase>
+       Avail
+224724688896
+# free space of the file system holding <phase>: 224724688896 bytes (209 GiB); the stop is under 42949672960 bytes (40 GiB)
+# at least 40 GiB free before building: as-expected
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN: absent
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+$ rustup --version
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.98.1 (48a229cea 2026-09-01)`
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# rustc is the pinned 1.98.1 (rust-toolchain.toml): as-expected
+$ cargo --version
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+# ## the commit
+$ git log -1 --format=%H %s e62944641124a9578f703e48e9c91f4359aee2c7
+e62944641124a9578f703e48e9c91f4359aee2c7 0060 P1: commit planning docs (0059 rulings D, E; 0060 spec; ROADMAP)
+# the commit is HEAD: as-expected
+$ git status --porcelain
+# the work tree is clean (no status line): as-expected
+# ## nothing the probes link changed since the 0.2.0 gate's commit
+$ git diff --name-only 8cfdf2d04aec619e9ecea17c038b106ed5a131e4 e62944641124a9578f703e48e9c91f4359aee2c7 -- crates/emend/src crates/emend/template Cargo.lock tools/size-probe rust-toolchain.toml
+# the library's sources, the lock file, the probes and the toolchain pin are the gate commit's (no name): as-expected
+$ git diff --name-only 8cfdf2d04aec619e9ecea17c038b106ed5a131e4 e62944641124a9578f703e48e9c91f4359aee2c7 -- Cargo.toml crates/emend/Cargo.toml
+Cargo.toml
+crates/emend/Cargo.toml
+$ git diff 8cfdf2d04aec619e9ecea17c038b106ed5a131e4 e62944641124a9578f703e48e9c91f4359aee2c7 -- Cargo.toml crates/emend/Cargo.toml
+diff --git a/Cargo.toml b/Cargo.toml
+index 66892ea..3accaf1 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -11,6 +11,10 @@ members = [
+     "tools/width-table",
+     "tools/xlsx-diff",
+ ]
++# The umya-spreadsheet comparison program is a package of its own, with its
++# own workspace and lock file, outside this workspace
++# (specs/0059-umya-comparison-and-docs.md, "Decisions" 1).
++exclude = ["tools/umya-roundtrip"]
+ 
+ [workspace.package]
+ edition = "2024"
+diff --git a/crates/emend/Cargo.toml b/crates/emend/Cargo.toml
+index 8c88d77..bc90148 100644
+--- a/crates/emend/Cargo.toml
++++ b/crates/emend/Cargo.toml
+@@ -25,8 +25,21 @@ include = [
+     "LICENSE-APACHE",
+     "LICENSE-MIT",
+     "README.md",
++    "examples/repair_rows.rs",
++    "examples/autofit_columns.rs",
+ ]
+ 
++# The README's two feature examples (specs/0059, "P2: the brief's points",
++# point 2), packaged with their sections; edit_cell and new_workbook stay
++# out of the package (specs/0053 ruling B).
++[[example]]
++name = "repair_rows"
++required-features = ["rowcol", "refs"]
++
++[[example]]
++name = "autofit_columns"
++required-features = ["autofit"]
++
+ [package.metadata.docs.rs]
+ all-features = true
+ 
+# the manifests' changed lines since then are specs/0059's exclude and two examples, exactly: as-expected
+# the root's [profile.size] is the gate commit's, and strips: as-expected
+# the crate's [features] is the gate commit's: as-expected
+# control: the section reader over a planted file gives exactly [x] b c: as-expected
+# control: the manifest lines test refuses a planted other line: as-expected
+# ## every probe binary of tools/size-probe is built
+$ comm -3 <the manifest's probe binaries> <the binaries built>
+# probe binaries in the manifest: 32; builds: 33
+# the manifest names 32 probe binaries and every one is built: as-expected
+# 33 builds: the twenty-nine, the refs probe and the three Milestone 10 builds: as-expected
+# ## the builds for i686-unknown-linux-musl, one target directory, each binary copied out after its build
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-zip --profile size --target i686-unknown-linux-musl
+   Compiling crc32fast v1.5.2
+   Compiling equivalent v1.0.2
+   Compiling cfg-if v1.0.4
+   Compiling zlib-rs v0.6.8
+   Compiling hashbrown v0.17.1
+   Compiling typed-path v0.12.3
+   Compiling memchr v2.8.3
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 5.88s
+# the zip build exits 0: as-expected
+# the zip build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-zip <run>/bins/zip
+$ stat -c %s <run>/bins/zip
+473636
+$ size -A <run>/bins/zip
+<run>/bins/zip  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                364751   134516752
+.fini                     7   134881503
+.rodata               56282   134885376
+.eh_frame_hdr          4780   134941660
+.eh_frame             25020   134946440
+.gcc_except_table      3464   134971460
+.tbss                    36   134977624
+.init_array               4   134977624
+.fini_array               4   134977628
+.data.rel.ro           5960   134977632
+.got                     84   134983592
+.data                  1620   134983680
+.bss                   2176   134985312
+.comment                 89           0
+Total                464320
+
+
+# the zip figures were read (digits): as-expected
+# the zip binary is stripped (no symbol or debug section): as-expected
+# probe zip (probe-zip, features -): file 473636, sections 464320, .text 364751
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl
+   Compiling quick-xml v0.42.0
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 5.35s
+# the zipxml build exits 0: as-expected
+# the zipxml build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-zip-xml <run>/bins/zipxml
+$ stat -c %s <run>/bins/zipxml
+539172
+$ size -A <run>/bins/zipxml
+<run>/bins/zipxml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+# the zipxml figures were read (digits): as-expected
+# the zipxml binary is stripped (no symbol or debug section): as-expected
+# probe zipxml (probe-zip-xml, features xml): file 539172, sections 533216, .text 411155
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-zip-xml-write --features xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 5.07s
+# the zipxmlwrite build exits 0: as-expected
+# the zipxmlwrite build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-zip-xml-write <run>/bins/zipxmlwrite
+$ stat -c %s <run>/bins/zipxmlwrite
+612900
+$ size -A <run>/bins/zipxmlwrite
+<run>/bins/zipxmlwrite  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                461107   134516752
+.fini                     7   134977859
+.rodata               79610   134979584
+.eh_frame_hdr          7036   135059196
+.eh_frame             35884   135066232
+.gcc_except_table      3444   135102116
+.tbss                    36   135107992
+.init_array               4   135107992
+.fini_array               4   135107996
+.data.rel.ro          14860   135108000
+.got                     84   135122860
+.data                  1620   135122944
+.bss                   2176   135124576
+.comment                 89           0
+Total                606004
+
+
+# the zipxmlwrite figures were read (digits): as-expected
+# the zipxmlwrite binary is stripped (no symbol or debug section): as-expected
+# probe zipxmlwrite (probe-zip-xml-write, features xml): file 612900, sections 606004, .text 461107
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-copy --features emend --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 8.27s
+# the emendcopy build exits 0: as-expected
+# the emendcopy build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-copy <run>/bins/emendcopy
+$ stat -c %s <run>/bins/emendcopy
+584228
+$ size -A <run>/bins/emendcopy
+<run>/bins/emendcopy  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                441139   134516752
+.fini                     7   134957891
+.rodata               72698   134959104
+.eh_frame_hdr          7268   135031804
+.eh_frame             36796   135039072
+.gcc_except_table      3436   135075868
+.tbss                    36   135084120
+.init_array               4   135084120
+.fini_array               4   135084124
+.data.rel.ro          14156   135084128
+.got                     84   135098284
+.data                  1620   135098368
+.bss                   2208   135100000
+.comment                 89           0
+Total                579588
+
+
+# the emendcopy figures were read (digits): as-expected
+# the emendcopy binary is stripped (no symbol or debug section): as-expected
+# probe emendcopy (probe-emend-copy, features emend): file 584228, sections 579588, .text 441139
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-edit --features emend --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 4.92s
+# the edit build exits 0: as-expected
+# the edit build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-edit <run>/bins/edit
+$ stat -c %s <run>/bins/edit
+649764
+$ size -A <run>/bins/edit
+<run>/bins/edit  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                489395   134516752
+.fini                     7   135006147
+.rodata               80378   135008256
+.eh_frame_hdr          7940   135088636
+.eh_frame             40216   135096576
+.gcc_except_table      3448   135136792
+.tbss                    36   135147320
+.init_array               4   135147320
+.fini_array               4   135147324
+.data.rel.ro          16492   135147328
+.got                     84   135163820
+.data                  1620   135163904
+.bss                   2208   135165536
+.comment                 89           0
+Total                641964
+
+
+# the edit figures were read (digits): as-expected
+# the edit binary is stripped (no symbol or debug section): as-expected
+# probe edit (probe-emend-edit, features emend): file 649764, sections 641964, .text 489395
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-edit-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 5.21s
+# the editxml build exits 0: as-expected
+# the editxml build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-edit-xml <run>/bins/editxml
+$ stat -c %s <run>/bins/editxml
+666148
+$ size -A <run>/bins/editxml
+<run>/bins/editxml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                502275   134516752
+.fini                     7   135019027
+.rodata               81562   135020544
+.eh_frame_hdr          8164   135102108
+.eh_frame             41280   135110272
+.gcc_except_table      3440   135151552
+.tbss                    36   135158808
+.init_array               4   135158808
+.fini_array               4   135158812
+.data.rel.ro          17292   135158816
+.got                     84   135176108
+.data                  1620   135176192
+.bss                   2208   135177824
+.comment                 89           0
+Total                658108
+
+
+# the editxml figures were read (digits): as-expected
+# the editxml binary is stripped (no symbol or debug section): as-expected
+# probe editxml (probe-emend-edit-xml, features emend,xml): file 666148, sections 658108, .text 502275
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-package-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 6.84s
+# the package build exits 0: as-expected
+# the package build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-package-xml <run>/bins/package
+$ stat -c %s <run>/bins/package
+866852
+$ size -A <run>/bins/package
+<run>/bins/package  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                672435   134516752
+.fini                     7   135189187
+.rodata               91034   135192576
+.eh_frame_hdr         11028   135283612
+.eh_frame             55264   135294640
+.gcc_except_table      3436   135349904
+.tbss                    36   135356536
+.init_array               4   135356536
+.fini_array               4   135356540
+.data.rel.ro          20268   135356544
+.got                     84   135376812
+.data                  1620   135376896
+.bss                   2208   135378528
+.comment                 89           0
+Total                857560
+
+
+# the package figures were read (digits): as-expected
+# the package binary is stripped (no symbol or debug section): as-expected
+# probe package (probe-emend-package-xml, features emend,xml): file 866852, sections 857560, .text 672435
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-cells-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 7.21s
+# the cells build exits 0: as-expected
+# the cells build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-cells-xml <run>/bins/cells
+$ stat -c %s <run>/bins/cells
+907812
+$ size -A <run>/bins/cells
+<run>/bins/cells  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                702355   134516752
+.fini                     7   135219107
+.rodata              104058   135221248
+.eh_frame_hdr         11380   135325308
+.eh_frame             57060   135336688
+.gcc_except_table      3440   135393748
+.tbss                    36   135401400
+.init_array               4   135401400
+.fini_array               4   135401404
+.data.rel.ro          20460   135401408
+.got                     84   135421868
+.data                  1620   135421952
+.bss                   2208   135423584
+.comment                 89           0
+Total                902848
+
+
+# the cells figures were read (digits): as-expected
+# the cells binary is stripped (no symbol or debug section): as-expected
+# probe cells (probe-emend-cells-xml, features emend,xml): file 907812, sections 902848, .text 702355
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-cells-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 7.23s
+# the cellswrite build exits 0: as-expected
+# the cellswrite build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-cells-write-xml <run>/bins/cellswrite
+$ stat -c %s <run>/bins/cellswrite
+916004
+$ size -A <run>/bins/cellswrite
+<run>/bins/cellswrite  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                705635   134516752
+.fini                     7   135222387
+.rodata              104186   135225344
+.eh_frame_hdr         11468   135329532
+.eh_frame             57484   135341000
+.gcc_except_table      3436   135398484
+.tbss                    36   135409592
+.init_array               4   135409592
+.fini_array               4   135409596
+.data.rel.ro          20460   135409600
+.got                     84   135430060
+.data                  1620   135430144
+.bss                   2208   135431776
+.comment                 89           0
+Total                906764
+
+
+# the cellswrite figures were read (digits): as-expected
+# the cellswrite binary is stripped (no symbol or debug section): as-expected
+# probe cellswrite (probe-emend-cells-write-xml, features emend,xml): file 916004, sections 906764, .text 705635
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-styles-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 7.59s
+# the styles build exits 0: as-expected
+# the styles build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-styles-write-xml <run>/bins/styles
+$ stat -c %s <run>/bins/styles
+940580
+$ size -A <run>/bins/styles
+<run>/bins/styles  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                727843   134516752
+.fini                     7   135244595
+.rodata              105530   135245824
+.eh_frame_hdr         11860   135351356
+.eh_frame             59376   135363216
+.gcc_except_table      3440   135422592
+.tbss                    36   135429784
+.init_array               4   135429784
+.fini_array               4   135429788
+.data.rel.ro          20748   135429792
+.got                     84   135450540
+.data                  1620   135450624
+.bss                   2208   135452256
+.comment                 89           0
+Total                932892
+
+
+# the styles figures were read (digits): as-expected
+# the styles binary is stripped (no symbol or debug section): as-expected
+# probe styles (probe-emend-styles-write-xml, features emend,xml): file 940580, sections 932892, .text 727843
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-dates-write-xml --features dates --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 11.59s
+# the dates build exits 0: as-expected
+# the dates build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-dates-write-xml <run>/bins/dates
+$ stat -c %s <run>/bins/dates
+944676
+$ size -A <run>/bins/dates
+<run>/bins/dates  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                732227   134516752
+.fini                     7   135248979
+.rodata              105818   135249920
+.eh_frame_hdr         11884   135355740
+.eh_frame             59496   135367624
+.gcc_except_table      3448   135427120
+.tbss                    36   135437976
+.init_array               4   135437976
+.fini_array               4   135437980
+.data.rel.ro          20748   135437984
+.got                     84   135458732
+.data                  1620   135458816
+.bss                   2208   135460448
+.comment                 89           0
+Total                937716
+
+
+# the dates figures were read (digits): as-expected
+# the dates binary is stripped (no symbol or debug section): as-expected
+# probe dates (probe-emend-dates-write-xml, features dates): file 944676, sections 937716, .text 732227
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-formulas-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 7.51s
+# the formulas build exits 0: as-expected
+# the formulas build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-formulas-write-xml <run>/bins/formulas
+$ stat -c %s <run>/bins/formulas
+940580
+$ size -A <run>/bins/formulas
+<run>/bins/formulas  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                728787   134516752
+.fini                     7   135245539
+.rodata              105658   135245824
+.eh_frame_hdr         11884   135351484
+.eh_frame             59488   135363368
+.gcc_except_table      3440   135422856
+.tbss                    36   135433880
+.init_array               4   135433880
+.fini_array               4   135433884
+.data.rel.ro          20748   135433888
+.got                     84   135454636
+.data                  1620   135454720
+.bss                   2208   135456352
+.comment                 89           0
+Total                934100
+
+
+# the formulas figures were read (digits): as-expected
+# the formulas binary is stripped (no symbol or debug section): as-expected
+# probe formulas (probe-emend-formulas-write-xml, features emend,xml): file 940580, sections 934100, .text 728787
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-sheets-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 7.98s
+# the sheets build exits 0: as-expected
+# the sheets build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-sheets-write-xml <run>/bins/sheets
+$ stat -c %s <run>/bins/sheets
+985636
+$ size -A <run>/bins/sheets
+<run>/bins/sheets  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                763491   134516752
+.fini                     7   135280243
+.rodata              110298   135282688
+.eh_frame_hdr         12924   135392988
+.eh_frame             64384   135405912
+.gcc_except_table      3448   135470296
+.tbss                    36   135478424
+.init_array               4   135478424
+.fini_array               4   135478428
+.data.rel.ro          21260   135478432
+.got                     84   135499692
+.data                  1620   135499776
+.bss                   2208   135501408
+.comment                 89           0
+Total                979900
+
+
+# the sheets figures were read (digits): as-expected
+# the sheets binary is stripped (no symbol or debug section): as-expected
+# probe sheets (probe-emend-sheets-write-xml, features emend,xml): file 985636, sections 979900, .text 763491
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-fullstyles-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 8.07s
+# the fullstyles build exits 0: as-expected
+# the fullstyles build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-fullstyles-write-xml <run>/bins/fullstyles
+$ stat -c %s <run>/bins/fullstyles
+993828
+$ size -A <run>/bins/fullstyles
+<run>/bins/fullstyles  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                768243   134516752
+.fini                     7   135284995
+.rodata              110554   135286784
+.eh_frame_hdr         13028   135397340
+.eh_frame             64848   135410368
+.gcc_except_table      3448   135475216
+.tbss                    36   135482520
+.init_array               4   135482520
+.fini_array               4   135482524
+.data.rel.ro          21260   135482528
+.got                     84   135503788
+.data                  1620   135503872
+.bss                   2208   135505504
+.comment                 89           0
+Total                985476
+
+
+# the fullstyles figures were read (digits): as-expected
+# the fullstyles binary is stripped (no symbol or debug section): as-expected
+# probe fullstyles (probe-emend-fullstyles-write-xml, features emend,xml): file 993828, sections 985476, .text 768243
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 8.06s
+# the format build exits 0: as-expected
+# the format build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-format-write-xml <run>/bins/format
+$ stat -c %s <run>/bins/format
+997924
+$ size -A <run>/bins/format
+<run>/bins/format  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771795   134516752
+.fini                     7   135288547
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989576
+
+
+# the format figures were read (digits): as-expected
+# the format binary is stripped (no symbol or debug section): as-expected
+# probe format (probe-emend-format-write-xml, features emend,xml): file 997924, sections 989576, .text 771795
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-rowcol-write-xml --features rowcol --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.78s
+# the rowcol build exits 0: as-expected
+# the rowcol build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-rowcol-write-xml <run>/bins/rowcol
+$ stat -c %s <run>/bins/rowcol
+1075748
+$ size -A <run>/bins/rowcol
+<run>/bins/rowcol  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 840579   134516752
+.fini                      7   135357331
+.rodata               112570   135360512
+.eh_frame_hdr          14044   135473084
+.eh_frame              69832   135487128
+.gcc_except_table       3444   135556960
+.tbss                     36   135563896
+.init_array                4   135563896
+.fini_array                4   135563900
+.data.rel.ro           21804   135563904
+.got                      84   135585708
+.data                   1620   135585792
+.bss                    2208   135587424
+.comment                  89           0
+Total                1066368
+
+
+# the rowcol figures were read (digits): as-expected
+# the rowcol binary is stripped (no symbol or debug section): as-expected
+# probe rowcol (probe-emend-rowcol-write-xml, features rowcol): file 1075748, sections 1066368, .text 840579
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-metadata-write-xml --features metadata --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.20s
+# the metadata build exits 0: as-expected
+# the metadata build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-metadata-write-xml <run>/bins/metadata
+$ stat -c %s <run>/bins/metadata
+1047076
+$ size -A <run>/bins/metadata
+<run>/bins/metadata  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 814995   134516752
+.fini                      7   135331747
+.rodata               115194   135331840
+.eh_frame_hdr          13764   135447036
+.eh_frame              68384   135460800
+.gcc_except_table       3444   135529184
+.tbss                     36   135539352
+.init_array                4   135539352
+.fini_array                4   135539356
+.data.rel.ro           21748   135539360
+.got                      84   135561108
+.data                   1620   135561216
+.bss                    2208   135562848
+.comment                  89           0
+Total                1041624
+
+
+# the metadata figures were read (digits): as-expected
+# the metadata binary is stripped (no symbol or debug section): as-expected
+# probe metadata (probe-emend-metadata-write-xml, features metadata): file 1047076, sections 1041624, .text 814995
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-rules-write-xml --features rules --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.19s
+# the rules build exits 0: as-expected
+# the rules build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-rules-write-xml <run>/bins/rules
+$ stat -c %s <run>/bins/rules
+1042980
+$ size -A <run>/bins/rules
+<run>/bins/rules  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 813523   134516752
+.fini                      7   135330275
+.rodata               113018   135331840
+.eh_frame_hdr          13812   135444860
+.eh_frame              68656   135458672
+.gcc_except_table       3440   135527328
+.tbss                     36   135535096
+.init_array                4   135535096
+.fini_array                4   135535100
+.data.rel.ro           21904   135535104
+.got                      84   135557008
+.data                   1620   135557120
+.bss                    2208   135558752
+.comment                  89           0
+Total                1038448
+
+
+# the rules figures were read (digits): as-expected
+# the rules binary is stripped (no symbol or debug section): as-expected
+# probe rules (probe-emend-rules-write-xml, features rules): file 1042980, sections 1038448, .text 813523
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-tables-write-xml --features tables --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.29s
+# the tables build exits 0: as-expected
+# the tables build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-tables-write-xml <run>/bins/tables
+$ stat -c %s <run>/bins/tables
+1042980
+$ size -A <run>/bins/tables
+<run>/bins/tables  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 813187   134516752
+.fini                      7   135329939
+.rodata               114842   135331840
+.eh_frame_hdr          13572   135446684
+.eh_frame              67460   135460256
+.gcc_except_table       3448   135527716
+.tbss                     36   135535448
+.init_array                4   135535448
+.fini_array                4   135535452
+.data.rel.ro           21580   135535456
+.got                      84   135557036
+.data                   1620   135557120
+.bss                    2208   135558752
+.comment                  89           0
+Total                1038184
+
+
+# the tables figures were read (digits): as-expected
+# the tables binary is stripped (no symbol or debug section): as-expected
+# probe tables (probe-emend-tables-write-xml, features tables): file 1042980, sections 1038184, .text 813187
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-comments-write-xml --features comments --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.52s
+# the comments build exits 0: as-expected
+# the comments build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-comments-write-xml <run>/bins/comments
+$ stat -c %s <run>/bins/comments
+1063460
+$ size -A <run>/bins/comments
+<run>/bins/comments  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 830387   134516752
+.fini                      7   135347139
+.rodata               113754   135348224
+.eh_frame_hdr          13852   135461980
+.eh_frame              68784   135475832
+.gcc_except_table       3448   135544616
+.tbss                     36   135551640
+.init_array                4   135551640
+.fini_array                4   135551644
+.data.rel.ro           21772   135551648
+.got                      84   135573420
+.data                   1620   135573504
+.bss                    2208   135575136
+.comment                  89           0
+Total                1056092
+
+
+# the comments figures were read (digits): as-expected
+# the comments binary is stripped (no symbol or debug section): as-expected
+# probe comments (probe-emend-comments-write-xml, features comments): file 1063460, sections 1056092, .text 830387
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-images-write-xml --features images --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.28s
+# the images build exits 0: as-expected
+# the images build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-images-write-xml <run>/bins/images
+$ stat -c %s <run>/bins/images
+1055268
+$ size -A <run>/bins/images
+<run>/bins/images  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 823315   134516752
+.fini                      7   135340067
+.rodata               112954   135344128
+.eh_frame_hdr          13732   135457084
+.eh_frame              68248   135470816
+.gcc_except_table       3440   135539064
+.tbss                     36   135547448
+.init_array                4   135547448
+.fini_array                4   135547452
+.data.rel.ro           21848   135547456
+.got                      84   135569304
+.data                   1620   135569408
+.bss                    2208   135571040
+.comment                  89           0
+Total                1047632
+
+
+# the images figures were read (digits): as-expected
+# the images binary is stripped (no symbol or debug section): as-expected
+# probe images (probe-emend-images-write-xml, features images): file 1055268, sections 1047632, .text 823315
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-richtext-write-xml --features richtext --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.40s
+# the richtext build exits 0: as-expected
+# the richtext build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-richtext-write-xml <run>/bins/richtext
+$ stat -c %s <run>/bins/richtext
+1010212
+$ size -A <run>/bins/richtext
+<run>/bins/richtext  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 784003   134516752
+.fini                      7   135300755
+.rodata               111162   135303168
+.eh_frame_hdr          13252   135414332
+.eh_frame              65932   135427584
+.gcc_except_table       3448   135493516
+.tbss                     36   135502936
+.init_array                4   135502936
+.fini_array                4   135502940
+.data.rel.ro           21324   135502944
+.got                      84   135524268
+.data                   1620   135524352
+.bss                    2208   135525984
+.comment                  89           0
+Total                1003216
+
+
+# the richtext figures were read (digits): as-expected
+# the richtext binary is stripped (no symbol or debug section): as-expected
+# probe richtext (probe-emend-richtext-write-xml, features richtext): file 1010212, sections 1003216, .text 784003
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-richcomment-write-xml --features comments,richtext --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.85s
+# the richcomment build exits 0: as-expected
+# the richcomment build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-richcomment-write-xml <run>/bins/richcomment
+$ stat -c %s <run>/bins/richcomment
+1075748
+$ size -A <run>/bins/richcomment
+<run>/bins/richcomment  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 843667   134516752
+.fini                      7   135360419
+.rodata               113978   135360512
+.eh_frame_hdr          14084   135474492
+.eh_frame              69932   135488576
+.gcc_except_table       3444   135558508
+.tbss                     36   135568024
+.init_array                4   135568024
+.fini_array                4   135568028
+.data.rel.ro           21772   135568032
+.got                      84   135589804
+.data                   1620   135589888
+.bss                    2208   135591520
+.comment                  89           0
+Total                1070972
+
+
+# the richcomment figures were read (digits): as-expected
+# the richcomment binary is stripped (no symbol or debug section): as-expected
+# probe richcomment (probe-emend-richcomment-write-xml, features comments,richtext): file 1075748, sections 1070972, .text 843667
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-sheetprops-write-xml --features sheetprops --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.92s
+# the sheetprops build exits 0: as-expected
+# the sheetprops build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-sheetprops-write-xml <run>/bins/sheetprops
+$ stat -c %s <run>/bins/sheetprops
+1026596
+$ size -A <run>/bins/sheetprops
+<run>/bins/sheetprops  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 795107   134516752
+.fini                      7   135311859
+.rodata               111802   135315456
+.eh_frame_hdr          13524   135427260
+.eh_frame              67212   135440784
+.gcc_except_table       3448   135507996
+.tbss                     36   135514936
+.init_array                4   135514936
+.fini_array                4   135514940
+.data.rel.ro           21592   135514944
+.got                      84   135536536
+.data                   1620   135536640
+.bss                    2208   135538272
+.comment                  89           0
+Total                1016780
+
+
+# the sheetprops figures were read (digits): as-expected
+# the sheetprops binary is stripped (no symbol or debug section): as-expected
+# probe sheetprops (probe-emend-sheetprops-write-xml, features sheetprops): file 1026596, sections 1016780, .text 795107
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-printnames-write-xml --features metadata,sheetprops --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 14.13s
+# the printnames build exits 0: as-expected
+# the printnames build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-printnames-write-xml <run>/bins/printnames
+$ stat -c %s <run>/bins/printnames
+1083940
+$ size -A <run>/bins/printnames
+<run>/bins/printnames  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 844499   134516752
+.fini                      7   135361251
+.rodata               116410   135364608
+.eh_frame_hdr          14308   135481020
+.eh_frame              70968   135495328
+.gcc_except_table       3440   135566296
+.tbss                     36   135575800
+.init_array                4   135575800
+.fini_array                4   135575804
+.data.rel.ro           22180   135575808
+.got                      84   135597988
+.data                   1620   135598080
+.bss                    2208   135599712
+.comment                  89           0
+Total                1075900
+
+
+# the printnames figures were read (digits): as-expected
+# the printnames binary is stripped (no symbol or debug section): as-expected
+# probe printnames (probe-emend-printnames-write-xml, features metadata,sheetprops): file 1083940, sections 1075900, .text 844499
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-read-write-xml --features read --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 14.70s
+# the read build exits 0: as-expected
+# the read build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-read-write-xml <run>/bins/read
+$ stat -c %s <run>/bins/read
+1108516
+$ size -A <run>/bins/read
+<run>/bins/read  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 873603   134516752
+.fini                      7   135390355
+.rodata               115450   135393280
+.eh_frame_hdr          14092   135508732
+.eh_frame              69956   135522824
+.gcc_except_table       3448   135592780
+.tbss                     36   135600408
+.init_array                4   135600408
+.fini_array                4   135600412
+.data.rel.ro           22156   135600416
+.got                      84   135622572
+.data                   1620   135622656
+.bss                    2208   135624288
+.comment                  89           0
+Total                1102800
+
+
+# the read figures were read (digits): as-expected
+# the read binary is stripped (no symbol or debug section): as-expected
+# probe read (probe-emend-read-write-xml, features read): file 1108516, sections 1102800, .text 873603
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-copy-write-xml --features copy --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.34s
+# the copy build exits 0: as-expected
+# the copy build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-copy-write-xml <run>/bins/copy
+$ stat -c %s <run>/bins/copy
+1010212
+$ size -A <run>/bins/copy
+<run>/bins/copy  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 783667   134516752
+.fini                      7   135300419
+.rodata               111546   135303168
+.eh_frame_hdr          13196   135414716
+.eh_frame              65652   135427912
+.gcc_except_table       3444   135493564
+.tbss                     36   135502776
+.init_array                4   135502776
+.fini_array                4   135502780
+.data.rel.ro           21484   135502784
+.got                      84   135524268
+.data                   1620   135524352
+.bss                    2208   135525984
+.comment                  89           0
+Total                1003084
+
+
+# the copy figures were read (digits): as-expected
+# the copy binary is stripped (no symbol or debug section): as-expected
+# probe copy (probe-emend-copy-write-xml, features copy): file 1010212, sections 1003084, .text 783667
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-copycomments-write-xml --features copy,comments --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 13.90s
+# the copycomments build exits 0: as-expected
+# the copycomments build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-copycomments-write-xml <run>/bins/copycomments
+$ stat -c %s <run>/bins/copycomments
+1079844
+$ size -A <run>/bins/copycomments
+<run>/bins/copycomments  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 847027   134516752
+.fini                      7   135363779
+.rodata               114266   135364608
+.eh_frame_hdr          14068   135478876
+.eh_frame              69848   135492944
+.gcc_except_table       3440   135562792
+.tbss                     36   135571960
+.init_array                4   135571960
+.fini_array                4   135571964
+.data.rel.ro           21932   135571968
+.got                      84   135593900
+.data                   1620   135593984
+.bss                    2208   135595616
+.comment                  89           0
+Total                1074676
+
+
+# the copycomments figures were read (digits): as-expected
+# the copycomments binary is stripped (no symbol or debug section): as-expected
+# probe copycomments (probe-emend-copycomments-write-xml, features copy,comments): file 1079844, sections 1074676, .text 847027
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-charts-write-xml --features charts --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 15.36s
+# the charts build exits 0: as-expected
+# the charts build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-charts-write-xml <run>/bins/charts
+$ stat -c %s <run>/bins/charts
+1165860
+$ size -A <run>/bins/charts
+<run>/bins/charts  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 919091   134516752
+.fini                      7   135435843
+.rodata               119194   135438336
+.eh_frame_hdr          14948   135557532
+.eh_frame              74132   135572480
+.gcc_except_table       3440   135646612
+.tbss                     36   135652952
+.init_array                4   135652952
+.fini_array                4   135652956
+.data.rel.ro           22836   135652960
+.got                      84   135675796
+.data                   1620   135675904
+.bss                    2208   135677536
+.comment                  89           0
+Total                1157736
+
+
+# the charts figures were read (digits): as-expected
+# the charts binary is stripped (no symbol or debug section): as-expected
+# probe charts (probe-emend-charts-write-xml, features charts): file 1165860, sections 1157736, .text 919091
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-refs-write-xml --features refs --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.37s
+# the refs build exits 0: as-expected
+# the refs build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-refs-write-xml <run>/bins/refs
+$ stat -c %s <run>/bins/refs
+1002020
+$ size -A <run>/bins/refs
+<run>/bins/refs  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                777155   134516752
+.fini                     7   135293907
+.rodata              111034   135294976
+.eh_frame_hdr         13244   135406012
+.eh_frame             65888   135419256
+.gcc_except_table      3448   135485144
+.tbss                    36   135494616
+.init_array               4   135494616
+.fini_array               4   135494620
+.data.rel.ro          21452   135494624
+.got                     84   135516076
+.data                  1620   135516160
+.bss                   2208   135517792
+.comment                 89           0
+Total                996316
+
+
+# the refs figures were read (digits): as-expected
+# the refs binary is stripped (no symbol or debug section): as-expected
+# probe refs (probe-emend-refs-write-xml, features refs): file 1002020, sections 996316, .text 777155
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-rowcol-write-xml --features rowcol,refs --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 14.72s
+# the rowcolrefs build exits 0: as-expected
+# the rowcolrefs build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-rowcol-write-xml <run>/bins/rowcolrefs
+$ stat -c %s <run>/bins/rowcolrefs
+1133092
+$ size -A <run>/bins/rowcolrefs
+<run>/bins/rowcolrefs  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 890323   134516752
+.fini                      7   135407075
+.rodata               115482   135409664
+.eh_frame_hdr          14876   135525148
+.eh_frame              73908   135540024
+.gcc_except_table       3444   135613932
+.tbss                     36   135620472
+.init_array                4   135620472
+.fini_array                4   135620476
+.data.rel.ro           22572   135620480
+.got                      84   135643052
+.data                   1620   135643136
+.bss                    2208   135644768
+.comment                  89           0
+Total                1124700
+
+
+# the rowcolrefs figures were read (digits): as-expected
+# the rowcolrefs binary is stripped (no symbol or debug section): as-expected
+# probe rowcolrefs (probe-emend-rowcol-write-xml, features rowcol,refs): file 1133092, sections 1124700, .text 890323
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-autofit-write-xml --features autofit --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 14.82s
+# the autofit build exits 0: as-expected
+# the autofit build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-autofit-write-xml <run>/bins/autofit
+$ stat -c %s <run>/bins/autofit
+1100324
+$ size -A <run>/bins/autofit
+<run>/bins/autofit  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 859423   134516752
+.fini                      7   135376175
+.rodata               117658   135376896
+.eh_frame_hdr          14412   135494556
+.eh_frame              71496   135508968
+.gcc_except_table       3448   135580464
+.tbss                     36   135587192
+.init_array                4   135587192
+.fini_array                4   135587196
+.data.rel.ro           23084   135587200
+.got                      84   135610284
+.data                   1620   135610368
+.bss                    2208   135612000
+.comment                  89           0
+Total                1093616
+
+
+# the autofit figures were read (digits): as-expected
+# the autofit binary is stripped (no symbol or debug section): as-expected
+# probe autofit (probe-emend-autofit-write-xml, features autofit): file 1100324, sections 1093616, .text 859423
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-readautofit-write-xml --features autofit --profile size --target i686-unknown-linux-musl
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 10.58s
+# the readautofit build exits 0: as-expected
+# the readautofit build prints no warning: as-expected
+$ cp <target-root>/i686-unknown-linux-musl/size/probe-emend-readautofit-write-xml <run>/bins/readautofit
+$ stat -c %s <run>/bins/readautofit
+1161764
+$ size -A <run>/bins/readautofit
+<run>/bins/readautofit  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 916079   134516752
+.fini                      7   135432831
+.rodata               121018   135434240
+.eh_frame_hdr          14876   135555260
+.eh_frame              73752   135570136
+.gcc_except_table       3448   135643888
+.tbss                     36   135652280
+.init_array                4   135652280
+.fini_array                4   135652284
+.data.rel.ro           23532   135652288
+.got                      84   135675820
+.data                   1620   135675904
+.bss                    2208   135677536
+.comment                  89           0
+Total                1156800
+
+
+# the readautofit figures were read (digits): as-expected
+# the readautofit binary is stripped (no symbol or debug section): as-expected
+# probe readautofit (probe-emend-readautofit-write-xml, features autofit): file 1161764, sections 1156800, .text 916079
+# the fixture ctl-size was written as meant and is not empty: as-expected
+# control: the readers take exactly 12345, 10 and one symbol section from a planted size output: as-expected
+# the two rowcol builds are two binaries (rowcol,refs larger): as-expected
+# ## the earlier readings, read from their primaries
+$ git show e62944641124a9578f703e48e9c91f4359aee2c7:records/size-m8p2-2026-11-10-8065795.md | grep -F "feature's cost, "
+| the `charts` feature's cost, `probe-emend-charts-write-xml` over `probe-emend-format-write-xml`, outside the budget | 168128 | 167936 | 147264 |
+| the `copy` feature's cost, `probe-emend-copy-write-xml` over `probe-emend-format-write-xml`, outside the budget | 13492 | 12288 | 11856 |
+| the `images` feature's cost, `probe-emend-images-write-xml` over `probe-emend-format-write-xml`, outside the budget | 58008 | 53248 | 51472 |
+| the `comments` feature's cost, `probe-emend-comments-write-xml` over `probe-emend-format-write-xml`, outside the budget | 66388 | 65536 | 58464 |
+| the `read` feature's cost, `probe-emend-read-write-xml` over `probe-emend-format-write-xml`, outside the budget | 113192 | 110592 | 101776 |
+| the `rowcol` feature's cost, `probe-emend-rowcol-write-xml` over `probe-emend-format-write-xml`, outside the budget | 76872 | 77824 | 68976 |
+| the `sheetprops` feature's cost, `probe-emend-sheetprops-write-xml` over `probe-emend-format-write-xml`, outside the budget | 27188 | 28672 | 23296 |
+| the `richtext` feature's cost, `probe-emend-richtext-write-xml` over `probe-emend-format-write-xml`, outside the budget | 13624 | 12288 | 12192 |
+| the `tables` feature's cost, `probe-emend-tables-write-xml` over `probe-emend-format-write-xml`, outside the budget | 48592 | 45056 | 41376 |
+| the `rules` feature's cost, `probe-emend-rules-write-xml` over `probe-emend-format-write-xml`, outside the budget | 48856 | 45056 | 41712 |
+| the `metadata` feature's cost, `probe-emend-metadata-write-xml` over `probe-emend-format-write-xml`, outside the budget | 52032 | 49152 | 43184 |
+| the `dates` feature's cost, `probe-emend-dates-write-xml` over `probe-emend-styles-write-xml`, outside the budget | 4840 | 4096 | 4400 |
+$ git show e62944641124a9578f703e48e9c91f4359aee2c7:records/logs/m10p5-p4/gate.log | grep -E '^# (probe [a-z]+: |refs cost: |autofit cost over )'
+# probe format: 989576 section bytes, .text 771795
+# probe rowcol: 1066368 section bytes, .text 840579
+# probe rowcolrefs: 1124700 section bytes, .text 890323
+# probe read: 1102800 section bytes, .text 873603
+# probe autofit: 1093616 section bytes, .text 859423
+# probe readautofit: 1156800 section bytes, .text 916079
+# refs cost: rowcol,refs 1124700 - rowcol 1066368 = 58332
+# autofit cost over the core: 1093616 - 989576 = 104040
+# autofit cost over read: 1156800 - 1102800 = 54000
+# the gate log's six probe figures were read (digits): as-expected
+# the gate log's rowcol cost: 1066368 - 989576 = 76792; its read cost: 1102800 - 989576 = 113224
+# the earlier reading of dates is 4840 (read 4840): as-expected
+# the earlier reading of rowcol is 76792 (read 76792): as-expected
+# the earlier reading of metadata is 52032 (read 52032): as-expected
+# the earlier reading of rules is 48856 (read 48856): as-expected
+# the earlier reading of tables is 48592 (read 48592): as-expected
+# the earlier reading of comments is 66388 (read 66388): as-expected
+# the earlier reading of images is 58008 (read 58008): as-expected
+# the earlier reading of richtext is 13624 (read 13624): as-expected
+# the earlier reading of sheetprops is 27188 (read 27188): as-expected
+# the earlier reading of read is 113224 (read 113224): as-expected
+# the earlier reading of copy is 13492 (read 13492): as-expected
+# the earlier reading of charts is 168128 (read 168128): as-expected
+# the earlier reading of refs is 58332 (read 58332): as-expected
+# the earlier reading of autofit is 104040 (read 104040): as-expected
+# the earlier reading of autofit-read is 54000 (read 54000): as-expected
+# control: the record reader takes exactly 4840 from a planted row: as-expected
+# ## the budget
+# the budget: probe-emend-format-write-xml 989576 - probe-zip-xml 533216 = 456360, 2392 under the ceiling 458752
+# the budget is 456360, the 0.2.0 gate's: as-expected
+# ## the costs
+# cost dates: probe-emend-dates-write-xml (dates) 937716 - probe-emend-styles-write-xml (emend,xml) 932892 = 4824; earlier 4840, difference -16
+# cost rowcol: probe-emend-rowcol-write-xml (rowcol) 1066368 - probe-emend-format-write-xml (emend,xml) 989576 = 76792; earlier 76792, difference 0
+# cost metadata: probe-emend-metadata-write-xml (metadata) 1041624 - probe-emend-format-write-xml (emend,xml) 989576 = 52048; earlier 52032, difference 16
+# cost rules: probe-emend-rules-write-xml (rules) 1038448 - probe-emend-format-write-xml (emend,xml) 989576 = 48872; earlier 48856, difference 16
+# cost tables: probe-emend-tables-write-xml (tables) 1038184 - probe-emend-format-write-xml (emend,xml) 989576 = 48608; earlier 48592, difference 16
+# cost comments: probe-emend-comments-write-xml (comments) 1056092 - probe-emend-format-write-xml (emend,xml) 989576 = 66516; earlier 66388, difference 128
+# cost images: probe-emend-images-write-xml (images) 1047632 - probe-emend-format-write-xml (emend,xml) 989576 = 58056; earlier 58008, difference 48
+# cost richtext: probe-emend-richtext-write-xml (richtext) 1003216 - probe-emend-format-write-xml (emend,xml) 989576 = 13640; earlier 13624, difference 16
+# cost sheetprops: probe-emend-sheetprops-write-xml (sheetprops) 1016780 - probe-emend-format-write-xml (emend,xml) 989576 = 27204; earlier 27188, difference 16
+# cost read: probe-emend-read-write-xml (read) 1102800 - probe-emend-format-write-xml (emend,xml) 989576 = 113224; earlier 113224, difference 0
+# cost copy: probe-emend-copy-write-xml (copy) 1003084 - probe-emend-format-write-xml (emend,xml) 989576 = 13508; earlier 13492, difference 16
+# cost charts: probe-emend-charts-write-xml (charts) 1157736 - probe-emend-format-write-xml (emend,xml) 989576 = 168160; earlier 168128, difference 32
+# cost refs: probe-emend-rowcol-write-xml (rowcol,refs) 1124700 - probe-emend-rowcol-write-xml (rowcol) 1066368 = 58332; earlier 58332, difference 0
+# cost autofit: probe-emend-autofit-write-xml (autofit) 1093616 - probe-emend-format-write-xml (emend,xml) 989576 = 104040; earlier 104040, difference 0
+# cost autofit-read: probe-emend-readautofit-write-xml (autofit) 1156800 - probe-emend-read-write-xml (read) 1102800 = 54000; earlier 54000, difference 0
+# control: abs reads 2001 from -2001 and 7 from 7: as-expected
+# ## the 0.2.0 gate's six probes against this run's (not judged)
+# format: gate 989576, now 989576; rowcol: gate 1066368, now 1066368; rowcolrefs: gate 1124700, now 1124700
+# read: gate 1102800, now 1102800; autofit: gate 1093616, now 1093616; readautofit: gate 1156800, now 1156800
+# ## the record
+# the record's name: records/size-0060-2026-12-12-e629446.md
+# the record's sha256: c741c50be3d6b788c893412b738996212f7de1ae7ac722f691a12d68141700f5
+# the record is not empty and is ASCII alone: as-expected
+# the record holds no U+2014: as-expected
+# the record's probe table has 33 rows: as-expected
+# the record's cost table has 15 rows: as-expected
+# the record, as written:
+#     # Size, specs/0060 P1: 2026-12-12-e629446
+#     
+#     The stripped `i686-unknown-linux-musl` sizes of every size probe of the workspace,
+#     measured once at e62944641124a9578f703e48e9c91f4359aee2c7 by `records/logs/0060-p1/run.log`
+#     (`specs/0060-size-figures-at-one-commit.md`, "The measurement (P1)").
+#     Each build is `cargo build --locked -p size-probe --bin <probe> --features
+#     <set> --profile size --target i686-unknown-linux-musl` into one fresh target
+#     directory, the 0.2.0 gate's form (`records/logs/m10p5-p4/gate.log`); the binary is
+#     copied out after its build and measured with `stat -c %s` and `size -A`.
+#     The first twenty-nine builds are Milestone 8 part 2's, with its feature
+#     sets (`records/logs/m8p2-p3/size.log`); the refs probe is Milestone 10
+#     part 1's; the last three are the 0.2.0 gate's Milestone 10 builds. What
+#     each probe does is described in `records/size-m8p2-2026-11-10-8065795.md` and the
+#     Milestone 10 size records. No library source, lock file, probe source or
+#     toolchain pin changed since the 0.2.0 gate's commit 8cfdf2d04aec619e9ecea17c038b106ed5a131e4.
+#     
+#     ## The probes
+#     
+#     | Binary | Features | File bytes | Section bytes | .text bytes |
+#     | --- | --- | --- | --- | --- |
+#     | `probe-zip` | none | 473636 | 464320 | 364751 |
+#     | `probe-zip-xml` | `xml` | 539172 | 533216 | 411155 |
+#     | `probe-zip-xml-write` | `xml` | 612900 | 606004 | 461107 |
+#     | `probe-emend-copy` | `emend` | 584228 | 579588 | 441139 |
+#     | `probe-emend-edit` | `emend` | 649764 | 641964 | 489395 |
+#     | `probe-emend-edit-xml` | `emend,xml` | 666148 | 658108 | 502275 |
+#     | `probe-emend-package-xml` | `emend,xml` | 866852 | 857560 | 672435 |
+#     | `probe-emend-cells-xml` | `emend,xml` | 907812 | 902848 | 702355 |
+#     | `probe-emend-cells-write-xml` | `emend,xml` | 916004 | 906764 | 705635 |
+#     | `probe-emend-styles-write-xml` | `emend,xml` | 940580 | 932892 | 727843 |
+#     | `probe-emend-dates-write-xml` | `dates` | 944676 | 937716 | 732227 |
+#     | `probe-emend-formulas-write-xml` | `emend,xml` | 940580 | 934100 | 728787 |
+#     | `probe-emend-sheets-write-xml` | `emend,xml` | 985636 | 979900 | 763491 |
+#     | `probe-emend-fullstyles-write-xml` | `emend,xml` | 993828 | 985476 | 768243 |
+#     | `probe-emend-format-write-xml` | `emend,xml` | 997924 | 989576 | 771795 |
+#     | `probe-emend-rowcol-write-xml` | `rowcol` | 1075748 | 1066368 | 840579 |
+#     | `probe-emend-metadata-write-xml` | `metadata` | 1047076 | 1041624 | 814995 |
+#     | `probe-emend-rules-write-xml` | `rules` | 1042980 | 1038448 | 813523 |
+#     | `probe-emend-tables-write-xml` | `tables` | 1042980 | 1038184 | 813187 |
+#     | `probe-emend-comments-write-xml` | `comments` | 1063460 | 1056092 | 830387 |
+#     | `probe-emend-images-write-xml` | `images` | 1055268 | 1047632 | 823315 |
+#     | `probe-emend-richtext-write-xml` | `richtext` | 1010212 | 1003216 | 784003 |
+#     | `probe-emend-richcomment-write-xml` | `comments,richtext` | 1075748 | 1070972 | 843667 |
+#     | `probe-emend-sheetprops-write-xml` | `sheetprops` | 1026596 | 1016780 | 795107 |
+#     | `probe-emend-printnames-write-xml` | `metadata,sheetprops` | 1083940 | 1075900 | 844499 |
+#     | `probe-emend-read-write-xml` | `read` | 1108516 | 1102800 | 873603 |
+#     | `probe-emend-copy-write-xml` | `copy` | 1010212 | 1003084 | 783667 |
+#     | `probe-emend-copycomments-write-xml` | `copy,comments` | 1079844 | 1074676 | 847027 |
+#     | `probe-emend-charts-write-xml` | `charts` | 1165860 | 1157736 | 919091 |
+#     | `probe-emend-refs-write-xml` | `refs` | 1002020 | 996316 | 777155 |
+#     | `probe-emend-rowcol-write-xml` | `rowcol,refs` | 1133092 | 1124700 | 890323 |
+#     | `probe-emend-autofit-write-xml` | `autofit` | 1100324 | 1093616 | 859423 |
+#     | `probe-emend-readautofit-write-xml` | `autofit` | 1161764 | 1156800 | 916079 |
+#     
+#     ## The budget
+#     
+#     The core probe over `probe-zip-xml`: 989576 - 533216 = 456360 section bytes,
+#     2392 under the ceiling of 458752. The 0.2.0 gate measured 456360; equal.
+#     
+#     ## The costs
+#     
+#     Each cost in section bytes, its subtraction written out, against its
+#     newest earlier reading: the 0.2.0 gate (`records/logs/m10p5-p4/gate.log`) for
+#     `rowcol`, `read`, `refs` and `autofit`, Milestone 8 part 2's record
+#     (`records/size-m8p2-2026-11-10-8065795.md`) for the rest. A difference above
+#     2000 section bytes either way is a FINDING, recorded and not fixed.
+#     
+#     | Feature | Over | Subtraction | Cost | Earlier | Difference | Judgment |
+#     | --- | --- | --- | --- | --- | --- | --- |
+#     | `dates` | the styles probe | `probe-emend-dates-write-xml` 937716 - `probe-emend-styles-write-xml` 932892 | 4824 | 4840 (`records/size-m8p2-2026-11-10-8065795.md`) | -16 | within 2000 |
+#     | `rowcol` | the core probe | `probe-emend-rowcol-write-xml` 1066368 - `probe-emend-format-write-xml` 989576 | 76792 | 76792 (`records/logs/m10p5-p4/gate.log`) | 0 | within 2000 |
+#     | `metadata` | the core probe | `probe-emend-metadata-write-xml` 1041624 - `probe-emend-format-write-xml` 989576 | 52048 | 52032 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `rules` | the core probe | `probe-emend-rules-write-xml` 1038448 - `probe-emend-format-write-xml` 989576 | 48872 | 48856 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `tables` | the core probe | `probe-emend-tables-write-xml` 1038184 - `probe-emend-format-write-xml` 989576 | 48608 | 48592 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `comments` | the core probe | `probe-emend-comments-write-xml` 1056092 - `probe-emend-format-write-xml` 989576 | 66516 | 66388 (`records/size-m8p2-2026-11-10-8065795.md`) | 128 | within 2000 |
+#     | `images` | the core probe | `probe-emend-images-write-xml` 1047632 - `probe-emend-format-write-xml` 989576 | 58056 | 58008 (`records/size-m8p2-2026-11-10-8065795.md`) | 48 | within 2000 |
+#     | `richtext` | the core probe | `probe-emend-richtext-write-xml` 1003216 - `probe-emend-format-write-xml` 989576 | 13640 | 13624 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `sheetprops` | the core probe | `probe-emend-sheetprops-write-xml` 1016780 - `probe-emend-format-write-xml` 989576 | 27204 | 27188 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `read` | the core probe | `probe-emend-read-write-xml` 1102800 - `probe-emend-format-write-xml` 989576 | 113224 | 113224 (`records/logs/m10p5-p4/gate.log`) | 0 | within 2000 |
+#     | `copy` | the core probe | `probe-emend-copy-write-xml` 1003084 - `probe-emend-format-write-xml` 989576 | 13508 | 13492 (`records/size-m8p2-2026-11-10-8065795.md`) | 16 | within 2000 |
+#     | `charts` | the core probe | `probe-emend-charts-write-xml` 1157736 - `probe-emend-format-write-xml` 989576 | 168160 | 168128 (`records/size-m8p2-2026-11-10-8065795.md`) | 32 | within 2000 |
+#     | `refs` | a build that has rowcol | `probe-emend-rowcol-write-xml` 1124700 - `probe-emend-rowcol-write-xml` 1066368 | 58332 | 58332 (`records/logs/m10p5-p4/gate.log`) | 0 | within 2000 |
+#     | `autofit` | the core probe | `probe-emend-autofit-write-xml` 1093616 - `probe-emend-format-write-xml` 989576 | 104040 | 104040 (`records/logs/m10p5-p4/gate.log`) | 0 | within 2000 |
+#     | `autofit` | a build that has read | `probe-emend-readautofit-write-xml` 1156800 - `probe-emend-read-write-xml` 1102800 | 54000 | 54000 (`records/logs/m10p5-p4/gate.log`) | 0 | within 2000 |
+#     
+#     The `refs` row's two binaries are `probe-emend-rowcol-write-xml` built
+#     with `rowcol,refs` and with `rowcol`; the `autofit` rows' are
+#     `probe-emend-autofit-write-xml` and `probe-emend-readautofit-write-xml`,
+#     each built with `autofit`, which turns on `dates` and `read`, over the
+#     core probe and over `probe-emend-read-write-xml` built with `read`.
+#     
+#     ## Findings
+#     
+#     None.
+# ## the end
+$ git status --porcelain
+# the work tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+$ grep -r -l -F '<the NUL warning>' <run>/work
+# no output file of the run holds bash's NUL warning (grep exit 1, no line): as-expected
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# ## summary
+# FINDING lines: 0
+# STOP: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-12T17:57:41Z
+# run log checks all as expected: yes
+# ## the run's target removed, last
+$ du -s -B1 <target-root>
+166612992	<target-root>
+$ rm -r "${TR:?}"
+# the run's target is removed: yes
+# script exit status: 0
