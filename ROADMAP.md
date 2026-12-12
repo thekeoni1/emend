@@ -1586,7 +1586,7 @@ change and no release.
 |---|---|---|
 | P1 | the run and the size record | DONE 2026-12-12 (doc e629446, record e2d6b51 local; budget 456360, no finding) |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG line | DONE 2026-12-12 (doc bb0d432, code 3f1d55b, record 135d8ce local) |
-| Close | the close-out push, carrying f6b9f7e | briefed 2026-12-12 |
+| Close | the close-out push, carrying f6b9f7e | DONE and PUSHED 2026-12-12 (main at 3f3f6b6, no tag; record 6af5463 local) |
 
 ## Milestone 11: 0.3.0, formula calculation (APPROVED in outline 2026-12-08, SCOPED 2026-12-12)
 
@@ -1618,7 +1618,7 @@ keeps its cached value and is reported.
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | not started |
+| 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | `specs/0061-calc-survey-and-parser.md` APPROVED 2026-12-12 (decisions 1 to 3 A); P1 briefed |
 | 2 | values, operators, coercion and errors; function-free formulas evaluated from their precedents' cached values and compared with their own | not started |
 | 3 | functions, first set: lookup, logic, arithmetic and aggregates | not started |
 | 4 | functions, second set: dates, text and the rest of the 53 | not started |

@@ -1,7 +1,8 @@
 # 0060: the feature size figures at one commit
 
-Status: APPROVED 2026-12-12 (the maintainer, in the planning
-session: "One fresh run (Recommended)").
+Status: DONE and PUSHED 2026-12-12. APPROVED 2026-12-12 (the
+maintainer, in the planning session: "One fresh run
+(Recommended)").
 
 The README's feature table and the size table of
 `docs/measurements.md` cite three records taken at three commits
@@ -74,7 +75,7 @@ verified. The implementing session commits them as supplied.
 |---|---|---|
 | P1 | the run and the size record | DONE 2026-12-12 (doc e629446, record e2d6b51 local; ruling A) |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG line | DONE 2026-12-12 (doc bb0d432, code 3f1d55b, record 135d8ce local; rulings B to D) |
-| Close | the close-out push | briefed 2026-12-12 (ruling E) |
+| Close | the close-out push | DONE and PUSHED 2026-12-12 (main at 3f3f6b6, seven commits, no tag; ci and msrv success; record 6af5463 local; rulings E, F) |
 
 ## Out of scope
 
@@ -230,3 +231,50 @@ P2 is DONE.
    over its commits.
 5. The push needs planning's word after the dry run and the
    maintainer's authorisation typed in the implementing session.
+
+## Planning ruling F: the close-out dry run and the word (2026-12-12)
+
+Read from primaries: doc commit 3f3f6b6 (two blobs equal to the
+brief's hashes, the GN lines present), the range 490f545..HEAD of
+seven commits, `git ls-remote origin` (main 490f545; tags v0.1.0,
+v0.1.1, v0.1.2, v0.2.0), the driver 9fcae51f... as a diff against
+`records/logs/0059-close/close.sh`, which planning read in full
+(constants, the range's texts and one new `clock_offset` step in
+`post`), and dry1 pre.log 48f0e39a... (984 lines, 113 as
+expected, 0 not, FINDING 0, exit status 0, privacy 7 commits 3377
+blobs 0 findings, nine gate PASS lines, 0 home paths).
+
+1. Planning's word is given for the logged `pre`, the push of
+   `main` with no tag, `post` and the record commit, with this
+   driver unchanged.
+2. The saved `rate-limit-<n>` responses stay under the run
+   directory and are not committed. The log's printed samples are
+   the record of the offset.
+3. The maintainer's authorisation is the implementing session's
+   to hold: it reports the maintainer typed it there.
+
+## Planning verification: the close-out (2026-12-12)
+
+Read from primaries, not from the report.
+
+- Planning's own `git ls-remote origin`: main is 3f3f6b6; the
+  tags are v0.1.0, v0.1.1, v0.1.2 and v0.2.0, unchanged.
+- Record commit 6af5463, parent 3f3f6b6, six files under
+  `records/logs/0060-close/`. Each blob's sha256 equals the
+  report's. The driver is 9fcae51f..., the one the word named.
+- `pre.log`: 984 lines, 113 as expected, 0 not, FINDING 0, exit
+  status 0. `post.log`: 963 lines, 120 as expected, 0 not,
+  FINDING 0, exit status 0.
+- The push output: the pre-push scan over the range, 7 commits,
+  3377 blobs, 0 findings, then `490f545..3f3f6b6  main -> main`.
+- The clock offset is printed before the workflow runs are read:
+  three samples, 49.6, 49.3 and 49.0 s, the local clock behind.
+- ci run 49013115680 and msrv run 49013115674 concluded success
+  at 3f3f6b6; planning's own `gh run list` agrees.
+- The six files hold no home path and no non-ASCII byte.
+- Planning's own `scripts/privacy.sh --range 3f3f6b6..HEAD`: 1
+  commit, 3374 blobs, 0 findings.
+- The independent check answered yes to its three questions.
+
+specs/0060 is DONE. The record commit 6af5463 is local and goes
+with the next push.
