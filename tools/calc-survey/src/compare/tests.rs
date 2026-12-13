@@ -229,7 +229,10 @@ fn the_keys_are_fixed_and_name_every_class() {
                 b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
             })
     }));
-    for class in eval::Class::ALL {
+    // Every class the evaluator gives; the graph's cycle is --whole's alone
+    // (specs/0065 ruling I 12).
+    assert!(!keys.iter().any(|k| k.ends_with("refused.cycle")));
+    for class in super::evaluator_classes() {
         for set in ["", "first.", "second.", "third."] {
             assert!(keys.contains(&format!("{set}refused.{}", class.key())));
             let by = if set.is_empty() { "part2." } else { set };

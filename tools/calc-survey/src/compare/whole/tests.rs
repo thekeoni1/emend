@@ -1,0 +1,145 @@
+//! Tests of `--whole` over small generated workbooks (no corpus).
+
+use std::io::Cursor;
+
+use super::*;
+use crate::graph::tests::{row, workbook};
+
+fn count(counts: &Counts, key: &str) -> u64 {
+    counts.get(key).copied().unwrap_or(0)
+}
+
+#[test]
+fn each_formula_cell_gets_one_outcome_from_computed_precedents() {
+    let names = r#"<definedName name="Rate">Data!$A$1</definedName>"#;
+    let home = [
+        row(
+            1,
+            &[
+                ("A1", "<v>1</v>"),
+                ("B1", "<v>2</v>"),
+                // Agrees from computed precedents.
+                ("C1", "<f>A1+B1</f><v>3</v>"),
+                // Reads C1's computed value: 6.
+                ("D1", "<f>C1*2</f><v>6</v>"),
+                // C1's cached value says 3, but E1's cached value is stale: it
+                // agreed from cached precedents only if C1 were 4.
+                ("E1", "<f>C1+1</f><v>5</v>"),
+            ],
+        ),
+        row(
+            2,
+            &[
+                // A cycle of two, and a cell that reads itself.
+                ("A2", "<f>B2</f><v>0</v>"),
+                ("B2", "<f>A2</f><v>0</v>"),
+                ("C2", "<f>C2+1</f><v>0</v>"),
+                // Reads the cycle: stale.
+                ("D2", "<f>A2+1</f><v>1</v>"),
+                // Refused: the own sheet unnamed beside a named one.
+                ("E2", "<f>SUM(A1:Data!A1)</f><v>1</v>"),
+                // Reads a refused cell: stale.
+                ("F2", "<f>E2+1</f><v>2</v>"),
+            ],
+        ),
+        row(
+            3,
+            &[
+                // Kept: a function outside the 52; its cached value stands.
+                ("A3", "<f>NOPE(1)</f><v>7</v>"),
+                ("B3", "<f>A3+1</f><v>8</v>"),
+                // A name; ROW's argument gives no edge, so no cycle.
+                ("C3", "<f>Rate+ROW(C3)</f><v>13</v>"),
+                // An array formula is kept.
+                ("D3", r#"<f t="array" ref="D3">A1*2</f><v>2</v>"#),
+                // An empty text is kept.
+                ("E3", "<f></f><v>0</v>"),
+            ],
+        ),
+    ]
+    .join("");
+    let data = row(1, &[("A1", "<v>10</v>")]);
+    let counts = book(Cursor::new(workbook(names, &home, &data))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.read"), 14);
+    assert_eq!(get("whole.agree.same_double"), 4, "{counts:?}");
+    assert_eq!(get("whole.differ"), 1);
+    assert_eq!(get("whole.refused.cycle"), 3);
+    assert_eq!(get("whole.refused.range_operator"), 1);
+    assert_eq!(get("whole.stale"), 2);
+    assert_eq!(get("whole.kept"), 3);
+    assert_eq!(get("whole.kept.other_function"), 1);
+    assert_eq!(get("whole.kept.array"), 1);
+    assert_eq!(get("whole.kept.empty_text"), 1);
+    assert_eq!(get("whole.reads_kept"), 1);
+    let outcomes: u64 = counts
+        .iter()
+        .filter(|(k, _)| {
+            k.starts_with("whole.agree.")
+                || k.starts_with("whole.refused.")
+                || ["whole.differ", "whole.kept", "whole.stale"].contains(&k.as_str())
+        })
+        .map(|(_, n)| *n)
+        .sum();
+    assert_eq!(outcomes, 14);
+    // Each cycle edge by its form: three references, direct, outside any
+    // listed call.
+    assert_eq!(get("whole.cycle.edge.reference.direct.none.none"), 3);
+    assert_eq!(get("whole.fn.ROW.read"), 1);
+    assert_eq!(get("whole.fn.ROW.agree"), 1);
+}
+
+#[test]
+fn a_cell_that_agreed_from_cached_precedents_and_differs_is_counted_apart() {
+    let home = row(
+        1,
+        &[
+            ("A1", "<v>1</v>"),
+            // Cached 5, computed 2.
+            ("B1", "<f>A1+1</f><v>5</v>"),
+            // Agrees with B1's cached 5; differs with its computed 2.
+            ("C1", "<f>ROUND(B1*2,0)</f><v>10</v>"),
+        ],
+    );
+    let counts = book(Cursor::new(workbook("", &home, ""))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.differ"), 2);
+    assert_eq!(get("whole.changed"), 1);
+    assert_eq!(get("whole.changed.fn.ROUND"), 1);
+    assert_eq!(get("whole.changed.precedent.differ"), 1);
+}
+
+#[test]
+fn offset_reaching_a_cell_not_yet_computed_is_refused_as_order() {
+    let home = row(
+        1,
+        &[
+            ("A1", "<v>1</v>"),
+            // OFFSET's first argument gives no edge, and the cell it reaches
+            // is none.
+            ("C1", "<f>OFFSET(A1,0,3)</f><v>2</v>"),
+            ("D1", "<f>A1+1</f><v>2</v>"),
+        ],
+    );
+    let counts = book(Cursor::new(workbook("", &home, ""))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    // C1 comes before D1 in the order (no edge between them), so D1 is not
+    // yet computed.
+    assert_eq!(get("whole.read"), 2);
+    assert_eq!(get("whole.order"), 1);
+    assert_eq!(get("whole.refused.cell_refused"), 1);
+    assert_eq!(get("whole.agree.same_double"), 1);
+}
+
+#[test]
+fn the_keys_hold_each_outcome_and_function() {
+    let keys = keys();
+    assert!(keys.contains(&"whole.refused.cycle".to_string()));
+    assert!(keys.contains(&"by.whole.excel.stale".to_string()));
+    assert!(keys.contains(&"whole.fn.SLOPE.excel_agree".to_string()));
+    assert!(keys.contains(&"whole.kept.other_function".to_string()));
+    let mut sorted = keys.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(sorted.len(), keys.len());
+}

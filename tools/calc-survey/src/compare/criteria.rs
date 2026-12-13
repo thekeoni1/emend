@@ -74,9 +74,7 @@ pub fn keys() -> Vec<String> {
         keys.push(format!("criteria.cells.{p}"));
         keys.extend(KINDS.iter().map(|k| format!("criteria.operand.{p}.{k}")));
         keys.extend(
-            eval::Class::ALL
-                .iter()
-                .map(|c| format!("criteria.operand.{p}.refused.{}", c.key())),
+            super::evaluator_classes().map(|c| format!("criteria.operand.{p}.refused.{}", c.key())),
         );
     }
     keys

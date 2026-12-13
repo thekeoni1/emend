@@ -156,6 +156,14 @@
 //! one value for the whole workbook ([`choose_today`]). Each workbook
 //! counts its source once, `second.today.<cell|saved_day|day_before|
 //! day_after|none>`; no date is printed.
+//!
+//! # The whole workbook (`specs/0065`, planning's ruling I)
+//!
+//! `load` also keeps every formula cell for `--whole` ([`whole`]), which
+//! evaluates each workbook in the order of `emend_calc::graph`. The keys
+//! here leave out the class `cycle`, which the graph gives and `--whole`
+//! alone counts ([`evaluator_classes`]), so every other output is as
+//! before.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
@@ -173,9 +181,20 @@ use crate::byfunction::{self, PRODUCERS};
 
 mod criteria;
 mod diag;
+pub(crate) mod whole;
 
 /// A cell's cached value as read, or why it does not read.
 type Cached = Result<Value, &'static str>;
+
+/// The classes `emend_calc::eval::evaluate` gives: every class but `cycle`,
+/// which the graph gives (`specs/0065` ruling I 5) and `--whole` alone
+/// counts. The proof's, the comparison's and the criteria count's keys
+/// stay as they were (ruling I 12).
+pub(crate) fn evaluator_classes() -> impl Iterator<Item = &'static eval::Class> {
+    eval::Class::ALL
+        .iter()
+        .filter(|c| **c != eval::Class::Cycle)
+}
 
 /// The relative gap's bands, from the smallest; each band holds gaps below
 /// its bound and at or above the one before.
@@ -374,11 +393,7 @@ pub fn keys() -> Vec<String> {
         .iter()
         .map(|k| (*k).to_string()),
     );
-    keys.extend(
-        eval::Class::ALL
-            .iter()
-            .map(|c| format!("refused.{}", c.key())),
-    );
+    keys.extend(evaluator_classes().map(|c| format!("refused.{}", c.key())));
     // Part 2's keys, which each later set takes with its prefix.
     let base = keys.clone();
     // The first set: part 2's keys prefixed, and its own.
@@ -431,11 +446,7 @@ pub fn keys() -> Vec<String> {
             .iter()
             .map(|k| (*k).to_string())
             .collect();
-            outcomes.extend(
-                eval::Class::ALL
-                    .iter()
-                    .map(|c| format!("refused.{}", c.key())),
-            );
+            outcomes.extend(evaluator_classes().map(|c| format!("refused.{}", c.key())));
             keys.extend(outcomes.iter().map(|o| format!("by.{set}.{p}.{o}")));
         }
     }
@@ -1189,6 +1200,8 @@ struct Loaded {
     third: Vec<Candidate>,
     criteria: Vec<Candidate>,
     producer_key: &'static str,
+    /// Every formula cell, for `--whole` ([`whole`]).
+    all: Vec<whole::Cell>,
 }
 
 /// The comparison's counts of one workbook. Any refusal of emend's reader
@@ -1345,6 +1358,7 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
     let mut second: Vec<Candidate> = Vec::new();
     let mut third: Vec<Candidate> = Vec::new();
     let mut by_criteria: Vec<Candidate> = Vec::new();
+    let mut all: Vec<whole::Cell> = Vec::new();
     for (index, sheet) in workbook
         .sheets
         .iter()
@@ -1379,6 +1393,10 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
         let mut masters: HashMap<u32, Master> = HashMap::new();
         // Members: `si`, row and column, cached value, digits.
         let mut members: Vec<Member> = Vec::new();
+        // For `--whole`: each master's flags by `si`, and each member's
+        // `si` and place in `all`.
+        let mut master_flags: HashMap<u32, crate::analyse::Flags> = HashMap::new();
+        let mut member_slots: Vec<(u32, usize)> = Vec::new();
         let cells = package.cells(&sheet.part).map_err(|_| ())?;
         for cell in cells {
             let cell = cell.map_err(|_| ())?;
@@ -1392,7 +1410,16 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
             };
             let mut subtotal = false;
             if let Some(formula) = &cell.formula {
-                match book::step(formula, &ctx) {
+                let step = book::step(formula, &ctx);
+                all.push(whole::Cell::of(
+                    &step,
+                    &own,
+                    index,
+                    at,
+                    &formula.text,
+                    value.clone(),
+                ));
+                match step {
                     Step::Text(shape, facts) => {
                         if is_today(&formula.text) {
                             todays.push(value.clone());
@@ -1430,13 +1457,17 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
                             master: true,
                         } = formula.kind
                         {
+                            master_flags.insert(index, facts.flags);
                             masters.insert(
                                 index,
                                 (formula.text.clone(), at, h, subtotal, calls_criteria),
                             );
                         }
                     }
-                    Step::Member(index) => members.push((index, at, value.clone(), digits)),
+                    Step::Member(index) => {
+                        member_slots.push((index, all.len() - 1));
+                        members.push((index, at, value.clone(), digits));
+                    }
                     Step::EmptyText => {}
                 }
             }
@@ -1449,6 +1480,12 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
                     subtotal,
                 },
             );
+        }
+        for (index, slot) in member_slots {
+            let master = masters
+                .get(&index)
+                .map(|(text, from, ..)| (text.as_str(), *from));
+            all[slot].take_master(master, master_flags.get(&index));
         }
         for (index, at, value, digits) in members {
             let Some((text, from, h, subtotal, calls_criteria)) = masters.get(&index) else {
@@ -1519,6 +1556,7 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
         third,
         criteria: by_criteria,
         producer_key: producer(&mut package),
+        all,
     })
 }
 

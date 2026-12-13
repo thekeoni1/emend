@@ -92,6 +92,19 @@
 //! seen and every fixed key, 0 included, then the summary lines, each part
 //! that must add up said so. Exit status 0 when every workbook was read and
 //! every part adds up; 1 when not; 2 on a usage or directory error.
+//!
+//! With `--whole <corpus directory>` (`specs/0065`, "The graph and the
+//! whole workbook (P3)", planning's ruling I; `compare::whole`): every
+//! formula cell of each workbook evaluated in the order of
+//! `emend_calc::graph`, each precedent's value taken from what was
+//! computed, and compared with its cached value: one outcome per cell. It
+//! prints, under the same rule, one line per count of a workbook that is
+//! not 0, then `total` for every key seen and every fixed key, 0 included,
+//! then the summary lines, then one line `function\t<NAME>\t<proven|
+//! unproven>` for each of the 52: proven when a cell of an Excel-written
+//! workbook calls it and agrees (ruling I 11). Exit status 0 when every
+//! workbook was read, every graph was built and the outcomes add up to the
+//! cells read; 1 when not; 2 on a usage or directory error.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -111,7 +124,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -338,6 +351,7 @@ enum Mode {
     Functions,
     Criteria,
     Graph,
+    Whole,
 }
 
 fn main() -> ExitCode {
@@ -361,12 +375,14 @@ fn main() -> ExitCode {
         [flag, dir] if flag == "--functions" => (Mode::Functions, dir),
         [flag, dir] if flag == "--criteria" => (Mode::Criteria, dir),
         [flag, dir] if flag == "--graph" => (Mode::Graph, dir),
+        [flag, dir] if flag == "--whole" => (Mode::Whole, dir),
         [dir]
             if dir != "--proof"
                 && dir != "--compare"
                 && dir != "--functions"
                 && dir != "--criteria"
-                && dir != "--graph" =>
+                && dir != "--graph"
+                && dir != "--whole" =>
         {
             (Mode::Survey, dir)
         }
@@ -433,6 +449,17 @@ fn main() -> ExitCode {
             })
             .collect();
         print_graph(&books, other_files, &mut out)
+    } else if mode == Mode::Whole {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| compare::whole::book(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print_whole(&books, other_files, &mut out)
     } else {
         let books: Vec<_> = paths
             .into_iter()
@@ -789,6 +816,114 @@ fn print_graph(
     }
     let whole = add_up && get("workbook.unreadable") == 0 && !books.is_empty();
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    whole
+}
+
+/// Prints the `--whole` counts: one line per count of a workbook that is
+/// not 0, then `total` for every key seen and every fixed key, 0 included,
+/// then the summary, then each of the 52 functions proven or unproven.
+/// Whether it is whole: every workbook read, every graph built, and the
+/// outcomes add up to the cells read, in total and for each producer.
+fn print_whole(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(compare::whole::keys());
+    for p in byfunction::PRODUCERS {
+        keys.insert(format!("producer.{p}"));
+    }
+    keys.insert("workbook.read".to_string());
+    keys.insert("workbook.unreadable".to_string());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    // The outcomes of `prefix` (`whole.` or `by.whole.<producer>.`): each
+    // key under it but its read, its kept reasons and its findings.
+    let outcomes = |prefix: &str| -> u64 {
+        totals
+            .iter()
+            .filter_map(|(k, n)| {
+                let rest = k.strip_prefix(prefix)?;
+                let outcome = rest.starts_with("agree.")
+                    || rest.starts_with("refused.")
+                    || ["differ", "kept", "stale", "not_built"].contains(&rest);
+                outcome.then_some(*n)
+            })
+            .sum()
+    };
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let read = get("whole.read");
+    let mut checks = vec![(
+        "cells_are_the_outcomes".to_string(),
+        read == outcomes("whole."),
+    )];
+    let mut producers = 0;
+    for p in byfunction::PRODUCERS {
+        let read = get(&format!("by.whole.{p}.read"));
+        producers += read;
+        checks.push((
+            format!("{p}_cells_are_the_outcomes"),
+            read == outcomes(&format!("by.whole.{p}.")),
+        ));
+    }
+    checks.push(("producers_are_the_cells".to_string(), producers == read));
+    checks.push((
+        "kept_are_the_reasons".to_string(),
+        get("whole.kept")
+            == totals
+                .iter()
+                .filter(|(k, _)| k.starts_with("whole.kept."))
+                .map(|(_, n)| *n)
+                .sum::<u64>(),
+    ));
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\twhole_cells\t{read}");
+    let _ = writeln!(out, "summary\twhole_edges\t{}", get("whole.graph.edges"));
+    let mut add_up = true;
+    for (line, holds) in &checks {
+        let _ = writeln!(out, "summary\t{line}\t{}", yes(*holds));
+        add_up &= *holds;
+    }
+    let whole = add_up
+        && get("workbook.unreadable") == 0
+        && get("whole.graph.too_many_edges") == 0
+        && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    for (name, ..) in emend_calc::eval::functions::FUNCTIONS {
+        let proven = get(&format!("whole.fn.{name}.excel_agree")) > 0;
+        let _ = writeln!(
+            out,
+            "function\t{name}\t{}",
+            if proven { "proven" } else { "unproven" }
+        );
+    }
     whole
 }
 
