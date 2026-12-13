@@ -185,10 +185,11 @@ fn refusals_by_class_and_the_callers_reasons() {
         r#"<c r="A1" t="d"><v>2026-01-01</v></c><c r="B1"><f>A1:A2</f><v>1</v></c><c r="C1"><f>A1+1</f><v>1</v></c><c r="D1"><f>Nowhere!A1+1</f><v>1</v></c><c r="E1"><f>Data:Home!A1+1</f><v>1</v></c>"#,
         r#"<c r="A1"><v>x</v></c><c r="B1"><f>A1+1</f><v>1</v></c>"#,
     );
+    // B1's area takes the own row since P4, A1, a date: refused.
     assert_eq!(n(&c, "compare.refused"), 5);
-    assert_eq!(n(&c, "refused.area"), 1);
-    assert_eq!(n(&c, "refused.cell_refused"), 4);
-    assert_eq!(n(&c, "cell_refused.date"), 1);
+    assert_eq!(n(&c, "refused.area"), 0);
+    assert_eq!(n(&c, "refused.cell_refused"), 5);
+    assert_eq!(n(&c, "cell_refused.date"), 2);
     assert_eq!(n(&c, "cell_refused.unknown_sheet"), 1);
     assert_eq!(n(&c, "cell_refused.sheet_range"), 1);
     assert_eq!(n(&c, "cell_refused.unreadable"), 1);
@@ -197,10 +198,18 @@ fn refusals_by_class_and_the_callers_reasons() {
 #[test]
 fn the_keys_are_fixed_and_name_every_class() {
     let keys = keys();
+    // A listed function's name, upper case, is the part after `first.fn.`.
     assert!(keys.iter().all(|k| {
-        k.bytes().all(|b| {
-            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
-        })
+        let (fixed, name) = match k.strip_prefix("first.fn.") {
+            Some(rest) => rest
+                .split_once('.')
+                .map_or((k.as_str(), ""), |(f, w)| (w, f)),
+            None => (k.as_str(), ""),
+        };
+        crate::byfunction::FIRST_SET.contains(&name) == !name.is_empty()
+            && fixed.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
+            })
     }));
     for class in eval::Class::ALL {
         assert!(keys.contains(&format!("refused.{}", class.key())));
@@ -347,4 +356,147 @@ fn the_application_element_is_matched_by_its_exact_local_name() {
     assert_eq!(application("<Application />"), Some(""));
     assert_eq!(application("<a:b:Application>Y</a:b:Application>"), None);
     assert_eq!(application("<DocSecurity>0</DocSecurity>"), None);
+}
+
+/// Two rows of Home: `row1` and `row2` (the `<c>` elements as given).
+fn run_rows(row1: &str, row2: &str) -> Counts {
+    run(&format!(r#"{row1}</row><row r="2">{row2}"#), "")
+}
+
+#[test]
+fn a_shared_formula_is_moved_by_its_members_place() {
+    // specs/0063 P4: each component not held by `$` moves; off the sheet,
+    // none.
+    assert_eq!(
+        translate("A1+$B$2+C$3+$D4", 2, 1).as_deref(),
+        Some("B3+$B$2+D$3+$D6")
+    );
+    assert_eq!(translate("SUM(A:A)", 5, 1).as_deref(), Some("SUM(B:B)"));
+    assert_eq!(translate("SUM(1:2)", 1, 3).as_deref(), Some("SUM(2:3)"));
+    assert_eq!(
+        translate("Data!A1&\"A1\"", 1, 0).as_deref(),
+        Some("Data!A2&\"A1\"")
+    );
+    assert_eq!(translate("A1", 0, 0).as_deref(), Some("A1"));
+    // The sheet's edges: one inside, at, one past.
+    assert_eq!(translate("A1048575", 1, 0).as_deref(), Some("A1048576"));
+    assert_eq!(translate("A1048575", 2, 0), None);
+    assert_eq!(translate("XFC1", 0, 1).as_deref(), Some("XFD1"));
+    assert_eq!(translate("XFC1", 0, 2), None);
+    assert_eq!(translate("A2", -1, 0).as_deref(), Some("A1"));
+    assert_eq!(translate("A2", -2, 0), None);
+    assert_eq!(translate("\"", 1, 0), None);
+    for (n, l) in [
+        (1, "A"),
+        (26, "Z"),
+        (27, "AA"),
+        (702, "ZZ"),
+        (703, "AAA"),
+        (16384, "XFD"),
+    ] {
+        assert_eq!(letters(n), l);
+    }
+}
+
+#[test]
+fn the_first_set_cells_are_read_beside_part_twos_members_included() {
+    // B1 and G1 call first-set functions; C1 is part 2's; D1 holds a name;
+    // E1 is a shared master over E1:F1 and F1 its member, SUM(B1) there.
+    let c = run(
+        r#"<c r="A1"><v>2</v></c><c r="B1"><f>SUM(A1)</f><v>2</v></c><c r="C1"><f>A1*3</f><v>6</v></c><c r="D1"><f>SUM(A1)+Rate</f><v>4</v></c><c r="E1"><f t="shared" ref="E1:F1" si="0">SUM(A1)</f><v>2</v></c><c r="F1"><f t="shared" si="0"/><v>2</v></c><c r="G1"><f>ROUND(A1,0)</f><v>2</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "compare.read"), 1);
+    assert_eq!(n(&c, "first.compare.read"), 4);
+    assert_eq!(n(&c, "first.agree.same_double"), 4);
+    assert_eq!(n(&c, "by.first.absent.read"), 4);
+    assert_eq!(n(&c, "by.first.absent.evaluated"), 4);
+    assert_eq!(n(&c, "by.first.absent.agree.same_double"), 4);
+    assert_eq!(n(&c, "by.part2.absent.read"), 1);
+    assert_eq!(n(&c, "first.fn.SUM.read"), 3);
+    assert_eq!(n(&c, "first.fn.ROUND.read"), 1);
+    // A member read as its master's text unmoved would be SUM(A1) = 2 too;
+    // one whose cached value is that of SUM(B1) tells the two apart.
+    let c = run(
+        r#"<c r="A1"><v>2</v></c><c r="B1"><v>5</v></c><c r="C1"><f t="shared" ref="C1:D1" si="0">SUM(A1)</f><v>2</v></c><c r="D1"><f t="shared" si="0"/><v>5</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "first.agree.same_double"), 2);
+    // A member moved off the sheet is read and not evaluated.
+    let c = run(
+        r#"<c r="XFC1"><f t="shared" ref="XFC1:XFD1" si="0">SUM(XFD1)</f><v>0</v></c><c r="XFD1"><f t="shared" si="0"/><v>0</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "first.compare.read"), 2);
+    assert_eq!(n(&c, "first.compare.member_out_of_grid"), 1);
+    assert_eq!(n(&c, "by.first.absent.member_out_of_grid"), 1);
+    assert_eq!(n(&c, "first.compare.evaluated"), 1);
+}
+
+#[test]
+fn the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals() {
+    let c = run_rows(
+        r#"<c r="A1"><v>1</v></c><c r="B1"><f>SUBTOTAL(9,A1)</f><v>1</v></c><c r="C1"><f>SUBTOTAL(9,A1:B2)</f><v>4</v></c><c r="D1"><f>ROW()+COLUMN()</f><v>5</v></c><c r="E1"><f>COUNTIF(Z:Z,"")</f><v>1048576</v></c><c r="F1"><f>COUNTIF(A:A,"")</f><v>1048574</v></c>"#,
+        r#"<c r="A2"><v>3</v></c><c r="B2"><f t="shared" ref="B2" si="0">SUBTOTAL(9,A2)</f><v>3</v></c>"#,
+    );
+    // C1 skips B1 and B2, which hold SUBTOTAL: 1 + 3. D1 is row 1, column
+    // 4. E1: column Z past the cells in use; F1: A1 and A2 in use.
+    assert_eq!(n(&c, "first.compare.read"), 6);
+    assert_eq!(n(&c, "first.agree.same_double"), 6);
+    // Part 2's area takes the own row.
+    let c = run_rows(
+        r#"<c r="A1"><v>7</v></c><c r="B1"><f>A1:A2</f><v>7</v></c>"#,
+        r#"<c r="A2"><v>8</v></c><c r="B2"><f>A1:A2</f><v>8</v></c>"#,
+    );
+    assert_eq!(n(&c, "compare.read"), 2);
+    assert_eq!(n(&c, "agree.same_double"), 2);
+    assert_eq!(n(&c, "by.part2.absent.evaluated"), 2);
+}
+
+#[test]
+fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
+    let values = Book {
+        sheets: HashMap::new(),
+        used: HashMap::new(),
+    };
+    let cell = |text: &str| Candidate {
+        own: String::new(),
+        text: Some(text.to_string()),
+        at: (1, 1),
+        value: Ok(Value::Number(1.0)),
+        digits: None,
+        functions: BTreeSet::new(),
+    };
+    let mut c = Counts::new();
+    count_one(&cell("ROUND(1)"), true, "excel", &values, &mut c);
+    count_one(&cell("NOPE(1)"), true, "excel", &values, &mut c);
+    count_one(&cell("DATE(1)"), false, "other", &values, &mut c);
+    assert_eq!(n(&c, "first.refused_function.ROUND"), 1);
+    assert_eq!(n(&c, "first.refused_function.other"), 1);
+    assert_eq!(n(&c, "refused_function.DATE"), 1);
+    assert_eq!(n(&c, "first.refused.argument_count"), 1);
+    assert_eq!(n(&c, "first.refused.function"), 1);
+    assert_eq!(n(&c, "by.first.excel.refused.function"), 1);
+    assert_eq!(n(&c, "by.other.excel.read"), 0);
+    assert_eq!(n(&c, "by.part2.other.refused.function"), 1);
+    assert!(c.keys().all(|k| !k.contains("NOPE")));
+}
+
+#[test]
+fn the_producer_reader_skips_comments() {
+    // specs/0063 ruling C 1.
+    assert_eq!(
+        application("<!-- <Application>Y</Application> --><Application>X</Application>"),
+        Some("X")
+    );
+    assert_eq!(application("<!--<Application>Y</Application>-->"), None);
+    assert_eq!(application("<!-- <Application>Y</Application>"), None);
+    assert_eq!(
+        application("<!----><Application>X</Application>"),
+        Some("X")
+    );
+    assert_eq!(
+        application("<!-- a -- b --><Application>X</Application>"),
+        Some("X")
+    );
 }

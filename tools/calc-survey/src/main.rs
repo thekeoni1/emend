@@ -41,7 +41,11 @@
 //! `total` for every comparison key, 0 included, then the summary lines.
 //! Exit status 0 when every workbook was read and read = evaluated +
 //! refused + unparsed; 1 when not; 2 on a usage or directory error. A
-//! difference does not change the exit status.
+//! difference does not change the exit status. From `specs/0063` P4 it
+//! also takes the first-set formula cells (`first.` keys; `compare`), and
+//! its summary gives both sets: the first set's read is evaluated +
+//! refused + unparsed + moved off the sheet, and both sets must account for
+//! every cell for the exit status 0.
 //!
 //! With `--functions <corpus directory>`, the count by producer and
 //! function (`specs/0063`, "The count by producer (P1)"; `byfunction`).
@@ -508,38 +512,55 @@ fn print_compare(
         );
     }
     let get = |key: &str| totals.get(key).copied().unwrap_or(0);
-    let agree: u64 = totals
-        .iter()
-        .filter(|(k, _)| k.starts_with("agree."))
-        .map(|(_, n)| *n)
-        .sum();
-    let differ = ["number", "text", "boolean", "error", "kind", "error_value"]
-        .iter()
-        .map(|k| get(&format!("differ.{k}")))
-        .sum::<u64>();
-    let accounted = get("compare.read")
-        == get("compare.evaluated") + get("compare.refused") + get("compare.unparsed");
-    let compared = get("compare.evaluated") == agree + differ;
     let yes = |b: bool| if b { "yes" } else { "no" };
     let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
-    let _ = writeln!(out, "summary\tformulas_read\t{}", get("compare.read"));
-    let _ = writeln!(out, "summary\tevaluated\t{}", get("compare.evaluated"));
-    let _ = writeln!(out, "summary\trefused\t{}", get("compare.refused"));
-    let _ = writeln!(out, "summary\tunparsed\t{}", get("compare.unparsed"));
-    let _ = writeln!(out, "summary\tagree\t{agree}");
-    let _ = writeln!(out, "summary\tdiffer\t{differ}");
-    let _ = writeln!(
-        out,
-        "summary\tread_is_evaluated_plus_refused_plus_unparsed\t{}",
-        yes(accounted)
-    );
-    let _ = writeln!(
-        out,
-        "summary\tevaluated_is_agree_plus_differ\t{}",
-        yes(compared)
-    );
-    let whole = accounted && compared && get("workbook.unreadable") == 0 && !books.is_empty();
+    // Part 2's set, then the first set (`first_` lines).
+    let mut both = true;
+    for prefix in ["", "first."] {
+        let line = if prefix.is_empty() { "" } else { "first_" };
+        let agree: u64 = totals
+            .iter()
+            .filter(|(k, _)| {
+                k.strip_prefix(prefix)
+                    .is_some_and(|rest| rest.starts_with("agree."))
+            })
+            .map(|(_, n)| *n)
+            .sum();
+        let differ = ["number", "text", "boolean", "error", "kind", "error_value"]
+            .iter()
+            .map(|k| get(&format!("{prefix}differ.{k}")))
+            .sum::<u64>();
+        let read = get(&format!("{prefix}compare.read"));
+        let evaluated = get(&format!("{prefix}compare.evaluated"));
+        let refused = get(&format!("{prefix}compare.refused"));
+        let unparsed = get(&format!("{prefix}compare.unparsed"));
+        let moved = get(&format!("{prefix}compare.member_out_of_grid"));
+        let accounted = read == evaluated + refused + unparsed + moved;
+        let compared = evaluated == agree + differ;
+        let _ = writeln!(out, "summary\t{line}formulas_read\t{read}");
+        let _ = writeln!(out, "summary\t{line}evaluated\t{evaluated}");
+        let _ = writeln!(out, "summary\t{line}refused\t{refused}");
+        let _ = writeln!(out, "summary\t{line}unparsed\t{unparsed}");
+        if !prefix.is_empty() {
+            let _ = writeln!(out, "summary\t{line}member_out_of_grid\t{moved}");
+        }
+        let _ = writeln!(out, "summary\t{line}agree\t{agree}");
+        let _ = writeln!(out, "summary\t{line}differ\t{differ}");
+        let _ = writeln!(
+            out,
+            "summary\t{line}read_is_evaluated_plus_refused_plus_unparsed{}\t{}",
+            if prefix.is_empty() { "" } else { "_plus_moved" },
+            yes(accounted)
+        );
+        let _ = writeln!(
+            out,
+            "summary\t{line}evaluated_is_agree_plus_differ\t{}",
+            yes(compared)
+        );
+        both &= accounted && compared;
+    }
+    let whole = both && get("workbook.unreadable") == 0 && !books.is_empty();
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
     whole
 }

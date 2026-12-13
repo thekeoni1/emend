@@ -112,15 +112,15 @@ pub const PRODUCERS: [&str; 3] = ["excel", "other", "absent"];
 /// What a formula text holds for this count: its listed functions and
 /// whether it is a first-set cell's text.
 #[derive(Clone, Default)]
-struct Holds {
-    functions: BTreeSet<String>,
-    first_set: bool,
+pub(crate) struct Holds {
+    pub(crate) functions: BTreeSet<String>,
+    pub(crate) first_set: bool,
 }
 
 /// The listed functions of a text's counts, and whether it is a first-set
 /// text: at least one function, all in [`FIRST_SET`], no other function,
 /// no name and no table reference.
-fn holds(counts: &Counts, flags: &Flags) -> Holds {
+pub(crate) fn holds(counts: &Counts, flags: &Flags) -> Holds {
     let functions: BTreeSet<String> = counts
         .keys()
         .filter_map(|k| k.strip_prefix("function."))

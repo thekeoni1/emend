@@ -66,19 +66,50 @@
 //!   name Excel writes; the root relationship is not followed) holds an
 //!   `Application` element whose text is `Microsoft Excel`; absent when the
 //!   entry or the element is missing. The text is compared and dropped.
+//!
+//! # The first-set cells (`specs/0063`, "Lookup and the comparison (P4)",
+//! planning's ruling L)
+//!
+//! Beside part 2's cells, the comparison takes the first-set formula cells
+//! of P1 (`byfunction`): a cell whose functions are all in the first set,
+//! at least one, holding no name and no table reference, whatever its plan
+//! key. A shared formula's member takes its master's text with each
+//! reference component not held by `$` moved by the member's rows and
+//! columns from the master ([`translate`]); a component moved off the
+//! sheet makes the member `compare.member_out_of_grid`, counted as read and
+//! not evaluated. The first-set cells' keys are part 2's keys with the
+//! prefix `first.`; part 2's keep theirs.
+//!
+//! The caller now gives each formula its own cell (row and column), each
+//! sheet's cells in use (the last row and the last column of the cells the
+//! sheet's part writes, whatever they hold), and whether a cell holds a
+//! formula that calls `SUBTOTAL` (a member: its master's). A cell is
+//! compared with its cached value; every precedent is read from its cached
+//! value; no chain of formulas is evaluated (ruling L 6).
+//!
+//! More keys, for both sets (`<set>` is `part2` or `first`):
+//! - `by.<set>.<producer>.<outcome>`, `<outcome>` one of `read`,
+//!   `evaluated`, `agree.<same_double|digits_15|text|boolean|error>`,
+//!   `differ`, `refused.<class>`, `unparsed` and `member_out_of_grid`;
+//! - `refused_function.<NAME>` (prefixed `first.` for the first set) for a
+//!   refusal that names a function, `<NAME>` printed only when it is one of
+//!   the 52 listed functions of the corpus, else `other`;
+//! - for the first set, `first.fn.<NAME>.<read|differ|refused>` for each
+//!   listed function the cell calls.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
 
 use emend::cells::{CellKind, SharedStrings};
 use emend::package::{Package, SheetKind};
-use emend::refs::Sheets;
+use emend::refs::{Axis, Kind, Sheets};
 use emend_calc::eval::{self, Cell, Cells};
 use emend_calc::parser::{self, Binary, Expr, Prefix};
 use emend_calc::value::{ErrorValue, Value};
 
 use crate::analyse::{Context, Counts, add};
 use crate::book::{self, Step};
+use crate::byfunction::{self, PRODUCERS};
 
 /// A cell's cached value as read, or why it does not read.
 type Cached = Result<Value, &'static str>;
@@ -165,12 +196,18 @@ pub(crate) fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str
 /// attributes (`specs/0062` ruling O 2): the text up to the next `<`.
 /// An empty element gives an empty text. A closing tag, a name that only
 /// ends in `Application`, and a comment or processing instruction are
-/// passed over. Entities are not decoded.
+/// passed over; a comment's text is skipped whole, to its `-->`
+/// (`specs/0063` ruling C 1). Entities are not decoded.
 fn application(xml: &str) -> Option<&str> {
     let mut from = 0;
     while let Some(at) = xml[from..].find('<') {
         let start = from + at + 1;
         let rest = &xml[start..];
+        if let Some(comment) = rest.strip_prefix("!--") {
+            // A comment that does not close ends the text.
+            from = start + 3 + comment.find("-->")? + 3;
+            continue;
+        }
         let name_len = rest
             .find(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
             .unwrap_or(rest.len());
@@ -268,6 +305,40 @@ pub fn keys() -> Vec<String> {
             .iter()
             .map(|c| format!("refused.{}", c.key())),
     );
+    // The first set: part 2's keys prefixed, and its own.
+    let first: Vec<String> = keys.iter().map(|k| format!("first.{k}")).collect();
+    keys.extend(first);
+    keys.push("first.compare.member_out_of_grid".to_string());
+    for f in byfunction::FIRST_SET {
+        for what in ["read", "differ", "refused"] {
+            keys.push(format!("first.fn.{f}.{what}"));
+        }
+    }
+    for set in ["part2", "first"] {
+        for p in PRODUCERS {
+            let mut outcomes: Vec<String> = [
+                "read",
+                "evaluated",
+                "agree.same_double",
+                "agree.digits_15",
+                "agree.text",
+                "agree.boolean",
+                "agree.error",
+                "differ",
+                "unparsed",
+                "member_out_of_grid",
+            ]
+            .iter()
+            .map(|k| (*k).to_string())
+            .collect();
+            outcomes.extend(
+                eval::Class::ALL
+                    .iter()
+                    .map(|c| format!("refused.{}", c.key())),
+            );
+            keys.extend(outcomes.iter().map(|o| format!("by.{set}.{p}.{o}")));
+        }
+    }
     keys
 }
 
@@ -307,6 +378,8 @@ fn cached(kind: CellKind, value: Option<&str>, sst: &SharedStrings) -> Cached {
 /// column), each with whether the cell holds a formula.
 struct Book {
     sheets: HashMap<String, SheetValues>,
+    /// Each sheet's last row and last column in use, by name in lower case.
+    used: HashMap<String, (u32, u32)>,
 }
 
 /// One sheet's cached values by (row, column).
@@ -318,6 +391,8 @@ struct Stored {
     value: Cached,
     formula: bool,
     digits: Option<u8>,
+    /// Whether the cell's formula (a member: its master's) calls `SUBTOTAL`.
+    subtotal: bool,
 }
 
 /// The caller of one formula: its own sheet, why a cell was refused, the
@@ -326,6 +401,8 @@ struct Stored {
 struct Caller<'a> {
     book: &'a Book,
     own: &'a str,
+    /// The formula's own row and column.
+    at: (u32, u32),
     refused: Option<&'static str>,
     magnitude: f64,
     formula_precedent: bool,
@@ -333,14 +410,40 @@ struct Caller<'a> {
     most: Option<u8>,
 }
 
+/// The sheet a reference names, by name in lower case, or why the caller
+/// refuses it.
+fn sheet_name(own: &str, sheet: Option<&eval::Sheet>) -> Result<String, &'static str> {
+    match sheet {
+        None => Ok(own.to_string()),
+        Some(s) if s.workbook.is_some() => Err("other_workbook"),
+        Some(s) if s.sheets == Sheets::Range => Err("sheet_range"),
+        Some(s) if s.sheets != Sheets::One => Err("no_sheet"),
+        Some(s) => Ok(s.name.to_lowercase()),
+    }
+}
+
 impl Cells for Caller<'_> {
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        Some(self.at)
+    }
+
+    fn used(&mut self, sheet: Option<&eval::Sheet>) -> Option<(u32, u32)> {
+        let name = sheet_name(self.own, sheet).ok()?;
+        self.book.used.get(&name).copied()
+    }
+
+    fn holds_subtotal(&mut self, cell: &Cell) -> bool {
+        sheet_name(self.own, cell.sheet.as_ref())
+            .ok()
+            .and_then(|name| self.book.sheets.get(&name))
+            .and_then(|cells| cells.get(&(cell.row, cell.column)))
+            .is_some_and(|stored| stored.subtotal)
+    }
+
     fn value(&mut self, cell: &Cell) -> Option<Value> {
-        let sheet = match &cell.sheet {
-            None => self.own.to_string(),
-            Some(s) if s.workbook.is_some() => return self.refuse("other_workbook"),
-            Some(s) if s.sheets == Sheets::Range => return self.refuse("sheet_range"),
-            Some(s) if s.sheets != Sheets::One => return self.refuse("no_sheet"),
-            Some(s) => s.name.to_lowercase(),
+        let sheet = match sheet_name(self.own, cell.sheet.as_ref()) {
+            Ok(name) => name,
+            Err(why) => return self.refuse(why),
         };
         let Some(cells) = self.book.sheets.get(&sheet) else {
             return self.refuse("unknown_sheet");
@@ -351,6 +454,7 @@ impl Cells for Caller<'_> {
                 value: Ok(v),
                 formula,
                 digits,
+                ..
             }) => {
                 self.formula_precedent |= *formula;
                 if let Value::Number(n) = v {
@@ -618,24 +722,40 @@ fn key(e: ErrorValue) -> String {
         .to_ascii_lowercase()
 }
 
-/// Evaluates one formula text against the book's cached values and counts
-/// the outcome.
-fn one(
-    text: &str,
-    own: &str,
-    cached_value: &Cached,
-    cached_digits: Option<u8>,
-    values: &Book,
-    counts: &mut Counts,
-) {
+/// A shared formula's member: its master's `si`, its row and column, its
+/// cached value and the cached number's stored digits.
+type Member = (u32, (u32, u32), Cached, Option<u8>);
+
+/// One formula cell to compare: its own sheet in lower case, its text
+/// (`None` for a member moved off the sheet), its own row and column, its
+/// cached value and the cached number's stored digits, and the listed
+/// functions it calls.
+struct Candidate {
+    own: String,
+    text: Option<String>,
+    at: (u32, u32),
+    value: Cached,
+    digits: Option<u8>,
+    functions: BTreeSet<String>,
+}
+
+/// Evaluates one formula cell against the book's cached values and counts
+/// the outcome under part 2's keys, and the name of the function a refusal
+/// names.
+fn one(c: &Candidate, values: &Book, counts: &mut Counts) -> Option<String> {
     add(counts, "compare.read", 1);
+    let Some(text) = &c.text else {
+        add(counts, "compare.member_out_of_grid", 1);
+        return None;
+    };
     let Ok(formula) = parser::parse(text) else {
         add(counts, "compare.unparsed", 1);
-        return;
+        return None;
     };
     let mut caller = Caller {
         book: values,
-        own,
+        own: &c.own,
+        at: c.at,
         refused: None,
         magnitude: 0.0,
         formula_precedent: false,
@@ -649,6 +769,7 @@ fn one(
             if let Some(why) = caller.refused {
                 add(counts, &format!("cell_refused.{why}"), 1);
             }
+            refusal.function
         }
         Ok(value) => {
             add(counts, "compare.evaluated", 1);
@@ -657,11 +778,122 @@ fn one(
                 formula_precedent: caller.formula_precedent,
                 fewest: caller.fewest,
                 most: caller.most,
-                cached_digits,
+                cached_digits: c.digits,
             };
-            compare(&value, cached_value, &formula, &operands, counts);
+            compare(&value, &c.value, &formula, &operands, counts);
+            None
         }
     }
+}
+
+/// The outcome of one cell's counts, as a `by.` key's last part.
+fn outcome(local: &Counts) -> String {
+    let has = |k: &str| local.get(k).copied().unwrap_or(0) > 0;
+    if has("compare.member_out_of_grid") {
+        return "member_out_of_grid".to_string();
+    }
+    if has("compare.unparsed") {
+        return "unparsed".to_string();
+    }
+    if let Some(k) = local.keys().find(|k| k.starts_with("refused.")) {
+        return k.clone();
+    }
+    if let Some(k) = local.keys().find(|k| k.starts_with("agree.")) {
+        return k.clone();
+    }
+    "differ".to_string()
+}
+
+/// Compares one cell of a set and counts it: its keys (prefixed for the
+/// first set), its outcome by producer, the function a refusal names, and
+/// for the first set its outcome by each listed function it calls.
+fn count_one(c: &Candidate, first: bool, producer: &str, values: &Book, counts: &mut Counts) {
+    let (prefix, set) = if first {
+        ("first.", "first")
+    } else {
+        ("", "part2")
+    };
+    let mut local = Counts::new();
+    let function = one(c, values, &mut local);
+    for (k, n) in &local {
+        add(counts, &format!("{prefix}{k}"), *n);
+    }
+    let outcome = outcome(&local);
+    add(counts, &format!("by.{set}.{producer}.read"), 1);
+    if outcome.starts_with("agree.") || outcome == "differ" {
+        add(counts, &format!("by.{set}.{producer}.evaluated"), 1);
+    }
+    add(counts, &format!("by.{set}.{producer}.{outcome}"), 1);
+    if let Some(name) = function {
+        let name = if byfunction::corpus_functions().any(|f| f == name) {
+            name
+        } else {
+            "other".to_string()
+        };
+        add(counts, &format!("{prefix}refused_function.{name}"), 1);
+    }
+    if first {
+        for f in &c.functions {
+            add(counts, &format!("first.fn.{f}.read"), 1);
+            if outcome == "differ" {
+                add(counts, &format!("first.fn.{f}.differ"), 1);
+            } else if outcome.starts_with("refused.") {
+                add(counts, &format!("first.fn.{f}.refused"), 1);
+            }
+        }
+    }
+}
+
+/// A shared formula's text moved by `rows` and `columns`, as a member
+/// placed that far from its master reads it: each reference component not
+/// held by `$` moves; `None` when one leaves the sheet or the text does
+/// not split.
+pub(crate) fn translate(text: &str, rows: i64, columns: i64) -> Option<String> {
+    let spans = emend::refs::spans(text).ok()?;
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    for span in &spans {
+        let Kind::Reference(reference) = &span.kind else {
+            continue;
+        };
+        for component in &reference.components {
+            let row = component.axis == Axis::Row;
+            let (by, max) = if row {
+                (rows, eval::area::MAX_ROW)
+            } else {
+                (columns, eval::area::MAX_COLUMN)
+            };
+            if component.absolute || by == 0 {
+                continue;
+            }
+            let moved = i64::from(component.index) + by;
+            if moved < 1 || moved > i64::from(max) {
+                return None;
+            }
+            out.push_str(&text[last..component.range.start]);
+            if row {
+                out.push_str(&moved.to_string());
+            } else {
+                out.push_str(&letters(moved));
+            }
+            last = component.range.end;
+        }
+    }
+    out.push_str(&text[last..]);
+    Some(out)
+}
+
+/// A column's letters, `A` for 1.
+fn letters(mut n: i64) -> String {
+    let mut out = Vec::new();
+    while n > 0 {
+        let rem = (n - 1) % 26;
+        // 0 to 25.
+        out.push(b'A' + rem as u8);
+        n = (n - 1) / 26;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
 }
 
 /// The comparison's counts of one workbook. Any refusal of emend's reader
@@ -677,10 +909,10 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         .collect();
     let mut values = Book {
         sheets: HashMap::new(),
+        used: HashMap::new(),
     };
-    // The plan.part2 formulas: (own sheet in lower case, text, cached, the
-    // cached number's stored digits).
-    let mut part2: Vec<(String, String, Cached, Option<u8>)> = Vec::new();
+    let mut part2: Vec<Candidate> = Vec::new();
+    let mut first: Vec<Candidate> = Vec::new();
     for sheet in workbook
         .sheets
         .iter()
@@ -692,10 +924,16 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             own_sheet: &own_upper,
             defined: &defined,
         };
-        let mut cells_of = HashMap::new();
+        let mut cells_of: SheetValues = HashMap::new();
+        // Masters by `si`: text, row and column, first-set holds, SUBTOTAL.
+        let mut masters: HashMap<u32, (String, (u32, u32), byfunction::Holds, bool)> =
+            HashMap::new();
+        // Members: `si`, row and column, cached value, digits.
+        let mut members: Vec<Member> = Vec::new();
         let cells = package.cells(&sheet.part).map_err(|_| ())?;
         for cell in cells {
             let cell = cell.map_err(|_| ())?;
+            let at = (cell.reference.row, cell.reference.col);
             let value = cached(cell.kind, cell.value.as_deref(), &sst);
             let digits = match (&value, cell.kind) {
                 (Ok(Value::Number(_)), CellKind::Number) => {
@@ -703,29 +941,88 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                 }
                 _ => None,
             };
-            if let Some(formula) = &cell.formula
-                && let Step::Text(shape, facts) = book::step(formula, &ctx)
-            {
-                let key = book::cached_key(cell.kind, cell.value.as_deref());
-                if book::plan_key(Some(facts.flags), shape, key) == "plan.part2" {
-                    part2.push((own.clone(), formula.text.clone(), value.clone(), digits));
+            let mut subtotal = false;
+            if let Some(formula) = &cell.formula {
+                match book::step(formula, &ctx) {
+                    Step::Text(shape, facts) => {
+                        subtotal = facts.counts.get("function.SUBTOTAL").copied().unwrap_or(0) > 0;
+                        let h = byfunction::holds(&facts.counts, &facts.flags);
+                        let key = book::cached_key(cell.kind, cell.value.as_deref());
+                        let candidate = || Candidate {
+                            own: own.clone(),
+                            text: Some(formula.text.clone()),
+                            at,
+                            value: value.clone(),
+                            digits,
+                            functions: h.functions.clone(),
+                        };
+                        if book::plan_key(Some(facts.flags), shape, key) == "plan.part2" {
+                            part2.push(candidate());
+                        }
+                        if h.first_set {
+                            first.push(candidate());
+                        }
+                        if let emend::cells::FormulaKind::Shared {
+                            index,
+                            master: true,
+                        } = formula.kind
+                        {
+                            masters.insert(index, (formula.text.clone(), at, h, subtotal));
+                        }
+                    }
+                    Step::Member(index) => members.push((index, at, value.clone(), digits)),
+                    Step::EmptyText => {}
                 }
             }
             cells_of.insert(
-                (cell.reference.row, cell.reference.col),
+                at,
                 Stored {
                     value,
                     formula: cell.formula.is_some(),
                     digits,
+                    subtotal,
                 },
             );
         }
+        for (index, at, value, digits) in members {
+            let Some((text, from, h, subtotal)) = masters.get(&index) else {
+                continue;
+            };
+            if let Some(stored) = cells_of.get_mut(&at) {
+                stored.subtotal = *subtotal;
+            }
+            if h.first_set {
+                first.push(Candidate {
+                    own: own.clone(),
+                    text: translate(
+                        text,
+                        i64::from(at.0) - i64::from(from.0),
+                        i64::from(at.1) - i64::from(from.1),
+                    ),
+                    at,
+                    value,
+                    digits,
+                    functions: h.functions.clone(),
+                });
+            }
+        }
+        let used = cells_of.keys().fold((0, 0), |(r, c), (row, column)| {
+            (r.max(*row), c.max(*column))
+        });
+        values.used.entry(own.clone()).or_insert(used);
         values.sheets.entry(own).or_insert(cells_of);
     }
     let mut counts = Counts::new();
-    add(&mut counts, producer(&mut package), 1);
-    for (own, text, value, digits) in &part2 {
-        one(text, own, value, *digits, &values, &mut counts);
+    let producer_key = producer(&mut package);
+    add(&mut counts, producer_key, 1);
+    let producer = producer_key
+        .strip_prefix("producer.")
+        .unwrap_or(producer_key);
+    for c in &part2 {
+        count_one(c, false, producer, &values, &mut counts);
+    }
+    for c in &first {
+        count_one(c, true, producer, &values, &mut counts);
     }
     Ok(counts)
 }
