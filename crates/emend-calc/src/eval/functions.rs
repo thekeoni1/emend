@@ -1,9 +1,10 @@
 //! The functions (`specs/0063-calc-functions-first-set.md`, "Areas and calls
-//! (P2)", "Aggregates (P3)" and "Lookup and the comparison (P4)"): the nine
-//! of logic and information and the three of arithmetic here; the nine
+//! (P2)", "Aggregates (P3)" and "Lookup and the comparison (P4)"; and
+//! `specs/0064-calc-functions-second-set.md`, "Dates (P1)"): the nine of
+//! logic and information and the three of arithmetic here; the nine
 //! aggregates in [`super::aggregate`], the five by criteria in
-//! [`super::criteria`] and the seven of lookup and reference in
-//! [`super::lookup`].
+//! [`super::criteria`], the seven of lookup and reference in
+//! [`super::lookup`] and the ten of dates in [`super::dates`].
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -92,7 +93,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 33] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 43] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -126,6 +127,16 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 33] = [
     ("ROWS", Function::Rows, 1, 1),
     ("COLUMN", Function::Column, 0, 1),
     ("OFFSET", Function::Offset, 3, 5),
+    ("DATE", Function::Date, 3, 3),
+    ("DAY", Function::Day, 1, 1),
+    ("MONTH", Function::Month, 1, 1),
+    ("YEAR", Function::Year, 1, 1),
+    ("WEEKDAY", Function::Weekday, 1, 2),
+    ("EDATE", Function::EDate, 2, 2),
+    ("EOMONTH", Function::EoMonth, 2, 2),
+    ("NETWORKDAYS", Function::NetworkDays, 2, 3),
+    ("TODAY", Function::Today, 0, 0),
+    ("DATEVALUE", Function::DateValue, 1, 1),
 ];
 
 /// A function the evaluator knows.
@@ -198,6 +209,26 @@ pub enum Function {
     Column,
     /// `OFFSET`
     Offset,
+    /// `DATE`
+    Date,
+    /// `DAY`
+    Day,
+    /// `MONTH`
+    Month,
+    /// `YEAR`
+    Year,
+    /// `WEEKDAY`
+    Weekday,
+    /// `EDATE`
+    EDate,
+    /// `EOMONTH`
+    EoMonth,
+    /// `NETWORKDAYS`
+    NetworkDays,
+    /// `TODAY`
+    Today,
+    /// `DATEVALUE`
+    DateValue,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -294,6 +325,16 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Rows
         | Function::Column
         | Function::Offset => super::lookup::apply(f, args.collect(), at, cells),
+        Function::Date
+        | Function::Day
+        | Function::Month
+        | Function::Year
+        | Function::Weekday
+        | Function::EDate
+        | Function::EoMonth
+        | Function::NetworkDays
+        | Function::Today
+        | Function::DateValue => super::dates::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }

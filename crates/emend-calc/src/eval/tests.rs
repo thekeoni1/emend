@@ -26,6 +26,10 @@ pub(crate) struct Grid {
     pub(crate) rows: Vec<(String, u32, RowState)>,
     /// The merged ranges (sheet name, top, left, bottom, right).
     pub(crate) merged: Vec<(String, u32, u32, u32, u32)>,
+    /// The date system given; `None` leaves the default.
+    pub(crate) epoch: Option<Epoch>,
+    /// Today's serial, when given.
+    pub(crate) today: Option<f64>,
 }
 
 impl Grid {
@@ -81,6 +85,14 @@ impl Cells for Grid {
     ) -> bool {
         let name = sheet.map_or(String::new(), |s| s.name.clone());
         self.merged.contains(&(name, top, left, bottom, right))
+    }
+
+    fn date_system(&self) -> Epoch {
+        self.epoch.unwrap_or(Epoch::Y1900)
+    }
+
+    fn today(&self) -> Option<f64> {
+        self.today
     }
 
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
@@ -584,8 +596,9 @@ fn each_refusal_class() {
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
-    assert_eq!(keys.len(), 12);
-    // One list: part 2's nine in order, then part 3's (ruling L 3).
+    assert_eq!(keys.len(), 14);
+    // One list: part 2's nine in order, then part 3's (ruling L 3), then
+    // part 4's (specs/0064 ruling A 4).
     assert_eq!(
         keys,
         [
@@ -600,12 +613,14 @@ fn each_refusal_class() {
             "cell_refused",
             "argument_count",
             "unbounded_area",
-            "array_argument"
+            "array_argument",
+            "today_not_given",
+            "date_order_regional"
         ]
     );
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 12);
+    assert_eq!(keys.len(), 14);
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

@@ -402,6 +402,14 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
     ) -> bool {
         self.0.is_merged(sheet, top, left, bottom, right)
     }
+
+    fn date_system(&self) -> super::Epoch {
+        self.0.date_system()
+    }
+
+    fn today(&self) -> Option<f64> {
+        self.0.today()
+    }
 }
 
 /// `SUMPRODUCT(a, ...)`.

@@ -472,10 +472,11 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
     let mut c = Counts::new();
     count_one(&cell("ROUND(1)"), true, "excel", &values, &mut c);
     count_one(&cell("NOPE(1)"), true, "excel", &values, &mut c);
-    count_one(&cell("DATE(1)"), false, "other", &values, &mut c);
+    // LEFT: one of the 52 not yet implemented (part 4 P2).
+    count_one(&cell("LEFT(1)"), false, "other", &values, &mut c);
     assert_eq!(n(&c, "first.refused_function.ROUND"), 1);
     assert_eq!(n(&c, "first.refused_function.other"), 1);
-    assert_eq!(n(&c, "refused_function.DATE"), 1);
+    assert_eq!(n(&c, "refused_function.LEFT"), 1);
     assert_eq!(n(&c, "first.refused.argument_count"), 1);
     assert_eq!(n(&c, "first.refused.function"), 1);
     assert_eq!(n(&c, "by.first.excel.refused.function"), 1);

@@ -84,6 +84,7 @@
 use std::cmp::Ordering;
 use std::fmt;
 
+pub use emend::dates::Epoch;
 use emend::refs::{Axis, Form, Qualifier, Sheets};
 
 use crate::parser::{Argument, Binary, Expr, Formula, Prefix, Token};
@@ -92,6 +93,7 @@ use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
 pub mod aggregate;
 pub mod area;
 pub mod criteria;
+pub mod dates;
 pub mod functions;
 pub mod lookup;
 
@@ -183,6 +185,21 @@ pub trait Cells {
         let _ = (sheet, top, left, bottom, right);
         false
     }
+
+    /// The workbook's date system, which the date functions read
+    /// (`specs/0064` ruling A 3). [`Epoch::Y1900`], the default, when it is
+    /// not given.
+    fn date_system(&self) -> Epoch {
+        Epoch::Y1900
+    }
+
+    /// Today's date as a serial in the workbook's date system, which
+    /// `TODAY` gives (`specs/0064` decision 2 and ruling A 3). `None`, the
+    /// default, when it is not given: then a call of `TODAY` is refused as
+    /// [`Class::TodayNotGiven`].
+    fn today(&self) -> Option<f64> {
+        None
+    }
 }
 
 /// A row's state, as [`Cells::row_state`] gives it.
@@ -239,13 +256,20 @@ pub enum Class {
     /// ([`Refusal::function`] holds the function's name; planning's rulings
     /// I 1 and K 2).
     ArrayArgument,
+    /// A call of `TODAY` when the caller gives no date ([`Cells::today`];
+    /// `specs/0064` decision 2).
+    TodayNotGiven,
+    /// A text read as a date whose order of day, month and year depends on
+    /// the region, or that has a two-digit year
+    /// ([`dates::text_to_date`]; `specs/0064` decision 3).
+    DateOrderRegional,
 }
 
 impl Class {
-    /// Every class, in order: part 2's nine, then those of part 3. One
-    /// list, so a count prints a key for each (planning's rulings E 5 and
-    /// L 3).
-    pub const ALL: [Class; 12] = [
+    /// Every class, in order: part 2's nine, then those of part 3, then
+    /// those of part 4. One list, so a count prints a key for each
+    /// (planning's rulings E 5 and L 3, and `specs/0064` ruling A 4).
+    pub const ALL: [Class; 14] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -258,6 +282,8 @@ impl Class {
         Class::ArgumentCount,
         Class::UnboundedArea,
         Class::ArrayArgument,
+        Class::TodayNotGiven,
+        Class::DateOrderRegional,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -275,6 +301,8 @@ impl Class {
             Class::ArgumentCount => "argument_count",
             Class::UnboundedArea => "unbounded_area",
             Class::ArrayArgument => "array_argument",
+            Class::TodayNotGiven => "today_not_given",
+            Class::DateOrderRegional => "date_order_regional",
         }
     }
 }
