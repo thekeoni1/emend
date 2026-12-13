@@ -526,6 +526,10 @@ fn render_number(section: &str, value: f64) -> Option<String> {
     }
     let negative = value < 0.0;
     let x = value.abs() * 100f64.powi(percents) / 1000f64.powi(scale);
+    // The scaled magnitude to 15 significant digits first, as Excel holds
+    // it: 0.285 as a percent is 28.499999999999996 in binary and 28.5 to
+    // Excel (specs/0064 ruling G 1).
+    let x: f64 = format!("{x:.14e}").parse().unwrap_or(x);
     let (int_digits, frac_digits) = round_half_up(x, frac_places.len());
     // The integer part: the digits, then each further place from the right
     // as its placeholder says.
@@ -1340,6 +1344,16 @@ mod tests {
         assert_eq!(code("\u{a3}0.00", 7.0), text("\u{a3}7.00"));
         assert_eq!(code("\u{a5}#,##0", 1000.0), text("\u{a5}1,000"));
         assert_eq!(code("0.0%;($0.0%)", -0.5), text("($50.0%)"));
+    }
+
+    #[test]
+    fn a_scaled_number_is_rounded_to_15_digits_before_its_places() {
+        // specs/0064 ruling G 1: each product is below the half in binary.
+        assert_eq!(code("0%", 0.285), text("29%"));
+        assert_eq!(code("0%", 0.575), text("58%"));
+        assert_eq!(code("0%", 1.005), text("101%"));
+        assert_eq!(code("0.0%", 0.0285), text("2.9%"));
+        assert_eq!(code("#,##0,", 28_500.0), text("29"));
     }
 
     #[test]
