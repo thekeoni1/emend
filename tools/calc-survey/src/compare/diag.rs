@@ -13,7 +13,13 @@
 //!   equals a text cell of the area other than the own cell, by place:
 //!   `own_row` first, then `own_column`, then `neither`, else `no`; when no
 //!   text cell equals it, whether a number cell's General text does
-//!   (`a.cached_in_area.as_number.<place>`).
+//!   (`a.cached_in_area.as_number.<place>`). Ruling N 5 adds three:
+//!   whether the area's top-left cell is a text cell equal to the cached
+//!   text (`a.cached_cell_top_left.yes` or `.no`), whether the area is
+//!   exactly one of its sheet's `mergeCell` ranges (`a.merged_range.yes`,
+//!   `.no`, or `.unknown` when the sheet's part was not read), and whether
+//!   every cell of the area but the top-left is empty
+//!   (`a.others_empty.yes` or `.no`).
 //! - b. Every number difference: whether the computed number, rounded to
 //!   the cached text's significant digits (half to even on the exact
 //!   decimal, as Rust's `{:e}` rounds), prints as the cached number does
@@ -69,11 +75,16 @@ pub(super) struct Raw {
     pub hidden: BTreeSet<u32>,
     /// Whether the part holds an `autoFilter` element.
     pub autofilter: bool,
+    /// The first and last row of the first `autoFilter` element's `ref`.
+    pub filter_rows: Option<(u32, u32)>,
+    /// The `mergeCell` ranges: first row, first column, last row, last
+    /// column.
+    pub merged: HashSet<(u32, u32, u32, u32)>,
     /// The cells, by row and column, that carry a `cm` attribute.
     pub cm: HashSet<(u32, u32)>,
 }
 
-/// Reads a sheet part's `row` and `c` start tags and its `autoFilter`
+/// Reads a sheet part's `row`, `c` and `mergeCell` start tags and its `autoFilter`
 /// element, by local name; comments are skipped whole.
 pub(super) fn raw(xml: &[u8]) -> Raw {
     let mut out = Raw::default();
@@ -129,7 +140,19 @@ pub(super) fn raw(xml: &[u8]) -> Raw {
                     out.cm.insert(at);
                 }
             }
-            b"autoFilter" => out.autofilter = true,
+            b"autoFilter" => {
+                out.autofilter = true;
+                if out.filter_rows.is_none()
+                    && let Some((r1, _, r2, _)) = attr(attrs, b"ref").and_then(range_ref)
+                {
+                    out.filter_rows = Some((r1, r2));
+                }
+            }
+            b"mergeCell" => {
+                if let Some(range) = attr(attrs, b"ref").and_then(range_ref) {
+                    out.merged.insert(range);
+                }
+            }
             _ => {}
         }
         i = j;
@@ -170,6 +193,18 @@ fn attr<'a>(attrs: &'a [u8], name: &[u8]) -> Option<&'a [u8]> {
         return Some(&attrs[k + 1..k + 1 + len]);
     }
     None
+}
+
+/// A range's first row, first column, last row and last column, as
+/// `B2:C5` gives (2, 2, 5, 3); one cell is a range of one.
+fn range_ref(r: &[u8]) -> Option<(u32, u32, u32, u32)> {
+    let mut parts = r.splitn(2, |b| *b == b':');
+    let a = cell_ref(parts.next()?)?;
+    let b = match parts.next() {
+        Some(p) => cell_ref(p)?,
+        None => a,
+    };
+    Some((a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)))
 }
 
 /// A cell reference's row and column, as `B12` gives (12, 2).
@@ -462,7 +497,15 @@ fn error_text(
         // The best place of a text cell, then of a number cell, that
         // equals the cached text: 0 own row, 1 own column, 2 neither.
         let (mut as_text, mut as_number) = (None::<u8>, None::<u8>);
+        let top_left = (b.rows.0, b.columns.0);
+        let (mut top_left_equal, mut others_empty) = (false, true);
         b.each(values, &c.own, |at, stored| {
+            let v = stored.map(|s| &s.value);
+            if at == top_left {
+                top_left_equal = matches!(v, Some(Ok(Value::Text(x))) if x == t);
+            } else if !matches!(v, None | Some(Ok(Value::Empty))) {
+                others_empty = false;
+            }
             if own_sheet && at == c.at {
                 return;
             }
@@ -497,6 +540,19 @@ fn error_text(
                 1,
             );
         }
+        add(
+            d,
+            &format!("a.cached_cell_top_left.{}", yes(top_left_equal)),
+            1,
+        );
+        let merged = match b.sheet_name(&c.own).and_then(|s| values.raw.get(s)) {
+            Some(raw) => yes(raw
+                .merged
+                .contains(&(b.rows.0, b.columns.0, b.rows.1, b.columns.1))),
+            None => "unknown",
+        };
+        add(d, &format!("a.merged_range.{merged}"), 1);
+        add(d, &format!("a.others_empty.{}", yes(others_empty)), 1);
     }
     add(d, &format!("a.array.{}", yes(c.array)), 1);
     let cm = match values.raw.get(&c.own) {

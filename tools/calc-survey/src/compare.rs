@@ -436,6 +436,28 @@ impl Cells for Caller<'_> {
         self.book.used.get(&name).copied()
     }
 
+    /// A hidden row inside the rows of the sheet's `autoFilter` range is
+    /// hidden by a filter; any other hidden row is hidden by hand
+    /// (planning's ruling N 4).
+    fn row_state(&mut self, sheet: Option<&eval::Sheet>, row: u32) -> eval::RowState {
+        let Some(raw) = sheet_name(self.own, sheet)
+            .ok()
+            .and_then(|name| self.book.raw.get(&name))
+        else {
+            return eval::RowState::Shown;
+        };
+        if !raw.hidden.contains(&row) {
+            eval::RowState::Shown
+        } else if raw
+            .filter_rows
+            .is_some_and(|(first, last)| (first..=last).contains(&row))
+        {
+            eval::RowState::Filtered
+        } else {
+            eval::RowState::HiddenByHand
+        }
+    }
+
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
         sheet_name(self.own, cell.sheet.as_ref())
             .ok()

@@ -509,7 +509,14 @@ fn the_raw_part_gives_hidden_rows_the_autofilter_and_cm() {
     let raw = diag::raw(xml);
     assert_eq!(raw.hidden.iter().copied().collect::<Vec<_>>(), vec![2, 4]);
     assert!(raw.autofilter);
+    assert_eq!(raw.filter_rows, Some((1, 4)));
     assert_eq!(raw.cm.iter().copied().collect::<Vec<_>>(), vec![(2, 2)]);
+    let merged = diag::raw(br#"<mergeCells count="2"><mergeCell ref="C5:B2"/><mergeCell ref="D7"/></mergeCells><autoFilter ref="B3:C9"/><autoFilter ref="A1:A2"/>"#);
+    let mut ranges: Vec<_> = merged.merged.iter().copied().collect();
+    ranges.sort_unstable();
+    assert_eq!(ranges, vec![(2, 2, 5, 3), (7, 4, 7, 4)]);
+    // The first autoFilter's rows alone.
+    assert_eq!(merged.filter_rows, Some((3, 9)));
     assert_eq!(
         diag::raw(b"<sheetData><row r=\"1\"/></sheetData>"),
         diag::Raw::default()
@@ -571,4 +578,74 @@ fn the_diagnosis_answers_a_for_an_error_against_a_text() {
     assert_eq!(n(&c, "diag.part2.a.cached_in_area.as_number.no"), 1);
     assert_eq!(n(&c, "diag.part2.a.array.no"), 2);
     assert_eq!(n(&c, "diag.part2.a.cm.no"), 2);
+    // C3's area A1:B2: A1 is "ab", B1 holds 4; not merged.
+    assert_eq!(n(&c, "diag.part2.a.cached_cell_top_left.yes"), 1);
+    assert_eq!(n(&c, "diag.part2.a.cached_cell_top_left.no"), 1);
+    assert_eq!(n(&c, "diag.part2.a.merged_range.no"), 2);
+    assert_eq!(n(&c, "diag.part2.a.others_empty.no"), 1);
+    assert_eq!(n(&c, "diag.part2.a.others_empty.yes"), 1);
+}
+
+#[test]
+fn the_caller_says_a_hidden_row_is_filtered_inside_the_autofilter_rows() {
+    let number = |n: f64| Stored {
+        value: Ok(Value::Number(n)),
+        formula: false,
+        digits: None,
+        subtotal: false,
+    };
+    let cells: SheetValues = (1..=5u32).map(|r| ((r, 1), number(f64::from(r)))).collect();
+    // Rows 2 to 4 are the filter's; 2 and 4 hidden in it, 5 hidden by hand.
+    let raw = diag::Raw {
+        filter_rows: Some((2, 4)),
+        hidden: [2, 4, 5].into_iter().collect(),
+        ..Default::default()
+    };
+    let values = Book {
+        sheets: HashMap::from([("home".to_string(), cells)]),
+        used: HashMap::from([("home".to_string(), (5, 1))]),
+        raw: HashMap::from([("home".to_string(), raw)]),
+    };
+    let mut caller = Caller {
+        book: &values,
+        own: "home",
+        at: (9, 9),
+        refused: None,
+        magnitude: 0.0,
+        formula_precedent: false,
+        fewest: None,
+        most: None,
+    };
+    let states: Vec<eval::RowState> = (1..=6).map(|r| caller.row_state(None, r)).collect();
+    use eval::RowState::{Filtered, HiddenByHand, Shown};
+    assert_eq!(
+        states,
+        vec![Shown, Filtered, Shown, Filtered, HiddenByHand, Shown]
+    );
+    let cell = |text: &str, cached: f64| Candidate {
+        own: "home".to_string(),
+        text: Some(text.to_string()),
+        at: (9, 9),
+        value: Ok(Value::Number(cached)),
+        digits: None,
+        functions: BTreeSet::from(["SUBTOTAL".to_string()]),
+        array: false,
+    };
+    let mut c = Counts::new();
+    // 1 + 3 + 5 with 9; 1 + 3 with 109; 15 with SUM's 9 if it read all.
+    count_one(
+        &cell("SUBTOTAL(9,A1:A5)", 9.0),
+        true,
+        "other",
+        &values,
+        &mut c,
+    );
+    count_one(
+        &cell("SUBTOTAL(109,A1:A5)", 4.0),
+        true,
+        "other",
+        &values,
+        &mut c,
+    );
+    assert_eq!(n(&c, "first.agree.same_double"), 2);
 }
