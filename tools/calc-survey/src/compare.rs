@@ -41,6 +41,16 @@
 //! |cached|)`, in fixed bands, and each operator and operand kind the
 //! formula holds, once per formula. Nothing of a text, a value, an address
 //! or a sheet name is kept.
+//!
+//! Two more counts for a number difference (planning's ruling L 2), to test
+//! whether a precedent's stored value, magnified by cancellation, is the
+//! cause:
+//! - the gap against the operands, `|computed - cached|` over the largest
+//!   magnitude among the numbers the formula read through [`Cells`] and its
+//!   number literals, in the same bands under `opgap.`, and
+//!   `opgap.no_magnitude` when no such number is above 0;
+//! - `differ.number.formula_precedent`, the differences with at least one
+//!   precedent that is itself a formula cell.
 
 use std::collections::HashMap;
 use std::io::{Read, Seek};
@@ -105,6 +115,20 @@ pub fn keys() -> Vec<String> {
     .collect();
     keys.extend(GAP_BANDS.iter().map(|(_, k)| (*k).to_string()));
     keys.extend(
+        GAP_BANDS
+            .iter()
+            .map(|(_, k)| k.replacen("gap.", "opgap.", 1)),
+    );
+    keys.extend(
+        [
+            "opgap.1_or_more",
+            "opgap.no_magnitude",
+            "differ.number.formula_precedent",
+        ]
+        .iter()
+        .map(|k| (*k).to_string()),
+    );
+    keys.extend(
         eval::Class::ALL
             .iter()
             .map(|c| format!("refused.{}", c.key())),
@@ -145,16 +169,24 @@ fn cached(kind: CellKind, value: Option<&str>, sst: &SharedStrings) -> Cached {
 }
 
 /// A workbook's cached values: by sheet name in lower case, then by (row,
-/// column).
+/// column), each with whether the cell holds a formula.
 struct Book {
-    sheets: HashMap<String, HashMap<(u32, u32), Cached>>,
+    sheets: HashMap<String, SheetValues>,
 }
 
-/// The caller of one formula: its own sheet, and why a cell was refused.
+/// One sheet's cached values by (row, column), each with whether the cell
+/// holds a formula.
+type SheetValues = HashMap<(u32, u32), (Cached, bool)>;
+
+/// The caller of one formula: its own sheet, why a cell was refused, the
+/// largest magnitude of a number it gave, and whether a cell it gave holds
+/// a formula (ruling L 2).
 struct Caller<'a> {
     book: &'a Book,
     own: &'a str,
     refused: Option<&'static str>,
+    magnitude: f64,
+    formula_precedent: bool,
 }
 
 impl Cells for Caller<'_> {
@@ -171,8 +203,14 @@ impl Cells for Caller<'_> {
         };
         match cells.get(&(cell.row, cell.column)) {
             None => Some(Value::Empty),
-            Some(Ok(v)) => Some(v.clone()),
-            Some(Err(why)) => self.refuse(why),
+            Some((Ok(v), is_formula)) => {
+                self.formula_precedent |= *is_formula;
+                if let Value::Number(n) = v {
+                    self.magnitude = self.magnitude.max(n.abs());
+                }
+                Some(v.clone())
+            }
+            Some((Err(why), _)) => self.refuse(why),
         }
     }
 }
@@ -270,8 +308,48 @@ fn gap_band(gap: f64) -> &'static str {
         .map_or("gap.1_or_more", |(_, k)| k)
 }
 
+/// The largest magnitude among a formula's number literals, 0 when it has
+/// none.
+fn literal_magnitude(formula: &parser::Formula) -> f64 {
+    let mut largest = 0.0f64;
+    let mut stack = vec![&formula.expr];
+    while let Some(expr) = stack.pop() {
+        match expr {
+            Expr::Number(t) => {
+                if let Ok(n) = t.text.parse::<f64>()
+                    && n.is_finite()
+                {
+                    largest = largest.max(n.abs());
+                }
+            }
+            Expr::Group { inner, .. } => stack.push(inner),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => stack.push(operand),
+            Expr::Chain { first, steps } => {
+                stack.push(first);
+                stack.extend(steps.iter().map(|s| &s.right));
+            }
+            _ => {}
+        }
+    }
+    largest
+}
+
+/// What the caller saw of a formula's operands (ruling L 2): the largest
+/// magnitude of a number read through [`Cells`], and whether a precedent
+/// holds a formula.
+struct Operands {
+    magnitude: f64,
+    formula_precedent: bool,
+}
+
 /// Compares a computed value with the cached one, and counts it.
-fn compare(computed: &Value, cached: &Cached, formula: &parser::Formula, counts: &mut Counts) {
+fn compare(
+    computed: &Value,
+    cached: &Cached,
+    formula: &parser::Formula,
+    operands: &Operands,
+    counts: &mut Counts,
+) {
     match (computed, cached) {
         (Value::Number(c), Ok(Value::Number(x))) => {
             if c == x {
@@ -293,6 +371,16 @@ fn compare(computed: &Value, cached: &Cached, formula: &parser::Formula, counts:
                 }
                 for k in holds(formula) {
                     add(counts, &format!("differ.number.holds.{k}"), 1);
+                }
+                let magnitude = operands.magnitude.max(literal_magnitude(formula));
+                if magnitude > 0.0 {
+                    let opgap = (c - x).abs() / magnitude;
+                    add(counts, &gap_band(opgap).replacen("gap.", "opgap.", 1), 1);
+                } else {
+                    add(counts, "opgap.no_magnitude", 1);
+                }
+                if operands.formula_precedent {
+                    add(counts, "differ.number.formula_precedent", 1);
                 }
             }
         }
@@ -356,6 +444,8 @@ fn one(text: &str, own: &str, cached_value: &Cached, values: &Book, counts: &mut
         book: values,
         own,
         refused: None,
+        magnitude: 0.0,
+        formula_precedent: false,
     };
     match eval::evaluate(&formula, &mut caller) {
         Err(refusal) => {
@@ -367,7 +457,11 @@ fn one(text: &str, own: &str, cached_value: &Cached, values: &Book, counts: &mut
         }
         Ok(value) => {
             add(counts, "compare.evaluated", 1);
-            compare(&value, cached_value, &formula, counts);
+            let operands = Operands {
+                magnitude: caller.magnitude,
+                formula_precedent: caller.formula_precedent,
+            };
+            compare(&value, cached_value, &formula, &operands, counts);
         }
     }
 }
@@ -412,7 +506,10 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                     part2.push((own.clone(), formula.text.clone(), value.clone()));
                 }
             }
-            cells_of.insert((cell.reference.row, cell.reference.col), value);
+            cells_of.insert(
+                (cell.reference.row, cell.reference.col),
+                (value, cell.formula.is_some()),
+            );
         }
         values.sheets.entry(own).or_insert(cells_of);
     }

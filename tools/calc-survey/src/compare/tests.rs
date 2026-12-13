@@ -114,6 +114,35 @@ fn agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds() {
 }
 
 #[test]
+fn the_gap_against_the_operands_shows_cancellation() {
+    // Ruling L 2 (a): 1000000 - 999999.9 cancels; the gap is about 2e-10 of
+    // the result but about 2e-17 of the largest operand.
+    let c = run(
+        r#"<c r="A1"><v>1000000</v></c><c r="B1"><v>999999.9</v></c><c r="C1"><f>A1-B1</f><v>0.1</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "differ.number"), 1);
+    assert_eq!(n(&c, "gap.1e-12_to_1e-9"), 1);
+    assert_eq!(n(&c, "opgap.under_1e-15"), 1);
+    assert_eq!(n(&c, "differ.number.formula_precedent"), 0);
+}
+
+#[test]
+fn a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted() {
+    // Ruling L 2 (a) and (b): Data!A1 is a formula cell (2); 2*3 = 6 against
+    // a cached 7; the largest operand is the literal 3.
+    let c = run(
+        r#"<c r="B1"><f>Data!A1*3</f><v>7</v></c><c r="C1"><f>Z9+0</f><v>1</v></c>"#,
+        r#"<c r="A1"><f>1+1</f><v>2</v></c>"#,
+    );
+    assert_eq!(n(&c, "differ.number"), 2);
+    assert_eq!(n(&c, "opgap.1e-3_to_1"), 1);
+    assert_eq!(n(&c, "differ.number.formula_precedent"), 1);
+    // Z9 is empty and the literal is 0: no operand above 0.
+    assert_eq!(n(&c, "opgap.no_magnitude"), 1);
+}
+
+#[test]
 fn a_gap_falls_in_one_band_each() {
     assert_eq!(gap_band(0.0), "gap.under_1e-15");
     assert_eq!(gap_band(1e-15), "gap.1e-15_to_1e-12");
