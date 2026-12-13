@@ -282,8 +282,9 @@ pub enum Class {
     /// formula's own cell is not known.
     Area,
     /// The range operator `:` between two operands. Since part 3 P2 the
-    /// operator is evaluated and this class is not given; it is kept so
-    /// part 2's counts print the same keys.
+    /// operator is evaluated; since part 5 P3 this class is given for a
+    /// range between an area of the formula's own sheet unnamed and one
+    /// that names a sheet (specs/0065 ruling H 1).
     RangeOperator,
     /// The union operator `,`.
     UnionOperator,
@@ -412,8 +413,9 @@ type Ctx = Option<usize>;
 
 /// What waits to be done.
 enum Task<'a> {
-    /// Evaluate an expression and push its item.
-    Eval(&'a Expr, Ctx),
+    /// Evaluate an expression and push its item; whether it is in a place
+    /// Excel reads as an array (specs/0065 ruling H 2).
+    Eval(&'a Expr, Ctx, bool),
     /// Push an empty argument.
     Missing,
     /// Apply prefix operators, the last written first, to the top value.
@@ -425,8 +427,9 @@ enum Task<'a> {
     /// operator.
     Binary(Binary, usize),
     /// Apply a function to its arguments, the top items; the byte offset
-    /// of its name.
-    Apply(Function, usize, usize),
+    /// of its name; whether it is INDEX or OFFSET in a place Excel reads as
+    /// an array (specs/0065 ruling H 2).
+    Apply(Function, usize, usize, bool),
     /// `IF`'s condition is on top: take a branch.
     If(&'a [Argument], Ctx),
     /// `IFERROR`'s value is on top: keep it, or take the alternative.
@@ -446,15 +449,16 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
     let names = Names::resolve(formula, cells);
     let own = cells.own_cell();
     let entered = std::cell::Cell::new(0);
-    let mut tasks = vec![Task::Eval(&formula.expr, None)];
+    let mut tasks = vec![Task::Eval(&formula.expr, None, false)];
     let mut items: Vec<Item> = Vec::new();
     while let Some(task) = tasks.pop() {
         match task {
-            Task::Eval(expr, ctx) => {
+            Task::Eval(expr, ctx, array) => {
                 let read = Read {
                     names: &names,
                     own,
                     ctx,
+                    array,
                     entered: &entered,
                 };
                 eval_one(expr, &read, cells, &mut tasks, &mut items)?;
@@ -478,10 +482,10 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 }
                 items.push(Item::Value(out));
             }
-            Task::Binary(Binary::Range, _) => {
+            Task::Binary(Binary::Range, at) => {
                 let right = pop(&mut items);
                 let left = pop(&mut items);
-                items.push(range(left, right));
+                items.push(range(left, right, at)?);
             }
             Task::Binary(kind, at) => {
                 let right = pop(&mut items);
@@ -489,8 +493,19 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 let right = scalar(right, cells)?;
                 items.push(Item::Value(binary(kind, &left, &right, at, cells)?));
             }
-            Task::Apply(f, count, at) => {
+            Task::Apply(f, count, at, array) => {
                 let args = items.split_off(items.len().saturating_sub(count));
+                // In an array place, INDEX's or OFFSET's argument after the
+                // first that is an area of more than one cell is read by
+                // Excel as an array (specs/0065 ruling H 2).
+                if array
+                    && args.iter().skip(1).any(
+                        |a| matches!(a, Item::Area(area, _) if u64::from(area.rows()) * u64::from(area.columns()) > 1),
+                    )
+                {
+                    let name = if f == Function::Offset { "OFFSET" } else { "INDEX" };
+                    return Err(functions::refused(Class::ArrayArgument, at, name));
+                }
                 items.push(functions::apply(f, args, at, cells)?);
             }
             Task::If(args, ctx) => {
@@ -548,7 +563,7 @@ fn pop(items: &mut Vec<Item>) -> Item {
 /// evaluated, or one written empty is 0.
 fn branch<'a>(arg: &'a Argument, ctx: Ctx, tasks: &mut Vec<Task<'a>>, items: &mut Vec<Item>) {
     match &arg.value {
-        Some(expr) => tasks.push(Task::Eval(expr, ctx)),
+        Some(expr) => tasks.push(Task::Eval(expr, ctx, false)),
         None => items.push(Item::Value(Value::Number(0.0))),
     }
 }
@@ -582,10 +597,17 @@ pub(crate) fn scalar<C: Cells + ?Sized>(item: Item, cells: &mut C) -> Result<Val
     }
 }
 
-/// The range operator on two items.
-fn range(left: Item, right: Item) -> Item {
-    match (left, right) {
+/// The range operator, at the byte `operator`, on two items. Between an
+/// area of the formula's own sheet unnamed and one that names a sheet it
+/// is refused as range_operator: the evaluator does not know its own
+/// sheet's name, and Excel gives the range when the named sheet is the
+/// formula's own (specs/0065 ruling H 1).
+fn range(left: Item, right: Item, operator: usize) -> Result<Item, Refusal> {
+    Ok(match (left, right) {
         (Item::Value(Value::Error(e)), _) => Item::Value(Value::Error(e)),
+        (Item::Area(a, _), Item::Area(b, _)) if a.sheet_unknown(&b) => {
+            return Err(refuse(Class::RangeOperator, operator));
+        }
         (Item::Area(a, at), Item::Area(b, _)) => a
             .span(&b)
             .map_or(Item::Value(Value::Error(ErrorValue::Value)), |s| {
@@ -593,7 +615,7 @@ fn range(left: Item, right: Item) -> Item {
             }),
         (_, Item::Value(Value::Error(e))) => Item::Value(Value::Error(e)),
         _ => Item::Value(Value::Error(ErrorValue::Value)),
-    }
+    })
 }
 
 pub(crate) fn refuse(class: Class, at: usize) -> Refusal {
@@ -649,6 +671,9 @@ struct Read<'n> {
     names: &'n Names,
     own: Option<(u32, u32)>,
     ctx: Ctx,
+    /// Whether the expression is in a place Excel reads as an array
+    /// (specs/0065 ruling H 2).
+    array: bool,
     /// The name texts entered so far in this evaluation (planning's ruling
     /// E 2).
     entered: &'n std::cell::Cell<usize>,
@@ -757,7 +782,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
                         return Err(refuse(Class::Name, at));
                     }
                     read.entered.set(entered);
-                    tasks.push(Task::Eval(&formula.expr, Some(at)));
+                    tasks.push(Task::Eval(&formula.expr, Some(at), read.array));
                 }
                 Some(State::Missing) => {
                     // A table's name alone gives its data.
@@ -778,16 +803,24 @@ fn eval_one<'a, C: Cells + ?Sized>(
             qualifier,
             arguments,
             ..
-        } => call(name, qualifier.is_some(), arguments, read.names, tasks, ctx)?,
+        } => call(
+            name,
+            qualifier.is_some(),
+            arguments,
+            read.names,
+            tasks,
+            ctx,
+            read.array,
+        )?,
         Expr::Array(array) => return Err(refuse(Class::Array, read.at(array.open.at))),
-        Expr::Group { inner, .. } => tasks.push(Task::Eval(inner, ctx)),
+        Expr::Group { inner, .. } => tasks.push(Task::Eval(inner, ctx, read.array)),
         Expr::Prefix { ops, operand } => {
             tasks.push(Task::Prefix(ops, ctx));
-            tasks.push(Task::Eval(operand, ctx));
+            tasks.push(Task::Eval(operand, ctx, false));
         }
         Expr::Percent { operand, ops } => {
             tasks.push(Task::Percent(ops.len(), read.at(ops[0].at)));
-            tasks.push(Task::Eval(operand, ctx));
+            tasks.push(Task::Eval(operand, ctx, false));
         }
         Expr::Chain { first, steps } => {
             for step in steps {
@@ -800,11 +833,14 @@ fn eval_one<'a, C: Cells + ?Sized>(
                     return Err(refuse(class, read.at(step.op.at)));
                 }
             }
+            // The operands of the range operator alone keep the array
+            // place: each gives a reference.
+            let array = read.array && steps.iter().all(|s| s.kind == Binary::Range);
             for step in steps.iter().rev() {
                 tasks.push(Task::Binary(step.kind, read.at(step.op.at)));
-                tasks.push(Task::Eval(&step.right, ctx));
+                tasks.push(Task::Eval(&step.right, ctx, array));
             }
-            tasks.push(Task::Eval(first, ctx));
+            tasks.push(Task::Eval(first, ctx, array));
         }
     }
     Ok(())
@@ -834,6 +870,7 @@ fn call<'a>(
     names: &Names,
     tasks: &mut Vec<Task<'a>>,
     ctx: Ctx,
+    array: bool,
 ) -> Result<(), Refusal> {
     let at = ctx.unwrap_or(name.at);
     let upper = name.text.to_ascii_uppercase();
@@ -865,8 +902,11 @@ fn call<'a>(
     {
         return Err(functions::refused(Class::ArrayArgument, at, &upper));
     }
-    let push = |arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {
-        Some(expr) => tasks.push(Task::Eval(expr, ctx)),
+    // INDEX or OFFSET in an array place gives a reference there (ruling
+    // E 3): its first argument keeps the place (ruling H 2).
+    let reference = array && matches!(f, Function::Index | Function::Offset);
+    let push = |i: usize, arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {
+        Some(expr) => tasks.push(Task::Eval(expr, ctx, as_array(i) || (reference && i == 0))),
         None => tasks.push(Task::Missing),
     };
     match f {
@@ -874,15 +914,15 @@ fn call<'a>(
         Function::IfError => tasks.push(Task::IfError(arguments, ctx)),
         Function::Choose => tasks.push(Task::Choose(arguments, at, ctx)),
         _ => {
-            tasks.push(Task::Apply(f, arguments.len(), at));
-            for arg in arguments.iter().rev() {
-                push(arg, tasks);
+            tasks.push(Task::Apply(f, arguments.len(), at, reference));
+            for (i, arg) in arguments.iter().enumerate().rev() {
+                push(i, arg, tasks);
             }
             return Ok(());
         }
     }
     // The lazy three: their first argument now, the rest when taken.
-    push(&arguments[0], tasks);
+    push(0, &arguments[0], tasks);
     Ok(())
 }
 

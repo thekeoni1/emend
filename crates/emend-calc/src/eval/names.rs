@@ -35,8 +35,13 @@
 //!   reference, the names in it tested the same way; a name the caller
 //!   does not give is admitted (ruling E 1). Each name's two answers are
 //!   found once, here (`Names::form`).
+//! - A name is found by its key in a map, and the names of one text are
+//!   asked once each, so resolving is linear in the names reached, not
+//!   quadratic (planning's ruling H 3).
 //!
 //! [`Class::Name`]: super::Class::Name
+
+use std::collections::{HashMap, HashSet};
 
 use emend::refs::Sheets;
 
@@ -75,6 +80,8 @@ pub(crate) enum State {
 /// The names a formula reaches, each asked once.
 pub(crate) struct Names {
     entries: Vec<(Key, State)>,
+    /// Each entry's place in `entries`, by its key (ruling H 3).
+    by_key: HashMap<Key, usize>,
     /// Each entry's form in a place Excel reads as an array: (admitted
     /// there, holds no reference).
     forms: Vec<(bool, bool)>,
@@ -122,6 +129,15 @@ fn names_in(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
     found
 }
 
+/// The names of [`names_in`], each once, by its key (ruling H 3).
+fn distinct_names_in(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
+    let mut seen = HashSet::new();
+    names_in(expr)
+        .into_iter()
+        .filter(|(sheet, written)| seen.insert(key(sheet.as_ref(), written)))
+        .collect()
+}
+
 /// Whether a reference in an expression has a component not held by `$`.
 fn relative(expr: &Expr) -> bool {
     let mut waiting = vec![expr];
@@ -152,14 +168,16 @@ impl Names {
     /// and refuses the names past the depth or that reach themselves.
     pub(crate) fn resolve<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Names {
         let mut entries: Vec<(Key, State)> = Vec::new();
-        let mut queue = names_in(&formula.expr);
+        let mut by_key: HashMap<Key, usize> = HashMap::new();
+        let mut queue = distinct_names_in(&formula.expr);
         let mut head = 0;
         while let Some((sheet, written)) = queue.get(head).cloned() {
             head += 1;
             let k = key(sheet.as_ref(), &written);
-            if entries.iter().any(|(e, _)| *e == k) {
+            if by_key.contains_key(&k) {
                 continue;
             }
+            by_key.insert(k.clone(), entries.len());
             if entries.len() >= MAX_NAMES {
                 entries.push((k, State::Refused));
                 continue;
@@ -169,7 +187,7 @@ impl Names {
                 Some(text) => match parser::parse(&text) {
                     Err(_) => State::Refused,
                     Ok(formula) => {
-                        queue.extend(names_in(&formula.expr));
+                        queue.extend(distinct_names_in(&formula.expr));
                         State::Body {
                             relative: relative(&formula.expr),
                             formula: Box::new(formula),
@@ -181,6 +199,7 @@ impl Names {
         }
         let mut names = Names {
             entries,
+            by_key,
             forms: Vec::new(),
         };
         names.bound();
@@ -199,7 +218,7 @@ impl Names {
             .entries
             .iter()
             .map(|(_, state)| match state {
-                State::Body { formula, .. } => names_in(&formula.expr)
+                State::Body { formula, .. } => distinct_names_in(&formula.expr)
                     .iter()
                     .filter_map(|(s, w)| self.index(s.as_ref(), w))
                     .collect(),
@@ -311,8 +330,7 @@ impl Names {
     }
 
     fn index(&self, sheet: Option<&Sheet>, name: &str) -> Option<usize> {
-        let k = key(sheet, name);
-        self.entries.iter().position(|(e, _)| *e == k)
+        self.by_key.get(&key(sheet, name)).copied()
     }
 
     /// A name's form in a place Excel reads as an array: (admitted there,

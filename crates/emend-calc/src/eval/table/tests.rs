@@ -262,3 +262,50 @@ fn a_table_reference_in_a_formula() {
     let r = eval_in(&mut g, "1+Sales[@Qty]").unwrap_err();
     assert_eq!((r.class, r.at), (Class::Table, 2));
 }
+
+#[test]
+fn a_table_that_is_no_area_of_the_grid_is_refused() {
+    // specs/0065 ruling H 4: no sum of the caller's rows and columns
+    // overflows; a table outside the grid is refused.
+    use crate::eval::area::{MAX_COLUMN, MAX_ROW};
+    let one = |n: usize| (0..n).map(|i| format!("C{i}")).collect::<Vec<_>>();
+    let all = |t: &Table| area(t, &spec(Part::All, None), None);
+    // The grid's corners: read.
+    let corner = Table::new(
+        None,
+        (MAX_ROW - 1, MAX_COLUMN),
+        (MAX_ROW, MAX_COLUMN),
+        true,
+        false,
+        one(1),
+    );
+    assert!(matches!(all(&corner), Got::Area(_)));
+    assert!(matches!(
+        area(&corner, &spec(Part::Data, None), None),
+        Got::Area(_)
+    ));
+    let first = Table::new(None, (1, 1), (2, 1), true, false, one(1));
+    assert!(matches!(all(&first), Got::Area(_)));
+    // Row or column 0, past the last row or column, and u32::MAX: refused.
+    for (top_left, bottom_right, columns) in [
+        ((0, 1), (2, 1), 1),
+        ((1, 0), (2, 0), 1),
+        ((1, 1), (MAX_ROW + 1, 1), 1),
+        ((1, 1), (2, MAX_COLUMN + 1), MAX_COLUMN as usize + 1),
+        ((u32::MAX, 1), (u32::MAX, 1), 1),
+        ((1, 0), (1, u32::MAX), 1),
+    ] {
+        let t = Table::new(None, top_left, bottom_right, true, true, one(columns));
+        for part in [Part::All, Part::Data, Part::Headers, Part::Totals] {
+            assert_eq!(
+                area(&t, &spec(part, None), None),
+                Got::Refused,
+                "{top_left:?} {bottom_right:?}"
+            );
+        }
+        assert_eq!(
+            area(&t, &spec(Part::Data, Some(("C0", "C0"))), None),
+            Got::Refused
+        );
+    }
+}

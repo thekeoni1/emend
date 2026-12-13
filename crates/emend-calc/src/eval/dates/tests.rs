@@ -571,6 +571,8 @@ fn a_day_and_a_month_name_take_todays_year() {
         "1-Jan",
         "Jan 1",
         "Jan1",
+        // Two spaces in each order (planning's ruling H 5), and three.
+        "Jan  1",
         "Jan   1",
         "Jan-1",
         "1 January",

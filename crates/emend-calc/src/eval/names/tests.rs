@@ -36,6 +36,11 @@ fn a_name_whose_text_is_a_reference_is_read_as_one() {
     assert_eq!(ev(&mut g, "ROWS(Amounts)"), "3");
     assert_eq!(ev(&mut g, "INDEX(Amounts,3)"), "3");
     assert_eq!(ev(&mut g, "SUM(Data!$B$1:Amounts)"), "66");
+    // The own sheet unnamed beside a name, whose text names its sheet:
+    // refused, as the evaluator does not know its own sheet's name
+    // (specs/0065 ruling H 1).
+    assert_eq!(class(&mut g, "SUM($B$1:Amounts)"), Class::RangeOperator);
+    assert_eq!(class(&mut g, "SUM(Amounts:$B$1)"), Class::RangeOperator);
     // Implicit intersection on the calling cell's row.
     assert_eq!(ev(&mut g, "Amounts*10"), "20");
     let mut g = data().name("", "One", "Data!$B$2");
@@ -202,6 +207,44 @@ fn the_name_texts_entered_are_bounded() {
     // 16 deep, 65535 texts: refused, and at once.
     let started = std::time::Instant::now();
     assert_eq!(class(&mut fan(16), "Fan_1"), Class::Name);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
+fn resolving_is_not_quadratic_in_the_names() {
+    // specs/0065 ruling H 3: past MAX_NAMES names, each naming the next 32,
+    // the names are found by a map and asked once each; it ends at once.
+    let count = super::MAX_NAMES + 904;
+    let mut g = Grid::default();
+    for i in 1..=count {
+        let text = (i + 1..=(i + 32).min(count))
+            .map(|j| format!("W_{j}"))
+            .collect::<Vec<_>>()
+            .join("+");
+        let text = if text.is_empty() {
+            "1".to_string()
+        } else {
+            text
+        };
+        g = g.name("", &format!("W_{i}"), &text);
+    }
+    let started = std::time::Instant::now();
+    let formula = crate::parser::parse("W_1").expect("parse");
+    let names = super::Names::resolve(&formula, &mut g);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    // Each name reached is held once; MAX_NAMES are asked of the caller,
+    // each once, and the rest refused without being asked.
+    assert_eq!(g.names_asked.len(), super::MAX_NAMES);
+    let states: Vec<_> = (1..=count)
+        .filter_map(|i| names.get(None, &format!("w_{i}")))
+        .collect();
+    let refused = states
+        .iter()
+        .filter(|s| matches!(s, super::State::Refused))
+        .count();
+    assert!(states.len() > super::MAX_NAMES);
+    assert!(refused >= states.len() - super::MAX_NAMES);
+    assert_eq!(class(&mut g, "W_1"), Class::Name);
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }
 

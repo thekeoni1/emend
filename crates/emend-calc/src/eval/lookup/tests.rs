@@ -348,3 +348,36 @@ fn index_and_offset_give_a_reference_in_an_array_place() {
         assert_eq!(r.class, Class::ArrayArgument, "{text}");
     }
 }
+
+#[test]
+fn a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell() {
+    // specs/0065 ruling H 2: in an array place, an argument of INDEX or
+    // OFFSET after the first that gives an area of more than one cell is
+    // refused; one cell and a value are read as before.
+    let mut g = grid().at(2, 10);
+    let ev = |g: &mut Grid, text: &str| {
+        show(&eval_in(g, text).unwrap_or_else(|r| panic!("{text:?}: {r:?}")))
+    };
+    assert_eq!(ev(&mut g, "SUMPRODUCT(INDEX(A1:A5,G1))"), "50");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(INDEX(A1:A5,H3:H3))"), "10");
+    assert_eq!(ev(&mut g, "MATCH(30,OFFSET(A1,0,0,G1,1),0)"), "3");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(INDEX(A1:C5,0,1+0))"), "150");
+    // Outside an array place: read as before, one cell by implicit
+    // intersection at the calling cell's row (H2 holds 5).
+    assert_eq!(ev(&mut g, "INDEX(A1:A5,H1:H6)"), "50");
+    for (text, function) in [
+        ("SUMPRODUCT(INDEX(A1:A5,H2:H3))", "INDEX"),
+        ("MATCH(20,INDEX(A1:C5,0,G1:H1),0)", "INDEX"),
+        ("MATCH(20,OFFSET(A1,H2:H3,0),0)", "OFFSET"),
+        ("SUMPRODUCT(OFFSET(A1,0,0,1,G1:G2))", "OFFSET"),
+        // Within INDEX's first argument, itself an array place.
+        ("MATCH(20,INDEX(INDEX(A1:C5,0,1),H2:H3),0)", "INDEX"),
+        ("INDEX(INDEX(A1:A5,H2:H3),1)", "INDEX"),
+        // Through a range operator to an INDEX.
+        ("SUMPRODUCT(A1:INDEX(A1:A5,H2:H3))", "INDEX"),
+    ] {
+        let r = eval_in(&mut g, text).unwrap_err();
+        assert_eq!(r.class, Class::ArrayArgument, "{text}");
+        assert_eq!(r.function.as_deref(), Some(function), "{text}");
+    }
+}

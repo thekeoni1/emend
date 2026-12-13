@@ -841,9 +841,25 @@ fn the_range_operator_spans_two_references() {
         .with("Data", 3, 1, Value::Number(9.0))
         .at(3, 2);
     assert_eq!(show(&eval_in(&mut grid, "Data!A1:DATA!A4").unwrap()), "9");
-    // Two sheets, or the own sheet unnamed and named: #VALUE!.
+    // Two sheets: #VALUE!.
     assert_eq!(show(&eval_in(&mut grid, "Data!A1:Other!A4").unwrap()), V);
-    assert_eq!(show(&eval_in(&mut grid, "A1:Data!A4").unwrap()), V);
+    // The own sheet unnamed and a sheet named, either side: refused, at
+    // the operator (specs/0065 ruling H 1).
+    for (text, at) in [
+        ("A1:Data!A4", 2),
+        ("(Data!A1):A4", 9),
+        ("(A1):(Data!A4)", 4),
+    ] {
+        assert_eq!(
+            eval_in(&mut grid, text),
+            Err(Refusal {
+                class: Class::RangeOperator,
+                at,
+                function: None
+            }),
+            "{text}"
+        );
+    }
     // An operand that is not a reference: #VALUE!; an error: itself.
     assert_eq!(at((3, 7), "A1:IF(TRUE,2)"), V);
     assert_eq!(at((3, 7), "A1:IF(TRUE,#N/A)"), NA);

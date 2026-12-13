@@ -274,6 +274,18 @@ impl Area {
         }
     }
 
+    /// Whether one of two areas of cells names its sheet and the other is
+    /// the formula's own sheet unnamed: the range operator cannot tell
+    /// whether they are on the same sheet (specs/0065 ruling H 1).
+    pub(crate) fn sheet_unknown(&self, other: &Area) -> bool {
+        match (&self.source, &other.source) {
+            (Source::Cells { sheet: a, .. }, Source::Cells { sheet: b, .. }) => {
+                a.is_some() != b.is_some()
+            }
+            _ => false,
+        }
+    }
+
     /// The smallest area of cells holding both, when both are areas of
     /// cells on the same sheet (the range operator).
     pub(crate) fn span(&self, other: &Area) -> Option<Area> {

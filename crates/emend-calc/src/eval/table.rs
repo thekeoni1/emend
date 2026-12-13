@@ -33,10 +33,14 @@
 //! - A table the caller does not give, a qualifier before the reference,
 //!   and a table whose columns the caller gives are not as many as its
 //!   area's are refused as [`Class::Table`].
+//! - A table that is no area of the grid (a row or a column 0, or past
+//!   the grid's last) is refused as [`Class::Table`], so no sum of its
+//!   rows or columns overflows (planning's ruling H 4).
 //!
 //! [`Class::Table`]: super::Class::Table
 //! [`Cells::table`]: super::Cells::table
 
+use super::area::{MAX_COLUMN, MAX_ROW};
 use super::{Area, Sheet};
 use crate::value::ErrorValue;
 
@@ -279,9 +283,15 @@ pub(crate) enum Got {
 /// The area a form names on a table, for a formula at `own` (row, column)
 /// on its own sheet, or at no known cell.
 pub(crate) fn area(table: &Table, spec: &Spec, own: Option<(u32, u32)>) -> Got {
-    if table.top > table.bottom
+    // An area of the grid (ruling H 4): every sum below then stays within
+    // u32.
+    if table.top == 0
+        || table.left == 0
+        || table.top > table.bottom
         || table.left > table.right
-        || table.columns.len() as u64 != u64::from(table.right - table.left + 1)
+        || table.bottom > MAX_ROW
+        || table.right > MAX_COLUMN
+        || table.columns.len() as u64 != u64::from(table.right) - u64::from(table.left) + 1
     {
         return Got::Refused;
     }
