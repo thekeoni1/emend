@@ -1,0 +1,195 @@
+//! Tests of the five functions by criteria (`specs/0063`, "Aggregates
+//! (P3)"): each criterion form, each comparison at, below and above its
+//! value, wildcards, the shapes of the areas, and cells past those in
+//! use. No corpus is read.
+
+use super::*;
+use crate::eval::tests::{Grid, NA, V, eval_in, show};
+
+/// A1:A8 = 1, 2, "2", "apple", "Banana", TRUE, empty, "" (the empty text);
+/// B1:B8 = 10, 20, 30, 40, 50, 60, 70, 80; C1:C2 = #N/A, 5.
+fn grid() -> Grid {
+    Grid::default()
+        .with("", 1, 1, Value::Number(1.0))
+        .with("", 2, 1, Value::Number(2.0))
+        .with("", 3, 1, Value::Text("2".into()))
+        .with("", 4, 1, Value::Text("apple".into()))
+        .with("", 5, 1, Value::Text("Banana".into()))
+        .with("", 6, 1, Value::Boolean(true))
+        .with("", 8, 1, Value::Text(String::new()))
+        .with("", 1, 2, Value::Number(10.0))
+        .with("", 2, 2, Value::Number(20.0))
+        .with("", 3, 2, Value::Number(30.0))
+        .with("", 4, 2, Value::Number(40.0))
+        .with("", 5, 2, Value::Number(50.0))
+        .with("", 6, 2, Value::Number(60.0))
+        .with("", 7, 2, Value::Number(70.0))
+        .with("", 8, 2, Value::Number(80.0))
+        .with("", 1, 3, Value::Error(ErrorValue::NA))
+        .with("", 2, 3, Value::Number(5.0))
+}
+
+fn g(text: &str) -> String {
+    match eval_in(&mut grid(), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+/// COUNTIF over A1:A8 with a criterion written as a text.
+fn count(criterion: &str) -> String {
+    g(&format!("COUNTIF(A1:A8,\"{criterion}\")"))
+}
+
+#[test]
+fn a_number_criterion_at_below_and_above_its_value() {
+    // Chosen: the text "2" is compared as 2.
+    assert_eq!(g("COUNTIF(A1:A8,2)"), "2");
+    assert_eq!(count("=2"), "2");
+    assert_eq!(count("<2"), "1");
+    assert_eq!(count("<=2"), "3");
+    assert_eq!(count(">2"), "0");
+    assert_eq!(count(">=2"), "2");
+    assert_eq!(count(">=1"), "3");
+    assert_eq!(count(">0.999"), "3");
+    assert_eq!(count("<1.001"), "1");
+    // <> matches every cell = does not, the empty cell included.
+    assert_eq!(count("<>2"), "6");
+    assert_eq!(g("COUNTIF(A1:A8,1.5)"), "0");
+}
+
+#[test]
+fn texts_booleans_and_errors() {
+    assert_eq!(count("apple"), "1");
+    assert_eq!(count("APPLE"), "1");
+    assert_eq!(count("=banana"), "1");
+    assert_eq!(count("<>apple"), "7");
+    // Ordering compares texts only, case ignored: the text "2" and the
+    // empty text are texts.
+    assert_eq!(count("<b"), "3");
+    assert_eq!(count(">=apple"), "2");
+    assert_eq!(count(">apple"), "1");
+    assert_eq!(count("<apple"), "2");
+    assert_eq!(count("TRUE"), "1");
+    assert_eq!(g("COUNTIF(A1:A8,TRUE)"), "1");
+    assert_eq!(count("<>true"), "7");
+    assert_eq!(g("COUNTIF(C1:C2,\"#N/A\")"), "1");
+    assert_eq!(g("COUNTIF(C1:C2,NA())"), "1");
+    assert_eq!(g("COUNTIF(C1:C2,\"<>#N/A\")"), "1");
+    assert_eq!(g("COUNTIF(C1:C2,\">0\")"), "1");
+}
+
+#[test]
+fn wildcards() {
+    assert_eq!(count("a*"), "1");
+    assert_eq!(count("*a*"), "2");
+    assert_eq!(count("?pple"), "1");
+    assert_eq!(count("??pple"), "0");
+    assert_eq!(count("b*a"), "1");
+    // Every text, the empty text included.
+    assert_eq!(count("*"), "4");
+    assert_eq!(count("<>a*"), "7");
+    let mut grid = Grid::default()
+        .with("", 1, 1, Value::Text("a*b".into()))
+        .with("", 2, 1, Value::Text("axb".into()))
+        .with("", 3, 1, Value::Text("a?".into()));
+    let mut c = |t: &str| show(&eval_in(&mut grid, t).unwrap());
+    assert_eq!(c("COUNTIF(A1:A3,\"a~*b\")"), "1");
+    assert_eq!(c("COUNTIF(A1:A3,\"a*b\")"), "2");
+    assert_eq!(c("COUNTIF(A1:A3,\"a~?\")"), "1");
+    assert_eq!(c("COUNTIF(A1:A3,\"a?\")"), "1");
+    assert_eq!(c("COUNTIF(A1:A3,\"*~\")"), "0");
+    assert!(wildcard(&pattern("a**b*"), "aXXbYY"));
+    assert!(!wildcard(&pattern("a*b?"), "aXXb"));
+    assert!(wildcard(&pattern(""), ""));
+    assert!(!wildcard(&pattern(""), "a"));
+}
+
+#[test]
+fn the_empty_criteria() {
+    // "" matches the empty cell and the empty text; = alone the empty cell
+    // only; <> alone every cell not empty, the empty text included.
+    assert_eq!(g("COUNTIF(A1:A8,\"\")"), "2");
+    assert_eq!(count("="), "1");
+    assert_eq!(count("<>"), "7");
+    // A criterion that is an empty cell is the number 0; a missing one too.
+    assert_eq!(g("COUNTIF(B1:B8,A7)"), "0");
+    let mut zero = Grid::default().with("", 1, 1, Value::Number(0.0));
+    assert_eq!(show(&eval_in(&mut zero, "COUNTIF(A1:A3,B9)").unwrap()), "1");
+    assert_eq!(show(&eval_in(&mut zero, "COUNTIF(A1:A3,)").unwrap()), "1");
+}
+
+#[test]
+fn cells_past_those_in_use_are_empty_and_counted_when_they_match() {
+    // A1:A20: A9:A20 are past the cells in use, and empty.
+    assert_eq!(g("COUNTIF(A1:A20,\"\")"), "14");
+    assert_eq!(g("COUNTIF(A1:A20,\"<>2\")"), "18");
+    assert_eq!(g("COUNTIF(A:A,\"=\")"), (1_048_576 - 7).to_string());
+    assert_eq!(
+        g("COUNTIFS(A:A,\"\",B:B,\"\")"),
+        (1_048_576 - 8).to_string()
+    );
+    assert_eq!(g("SUMIF(A:A,\"\",B:B)"), "150");
+    // Unbounded and past the stated number: refused.
+    let mut grid = Grid {
+        unbounded: true,
+        ..Grid::default()
+    };
+    assert_eq!(
+        eval_in(&mut grid, "COUNTIF(A:A,1)").unwrap_err().class,
+        crate::eval::Class::UnboundedArea
+    );
+}
+
+#[test]
+fn sumif_and_averageif() {
+    assert_eq!(g("SUMIF(A1:A8,2,B1:B8)"), "50");
+    assert_eq!(g("SUMIF(A1:A8,\">1\",B1:B8)"), "50");
+    assert_eq!(g("SUMIF(B1:B8,\">40\")"), "260");
+    assert_eq!(g("SUMIF(B1:B8,\">=40\")"), "300");
+    assert_eq!(g("SUMIF(B1:B8,\"<40\")"), "60");
+    // The sum area's top left and the criteria area's shape.
+    assert_eq!(g("SUMIF(A1:A8,2,B1)"), "50");
+    assert_eq!(g("SUMIF(A1:A8,2,B1:B2)"), "50");
+    assert_eq!(g("AVERAGEIF(A1:A8,2,B1:B8)"), "25");
+    assert_eq!(g("AVERAGEIF(A1:A8,\"zz\",B1:B8)"), "#DIV/0!");
+    assert_eq!(g("AVERAGEIF(B1:B8,\">50\")"), "70");
+    // An error in a summed cell is the result; in an unsummed one not.
+    assert_eq!(g("SUMIF(B1:B2,10,C1:C2)"), NA);
+    assert_eq!(g("SUMIF(B1:B2,20,C1:C2)"), "5");
+    // A criteria area that is not an area.
+    assert_eq!(g("SUMIF(1,1)"), V);
+    assert_eq!(g("SUMIF(A1:A8,1,5)"), V);
+    assert_eq!(g("COUNTIF(\"a\",\"a\")"), V);
+}
+
+#[test]
+fn sumifs_and_countifs_pairs_and_shapes() {
+    assert_eq!(g("SUMIFS(B1:B8,A1:A8,2)"), "50");
+    assert_eq!(g("SUMIFS(B1:B8,A1:A8,2,B1:B8,\">20\")"), "30");
+    assert_eq!(g("SUMIFS(B1:B8,A1:A8,\"<>\",B1:B8,\"<=40\")"), "100");
+    assert_eq!(g("COUNTIFS(A1:A8,2,B1:B8,\"<30\")"), "1");
+    assert_eq!(g("COUNTIFS(A1:A8,\"*\")"), "4");
+    // Areas of unequal shape: #VALUE!.
+    assert_eq!(g("SUMIFS(B1:B8,A1:A7,2)"), V);
+    assert_eq!(g("COUNTIFS(A1:A8,2,B1:B7,1)"), V);
+    assert_eq!(g("SUMIFS(B1:B7,A1:A7,2,A1:A8,1)"), V);
+}
+
+#[test]
+fn a_criterion_takes_one_value_by_implicit_intersection() {
+    let mut grid = grid().at(2, 9);
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(B1:B8,B1:B8)").unwrap()),
+        "1"
+    );
+    assert_eq!(
+        eval_in(
+            &mut crate::eval::tests::Grid::default(),
+            "COUNTIF(B1:B8,B1:B8)"
+        )
+        .unwrap_err()
+        .class,
+        crate::eval::Class::Area
+    );
+}

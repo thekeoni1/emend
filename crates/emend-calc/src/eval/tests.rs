@@ -17,6 +17,9 @@ pub(crate) struct Grid {
     pub(crate) asked: Vec<Cell>,
     pub(crate) refuse_sheet: Option<String>,
     pub(crate) own: Option<(u32, u32)>,
+    /// When set, the grid does not give the cells in use (the default of
+    /// `Cells::used`).
+    pub(crate) unbounded: bool,
 }
 
 impl Grid {
@@ -34,6 +37,24 @@ impl Grid {
 impl Cells for Grid {
     fn own_cell(&self) -> Option<(u32, u32)> {
         self.own
+    }
+
+    fn used(&mut self, sheet: Option<&Sheet>) -> Option<(u32, u32)> {
+        if self.unbounded {
+            return None;
+        }
+        let name = sheet.map_or(String::new(), |s| s.name.clone());
+        if self.refuse_sheet.as_ref() == Some(&name) {
+            return None;
+        }
+        Some(
+            self.cells
+                .keys()
+                .filter(|(s, ..)| *s == name)
+                .fold((0, 0), |(r, c), (_, row, column)| {
+                    (r.max(*row), c.max(*column))
+                }),
+        )
     }
 
     fn value(&mut self, cell: &Cell) -> Option<Value> {
@@ -496,8 +517,8 @@ fn each_refusal_class() {
         );
     }
     let calls: &[(&str, Class, usize, &str)] = &[
-        ("1+SUM(1)", Class::Function, 2, "SUM"),
-        ("1+sum(1)", Class::Function, 2, "SUM"),
+        ("1+NOPE(1)", Class::Function, 2, "NOPE"),
+        ("1+nope(1)", Class::Function, 2, "NOPE"),
         ("[1]!Abs(1)", Class::Function, 0, "[1]!ABS"),
         ("_xlfn.IFS(TRUE,1)", Class::Function, 0, "_XLFN.IFS"),
         ("1+ABS()", Class::ArgumentCount, 2, "ABS"),
@@ -536,16 +557,17 @@ fn each_refusal_class() {
     // EVERY is ALL, in its order, and argument_count after it.
     assert_eq!(Class::EVERY[..9], Class::ALL);
     assert_eq!(Class::EVERY[9].key(), "argument_count");
+    assert_eq!(Class::EVERY[10].key(), "unbounded_area");
     assert_eq!(
-        refused("SUM(1)").to_string(),
+        refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"
     );
 }
 
 #[test]
 fn the_first_refusal_in_evaluation_order_is_returned() {
-    assert_eq!(refused("Rate+SUM(1)").class, Class::Name);
-    assert_eq!(refused("1/0+SUM(1)").class, Class::Function);
+    assert_eq!(refused("Rate+NOPE(1)").class, Class::Name);
+    assert_eq!(refused("1/0+NOPE(1)").class, Class::Function);
 }
 
 #[test]
@@ -555,15 +577,15 @@ fn a_chains_union_or_intersection_is_refused_before_its_operands() {
     // specs/0063 P2 the range operator is evaluated, so the function
     // before it is reached and refused.
     assert_eq!(
-        refused("SUM(1) A1"),
+        refused("NOPE(1) A1"),
         Refusal {
             class: Class::IntersectionOperator,
-            at: 6,
+            at: 7,
             function: None
         }
     );
     assert_eq!(refused("(Rate,A1)").class, Class::UnionOperator);
-    assert_eq!(refused("(SUM(1):A1)").class, Class::Function);
+    assert_eq!(refused("(NOPE(1):A1)").class, Class::Function);
 }
 
 #[test]
@@ -709,12 +731,12 @@ fn if_iferror_and_choose_take_only_their_branch() {
     // A refused name, function or table in a branch not taken is never
     // reached.
     assert_eq!(ev("IF(TRUE,1,Rate)"), "1");
-    assert_eq!(ev("IF(FALSE,SUM(1),2)"), "2");
+    assert_eq!(ev("IF(FALSE,NOPE(1),2)"), "2");
     assert_eq!(ev("IFERROR(5,Table1[x])"), "5");
-    assert_eq!(ev("CHOOSE(2,Rate,3,SUM(1))"), "3");
+    assert_eq!(ev("CHOOSE(2,Rate,3,NOPE(1))"), "3");
     assert_eq!(refused("IF(TRUE,Rate,1)").class, Class::Name);
     assert_eq!(refused("IFERROR(1/0,Rate)").class, Class::Name);
-    assert_eq!(refused("CHOOSE(1,SUM(1),3)").class, Class::Function);
+    assert_eq!(refused("CHOOSE(1,NOPE(1),3)").class, Class::Function);
     // A cell in a branch not taken is not asked.
     let mut grid = Grid::default();
     assert_eq!(show(&eval_in(&mut grid, "IF(1,2,B7)").unwrap()), "2");

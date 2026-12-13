@@ -1,11 +1,14 @@
 //! The functions (`specs/0063-calc-functions-first-set.md`, "Areas and calls
-//! (P2)"): in P2 the nine of logic and information and the three of
-//! arithmetic.
+//! (P2)" and "Aggregates (P3)"): the nine of logic and information and the
+//! three of arithmetic here; the nine aggregates in [`super::aggregate`] and
+//! the five by criteria in [`super::criteria`].
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
 //! name with a qualifier (`[1]!F(...)`) is refused so. An argument count
-//! outside the function's limits is refused as [`Class::ArgumentCount`].
+//! outside the function's limits is refused as [`Class::ArgumentCount`], as
+//! is an even count for `SUMIFS` and an odd one for `COUNTIFS`, whose
+//! arguments go in pairs.
 //!
 //! `IF`, `IFERROR` and `CHOOSE` evaluate only the argument they take; the
 //! evaluator does that (`super`). The others take their arguments read left
@@ -82,12 +85,12 @@
 //!   not known.
 
 use super::area::Area;
-use super::{Cells, Class, Item, Refusal, refuse_cell, scalar};
+use super::{Cells, Class, Item, Refusal, each, scalar};
 use crate::value::{ErrorValue, Value};
 
-/// The functions of P2, with their argument limits: name, function,
-/// fewest, most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 12] = [
+/// The functions, with their argument limits: name, function, fewest,
+/// most.
+pub const FUNCTIONS: [(&str, Function, usize, usize); 26] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -100,6 +103,20 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 12] = [
     ("ABS", Function::Abs, 1, 1),
     ("MOD", Function::Mod, 2, 2),
     ("ROUND", Function::Round, 2, 2),
+    ("SUM", Function::Sum, 1, 255),
+    ("AVERAGE", Function::Average, 1, 255),
+    ("MIN", Function::Min, 1, 255),
+    ("MAX", Function::Max, 1, 255),
+    ("COUNTA", Function::CountA, 1, 255),
+    ("LARGE", Function::Large, 2, 2),
+    ("RANK", Function::Rank, 2, 3),
+    ("SUBTOTAL", Function::Subtotal, 2, 255),
+    ("SUMPRODUCT", Function::SumProduct, 1, 255),
+    ("SUMIF", Function::SumIf, 2, 3),
+    ("SUMIFS", Function::SumIfs, 3, 255),
+    ("COUNTIF", Function::CountIf, 2, 2),
+    ("COUNTIFS", Function::CountIfs, 2, 254),
+    ("AVERAGEIF", Function::AverageIf, 2, 3),
 ];
 
 /// A function the evaluator knows.
@@ -130,6 +147,44 @@ pub enum Function {
     Mod,
     /// `ROUND`
     Round,
+    /// `SUM`
+    Sum,
+    /// `AVERAGE`
+    Average,
+    /// `MIN`
+    Min,
+    /// `MAX`
+    Max,
+    /// `COUNTA`
+    CountA,
+    /// `LARGE`
+    Large,
+    /// `RANK`
+    Rank,
+    /// `SUBTOTAL`
+    Subtotal,
+    /// `SUMPRODUCT`
+    SumProduct,
+    /// `SUMIF`
+    SumIf,
+    /// `SUMIFS`
+    SumIfs,
+    /// `COUNTIF`
+    CountIf,
+    /// `COUNTIFS`
+    CountIfs,
+    /// `AVERAGEIF`
+    AverageIf,
+}
+
+/// Whether `count` arguments fit a function whose limits they are within:
+/// `SUMIFS` takes a sum area and pairs, `COUNTIFS` pairs.
+pub(crate) fn fits(f: Function, count: usize) -> bool {
+    match f {
+        Function::SumIfs => !count.is_multiple_of(2),
+        Function::CountIfs => count.is_multiple_of(2),
+        _ => true,
+    }
 }
 
 /// The function a name in ASCII upper case names, and its limits.
@@ -190,6 +245,24 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         Function::And => and(args.collect(), cells).map(Item::Value),
         // The evaluator takes these three itself, lazily.
+        Function::Sum
+        | Function::Average
+        | Function::Min
+        | Function::Max
+        | Function::CountA
+        | Function::Large
+        | Function::Rank
+        | Function::Subtotal
+        | Function::SumProduct => {
+            super::aggregate::apply(f, &args.collect::<Vec<_>>(), cells).map(Item::Value)
+        }
+        Function::SumIf
+        | Function::SumIfs
+        | Function::CountIf
+        | Function::CountIfs
+        | Function::AverageIf => {
+            super::criteria::apply(f, &args.collect::<Vec<_>>(), cells).map(Item::Value)
+        }
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }
@@ -230,27 +303,31 @@ fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refus
     })
 }
 
-/// `AND` over one area, row by row; its first error, if any.
+/// `AND` over one area's cells in use, row by row; its first error, if
+/// any.
 fn and_area<C: Cells + ?Sized>(
     area: &Area,
     at: usize,
     cells: &mut C,
     take: &mut impl FnMut(bool),
 ) -> Result<Option<ErrorValue>, Refusal> {
-    for row in 1..=area.rows() {
-        for column in 1..=area.columns() {
-            match area
-                .value(row, column, cells)
-                .map_err(|_| refuse_cell(at))?
-            {
-                Value::Number(n) => take(n != 0.0),
-                Value::Boolean(b) => take(b),
-                Value::Error(e) => return Ok(Some(e)),
-                Value::Text(_) | Value::Empty => {}
-            }
+    let mut error = None;
+    each(area, at, cells, |v| match v {
+        Value::Number(n) => {
+            take(n != 0.0);
+            true
         }
-    }
-    Ok(None)
+        Value::Boolean(b) => {
+            take(b);
+            true
+        }
+        Value::Error(e) => {
+            error = Some(e);
+            false
+        }
+        Value::Text(_) | Value::Empty => true,
+    })?;
+    Ok(error)
 }
 
 /// `MOD(n, d)`: the divisor's sign.

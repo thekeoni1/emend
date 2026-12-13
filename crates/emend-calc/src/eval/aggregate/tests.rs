@@ -1,0 +1,255 @@
+//! Tests of the nine aggregates (`specs/0063`, "Aggregates (P3)"): each
+//! function, values written against values read from an area, each
+//! documented and chosen rule, and each limit at, below and above its
+//! boundary (ruling H). No corpus is read.
+
+use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
+use crate::eval::{Class, Value};
+use crate::value::ErrorValue;
+
+/// A1:A6 = 1, "x", TRUE, empty, 4, "2"; B1:B3 = 10, #N/A, 30;
+/// C1:C4 = 5, 3, 5, 1; D1:D2 = 2, 3; E1:E2 = 4, 5.
+fn grid() -> Grid {
+    Grid::default()
+        .with("", 1, 1, Value::Number(1.0))
+        .with("", 2, 1, Value::Text("x".into()))
+        .with("", 3, 1, Value::Boolean(true))
+        .with("", 5, 1, Value::Number(4.0))
+        .with("", 6, 1, Value::Text("2".into()))
+        .with("", 1, 2, Value::Number(10.0))
+        .with("", 2, 2, Value::Error(ErrorValue::NA))
+        .with("", 3, 2, Value::Number(30.0))
+        .with("", 1, 3, Value::Number(5.0))
+        .with("", 2, 3, Value::Number(3.0))
+        .with("", 3, 3, Value::Number(5.0))
+        .with("", 4, 3, Value::Number(1.0))
+        .with("", 1, 4, Value::Number(2.0))
+        .with("", 2, 4, Value::Number(3.0))
+        .with("", 1, 5, Value::Number(4.0))
+        .with("", 2, 5, Value::Number(5.0))
+}
+
+fn g(text: &str) -> String {
+    match eval_in(&mut grid(), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+#[test]
+fn an_area_gives_only_its_numbers_and_a_written_value_is_coerced() {
+    // A1:A6: 1 and 4 are numbers; "x", TRUE, empty and "2" are skipped.
+    assert_eq!(g("SUM(A1:A6)"), "5");
+    assert_eq!(g("SUM(A3)"), "0");
+    assert_eq!(g("SUM(A6)"), "0");
+    // Written as arguments: TRUE is 1, "2" is 2, "x" is #VALUE!.
+    assert_eq!(ev("SUM(1,TRUE,\"2\")"), "4");
+    assert_eq!(ev("SUM(1,\"x\")"), V);
+    assert_eq!(ev("SUM(1,#N/A)"), NA);
+    // An error in an area is the result; the first in reading order.
+    assert_eq!(g("SUM(B1:B3)"), NA);
+    assert_eq!(g("SUM(1/0,B1:B3)"), "#DIV/0!");
+    assert_eq!(g("SUM(A1:A6,C1:C4)"), "19");
+}
+
+#[test]
+fn sum_average_min_max_over_no_number() {
+    assert_eq!(g("SUM(A2:A4)"), "0");
+    assert_eq!(g("AVERAGE(A2:A4)"), "#DIV/0!");
+    assert_eq!(g("MIN(A2:A4)"), "0");
+    assert_eq!(g("MAX(A2:A4)"), "0");
+    assert_eq!(g("AVERAGE(C1:C4)"), "3.5");
+    assert_eq!(g("MIN(C1:C4)"), "1");
+    assert_eq!(g("MAX(C1:C4,-2)"), "5");
+    assert_eq!(g("MIN(C1:C4,-2)"), "-2");
+    assert_eq!(ev("MAX(-1,-3)"), "-1");
+    assert_eq!(ev("MIN(TRUE,2)"), "1");
+}
+
+#[test]
+fn a_missing_argument_and_an_empty_value() {
+    // Chosen: a missing argument is 0 to SUM, AVERAGE, MIN and MAX.
+    assert_eq!(ev("SUM(1,)"), "1");
+    assert_eq!(ev("AVERAGE(1,)"), "0.5");
+    assert_eq!(ev("MIN(1,)"), "0");
+    // Chosen: an empty value given by a function is skipped.
+    assert_eq!(g("AVERAGE(IFERROR(A4,0),4)"), "4");
+    assert_eq!(g("COUNTA(IFERROR(A4,0),4)"), "1");
+}
+
+#[test]
+fn counta() {
+    // A1:A6: five cells not empty.
+    assert_eq!(g("COUNTA(A1:A6)"), "5");
+    // An error and the empty text in an area count.
+    assert_eq!(g("COUNTA(B1:B3)"), "3");
+    let mut grid = Grid::default().with("", 1, 1, Value::Text(String::new()));
+    assert_eq!(show(&eval_in(&mut grid, "COUNTA(A1:A3)").unwrap()), "1");
+    // Written: every value, an error included; chosen: a missing one too.
+    assert_eq!(ev("COUNTA(1,\"x\",#N/A)"), "3");
+    assert_eq!(ev("COUNTA(1,)"), "2");
+}
+
+#[test]
+fn large_at_each_side_of_its_limits() {
+    // C1:C4 = 5, 3, 5, 1: four numbers.
+    assert_eq!(g("LARGE(C1:C4,0)"), "#NUM!");
+    assert_eq!(g("LARGE(C1:C4,1)"), "5");
+    assert_eq!(g("LARGE(C1:C4,2)"), "5");
+    assert_eq!(g("LARGE(C1:C4,3)"), "3");
+    assert_eq!(g("LARGE(C1:C4,4)"), "1");
+    assert_eq!(g("LARGE(C1:C4,5)"), "#NUM!");
+    // Chosen: k rounded up.
+    assert_eq!(g("LARGE(C1:C4,2.1)"), "3");
+    assert_eq!(g("LARGE(C1:C4,0.5)"), "5");
+    assert_eq!(g("LARGE(C1:C4,4.01)"), "#NUM!");
+    // No number: #NUM!; an error first; a value written is a list of one.
+    assert_eq!(g("LARGE(A2:A4,1)"), "#NUM!");
+    assert_eq!(g("LARGE(B1:B3,\"x\")"), NA);
+    assert_eq!(g("LARGE(C1:C4,\"x\")"), V);
+    assert_eq!(ev("LARGE(7,1)"), "7");
+    assert_eq!(ev("LARGE(\"x\",1)"), V);
+}
+
+#[test]
+fn rank_ties_order_and_a_number_not_in_the_list() {
+    // C1:C4 = 5, 3, 5, 1.
+    assert_eq!(g("RANK(5,C1:C4)"), "1");
+    assert_eq!(g("RANK(3,C1:C4)"), "3");
+    assert_eq!(g("RANK(1,C1:C4)"), "4");
+    assert_eq!(g("RANK(1,C1:C4,1)"), "1");
+    assert_eq!(g("RANK(5,C1:C4,1)"), "3");
+    assert_eq!(g("RANK(3,C1:C4,-1)"), "2");
+    assert_eq!(g("RANK(4,C1:C4)"), NA);
+    assert_eq!(g("RANK(\"3\",C1:C4)"), "3");
+    assert_eq!(g("RANK(3,7)"), V);
+    assert_eq!(g("RANK(10,B1:B3)"), NA);
+    assert_eq!(g("RANK(#DIV/0!,C1:C4)"), "#DIV/0!");
+}
+
+#[test]
+fn subtotal_function_numbers_at_each_side_of_the_sets() {
+    // C1:C4 = 5, 3, 5, 1.
+    let cases = [
+        ("0", V),
+        ("1", "3.5"),
+        ("2", "4"),
+        ("3", "4"),
+        ("4", "5"),
+        ("5", "1"),
+        ("6", "75"),
+        ("9", "14"),
+        ("11", "2.75"),
+        ("12", V),
+        ("100", V),
+        ("101", "3.5"),
+        ("109", "14"),
+        ("111", "2.75"),
+        ("112", V),
+        ("9.9", "14"),
+        ("\"9\"", "14"),
+    ];
+    for (n, want) in cases {
+        assert_eq!(g(&format!("SUBTOTAL({n},C1:C4)")), want, "{n}");
+    }
+    // STDEV and VAR of 5, 3, 5, 1: mean 3.5, squares 11.
+    assert_eq!(g("SUBTOTAL(10,C1:C4)"), "3.66666666666667");
+    assert_eq!(g("SUBTOTAL(7,C1:C4)"), "1.91485421551268");
+    assert_eq!(g("SUBTOTAL(8,C1:C4)"), "1.6583123951777");
+    // Fewer than two numbers for STDEV and VAR, none for STDEVP and VARP.
+    assert_eq!(g("SUBTOTAL(7,C1)"), "#DIV/0!");
+    assert_eq!(g("SUBTOTAL(7,C1:C2)"), "1.4142135623731");
+    assert_eq!(g("SUBTOTAL(8,A2:A4)"), "#DIV/0!");
+    assert_eq!(g("SUBTOTAL(8,C1)"), "0");
+    assert_eq!(g("SUBTOTAL(6,A2:A4)"), "0");
+    // An argument that is not an area: #VALUE!; an error in an area.
+    assert_eq!(g("SUBTOTAL(9,1,2)"), V);
+    assert_eq!(g("SUBTOTAL(3,C1:C4,1)"), V);
+    assert_eq!(g("SUBTOTAL(9,B1:B3)"), NA);
+    assert_eq!(g("SUBTOTAL(9,C1:C4,D1:D2)"), "19");
+}
+
+#[test]
+fn sumproduct_shapes_texts_and_errors() {
+    // D1:D2 = 2, 3; E1:E2 = 4, 5.
+    assert_eq!(g("SUMPRODUCT(D1:D2,E1:E2)"), "23");
+    assert_eq!(g("SUMPRODUCT(D1:D2)"), "5");
+    assert_eq!(g("SUMPRODUCT(D1:D2,E1:E3)"), V);
+    assert_eq!(g("SUMPRODUCT(D1:E1,D1:D2)"), V);
+    assert_eq!(g("SUMPRODUCT(D1:E2,D1:E2)"), "54");
+    // Texts and booleans count as 0, in an area and written.
+    assert_eq!(g("SUMPRODUCT(A1:A3,C1:C3)"), "5");
+    assert_eq!(ev("SUMPRODUCT(\"3\")"), "0");
+    assert_eq!(ev("SUMPRODUCT(TRUE)"), "0");
+    assert_eq!(ev("SUMPRODUCT(4)"), "4");
+    assert_eq!(g("SUMPRODUCT(B1:B3,C1:C3)"), NA);
+    assert_eq!(ev("SUMPRODUCT(4,)"), V);
+    // Past the cells in use every product is 0.
+    assert_eq!(g("SUMPRODUCT(D1:D9,E1:E9)"), "23");
+}
+
+#[test]
+fn every_argument_count_at_each_side_of_its_limits() {
+    for (name, _, fewest, most) in crate::eval::functions::FUNCTIONS {
+        let call = |n: usize| format!("{name}({})", vec!["1"; n].join(","));
+        let counted = |n: usize| {
+            let refused = eval_in(&mut Grid::default(), &call(n))
+                .err()
+                .is_some_and(|r| r.class == Class::ArgumentCount);
+            // SUMIFS takes an odd count and COUNTIFS an even one.
+            let parity = match name {
+                "SUMIFS" => !n.is_multiple_of(2),
+                "COUNTIFS" => n.is_multiple_of(2),
+                _ => true,
+            };
+            assert_eq!(
+                refused,
+                n < fewest || n > most || !parity,
+                "{name} with {n}"
+            );
+        };
+        if fewest > 0 {
+            counted(fewest - 1);
+        }
+        counted(fewest);
+        counted(fewest + 1);
+        if most > 0 {
+            counted(most - 1);
+        }
+        counted(most);
+        counted(most + 1);
+    }
+}
+
+#[test]
+fn a_whole_column_is_read_over_its_cells_in_use() {
+    // The grid gives its cells in use: A:A is six rows.
+    assert_eq!(g("SUM(A:A)"), "5");
+    assert_eq!(g("COUNTA(C:C)"), "4");
+    assert_eq!(g("SUM(1:1)"), "22");
+    assert_eq!(g("SUMPRODUCT(D:D,E:E)"), "23");
+}
+
+#[test]
+fn an_unbounded_area_at_each_side_of_the_stated_number() {
+    // The caller gives no cells in use: up to 100000 cells are read.
+    let run = |text: &str| {
+        let mut grid = Grid {
+            unbounded: true,
+            ..Grid::default()
+        };
+        eval_in(&mut grid, text)
+    };
+    assert_eq!(show(&run("SUM(A1:A99999)").unwrap()), "0");
+    assert_eq!(show(&run("SUM(A1:A100000)").unwrap()), "0");
+    assert_eq!(show(&run("SUM(A1:B50000)").unwrap()), "0");
+    let r = run("1+SUM(A1:A100001)").unwrap_err();
+    assert_eq!((r.class, r.at, r.function), (Class::UnboundedArea, 6, None));
+    assert_eq!(run("SUM(A:A)").unwrap_err().class, Class::UnboundedArea);
+    // AND too: rows 1 to 6 are 98304 cells, rows 1 to 7 are 114688.
+    assert_eq!(show(&run("AND(TRUE,1:6)").unwrap()), "TRUE");
+    assert_eq!(
+        run("AND(TRUE,1:7)").unwrap_err().class,
+        Class::UnboundedArea
+    );
+}

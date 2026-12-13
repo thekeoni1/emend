@@ -87,7 +87,9 @@ use emend::refs::{Axis, Form, Qualifier, Sheets};
 use crate::parser::{Argument, Binary, Expr, Formula, Prefix, Token};
 use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
 
+pub mod aggregate;
 pub mod area;
+pub mod criteria;
 pub mod functions;
 
 pub use area::Area;
@@ -133,6 +135,16 @@ pub trait Cells {
     fn own_cell(&self) -> Option<(u32, u32)> {
         None
     }
+
+    /// The last row and the last column in use on a sheet (`None` for the
+    /// formula's own), each from 1, and `(0, 0)` for a sheet with no cell
+    /// in use: every cell past either is empty. `None`, the default, when
+    /// it is not known: then an area of more than
+    /// [`area::MAX_UNBOUNDED`] cells is not read ([`area`]).
+    fn used(&mut self, sheet: Option<&Sheet>) -> Option<(u32, u32)> {
+        let _ = sheet;
+        None
+    }
 }
 
 /// Why a formula was not evaluated.
@@ -164,6 +176,9 @@ pub enum Class {
     /// A call of a function in the set with an argument count outside its
     /// limits ([`Refusal::function`] holds its name).
     ArgumentCount,
+    /// An area read cell by cell whose cells in use the caller does not
+    /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
+    UnboundedArea,
 }
 
 impl Class {
@@ -182,7 +197,7 @@ impl Class {
     ];
 
     /// Every class, in order: [`Class::ALL`] and the classes of part 3.
-    pub const EVERY: [Class; 10] = [
+    pub const EVERY: [Class; 11] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -193,6 +208,7 @@ impl Class {
         Class::IntersectionOperator,
         Class::CellRefused,
         Class::ArgumentCount,
+        Class::UnboundedArea,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -208,6 +224,7 @@ impl Class {
             Class::IntersectionOperator => "intersection_operator",
             Class::CellRefused => "cell_refused",
             Class::ArgumentCount => "argument_count",
+            Class::UnboundedArea => "unbounded_area",
         }
     }
 }
@@ -421,6 +438,40 @@ pub(crate) fn refuse_cell(at: usize) -> Refusal {
     refuse(Class::CellRefused, at)
 }
 
+/// Each value of an area's cells in use, row by row, given to `take` until
+/// it returns false.
+pub(crate) fn each<C: Cells + ?Sized>(
+    area: &Area,
+    at: usize,
+    cells: &mut C,
+    mut take: impl FnMut(Value) -> bool,
+) -> Result<(), Refusal> {
+    let (rows, columns) = area
+        .extent(cells)
+        .map_err(|_| refuse(Class::UnboundedArea, at))?;
+    for row in 1..=rows {
+        for column in 1..=columns {
+            let v = area
+                .value(row, column, cells)
+                .map_err(|_| refuse_cell(at))?;
+            if !take(v) {
+                return Ok(());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// An area's extent, or its formula refused as unbounded.
+pub(crate) fn extent_of<C: Cells + ?Sized>(
+    area: &Area,
+    at: usize,
+    cells: &mut C,
+) -> Result<(u32, u32), Refusal> {
+    area.extent(cells)
+        .map_err(|_| refuse(Class::UnboundedArea, at))
+}
+
 /// One expression: a leaf's item is pushed; an operator's or a call's work
 /// is pushed on the task stack.
 fn eval_one<'a>(
@@ -514,7 +565,7 @@ fn call<'a>(
     let Some((f, fewest, most)) = found else {
         return Err(functions::refused(Class::Function, name.at, &upper));
     };
-    if arguments.len() < fewest || arguments.len() > most {
+    if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
         return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
     }
     let push = |arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {

@@ -116,3 +116,44 @@ fn a_sub_area_as_a_function_that_gives_a_reference_makes_one() {
     assert_eq!(last.sub_area(2, 1, 1, 1), None);
     assert_eq!(last.sub_area(1, 1, 1, 2), None);
 }
+
+#[test]
+fn the_extent_at_each_side_of_the_cells_in_use() {
+    // The area C3:E8: the cells in use end at (row, column).
+    let a = Area::cells(None, (3, 3), (8, 5));
+    let at = |row: u32, column: u32| {
+        let mut grid = Grid::default().with("", row, column, Value::Number(1.0));
+        a.extent(&mut grid)
+    };
+    assert_eq!(at(2, 9), Ok((0, 0)));
+    assert_eq!(at(3, 9), Ok((1, 3)));
+    assert_eq!(at(4, 9), Ok((2, 3)));
+    assert_eq!(at(7, 9), Ok((5, 3)));
+    assert_eq!(at(8, 9), Ok((6, 3)));
+    assert_eq!(at(9, 9), Ok((6, 3)));
+    assert_eq!(at(9, 2), Ok((0, 0)));
+    assert_eq!(at(9, 3), Ok((6, 1)));
+    assert_eq!(at(9, 4), Ok((6, 2)));
+    assert_eq!(at(9, 6), Ok((6, 3)));
+    // An empty sheet: nothing in use.
+    assert_eq!(a.extent(&mut Grid::default()), Ok((0, 0)));
+    // Not known: whole, up to MAX_UNBOUNDED cells.
+    let mut unknown = Grid {
+        unbounded: true,
+        ..Grid::default()
+    };
+    assert_eq!(a.extent(&mut unknown), Ok((6, 3)));
+    let rows = |n: u32| {
+        Area::cells(None, (1, 1), (n, 1)).extent(&mut Grid {
+            unbounded: true,
+            ..Grid::default()
+        })
+    };
+    assert_eq!(MAX_UNBOUNDED, 100_000);
+    assert_eq!(rows(99_999), Ok((99_999, 1)));
+    assert_eq!(rows(100_000), Ok((100_000, 1)));
+    assert_eq!(rows(100_001), Err(Unbounded));
+    // An array in memory is whole.
+    let v = Area::from_values(1, 2, vec![Value::Empty, Value::Empty]).unwrap();
+    assert_eq!(v.extent(&mut unknown), Ok((1, 2)));
+}

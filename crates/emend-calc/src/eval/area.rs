@@ -22,6 +22,16 @@
 //!
 //! The own row and column are compared with the area's whatever sheet the
 //! area is on, as Excel does.
+//!
+//! # The cells in use
+//!
+//! A function that reads every cell of an area (an aggregate, `AND`) reads
+//! only the part of it that may hold a value ([`Area::extent`]): the caller
+//! gives a sheet's last row and column in use ([`Cells::used`]) and the cells
+//! past them are empty. When the caller does not know them (the default), an
+//! area of more than [`MAX_UNBOUNDED`] cells is not read and its formula is
+//! refused as [`super::Class::UnboundedArea`], so a whole column is never read
+//! as a million empty cells one by one.
 
 use emend::refs::Sheets;
 
@@ -33,6 +43,15 @@ pub const MAX_ROW: u32 = 1_048_576;
 
 /// The last column of a sheet (`XFD`).
 pub const MAX_COLUMN: u32 = 16_384;
+
+/// The most cells of an area read one by one when the caller does not give
+/// the cells in use: 100000.
+pub const MAX_UNBOUNDED: u64 = 100_000;
+
+/// An area whose cells in use are not known and that holds more than
+/// [`MAX_UNBOUNDED`] cells.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Unbounded;
 
 /// A value that holds many: cells on one sheet or values in memory.
 #[derive(Clone, Debug, PartialEq)]
@@ -148,6 +167,45 @@ impl Area {
                     .get(at)
                     .cloned()
                     .unwrap_or(Value::Error(ErrorValue::Ref)))
+            }
+        }
+    }
+
+    /// The rows and columns, counted from the area's top left, that hold
+    /// every cell of the area that may be in use; the cells past them are
+    /// empty. `(0, 0)` when none may be. An array in memory is whole.
+    ///
+    /// # Errors
+    ///
+    /// [`Unbounded`] when the caller does not give the sheet's cells in use
+    /// and the area holds more than [`MAX_UNBOUNDED`] cells.
+    pub fn extent<C: Cells + ?Sized>(&self, cells: &mut C) -> Result<(u32, u32), Unbounded> {
+        let Source::Cells {
+            sheet,
+            top,
+            left,
+            bottom,
+            right,
+        } = &self.source
+        else {
+            return Ok((self.rows(), self.columns()));
+        };
+        match cells.used(sheet.as_ref()) {
+            Some((last_row, last_column)) => {
+                if last_row < *top || last_column < *left {
+                    return Ok((0, 0));
+                }
+                Ok((
+                    last_row.min(*bottom) - top + 1,
+                    last_column.min(*right) - left + 1,
+                ))
+            }
+            None => {
+                if u64::from(self.rows()) * u64::from(self.columns()) > MAX_UNBOUNDED {
+                    Err(Unbounded)
+                } else {
+                    Ok((self.rows(), self.columns()))
+                }
             }
         }
     }

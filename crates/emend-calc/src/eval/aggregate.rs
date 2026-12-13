@@ -1,0 +1,397 @@
+//! The nine aggregates (`specs/0063-calc-functions-first-set.md`, "Aggregates
+//! (P3)", and planning's ruling H): `SUM`, `AVERAGE`, `MIN`, `MAX`,
+//! `COUNTA`, `LARGE`, `RANK`, `SUBTOTAL` and `SUMPRODUCT`.
+//!
+//! An aggregate reads each area in one pass over its cells in use
+//! ([`super::area`]), row by row, and keeps no copy of it; `LARGE` keeps the
+//! numbers it reads, and `SUMPRODUCT` reads its areas side by side. A sum is
+//! a plain left-to-right sum of doubles.
+//!
+//! # Values written as arguments and values read from an area
+//!
+//! As Microsoft's documentation of `SUM`, `AVERAGE`, `MIN` and `MAX`
+//! states:
+//!
+//! - In an area, a reference to one cell included, only numbers are taken;
+//!   texts, booleans and empty cells are skipped. An error is the result.
+//! - A value written as an argument (or given by a function) is taken
+//!   when it is a number, a boolean (1 or 0) or a text that reads as a
+//!   number; any other text is `#VALUE!`; an error is the result.
+//!
+//! The first error in reading order (arguments left to right, an area row
+//! by row) is the result, and reading stops there.
+//!
+//! # The functions
+//!
+//! - `SUM`; `AVERAGE` (the sum over the count, `#DIV/0!` when no number is
+//!   taken, as documented); `MIN` and `MAX` (0 when no number is taken, as
+//!   documented).
+//! - `COUNTA`: the count of values that are not empty: in an area, every
+//!   cell that is not empty, an error or an empty text included (as
+//!   documented); as an argument, every value, an error included.
+//! - `LARGE(array, k)`: the k-th largest number of the array; `#NUM!` when
+//!   k is below 1 or above the count of numbers (as documented).
+//! - `RANK(number, ref, order)`: one more than the count of numbers in
+//!   `ref` above `number` (below it when `order` is not 0); equal numbers
+//!   share a rank; `#N/A` when `number` is not in `ref` (as documented).
+//! - `SUBTOTAL(n, ref, ...)`: function numbers 1 to 11 are `AVERAGE`,
+//!   `COUNT`, `COUNTA`, `MAX`, `MIN`, `PRODUCT`, `STDEV`, `STDEVP`, `SUM`,
+//!   `VAR` and `VARP` over the references, and 101 to 111 the same.
+//! - `SUMPRODUCT(a, ...)`: the sum over the positions of the products of
+//!   the arrays' values there; an entry that is not a number counts as 0
+//!   (as documented); arrays of unequal shape are `#VALUE!` (as documented).
+//!
+//! # Limits stated
+//!
+//! - `SUBTOTAL`'s 101 to 111 skip hidden rows in Excel; the evaluator does
+//!   not know which rows are hidden, so they behave as 1 to 11 (the spec's
+//!   limit).
+//! - `SUBTOTAL` in Excel skips a cell that itself holds a `SUBTOTAL`, so a
+//!   grand total over subtotals does not count them twice. The evaluator
+//!   sees a cell's value, not its formula, so it takes such cells as any
+//!   other: a stated limit in this phase.
+//!
+//! # Choices where Excel's behaviour was not certain
+//!
+//! Each is a rule chosen here and named in the P3 stop report.
+//!
+//! - A missing argument (`SUM(1,)`) is the number 0 to `SUM`, `AVERAGE`,
+//!   `MIN` and `MAX` (so `AVERAGE(1,)` is 0.5), and a value to `COUNTA`.
+//! - An empty value given by a function as an argument (as `IFERROR` gives
+//!   for an empty cell) is skipped by every aggregate, as an empty cell is.
+//! - `LARGE`: its array written as one value is a list of that one number,
+//!   read as arithmetic reads it; `k` is read as arithmetic reads it and
+//!   rounded up to a whole number (`LARGE(x,1.2)` is the second largest);
+//!   an error in the array comes before one in `k`.
+//! - `RANK`: `number` is read as arithmetic reads it; `ref` must be an
+//!   area, else `#VALUE!`; an error in `ref` is the result; numbers are
+//!   compared exactly, as doubles.
+//! - `SUBTOTAL`: the function number is read as arithmetic reads it and
+//!   truncated toward 0; outside 1 to 11 and 101 to 111 it is `#VALUE!`; an
+//!   argument after it that is not an area is `#VALUE!`. `COUNT` counts
+//!   numbers; `PRODUCT` of no number is 0; `STDEV` and `VAR` of fewer than
+//!   two numbers, and `STDEVP` and `VARP` of none, are `#DIV/0!`; the
+//!   variance is computed in one pass (Welford's method), so its last
+//!   digits may differ from a two-pass sum.
+//! - `SUMPRODUCT`: a value written as an argument is an array of one; a
+//!   missing argument is `#VALUE!`; texts and booleans count as 0, written
+//!   as arguments too; the first error in reading order (position by
+//!   position, row by row, arguments left to right at each) is the result.
+
+use super::area::Area;
+use super::functions::Function;
+use super::{Cells, Item, Refusal, each, extent_of, scalar};
+use crate::value::{ErrorValue, Value};
+
+/// An aggregate applied to its arguments.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: &[Item],
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    Ok(match f {
+        Function::Sum => over(args, cells, Kind::Sum)?,
+        Function::Average => over(args, cells, Kind::Average)?,
+        Function::Min => over(args, cells, Kind::Min)?,
+        Function::Max => over(args, cells, Kind::Max)?,
+        Function::CountA => counta(args, cells)?,
+        Function::Large => large(args, cells)?,
+        Function::Rank => rank(args, cells)?,
+        Function::Subtotal => subtotal(args, cells)?,
+        Function::SumProduct => sumproduct(args, cells)?,
+        _ => Value::Error(ErrorValue::Value),
+    })
+}
+
+/// What an aggregate makes of the numbers it takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kind {
+    Sum,
+    Average,
+    Min,
+    Max,
+    Count,
+    Product,
+    Stdev,
+    StdevP,
+    Var,
+    VarP,
+}
+
+/// The running state of one pass over numbers.
+#[derive(Default)]
+struct Tally {
+    count: u64,
+    sum: f64,
+    product: f64,
+    min: f64,
+    max: f64,
+    mean: f64,
+    squares: f64,
+}
+
+impl Tally {
+    fn take(&mut self, n: f64) {
+        if self.count == 0 {
+            self.min = n;
+            self.max = n;
+            self.product = 1.0;
+        }
+        self.count += 1;
+        self.sum += n;
+        self.product *= n;
+        self.min = self.min.min(n);
+        self.max = self.max.max(n);
+        // Welford's one-pass mean and sum of squared differences.
+        let delta = n - self.mean;
+        self.mean += delta / self.count as f64;
+        self.squares += delta * (n - self.mean);
+    }
+
+    fn result(&self, kind: Kind) -> Value {
+        let n = self.count as f64;
+        let div0 = Value::Error(ErrorValue::Div0);
+        match kind {
+            Kind::Sum => Value::number(self.sum),
+            Kind::Average if self.count == 0 => div0,
+            Kind::Average => Value::number(self.sum / n),
+            Kind::Min | Kind::Max if self.count == 0 => Value::Number(0.0),
+            Kind::Min => Value::number(self.min),
+            Kind::Max => Value::number(self.max),
+            Kind::Count => Value::Number(n),
+            Kind::Product if self.count == 0 => Value::Number(0.0),
+            Kind::Product => Value::number(self.product),
+            Kind::Stdev | Kind::Var if self.count < 2 => div0,
+            Kind::StdevP | Kind::VarP if self.count == 0 => div0,
+            Kind::Var => Value::number(self.squares / (n - 1.0)),
+            Kind::VarP => Value::number(self.squares / n),
+            Kind::Stdev => Value::number((self.squares / (n - 1.0)).sqrt()),
+            Kind::StdevP => Value::number((self.squares / n).sqrt()),
+        }
+    }
+}
+
+/// The numbers of the arguments as `SUM` takes them, each given to `take`;
+/// the first error, if any, after which nothing more is read.
+fn numbers<C: Cells + ?Sized>(
+    args: &[Item],
+    cells: &mut C,
+    take: &mut impl FnMut(f64),
+) -> Result<Option<ErrorValue>, Refusal> {
+    for arg in args {
+        match arg {
+            Item::Missing => take(0.0),
+            Item::Value(Value::Empty) => {}
+            Item::Value(Value::Number(n)) => take(*n),
+            Item::Value(Value::Boolean(b)) => take(f64::from(u8::from(*b))),
+            Item::Value(Value::Text(t)) => match crate::value::text_to_number(t) {
+                Some(n) => take(n),
+                None => return Ok(Some(ErrorValue::Value)),
+            },
+            Item::Value(Value::Error(e)) => return Ok(Some(*e)),
+            Item::Area(area, at) => {
+                if let Some(e) = area_numbers(area, *at, cells, take)? {
+                    return Ok(Some(e));
+                }
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// The numbers of one area's cells in use; its first error, if any.
+fn area_numbers<C: Cells + ?Sized>(
+    area: &Area,
+    at: usize,
+    cells: &mut C,
+    take: &mut impl FnMut(f64),
+) -> Result<Option<ErrorValue>, Refusal> {
+    let mut error = None;
+    each(area, at, cells, |v| match v {
+        Value::Number(n) => {
+            take(n);
+            true
+        }
+        Value::Error(e) => {
+            error = Some(e);
+            false
+        }
+        _ => true,
+    })?;
+    Ok(error)
+}
+
+/// `SUM`, `AVERAGE`, `MIN` or `MAX` (and `SUBTOTAL`'s forms) over the
+/// arguments.
+fn over<C: Cells + ?Sized>(args: &[Item], cells: &mut C, kind: Kind) -> Result<Value, Refusal> {
+    let mut tally = Tally::default();
+    Ok(match numbers(args, cells, &mut |n| tally.take(n))? {
+        Some(e) => Value::Error(e),
+        None => tally.result(kind),
+    })
+}
+
+/// `COUNTA`.
+fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    let mut count = 0u64;
+    for arg in args {
+        match arg {
+            Item::Value(Value::Empty) => {}
+            Item::Value(_) | Item::Missing => count += 1,
+            Item::Area(area, at) => each(area, *at, cells, |v| {
+                if v != Value::Empty {
+                    count += 1;
+                }
+                true
+            })?,
+        }
+    }
+    Ok(Value::Number(count as f64))
+}
+
+/// `LARGE(array, k)`.
+fn large<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    let mut list: Vec<f64> = Vec::new();
+    match args.first().unwrap_or(&Item::Missing) {
+        Item::Area(area, at) => {
+            if let Some(e) = area_numbers(area, *at, cells, &mut |n| list.push(n))? {
+                return Ok(Value::Error(e));
+            }
+        }
+        other => match scalar(other.clone(), cells)?.to_number() {
+            Ok(n) => list.push(n),
+            Err(e) => return Ok(Value::Error(e)),
+        },
+    }
+    let k = match scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+        Ok(k) => k.ceil(),
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    if k < 1.0 || k > list.len() as f64 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let index = k as usize - 1;
+    let (_, kth, _) = list.select_nth_unstable_by(index, |a, b| b.total_cmp(a));
+    Ok(Value::number(*kth))
+}
+
+/// `RANK(number, ref, order)`.
+fn rank<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    let number = match scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+        Ok(n) => n,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let ascending = match args.get(2) {
+        None => false,
+        Some(order) => match scalar(order.clone(), cells)?.to_number() {
+            Ok(o) => o != 0.0,
+            Err(e) => return Ok(Value::Error(e)),
+        },
+    };
+    let Some(Item::Area(area, at)) = args.get(1) else {
+        return Ok(Value::Error(ErrorValue::Value));
+    };
+    let mut before = 0u64;
+    let mut found = false;
+    let error = area_numbers(area, *at, cells, &mut |n| {
+        if n == number {
+            found = true;
+        } else if (ascending && n < number) || (!ascending && n > number) {
+            before += 1;
+        }
+    })?;
+    Ok(match error {
+        Some(e) => Value::Error(e),
+        None if !found => Value::Error(ErrorValue::NA),
+        None => Value::Number(before as f64 + 1.0),
+    })
+}
+
+/// `SUBTOTAL(n, ref, ...)`.
+fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    let n = match scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+        Ok(n) => n.trunc(),
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let plain = if (101.0..=111.0).contains(&n) {
+        n - 100.0
+    } else {
+        n
+    };
+    let kind = match plain as i64 {
+        _ if !(1.0..=11.0).contains(&plain) => return Ok(Value::Error(ErrorValue::Value)),
+        1 => Kind::Average,
+        2 => Kind::Count,
+        3 => {
+            if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
+                return Ok(Value::Error(ErrorValue::Value));
+            }
+            return counta(&args[1..], cells);
+        }
+        4 => Kind::Max,
+        5 => Kind::Min,
+        6 => Kind::Product,
+        7 => Kind::Stdev,
+        8 => Kind::StdevP,
+        9 => Kind::Sum,
+        10 => Kind::Var,
+        _ => Kind::VarP,
+    };
+    if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
+        return Ok(Value::Error(ErrorValue::Value));
+    }
+    over(&args[1..], cells, kind)
+}
+
+/// `SUMPRODUCT(a, ...)`.
+fn sumproduct<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    // The shape of each argument: an area's, or one for a value.
+    let mut shape = None;
+    let mut rows_in_use = 0u32;
+    let mut columns_in_use = 0u32;
+    for arg in args {
+        let this = match arg {
+            Item::Missing => return Ok(Value::Error(ErrorValue::Value)),
+            Item::Value(_) => (1, 1),
+            Item::Area(area, _) => (area.rows(), area.columns()),
+        };
+        if shape.is_some_and(|s| s != this) {
+            return Ok(Value::Error(ErrorValue::Value));
+        }
+        shape = Some(this);
+    }
+    for arg in args {
+        let (r, c) = match arg {
+            Item::Area(area, at) => extent_of(area, *at, cells)?,
+            _ => (1, 1),
+        };
+        rows_in_use = rows_in_use.max(r);
+        columns_in_use = columns_in_use.max(c);
+    }
+    // Past the extents every entry is empty, so every product is 0.
+    let mut sum = 0.0;
+    for row in 1..=rows_in_use {
+        for column in 1..=columns_in_use {
+            let mut product = 1.0;
+            for arg in args {
+                let v = match arg {
+                    Item::Area(area, at) => area
+                        .value(row, column, cells)
+                        .map_err(|_| super::refuse_cell(*at))?,
+                    Item::Value(v) => v.clone(),
+                    Item::Missing => Value::Empty,
+                };
+                match v {
+                    Value::Number(n) => product *= n,
+                    Value::Error(e) => return Ok(Value::Error(e)),
+                    _ => product = 0.0,
+                }
+            }
+            sum += product;
+        }
+    }
+    Ok(Value::number(sum))
+}
+
+#[cfg(test)]
+mod tests;

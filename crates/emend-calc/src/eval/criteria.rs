@@ -1,0 +1,379 @@
+//! The five functions by criteria (`specs/0063-calc-functions-first-set.md`,
+//! "Aggregates (P3)", and planning's ruling H): `SUMIF`, `SUMIFS`,
+//! `COUNTIF`, `COUNTIFS` and `AVERAGEIF`.
+//!
+//! Each reads its criteria areas and its sum area side by side, cell by
+//! cell over the cells in use ([`super::area`]), and keeps no copy.
+//!
+//! # A criterion
+//!
+//! As Microsoft's documentation of `COUNTIF` and `SUMIF` states:
+//!
+//! - A number matches a cell equal to it; a text may begin with `=`, `<>`,
+//!   `<`, `<=`, `>` or `>=` before what it is compared with.
+//! - A text compared for equality may hold the wildcards `*` (any run of
+//!   characters), `?` (one character) and `~` (the next character as
+//!   written); case is ignored.
+//! - The empty text `""` matches an empty cell; `=` alone matches an empty
+//!   cell; `<>` alone matches a cell that is not empty.
+//! - A criterion that is a reference to an empty cell is the number 0 (the
+//!   documentation of `COUNTIFS`).
+//! - `SUMIF` and `AVERAGEIF` with a sum area of another shape take its top
+//!   left cell and the criteria area's shape (the documentation of
+//!   `SUMIF`); `SUMIFS` and `COUNTIFS` with areas of unequal shape are
+//!   `#VALUE!` (the documentation of `SUMIFS`).
+//! - `AVERAGEIF` with no number to average is `#DIV/0!`.
+//!
+//! In a sum area only numbers are summed, as `SUM` takes an area's; an
+//! error in a cell that is summed is the result.
+//!
+//! # Choices where Excel's behaviour was not certain
+//!
+//! Each is a rule chosen here and named in the P3 stop report.
+//!
+//! - A criterion's text after its operator is read: as a number when it
+//!   reads as one ([`crate::value::text_to_number`]: no dates, no
+//!   thousands separators); as a boolean when it is `TRUE` or `FALSE` in
+//!   any case; as an error when it is one of the error values; else as a
+//!   text.
+//! - A number criterion matches a number cell, and a text cell that reads
+//!   as a number, compared as that number, for every operator; numbers are
+//!   compared exactly, as doubles. It never matches a boolean or an empty
+//!   cell, but for `<>`, which matches every cell that `=` does not.
+//! - So for each kind of criterion: `<>` matches every cell its `=` does
+//!   not, empty cells included; `<`, `<=`, `>`, `>=` match only cells of
+//!   the criterion's kind (numbers, texts, booleans with `FALSE` below
+//!   `TRUE`), texts compared as `=` compares them, case ignored, with no
+//!   wildcard.
+//! - An error criterion (written, or a cell holding one) matches that
+//!   error; an error cell matches nothing else.
+//! - `*` matches every text, the empty text included; a text that reads as
+//!   a number is still a text to a text criterion.
+//! - `""` matches an empty cell and a cell holding the empty text; `=`
+//!   alone matches an empty cell only; `<>` alone matches every cell that
+//!   is not empty, one holding the empty text included.
+//! - A criterion that is an area gives one cell by implicit intersection;
+//!   a missing criterion is the number 0, as an empty cell's.
+//! - A criteria area or sum area that is not an area (a value or a missing
+//!   argument) is `#VALUE!`. A `SUMIF` sum area whose top left and the
+//!   criteria area's shape would leave the sheet is `#VALUE!`.
+//! - The first error in a summed cell, in reading order, is the result.
+
+use std::cmp::Ordering;
+
+use super::area::Area;
+use super::functions::Function;
+use super::{Cells, Item, Refusal, extent_of, refuse_cell, scalar};
+use crate::value::{ErrorValue, Value, compare, text_to_number};
+
+/// A comparison a criterion makes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Op {
+    Equal,
+    NotEqual,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
+}
+
+impl Op {
+    fn holds(self, o: Ordering) -> bool {
+        match self {
+            Op::Equal => o == Ordering::Equal,
+            Op::NotEqual => o != Ordering::Equal,
+            Op::Less => o == Ordering::Less,
+            Op::LessOrEqual => o != Ordering::Greater,
+            Op::Greater => o == Ordering::Greater,
+            Op::GreaterOrEqual => o != Ordering::Less,
+        }
+    }
+}
+
+/// One piece of a wildcard pattern.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Piece {
+    /// `*`: any run of characters.
+    Any,
+    /// `?`: one character.
+    One,
+    /// A character as written, lower-cased.
+    Char(char),
+}
+
+/// What a criterion compares a cell with.
+#[derive(Clone, Debug, PartialEq)]
+enum Criterion {
+    Number(Op, f64),
+    Boolean(Op, bool),
+    Error(Op, ErrorValue),
+    /// A text: for `=` and `<>` its pattern; for the others its text.
+    Text(Op, Vec<Piece>, String),
+    /// `""`: an empty cell or the empty text.
+    Blank,
+    /// `=` alone: an empty cell.
+    Empty,
+    /// `<>` alone: not an empty cell.
+    NotEmpty,
+}
+
+impl Criterion {
+    /// The criterion a value gives.
+    fn from_value(v: &Value) -> Criterion {
+        match v {
+            Value::Number(n) => Criterion::Number(Op::Equal, *n),
+            Value::Empty => Criterion::Number(Op::Equal, 0.0),
+            Value::Boolean(b) => Criterion::Boolean(Op::Equal, *b),
+            Value::Error(e) => Criterion::Error(Op::Equal, *e),
+            Value::Text(t) => Criterion::from_text(t),
+        }
+    }
+
+    fn from_text(t: &str) -> Criterion {
+        let ops = [
+            ("<=", Op::LessOrEqual),
+            (">=", Op::GreaterOrEqual),
+            ("<>", Op::NotEqual),
+            ("<", Op::Less),
+            (">", Op::Greater),
+            ("=", Op::Equal),
+        ];
+        let (op, rest, written) = ops
+            .iter()
+            .find_map(|(p, op)| t.strip_prefix(p).map(|rest| (*op, rest, true)))
+            .unwrap_or((Op::Equal, t, false));
+        if rest.is_empty() {
+            return match (op, written) {
+                (Op::Equal, false) => Criterion::Blank,
+                (Op::Equal, true) => Criterion::Empty,
+                (Op::NotEqual, _) => Criterion::NotEmpty,
+                // `<` and the like alone compare with the empty text.
+                _ => Criterion::Text(op, Vec::new(), String::new()),
+            };
+        }
+        if let Some(n) = text_to_number(rest) {
+            return Criterion::Number(op, n);
+        }
+        if rest.eq_ignore_ascii_case("TRUE") {
+            return Criterion::Boolean(op, true);
+        }
+        if rest.eq_ignore_ascii_case("FALSE") {
+            return Criterion::Boolean(op, false);
+        }
+        if let Some(e) = ErrorValue::from_text(rest) {
+            return Criterion::Error(op, e);
+        }
+        Criterion::Text(op, pattern(rest), rest.to_string())
+    }
+
+    /// Whether a cell's value matches.
+    fn matches(&self, v: &Value) -> bool {
+        match self {
+            Criterion::Blank => {
+                matches!(v, Value::Empty) || matches!(v, Value::Text(t) if t.is_empty())
+            }
+            Criterion::Empty => matches!(v, Value::Empty),
+            Criterion::NotEmpty => !matches!(v, Value::Empty),
+            Criterion::Number(op, n) => {
+                let cell = match v {
+                    Value::Number(x) => Some(*x),
+                    Value::Text(t) => text_to_number(t),
+                    _ => None,
+                };
+                match cell {
+                    Some(x) => op.holds(cmp_f64(x, *n)),
+                    None => *op == Op::NotEqual,
+                }
+            }
+            Criterion::Boolean(op, b) => match v {
+                Value::Boolean(x) => op.holds(x.cmp(b)),
+                _ => *op == Op::NotEqual,
+            },
+            Criterion::Error(op, e) => match (v, op) {
+                (Value::Error(x), Op::Equal) => x == e,
+                (Value::Error(x), Op::NotEqual) => x != e,
+                (_, Op::NotEqual) => true,
+                _ => false,
+            },
+            Criterion::Text(op, pieces, text) => match (v, op) {
+                (Value::Text(t), Op::Equal) => wildcard(pieces, t),
+                (Value::Text(t), Op::NotEqual) => !wildcard(pieces, t),
+                (_, Op::NotEqual) => true,
+                (Value::Text(t), _) => compare(&Value::Text(t.clone()), &Value::Text(text.clone()))
+                    .is_ok_and(|o| op.holds(o)),
+                _ => false,
+            },
+        }
+    }
+}
+
+/// Two numbers' order, exactly.
+fn cmp_f64(a: f64, b: f64) -> Ordering {
+    a.partial_cmp(&b).unwrap_or(Ordering::Equal)
+}
+
+/// A text's wildcard pattern, lower-cased.
+fn pattern(text: &str) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '*' => pieces.push(Piece::Any),
+            '?' => pieces.push(Piece::One),
+            '~' => match chars.next() {
+                Some(next) => pieces.extend(next.to_lowercase().map(Piece::Char)),
+                None => pieces.push(Piece::Char('~')),
+            },
+            _ => pieces.extend(c.to_lowercase().map(Piece::Char)),
+        }
+    }
+    pieces
+}
+
+/// Whether a text matches a pattern, case ignored; without recursion (the
+/// last `*` is returned to when a later piece fails).
+fn wildcard(pieces: &[Piece], text: &str) -> bool {
+    let chars: Vec<char> = text.chars().flat_map(char::to_lowercase).collect();
+    let (mut p, mut t) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    while t < chars.len() {
+        match pieces.get(p) {
+            Some(Piece::Any) => {
+                star = Some((p, t));
+                p += 1;
+            }
+            Some(Piece::One) => {
+                p += 1;
+                t += 1;
+            }
+            Some(Piece::Char(c)) if *c == chars[t] => {
+                p += 1;
+                t += 1;
+            }
+            _ => match star {
+                Some((sp, st)) => {
+                    p = sp + 1;
+                    t = st + 1;
+                    star = Some((sp, st + 1));
+                }
+                None => return false,
+            },
+        }
+    }
+    pieces[p.min(pieces.len())..]
+        .iter()
+        .all(|piece| *piece == Piece::Any)
+}
+
+/// A function by criteria applied to its arguments.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: &[Item],
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    // (criteria area and its token, criterion) pairs, and the sum area.
+    let mut pairs: Vec<(&Area, usize, Criterion)> = Vec::new();
+    let mut sum: Option<(Area, usize)> = None;
+    let area = |item: Option<&Item>| match item {
+        Some(Item::Area(a, at)) => Some((a.clone(), *at)),
+        _ => None,
+    };
+    // Where each (criteria area, criterion) pair begins; the argument
+    // counts were checked when the call was reached.
+    let starts: Vec<usize> = match f {
+        Function::SumIf | Function::AverageIf | Function::CountIf => vec![0],
+        Function::SumIfs => (1..args.len()).step_by(2).collect(),
+        _ => (0..args.len()).step_by(2).collect(),
+    };
+    for i in starts {
+        let Some(Item::Area(a, at)) = args.get(i) else {
+            return Ok(Value::Error(ErrorValue::Value));
+        };
+        let criterion = scalar(args.get(i + 1).cloned().unwrap_or(Item::Missing), cells)?;
+        pairs.push((a, *at, Criterion::from_value(&criterion)));
+    }
+    let Some((range, _, _)) = pairs.first() else {
+        return Ok(Value::Error(ErrorValue::Value));
+    };
+    let shape = (range.rows(), range.columns());
+    match f {
+        Function::SumIfs => {
+            let Some((a, at)) = area(args.first()) else {
+                return Ok(Value::Error(ErrorValue::Value));
+            };
+            sum = Some((a, at));
+        }
+        Function::SumIf | Function::AverageIf => match args.get(2) {
+            None => sum = Some(((*pairs[0].0).clone(), pairs[0].1)),
+            Some(Item::Area(a, at)) => match a.sub_area(1, 1, shape.0, shape.1) {
+                Some(s) => sum = Some((s, *at)),
+                None => return Ok(Value::Error(ErrorValue::Value)),
+            },
+            Some(_) => return Ok(Value::Error(ErrorValue::Value)),
+        },
+        _ => {}
+    }
+    let same_shape = |a: &Area| (a.rows(), a.columns()) == shape;
+    if matches!(f, Function::SumIfs | Function::CountIfs)
+        && (!pairs.iter().all(|(a, ..)| same_shape(a))
+            || sum.as_ref().is_some_and(|(a, _)| !same_shape(a)))
+    {
+        return Ok(Value::Error(ErrorValue::Value));
+    }
+    // The rows and columns in use over every area read.
+    let (mut rows, mut columns) = (0u32, 0u32);
+    for (a, at, _) in &pairs {
+        let (r, c) = extent_of(a, *at, cells)?;
+        rows = rows.max(r);
+        columns = columns.max(c);
+    }
+    if let Some((a, at)) = &sum {
+        let (r, c) = extent_of(a, *at, cells)?;
+        rows = rows.max(r);
+        columns = columns.max(c);
+    }
+    let mut count = 0u64;
+    let mut total = 0.0;
+    let mut numbers = 0u64;
+    for row in 1..=rows {
+        for column in 1..=columns {
+            let mut all = true;
+            for (a, at, criterion) in &pairs {
+                let v = a.value(row, column, cells).map_err(|_| refuse_cell(*at))?;
+                if !criterion.matches(&v) {
+                    all = false;
+                    break;
+                }
+            }
+            if !all {
+                continue;
+            }
+            count += 1;
+            if let Some((a, at)) = &sum {
+                match a.value(row, column, cells).map_err(|_| refuse_cell(*at))? {
+                    Value::Number(n) => {
+                        total += n;
+                        numbers += 1;
+                    }
+                    Value::Error(e) => return Ok(Value::Error(e)),
+                    _ => {}
+                }
+            }
+        }
+    }
+    // Past the extents every cell is empty: it counts when every criterion
+    // matches an empty cell.
+    if pairs.iter().all(|(_, _, c)| c.matches(&Value::Empty)) {
+        let all = u64::from(shape.0) * u64::from(shape.1);
+        count += all - u64::from(rows.min(shape.0)) * u64::from(columns.min(shape.1));
+    }
+    Ok(match f {
+        Function::CountIf | Function::CountIfs => Value::Number(count as f64),
+        Function::AverageIf if numbers == 0 => Value::Error(ErrorValue::Div0),
+        Function::AverageIf => Value::number(total / numbers as f64),
+        _ => Value::number(total),
+    })
+}
+
+#[cfg(test)]
+mod tests;
