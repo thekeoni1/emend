@@ -867,7 +867,7 @@ impl Value {
 
 /// A text as [`Value::Text`] writes it inside its `<t>`: escaped for XML, a
 /// carriage return as `&#13;`.
-fn text_escaped(text: &str) -> Vec<u8> {
+pub(crate) fn text_escaped(text: &str) -> Vec<u8> {
     // A reader normalises a raw carriage return away (part 3 P1 finding
     // P1-F1), so it goes out as a character reference. quick-xml 0.42.0's
     // `escape` already writes it as `&#13;`; the `replace` is a no-op kept in

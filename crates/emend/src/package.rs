@@ -432,6 +432,19 @@
 //! - "an insertion or deletion removes a data table's input cell"
 //!   (`repair::a_data_table_input_cell_the_shift_removes_is_refused`).
 //!
+//! The cached values add these (`specs/0065-calc-recalculation.md`,
+//! planning's rulings M 3 and N 2), the Cargo feature `cache`'s messages
+//! (without the feature no call records such an edit and none is raised),
+//! raised by [`Package::write_to`]; the value checks of
+//! [`crate::cache::Cached`] are listed there:
+//!
+//! - "a cached value is set on a cell that holds no normal or shared formula"
+//!   (`cache::a_cell_without_a_normal_or_shared_formula_is_refused`).
+//! - "a cached value is set on a cell that has a value edit"
+//!   (`cache::a_value_the_format_cannot_carry_and_a_second_value_edit_are_refused`).
+//! - "a formula is replaced by a formula"
+//!   (`cache::a_value_the_format_cannot_carry_and_a_second_value_edit_are_refused`).
+//!
 //! Defined names add these (`specs/0019-names-links-properties-protection.md`,
 //! "Errors"), the Cargo feature `metadata`'s messages (decision 1 A: without
 //! the feature no call records a name edit and none of them is raised); the
@@ -2535,6 +2548,8 @@ use quick_xml::escape::escape;
 use quick_xml::events::{BytesStart, Event};
 
 use crate::archive::{Archive, Core, Edits, Error, Replacement, TempFile, replacement_from_reader};
+#[cfg(feature = "cache")]
+use crate::cache::{Cached, formula_element};
 use crate::cells::{
     Area, CellRef, Cells, SharedStrings, Value, decimal, forbidden_in_xml, number_text,
 };
@@ -3414,6 +3429,11 @@ struct Recorded {
     /// `(part, reference, value)`: a cell set, or cleared when the value is
     /// `None`, in the order recorded, so the last for a reference wins.
     cell_edits: Vec<(Vec<u8>, CellRef, Option<Value>)>,
+    /// `(part, reference, edit)`: the Cargo feature `cache`'s edits
+    /// (`specs/0065-calc-recalculation.md`, rulings M 3 and N 2), in the
+    /// order recorded.
+    #[cfg(feature = "cache")]
+    cache_edits: Vec<(Vec<u8>, CellRef, CacheEdit)>,
     /// `(part, reference, style)`: a cell's `s` set, or removed when the
     /// style is `None`, in the order recorded, so the last for a reference
     /// wins, independently of its value edits (`specs/0012-styles.md`).
@@ -3822,6 +3842,11 @@ impl LineFormat {
 #[derive(Default)]
 struct SheetWork {
     cells: Vec<(CellRef, CellEdit)>,
+    /// Set by the rewrite when a quiet value edit removed a normal formula
+    /// (the feature `cache`, ruling N 2): the chain is dropped, the flag not
+    /// set.
+    #[cfg(feature = "cache")]
+    quiet_removed: std::cell::Cell<bool>,
     /// Row formats by row, ascending.
     rows: Vec<(u32, LineFormat)>,
     /// Column formats by column, ascending.
@@ -5325,12 +5350,39 @@ struct CellEdit {
     /// `Some(Some(i))` the style `i`, `Some(None)` no `s`, `None` no style
     /// edit.
     style: Option<Option<u32>>,
+    /// A cached value written beside the cell's formula, which is kept.
+    #[cfg(feature = "cache")]
+    beside: Option<Cached>,
+    /// Whether the value edit is quiet: a formula it writes or removes
+    /// drops the chain and does not set the flag (ruling N 2).
+    #[cfg(feature = "cache")]
+    quiet: bool,
+    /// The cached value a quiet formula edit writes with its formula.
+    #[cfg(feature = "cache")]
+    cached: Option<Cached>,
+}
+
+/// One edit of the Cargo feature `cache`.
+#[cfg(feature = "cache")]
+#[derive(Clone)]
+enum CacheEdit {
+    /// The cell's formula kept and its cached value set.
+    Beside(Cached),
+    /// The value edit at this index of `cell_edits` is quiet; a new formula
+    /// carries the cached value, a value replacing a formula has none.
+    Quiet(usize, Option<Cached>),
 }
 
 impl CellEdit {
     /// Whether the edit writes a cell where there is none: a set, or a style
     /// `Some(i)` with or without a clear.
     fn writes_when_absent(&self) -> bool {
+        // A cached value on a cell the part lacks reaches the pass that
+        // writes new cells, which refuses it.
+        #[cfg(feature = "cache")]
+        if self.beside.is_some() {
+            return true;
+        }
         matches!(self.value, Some(Some(_))) || matches!(self.style, Some(Some(_)))
     }
 
@@ -5410,6 +5462,7 @@ impl Recorded {
             && self.no_image_edits()
             && self.no_setting_edits()
             && self.no_outline_edits()
+            && self.no_cache_edits()
     }
 
     /// What the record holds of the fields a sheet removal records: the
@@ -5464,6 +5517,7 @@ impl Recorded {
             && self.no_image_edits()
             && self.no_setting_edits()
             && self.no_outline_edits()
+            && self.no_cache_edits()
     }
 
     /// The style indices the row and column style calls name; none, without
@@ -5496,6 +5550,18 @@ impl Recorded {
     /// No outline summary, without the feature `rowcol`.
     #[cfg(not(feature = "rowcol"))]
     fn no_outline_edits(&self) -> bool {
+        true
+    }
+
+    /// Whether no edit of the feature `cache` is recorded.
+    #[cfg(feature = "cache")]
+    fn no_cache_edits(&self) -> bool {
+        self.cache_edits.is_empty()
+    }
+
+    /// No edit of the feature `cache`, without the feature.
+    #[cfg(not(feature = "cache"))]
+    fn no_cache_edits(&self) -> bool {
         true
     }
 
@@ -5695,11 +5761,35 @@ impl Recorded {
     /// [`Value::Formula`], which is one half of the formula-change rule; the
     /// other half, a removed normal formula, is known only once a worksheet
     /// has been streamed.
+    #[cfg(not(feature = "cache"))]
     fn writes_formula(&self) -> bool {
         self.cell_parts().iter().any(|part| {
             self.cell_edits_of(part)
                 .iter()
                 .any(|(_, edit)| matches!(edit.value, Some(Some(Value::Formula(_)))))
+        })
+    }
+
+    /// [`Recorded::writes_formula`] with the feature `cache`: a quiet edit's
+    /// formula is not counted, since it does not fire the rule (ruling N 2).
+    #[cfg(feature = "cache")]
+    fn writes_formula(&self) -> bool {
+        self.cell_parts().iter().any(|part| {
+            self.cell_edits_of(part)
+                .iter()
+                .any(|(_, edit)| !edit.quiet && matches!(edit.value, Some(Some(Value::Formula(_)))))
+        })
+    }
+
+    /// Whether the last value edit recorded for some reference is a quiet
+    /// edit that writes a formula: the chain is dropped, the flag not set
+    /// (ruling N 2).
+    #[cfg(feature = "cache")]
+    fn writes_quiet_formula(&self) -> bool {
+        self.cell_parts().iter().any(|part| {
+            self.cell_edits_of(part)
+                .iter()
+                .any(|(_, edit)| edit.quiet && matches!(edit.value, Some(Some(Value::Formula(_)))))
         })
     }
 
@@ -5722,6 +5812,8 @@ impl Recorded {
             .chain(self.unmerges.iter().map(|(part, _)| part));
         #[cfg(feature = "rowcol")]
         let named = named.chain(self.shifts.iter().map(|(part, _)| part));
+        #[cfg(feature = "cache")]
+        let named = named.chain(self.cache_edits.iter().map(|(part, _, _)| part));
         #[cfg(feature = "metadata")]
         let named = named
             .chain(self.links.iter().map(|(part, _, _)| part))
@@ -5814,7 +5906,39 @@ impl Recorded {
                 sorted.entry(*reference).or_default().style = Some(*style);
             }
         }
+        #[cfg(feature = "cache")]
+        self.cache_edits_into(part, &mut sorted);
         sorted.into_iter().collect()
+    }
+
+    /// The feature `cache`'s edits of one part into its cell edits: a
+    /// cached value beside a formula, and the quiet mark of the value edit
+    /// that wins for its reference.
+    #[cfg(feature = "cache")]
+    fn cache_edits_into(&self, part: &[u8], sorted: &mut BTreeMap<CellRef, CellEdit>) {
+        let mut last: BTreeMap<CellRef, usize> = BTreeMap::new();
+        for (i, (at, reference, _)) in self.cell_edits.iter().enumerate() {
+            if at.as_slice() == part {
+                last.insert(*reference, i);
+            }
+        }
+        for (at, reference, edit) in &self.cache_edits {
+            if at.as_slice() != part {
+                continue;
+            }
+            match edit {
+                CacheEdit::Beside(cached) => {
+                    sorted.entry(*reference).or_default().beside = Some(cached.clone());
+                }
+                CacheEdit::Quiet(i, cached) => {
+                    if last.get(reference) == Some(i) {
+                        let edit = sorted.entry(*reference).or_default();
+                        edit.quiet = true;
+                        edit.cached = cached.clone();
+                    }
+                }
+            }
+        }
     }
 
     /// Everything one worksheet's rewrite applies.
@@ -5868,6 +5992,8 @@ impl Recorded {
         let settings = self.settings_of(part);
         SheetWork {
             cells: self.cell_edits_of(part),
+            #[cfg(feature = "cache")]
+            quiet_removed: std::cell::Cell::new(false),
             rows,
             columns,
             pane: self
@@ -6653,6 +6779,81 @@ impl<R: Read + Seek> Package<R> {
     /// `package`"; `specs/0023-scale.md`, P1 verification ruling 5).
     pub fn set_cell(&mut self, part: &[u8], reference: CellRef, value: Value) {
         self.parts().set_cell(part, reference, value)
+    }
+
+    /// Records the cached value of the formula cell `reference` in the
+    /// worksheet part `part`, its formula kept (the Cargo feature `cache`;
+    /// `specs/0065-calc-recalculation.md`, ruling M 3).
+    ///
+    /// The cell's `<f>` and everything it holds are copied byte for byte;
+    /// its `<v>` (or `<is>`) is replaced by `value`'s, written where the
+    /// old one stood or, with none, after the `<f>`, and its start tag is
+    /// written anew with its own `r` and `s` and `value`'s `t`
+    /// ([`crate::cache`]). A normal formula, a shared formula's master and
+    /// a shared member are taken. Nothing else changes: the calculation
+    /// chain and `fullCalcOnLoad` are left as they are.
+    ///
+    /// # Errors
+    ///
+    /// Nothing is read here. [`Package::write_to`] refuses, and writes
+    /// nothing: a cell that is absent, holds no formula, or holds an array
+    /// formula or a data table ("a cached value is set on a cell that holds
+    /// no normal or shared formula"); a cell whose start tag carries an
+    /// attribute other than `r`, `s` and `t`, as every cell edit does; a
+    /// cell that also has a value edit in the same write ("a cached value is
+    /// set on a cell that has a value edit"); a value [`Cached`] refuses;
+    /// and a reference outside the grid.
+    #[cfg(feature = "cache")]
+    pub fn set_cached_value(&mut self, part: &[u8], reference: CellRef, value: Cached) {
+        self.parts().set_cached_value(part, reference, value)
+    }
+
+    /// Records a new normal formula `formula` with its cached value `value`
+    /// in the cell `reference` of the worksheet part `part` (the Cargo
+    /// feature `cache`; ruling N 2).
+    ///
+    /// The cell is written as [`Value::Formula`] writes it, with `value`'s
+    /// `t` and `<v>` ([`crate::cache`]). Unlike [`Package::set_cell`] with a
+    /// formula, the formula-change rule drops the calculation chain and does
+    /// not set `fullCalcOnLoad`; a caller that wants the flag calls
+    /// [`Package::recalculate_on_open`]. A cell in a shared, array or data
+    /// table formula is refused, as for every value edit. The last value
+    /// edit recorded for a reference wins, this one among them.
+    ///
+    /// # Errors
+    ///
+    /// Nothing is read here; [`Package::write_to`] refuses what
+    /// [`Package::set_cell`] refuses for the formula and what [`Cached`]
+    /// refuses for the value.
+    #[cfg(feature = "cache")]
+    pub fn set_formula_with_value(
+        &mut self,
+        part: &[u8],
+        reference: CellRef,
+        formula: String,
+        value: Cached,
+    ) {
+        self.parts()
+            .set_quiet(part, reference, Value::Formula(formula), Some(value))
+    }
+
+    /// Records `value` in the cell `reference` of the worksheet part `part`,
+    /// as [`Package::set_cell`] does, except that when the cell held a normal
+    /// formula the formula-change rule drops the calculation chain and does
+    /// not set `fullCalcOnLoad` (the Cargo feature `cache`; ruling N 2). A
+    /// cell that held no formula is edited as [`Package::set_cell`] edits
+    /// it, and the chain is left. The last value edit recorded for a
+    /// reference wins, this one among them.
+    ///
+    /// # Errors
+    ///
+    /// Nothing is read here; [`Package::write_to`] refuses what
+    /// [`Package::set_cell`] refuses, and a formula ("a formula is replaced
+    /// by a formula"), for which [`Package::set_formula_with_value`] is the
+    /// call.
+    #[cfg(feature = "cache")]
+    pub fn replace_formula(&mut self, part: &[u8], reference: CellRef, value: Value) {
+        self.parts().set_quiet(part, reference, value, None)
     }
 
     /// Records `reference` in the worksheet part `part` cleared.
@@ -8973,6 +9174,63 @@ impl<'a> Parts<'a> {
     /// The body of [`Package::clear_cell`].
     fn clear_cell(&mut self, part: &[u8], reference: CellRef) {
         self.edits.cell_edits.push((part.to_vec(), reference, None));
+    }
+
+    /// The body of [`Package::set_cached_value`].
+    #[cfg(feature = "cache")]
+    fn set_cached_value(&mut self, part: &[u8], reference: CellRef, value: Cached) {
+        self.edits
+            .cache_edits
+            .push((part.to_vec(), reference, CacheEdit::Beside(value)));
+    }
+
+    /// The bodies of [`Package::set_formula_with_value`] and
+    /// [`Package::replace_formula`]: a value edit, marked quiet.
+    #[cfg(feature = "cache")]
+    fn set_quiet(&mut self, part: &[u8], reference: CellRef, value: Value, cached: Option<Cached>) {
+        let index = self.edits.cell_edits.len();
+        self.edits
+            .cell_edits
+            .push((part.to_vec(), reference, Some(value)));
+        self.edits
+            .cache_edits
+            .push((part.to_vec(), reference, CacheEdit::Quiet(index, cached)));
+    }
+
+    /// The checks of the feature `cache`'s edits at the write: a cell
+    /// inside the grid, a value the format carries, no cached value beside
+    /// a value edit of the same cell, and a formula replaced by a value
+    /// that is not a formula.
+    #[cfg(feature = "cache")]
+    fn validate_cache_edits(&self) -> Result<(), Error> {
+        for (part, reference, edit) in &self.edits.cache_edits {
+            if !in_grid(*reference) {
+                return Err(INDEX_OUT_OF_RANGE);
+            }
+            match edit {
+                CacheEdit::Beside(cached) => {
+                    cached.check()?;
+                    if self
+                        .edits
+                        .cell_edits
+                        .iter()
+                        .any(|(at, at_reference, _)| at == part && at_reference == reference)
+                    {
+                        return Err(CACHED_BESIDE_VALUE_EDIT);
+                    }
+                }
+                CacheEdit::Quiet(_, Some(cached)) => cached.check()?,
+                CacheEdit::Quiet(index, None) => {
+                    if matches!(
+                        self.edits.cell_edits.get(*index),
+                        Some((_, _, Some(Value::Formula(_))))
+                    ) {
+                        return Err(REPLACED_BY_FORMULA);
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The body of [`Package::add_style`].
@@ -12247,6 +12505,8 @@ impl<'a> Parts<'a> {
             .rel_additions
             .retain(|(source, rel)| !(source == workbook && rel.id == sheet.rel_id));
         self.edits.cell_edits.retain(|(at, _, _)| at != part);
+        #[cfg(feature = "cache")]
+        self.edits.cache_edits.retain(|(at, _, _)| at != part);
         self.edits.style_edits.retain(|(at, _, _)| at != part);
         self.edits.column_formats.retain(|(at, _, _)| at != part);
         self.edits.row_formats.retain(|(at, _, _)| at != part);
@@ -12342,6 +12602,9 @@ impl<'a> Parts<'a> {
         // removals, which the content types and rels rewrites below apply
         // (`specs/0011-editing-cells.md`, "Module `package`").
         let mut changed_formula = self.edits.writes_formula();
+        // A quiet formula edit of the feature `cache` (ruling N 2).
+        #[cfg(feature = "cache")]
+        let mut quiet_formula = self.edits.writes_quiet_formula();
         let added_sheets = self.edits.added_sheet_parts();
         for part in self.edits.cell_parts() {
             let work = self.edits.sheet_work(&part);
@@ -12369,6 +12632,10 @@ impl<'a> Parts<'a> {
                     let rewritten = rewrite_worksheet(self.archive, index, &work);
                     let (temp, replacement, removed) = rewritten?;
                     changed_formula |= removed;
+                    #[cfg(feature = "cache")]
+                    {
+                        quiet_formula |= work.quiet_removed.get();
+                    }
                     temporaries.push(temp);
                     edits.replace(index, replacement);
                     #[cfg(feature = "metadata")]
@@ -12395,6 +12662,10 @@ impl<'a> Parts<'a> {
                     let rewritten = rewrite_worksheet_from(BLANK_WORKSHEET, index, &work);
                     let (temp, replacement, removed) = rewritten?;
                     changed_formula |= removed;
+                    #[cfg(feature = "cache")]
+                    {
+                        quiet_formula |= work.quiet_removed.get();
+                    }
                     temporaries.push(temp);
                     self.edits.part_additions[slot].1 = replacement;
                 }
@@ -12429,6 +12700,13 @@ impl<'a> Parts<'a> {
         // (`specs/0019-names-links-properties-protection.md`, decision 2 A).
         if changed_formula || self.edits.names_under_rule() {
             self.formula_change_rule()?;
+        }
+        // A quiet formula edit alone drops the chain and leaves the flag to
+        // the caller (the feature `cache`, ruling N 2).
+        #[cfg(feature = "cache")]
+        if quiet_formula && !changed_formula && !self.edits.names_under_rule() {
+            self.drop_calc_chain_once()?;
+            self.validate()?;
         }
 
         // The styles part, rewritten once when a cell format was added
@@ -12824,6 +13102,8 @@ impl<'a> Parts<'a> {
                 value.check()?;
             }
         }
+        #[cfg(feature = "cache")]
+        self.validate_cache_edits()?;
         // A cell value, clear or style edit names a cell inside the grid
         // (`specs/0023-scale.md`, P1 verification ruling 5).
         if self.edits.cell_edits.iter().any(|(_, at, _)| !in_grid(*at))
@@ -13601,6 +13881,19 @@ const SHEETS_NOT_SHEETS: Error =
 const SHEET_ADDED_TO_PREFIXED: Error =
     Error::Package("a sheet cannot be added to a prefixed workbook");
 const SHEET_EDIT_STALE: Error = Error::Package("a sheet edit no longer applies at the write");
+/// A cached value recorded for a cell that also has a value edit (the
+/// feature `cache`).
+#[cfg(feature = "cache")]
+const CACHED_BESIDE_VALUE_EDIT: Error =
+    Error::Package("a cached value is set on a cell that has a value edit");
+/// [`Package::replace_formula`] given a formula (the feature `cache`).
+#[cfg(feature = "cache")]
+const REPLACED_BY_FORMULA: Error = Error::Package("a formula is replaced by a formula");
+/// A cached value set on a cell that holds no formula, an array formula
+/// or a data table (the feature `cache`).
+#[cfg(feature = "cache")]
+const NO_FORMULA_TO_CACHE: Error =
+    Error::Package("a cached value is set on a cell that holds no normal or shared formula");
 pub(crate) const INDEX_OUT_OF_RANGE: Error =
     Error::Package("a row or column index or count is out of range");
 const SIZE_OUT_OF_RANGE: Error = Error::Package("a column width or a row height is out of range");
@@ -15571,11 +15864,25 @@ impl Pending<'_> {
                 break;
             }
             let style = edit.style_bytes(None);
+            // A cached value for a cell the part lacks: it holds no formula.
+            #[cfg(feature = "cache")]
+            if edit.beside.is_some() {
+                return Err(NO_FORMULA_TO_CACHE);
+            }
             match &edit.value {
                 Some(Some(value)) => {
                     if arrays.iter().any(|area| area.holds(*reference)) {
                         return Err(IN_SHARED_OR_ARRAY);
                     }
+                    #[cfg(feature = "cache")]
+                    out.write_all(&cached_or_replaced(
+                        *reference,
+                        style.as_deref(),
+                        Some(value),
+                        edit.cached.as_ref(),
+                        prefix,
+                    ))?;
+                    #[cfg(not(feature = "cache"))]
                     out.write_all(&value.element(*reference, style.as_deref(), prefix))?;
                 }
                 _ => out.write_all(&replaced_cell(*reference, style.as_deref(), None, prefix))?,
@@ -15755,7 +16062,104 @@ enum InCell {
         value: Option<Value>,
         /// Whether the cell's `<f>` was a formula this edit removes.
         formula: bool,
+        /// Whether the edit is quiet (the feature `cache`, ruling N 2).
+        #[cfg(feature = "cache")]
+        quiet: bool,
+        /// The cached value a quiet formula edit writes with its formula.
+        #[cfg(feature = "cache")]
+        cached: Option<Cached>,
     },
+    /// A cached value set beside the cell's formula (the feature `cache`,
+    /// ruling M 3): every token copied but the old `<v>` or `<is>`, the new
+    /// `<v>` written in its place.
+    #[cfg(feature = "cache")]
+    Beside(Beside),
+}
+
+/// The state of a cell whose cached value is set beside its formula.
+#[cfg(feature = "cache")]
+struct Beside {
+    cached: Cached,
+    prefix: Vec<u8>,
+    /// Whether the cell's own `<f>` was met, normal or shared.
+    formula: bool,
+    /// Whether the new `<v>` is written.
+    written: bool,
+    /// The depth of the old `<v>` or `<is>` being dropped.
+    dropping: Option<usize>,
+}
+
+/// Whether a token inside the cell being read is dropped: every token of a
+/// replaced cell, and the old value of a cell whose cached value is set.
+fn drops(cell: &Option<(usize, InCell)>) -> bool {
+    match cell {
+        Some((_, InCell::Replace { .. })) => true,
+        #[cfg(feature = "cache")]
+        Some((_, InCell::Beside(beside))) => beside.dropping.is_some(),
+        _ => false,
+    }
+}
+
+/// The bytes of a replaced cell, a quiet formula edit's with its cached
+/// value (the feature `cache`, ruling N 2).
+#[cfg(feature = "cache")]
+fn cached_or_replaced(
+    reference: CellRef,
+    style: Option<&[u8]>,
+    value: Option<&Value>,
+    cached: Option<&Cached>,
+    prefix: &[u8],
+) -> Vec<u8> {
+    match (value, cached) {
+        (Some(Value::Formula(text)), Some(cached)) => {
+            formula_element(reference, style, text, cached, prefix)
+        }
+        _ => replaced_cell(reference, style, value, prefix),
+    }
+}
+
+#[cfg(feature = "cache")]
+impl Beside {
+    /// A start tag inside the cell: `child` says whether it is the cell's
+    /// own child. Its `<f>` is checked (normal or shared, never array or
+    /// data table) and copied; its `<v>` or `<is>` dropped, the new `<v>`
+    /// written in its place; any other child copied, the new `<v>` written
+    /// before it when none is yet.
+    #[allow(clippy::too_many_arguments)]
+    fn start(
+        &mut self,
+        out: &mut impl Write,
+        raw: &[u8],
+        start: &BytesStart<'_>,
+        scope: &Scope,
+        (local, ours, child): (&[u8], bool, bool),
+        empty: bool,
+        (depth, index): (usize, usize),
+    ) -> Result<(), Error> {
+        if self.dropping.is_some() {
+            return Ok(());
+        }
+        if child && ours && local == b"f" {
+            match formula_tag(start, scope, index)? {
+                FormulaTag::Removable | FormulaTag::Shared => self.formula = true,
+                FormulaTag::Array(_) => return Err(NO_FORMULA_TO_CACHE),
+            }
+        } else if child && ours && (local == b"v" || local == b"is") {
+            if !self.written {
+                out.write_all(&self.cached.element(&self.prefix))?;
+                self.written = true;
+            }
+            if !empty {
+                self.dropping = Some(depth);
+            }
+            return Ok(());
+        } else if child && !self.written && self.formula {
+            out.write_all(&self.cached.element(&self.prefix))?;
+            self.written = true;
+        }
+        out.write_all(raw)?;
+        Ok(())
+    }
 }
 
 /// The bytes that replace an edited cell: the value's element, or for a
@@ -17047,6 +17451,21 @@ fn rewrite_worksheet_from(
                         merges = Some(buffer);
                     }
                 } else if let Some((at, ref mut inside)) = cell {
+                    // A cell whose cached value is set: its own `<f>` checked
+                    // and copied, its old value dropped and the new one
+                    // written in its place (the feature `cache`).
+                    #[cfg(feature = "cache")]
+                    if let InCell::Beside(beside) = inside {
+                        beside.start(
+                            &mut out,
+                            token.raw,
+                            start,
+                            &scope,
+                            (local, ours, depth == at + 1),
+                            empty,
+                            (depth, index),
+                        )?;
+                    }
                     // Inside a cell: only its own `<f>` matters.
                     if depth == at + 1 && ours && local == b"f" {
                         // A table's header cell holding a formula
@@ -17070,6 +17489,8 @@ fn rewrite_worksheet_from(
                                     return Err(IN_SHARED_OR_ARRAY);
                                 }
                             },
+                            #[cfg(feature = "cache")]
+                            InCell::Beside(_) => {}
                         }
                     }
                     if matches!(inside, InCell::Copy) {
@@ -17128,6 +17549,12 @@ fn rewrite_worksheet_from(
                         Some(CellEdit {
                             value: Some(None),
                             style: None,
+                            #[cfg(feature = "cache")]
+                            beside: None,
+                            #[cfg(feature = "cache")]
+                            quiet: false,
+                            #[cfg(feature = "cache")]
+                            cached: None,
                         })
                     } else {
                         None
@@ -17138,6 +17565,39 @@ fn rewrite_worksheet_from(
                         }
                         let style = edit.style_bytes(tag.style.clone());
                         match edit.value {
+                            // A cached value beside the cell's formula: the
+                            // start tag anew with the value's `t` (the
+                            // feature `cache`, ruling M 3).
+                            #[cfg(feature = "cache")]
+                            None if edit.beside.is_some() => {
+                                let cached = edit.beside.clone().ok_or(NO_FORMULA_TO_CACHE)?;
+                                if empty {
+                                    return Err(NO_FORMULA_TO_CACHE);
+                                }
+                                let retagged = CellTag {
+                                    reference: tag.reference,
+                                    written_reference: tag.written_reference.clone(),
+                                    style: None,
+                                    kind: cached.kind().map(<[u8]>::to_vec),
+                                    unmodelled: false,
+                                };
+                                out.write_all(&restyled_tag(
+                                    &retagged,
+                                    style.as_deref(),
+                                    &prefix_of(start),
+                                    false,
+                                ))?;
+                                cell = Some((
+                                    depth,
+                                    InCell::Beside(Beside {
+                                        cached,
+                                        prefix: prefix_of(start),
+                                        formula: false,
+                                        written: false,
+                                        dropping: None,
+                                    }),
+                                ));
+                            }
                             // A style edit alone: the start tag anew, and the
                             // children and end tag copied as an unedited
                             // cell's are, so no formula goes and no formula
@@ -17158,6 +17618,15 @@ fn rewrite_worksheet_from(
                                     return Err(IN_SHARED_OR_ARRAY);
                                 }
                                 if empty {
+                                    #[cfg(feature = "cache")]
+                                    out.write_all(&cached_or_replaced(
+                                        reference,
+                                        style.as_deref(),
+                                        value.as_ref(),
+                                        edit.cached.as_ref(),
+                                        &prefix_of(start),
+                                    ))?;
+                                    #[cfg(not(feature = "cache"))]
                                     out.write_all(&replaced_cell(
                                         reference,
                                         style.as_deref(),
@@ -17173,6 +17642,10 @@ fn rewrite_worksheet_from(
                                             prefix: prefix_of(start),
                                             value,
                                             formula: false,
+                                            #[cfg(feature = "cache")]
+                                            quiet: edit.quiet,
+                                            #[cfg(feature = "cache")]
+                                            cached: edit.cached.clone(),
                                         },
                                     ));
                                 }
@@ -17280,16 +17753,60 @@ fn rewrite_worksheet_from(
                                         prefix,
                                         value,
                                         formula,
+                                        #[cfg(feature = "cache")]
+                                        quiet,
+                                        #[cfg(feature = "cache")]
+                                        cached,
                                     },
                                 )) = cell.take()
                             {
-                                removed_formula |= formula;
+                                // A quiet edit's removed formula drops the
+                                // chain alone (the feature `cache`, ruling
+                                // N 2).
+                                #[cfg(feature = "cache")]
+                                if quiet {
+                                    if formula {
+                                        work.quiet_removed.set(true);
+                                    }
+                                } else {
+                                    removed_formula |= formula;
+                                }
+                                #[cfg(not(feature = "cache"))]
+                                {
+                                    removed_formula |= formula;
+                                }
+                                #[cfg(feature = "cache")]
+                                out.write_all(&cached_or_replaced(
+                                    reference,
+                                    style.as_deref(),
+                                    value.as_ref(),
+                                    cached.as_ref(),
+                                    &prefix,
+                                ))?;
+                                #[cfg(not(feature = "cache"))]
                                 out.write_all(&replaced_cell(
                                     reference,
                                     style.as_deref(),
                                     value.as_ref(),
                                     &prefix,
                                 ))?;
+                            }
+                        }
+                        #[cfg(feature = "cache")]
+                        Some((at, InCell::Beside(ref mut beside))) => {
+                            if depth == at {
+                                if !beside.formula {
+                                    return Err(NO_FORMULA_TO_CACHE);
+                                }
+                                if !beside.written {
+                                    out.write_all(&beside.cached.element(&beside.prefix))?;
+                                }
+                                out.write_all(token.raw)?;
+                                cell = None;
+                            } else if beside.dropping == Some(depth) {
+                                beside.dropping = None;
+                            } else if beside.dropping.is_none() {
+                                out.write_all(token.raw)?;
                             }
                         }
                         None => {
@@ -17413,7 +17930,7 @@ fn rewrite_worksheet_from(
                     buffer.push(token.raw);
                 } else if let Some(buffer) = merges.as_mut() {
                     buffer.content.extend_from_slice(token.raw);
-                } else if !matches!(cell, Some((_, InCell::Replace { .. }))) {
+                } else if !drops(&cell) {
                     out.write_all(token.raw)?;
                 }
             }

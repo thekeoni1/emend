@@ -131,3 +131,10 @@ numfmt = ["dates"]
 # text a number shows (specs/0064 ruling F 3). Measured beside the core as
 # `refs` is.
 autofit = ["dates", "read", "numfmt"]
+# The cached values of specs/0065-calc-recalculation.md (planning's choice 1,
+# rulings M 3 and N 2): a formula cell's cached value written beside its
+# formula, and a formula edit that drops the calculation chain without the
+# formula rule's fullCalcOnLoad, for emend-calc's recalculation. Off by
+# default, with no dependency of its own, measured beside the core as `refs`
+# is.
+cache = []

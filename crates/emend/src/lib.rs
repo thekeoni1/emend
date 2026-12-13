@@ -90,6 +90,8 @@
 pub mod archive;
 #[cfg(feature = "autofit")]
 pub mod autofit;
+#[cfg(feature = "cache")]
+pub mod cache;
 pub mod cells;
 #[cfg(feature = "dates")]
 pub mod dates;
@@ -106,6 +108,8 @@ mod testing;
 pub mod xml;
 
 pub use archive::{Archive, Edits, Entry, Error, Replacement, replacement_from_reader};
+#[cfg(feature = "cache")]
+pub use cache::Cached;
 pub use cells::{Area, Cell, CellKind, CellRef, Cells, Formula, FormulaKind, SharedStrings, Value};
 #[cfg(feature = "richtext")]
 pub use cells::{RichText, Run};
