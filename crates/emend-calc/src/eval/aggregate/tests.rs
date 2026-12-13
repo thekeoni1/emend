@@ -253,3 +253,38 @@ fn an_unbounded_area_at_each_side_of_the_stated_number() {
         Class::UnboundedArea
     );
 }
+
+#[test]
+fn an_argument_read_as_an_array_is_a_reference_or_a_literal() {
+    // Ruling I 1: refused when the call is reached, the own cell known or
+    // not, with the function's name kept.
+    let refused = [
+        ("SUMPRODUCT((D1:D2>0)*E1:E2)", "SUMPRODUCT"),
+        ("SUMPRODUCT(--(D1:D2>0),E1:E2)", "SUMPRODUCT"),
+        ("SUMPRODUCT(D1:D2,E1:E2*2)", "SUMPRODUCT"),
+        ("SUMPRODUCT(D1:D2,IF(TRUE,E1:E2))", "SUMPRODUCT"),
+        ("1+LARGE(C1:C4*2,1)", "LARGE"),
+        ("LARGE(-C1:C4,1)", "LARGE"),
+        ("LARGE(IF(TRUE,C1:C4),1)", "LARGE"),
+    ];
+    for own in [None, Some((2, 9))] {
+        for (text, name) in refused {
+            let mut grid = Grid { own, ..grid() };
+            let r = eval_in(&mut grid, text).unwrap_err();
+            assert_eq!(r.class, Class::ArrayArgument, "{text:?} {own:?}");
+            assert_eq!(r.function.as_deref(), Some(name), "{text:?}");
+        }
+        // References, the range operator, literals and parentheses.
+        let mut grid = Grid { own, ..grid() };
+        let mut v = |t: &str| show(&eval_in(&mut grid, t).unwrap());
+        assert_eq!(v("SUMPRODUCT((D1:D2),((E1:E2)))"), "23");
+        assert_eq!(v("SUMPRODUCT(D1:D1:D2,E1:E2)"), "23");
+        assert_eq!(v("SUMPRODUCT(4)"), "4");
+        assert_eq!(v("LARGE((C1:C4),1)"), "5");
+        assert_eq!(v("LARGE(C1,1)"), "5");
+        assert_eq!(v("LARGE(\"x\",1)"), V);
+        // LARGE's k is one value, not an array: any expression.
+        assert_eq!(v("LARGE(C1:C4,1+1)"), "5");
+    }
+    assert_eq!(Class::ArrayArgument.key(), "array_argument");
+}

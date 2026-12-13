@@ -558,6 +558,7 @@ fn each_refusal_class() {
     assert_eq!(Class::EVERY[..9], Class::ALL);
     assert_eq!(Class::EVERY[9].key(), "argument_count");
     assert_eq!(Class::EVERY[10].key(), "unbounded_area");
+    assert_eq!(Class::EVERY[11].key(), "array_argument");
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

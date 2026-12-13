@@ -43,19 +43,31 @@ fn count(criterion: &str) -> String {
 
 #[test]
 fn a_number_criterion_at_below_and_above_its_value() {
-    // Chosen: the text "2" is compared as 2.
+    // Ruling I 2: = takes the text "2" as 2; < <= > >= take number cells
+    // alone, so A3's "2" is counted by =2 and not by >=2.
     assert_eq!(g("COUNTIF(A1:A8,2)"), "2");
     assert_eq!(count("=2"), "2");
     assert_eq!(count("<2"), "1");
-    assert_eq!(count("<=2"), "3");
+    assert_eq!(count("<=2"), "2");
     assert_eq!(count(">2"), "0");
-    assert_eq!(count(">=2"), "2");
-    assert_eq!(count(">=1"), "3");
-    assert_eq!(count(">0.999"), "3");
+    assert_eq!(count(">=2"), "1");
+    assert_eq!(count(">=1"), "2");
+    assert_eq!(count(">0.999"), "2");
     assert_eq!(count("<1.001"), "1");
-    // <> matches every cell = does not, the empty cell included.
+    assert_eq!(count(">1.999"), "1");
+    assert_eq!(count("<2.001"), "2");
+    // <> matches every cell = does not, the empty cell included, and not
+    // the text "2".
     assert_eq!(count("<>2"), "6");
     assert_eq!(g("COUNTIF(A1:A8,1.5)"), "0");
+    let mut text = Grid::default()
+        .with("", 1, 1, Value::Text("5".into()))
+        .with("", 2, 1, Value::Number(5.0));
+    let mut c = |t: &str| show(&eval_in(&mut text, t).unwrap());
+    assert_eq!(c("COUNTIF(A1:A2,\">0\")"), "1");
+    assert_eq!(c("COUNTIF(A1:A2,\"=5\")"), "2");
+    assert_eq!(c("COUNTIF(A1:A2,\"<>5\")"), "0");
+    assert_eq!(c("SUMIF(A1:A2,\">=5\",A1:A2)"), "5");
 }
 
 #[test]
@@ -144,7 +156,8 @@ fn cells_past_those_in_use_are_empty_and_counted_when_they_match() {
 #[test]
 fn sumif_and_averageif() {
     assert_eq!(g("SUMIF(A1:A8,2,B1:B8)"), "50");
-    assert_eq!(g("SUMIF(A1:A8,\">1\",B1:B8)"), "50");
+    // Ruling I 2: the text "2" is not counted by ">1".
+    assert_eq!(g("SUMIF(A1:A8,\">1\",B1:B8)"), "20");
     assert_eq!(g("SUMIF(B1:B8,\">40\")"), "260");
     assert_eq!(g("SUMIF(B1:B8,\">=40\")"), "300");
     assert_eq!(g("SUMIF(B1:B8,\"<40\")"), "60");

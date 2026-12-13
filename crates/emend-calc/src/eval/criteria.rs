@@ -36,10 +36,12 @@
 //!   thousands separators); as a boolean when it is `TRUE` or `FALSE` in
 //!   any case; as an error when it is one of the error values; else as a
 //!   text.
-//! - A number criterion matches a number cell, and a text cell that reads
-//!   as a number, compared as that number, for every operator; numbers are
-//!   compared exactly, as doubles. It never matches a boolean or an empty
-//!   cell, but for `<>`, which matches every cell that `=` does not.
+//! - A number criterion compared by `=` matches a number cell equal to it
+//!   and a text cell that reads as that number; `<>` matches every cell `=`
+//!   does not. `<`, `<=`, `>` and `>=` match number cells alone: a text
+//!   that reads as 5 is not counted by `">0"` (planning's ruling I 2).
+//!   Numbers are compared exactly, as doubles. A boolean or an empty cell
+//!   is matched only by `<>`.
 //! - So for each kind of criterion: `<>` matches every cell its `=` does
 //!   not, empty cells included; `<`, `<=`, `>`, `>=` match only cells of
 //!   the criterion's kind (numbers, texts, booleans with `FALSE` below
@@ -177,7 +179,7 @@ impl Criterion {
             Criterion::Number(op, n) => {
                 let cell = match v {
                     Value::Number(x) => Some(*x),
-                    Value::Text(t) => text_to_number(t),
+                    Value::Text(t) if matches!(op, Op::Equal | Op::NotEqual) => text_to_number(t),
                     _ => None,
                 };
                 match cell {

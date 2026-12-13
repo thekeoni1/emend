@@ -37,14 +37,22 @@
 //! - `SUBTOTAL(n, ref, ...)`: function numbers 1 to 11 are `AVERAGE`,
 //!   `COUNT`, `COUNTA`, `MAX`, `MIN`, `PRODUCT`, `STDEV`, `STDEVP`, `SUM`,
 //!   `VAR` and `VARP` over the references, and 101 to 111 the same.
+//! - An argument Excel reads as an array (each of `SUMPRODUCT`'s, the first
+//!   of `LARGE`) must be a reference, references joined by the range
+//!   operator, a literal, or one of those in parentheses; anything else
+//!   (`(A1:A3>0)*B1:B3`) would need array arithmetic the evaluator does not
+//!   have, and the formula is refused as `array_argument` when the call is
+//!   reached (planning's ruling I 1).
 //! - `SUMPRODUCT(a, ...)`: the sum over the positions of the products of
 //!   the arrays' values there; an entry that is not a number counts as 0
 //!   (as documented); arrays of unequal shape are `#VALUE!` (as documented).
 //!
 //! # Limits stated
 //!
-//! - `SUBTOTAL`'s 101 to 111 skip hidden rows in Excel; the evaluator does
-//!   not know which rows are hidden, so they behave as 1 to 11 (the spec's
+//! - `SUBTOTAL` in Excel skips the rows a filter hides, with every function
+//!   number, and with 101 to 111 the rows hidden by hand too; the evaluator
+//!   does not know which rows are hidden or filtered, so every function
+//!   number reads every row and 101 to 111 behave as 1 to 11 (the spec's
 //!   limit).
 //! - `SUBTOTAL` in Excel skips a cell that itself holds a `SUBTOTAL`, so a
 //!   grand total over subtotals does not count them twice. The evaluator

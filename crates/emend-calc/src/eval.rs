@@ -179,6 +179,12 @@ pub enum Class {
     /// An area read cell by cell whose cells in use the caller does not
     /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
     UnboundedArea,
+    /// An argument read as an array by Excel (each of `SUMPRODUCT`'s, the
+    /// first of `LARGE`) that is not a reference, references joined by the
+    /// range operator, a literal, or one of those in parentheses: the
+    /// evaluator has no array arithmetic ([`Refusal::function`] holds the
+    /// function's name).
+    ArrayArgument,
 }
 
 impl Class {
@@ -197,7 +203,7 @@ impl Class {
     ];
 
     /// Every class, in order: [`Class::ALL`] and the classes of part 3.
-    pub const EVERY: [Class; 11] = [
+    pub const EVERY: [Class; 12] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -209,6 +215,7 @@ impl Class {
         Class::CellRefused,
         Class::ArgumentCount,
         Class::UnboundedArea,
+        Class::ArrayArgument,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -225,6 +232,7 @@ impl Class {
             Class::CellRefused => "cell_refused",
             Class::ArgumentCount => "argument_count",
             Class::UnboundedArea => "unbounded_area",
+            Class::ArrayArgument => "array_argument",
         }
     }
 }
@@ -568,6 +576,18 @@ fn call<'a>(
     if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
         return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
     }
+    // Arguments Excel reads as arrays (specs/0063 ruling I 1).
+    let as_arrays = match f {
+        Function::SumProduct => arguments.len(),
+        Function::Large => 1,
+        _ => 0,
+    };
+    if arguments[..as_arrays]
+        .iter()
+        .any(|arg| arg.value.as_ref().is_some_and(|e| !reference_or_literal(e)))
+    {
+        return Err(functions::refused(Class::ArrayArgument, name.at, &upper));
+    }
     let push = |arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {
         Some(expr) => tasks.push(Task::Eval(expr)),
         None => tasks.push(Task::Missing),
@@ -587,6 +607,30 @@ fn call<'a>(
     // The lazy three: their first argument now, the rest when taken.
     push(&arguments[0], tasks);
     Ok(())
+}
+
+/// Whether an expression is a reference, references joined by the range
+/// operator, a literal, or one of those in parentheses: what an argument
+/// Excel reads as an array may be here. Read with a stack of its own, not
+/// recursion.
+fn reference_or_literal(expr: &Expr) -> bool {
+    let mut waiting = vec![expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Reference { .. }
+            | Expr::Number(_)
+            | Expr::Text(_)
+            | Expr::Boolean(_)
+            | Expr::Error { .. } => {}
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Chain { first, steps } if steps.iter().all(|s| s.kind == Binary::Range) => {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// The area a reference names.
