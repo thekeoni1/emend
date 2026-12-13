@@ -255,13 +255,34 @@ fn text_refuses_a_serial_whose_date_is_not_excels() {
     // end of the last day is past it.
     assert_eq!(t("TEXT(2958465.9999999,\"yyyy\")"), refused);
     assert_eq!(t("TEXT(2958465.5,\"yyyy\")"), q("9999"));
-    assert_eq!(t("TEXT(-0.000001,\"h:mm\")"), q("0:00"));
+    // Either the serial or the serial to the second past a line refuses
+    // (ruling H 1): the renderer rounds to the code's fraction, which may
+    // be finer than the second.
+    assert_eq!(t("TEXT(-0.000001,\"h:mm\")"), refused);
+    assert_eq!(t("TEXT(-0.000001,\"h:mm:ss.000\")"), refused);
+    assert_eq!(t("TEXT(60.9999999,\"d\")"), refused);
+    assert_eq!(t("TEXT(60.9999999,\"d h:mm:ss.000\")"), refused);
+    assert_eq!(t("TEXT(61,\"d h:mm:ss.000\")"), q("1 0:00:00.000"));
+    assert_eq!(t("TEXT(61,\"d\")"), q("1"));
     // A date or time code of more than one section (ruling G 4).
     assert_eq!(t("TEXT(A3,\"yyyy;0.00\")"), refused);
     assert_eq!(t("TEXT(-1,\"yyyy;0.00\")"), refused);
     assert_eq!(t("TEXT(0.5,\"h:mm;h\")"), refused);
     // The 1904 system has no such day.
     assert_eq!(in_system(Epoch::Y1904, "TEXT(1,\"dddd\")"), q("Saturday"));
+}
+
+/// Ruling H 2: Excel scales by a comma after the decimal point; the
+/// renderer writes it.
+#[test]
+fn text_refuses_a_comma_after_the_decimal_point() {
+    let refused = "refused format_code_not_read at 0";
+    assert_eq!(t("TEXT(2850,\"0.00,\")"), refused);
+    assert_eq!(t("TEXT(2850,\"0.0,0\")"), refused);
+    assert_eq!(t("TEXT(-2850,\"0;0.00,\")"), refused);
+    assert_eq!(t("TEXT(28500,\"#,##0,\")"), q("29"));
+    assert_eq!(t("TEXT(2850,\"#,##0.00\")"), q("2,850.00"));
+    assert_eq!(t("TEXT(2850,\"0.00\"\",\"\"\")"), q("2850.00,"));
 }
 
 #[test]

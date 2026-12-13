@@ -238,14 +238,16 @@ fn has_date_field(bare: &str) -> bool {
 ///   (the renderer does not follow them in a code);
 /// - a code the renderer does not render: scientific, fraction, text,
 ///   General with more, and any other;
-/// - a date or time code with a serial, taken to the second (ruling G 3),
-///   the renderer writes as General (below 0, past the last day, 29
+/// - a date or time code with a serial, as it is or taken to the second
+///   (rulings G 3 and H 1), the renderer writes as General (below 0, past the last day, 29
 ///   February 1900), or with a date field and a serial before 1 March
 ///   1900, where Excel's day of the week and day 0 differ from the
 ///   calendar's; and a date or time code of more than one section (ruling
 ///   G 4);
 /// - a number written with more than 15 significant digits, where Excel
-///   writes zeros past the fifteenth;
+///   writes zeros past the fifteenth; a number code with a comma after the
+///   decimal point, which Excel reads as a scaling comma and the renderer
+///   writes (ruling H 2);
 /// - a text that reads as no number, under a code with `@` or four
 ///   sections.
 fn text<C: Cells + ?Sized>(
@@ -279,16 +281,28 @@ fn text<C: Cells + ?Sized>(
         if bare.contains(';') {
             return Ok(None);
         }
-        // The serial to the second, as the renderer rounds it before it
-        // takes the day (ruling G 3).
+        // The serial itself and the serial to the second: the renderer
+        // rounds to the code's fraction of a second, which may be finer, so
+        // each line refuses when either is past it (rulings G 3 and H 1).
         let rounded = (n * 86_400.0).round() / 86_400.0;
-        if rounded < 0.0
+        let below = |line: f64| n < line || rounded < line;
+        if below(0.0)
+            || n >= last(epoch) + 1.0
             || rounded >= last(epoch) + 1.0
-            || (epoch == Epoch::Y1900 && has_date_field(&bare) && rounded < 61.0)
+            || (epoch == Epoch::Y1900 && has_date_field(&bare) && below(61.0))
         {
             return Ok(None);
         }
         return Ok(emend::numfmt::render(code, n, epoch));
+    }
+    // A comma after the decimal point: Excel scales by it, the renderer
+    // writes it (ruling H 2).
+    if bare.split(';').any(|section| {
+        section
+            .find('.')
+            .is_some_and(|point| section[point..].contains(','))
+    }) {
+        return Ok(None);
     }
     // Fifteen significant digits, as Excel holds the number it writes.
     let n: f64 = format!("{n:.14e}").parse().unwrap_or(n);
