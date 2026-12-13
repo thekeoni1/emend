@@ -206,3 +206,63 @@ fn a_criterion_takes_one_value_by_implicit_intersection() {
         crate::eval::Class::Area
     );
 }
+
+/// Ruling L 3: A1:A3 = 43845 (2020-01-15 in the 1900 system), 43846, and
+/// the text "15 Jan 2020"; B1 = the text "1/2/2020".
+fn dated() -> Grid {
+    Grid::default()
+        .with("", 1, 1, Value::Number(43845.0))
+        .with("", 2, 1, Value::Number(43846.0))
+        .with("", 3, 1, Value::Text("15 Jan 2020".into()))
+        .with("", 1, 2, Value::Text("1/2/2020".into()))
+}
+
+#[test]
+fn a_criterion_date_text_is_a_number_criterion_or_refused() {
+    let d = |text: &str| show(&eval_in(&mut dated(), text).expect(text));
+    // A date read: a number criterion, without and with an operator. The
+    // text cell "15 Jan 2020" reads as no number, so = does not take it.
+    assert_eq!(d("COUNTIF(A1:A3,\"2020-01-15\")"), "1");
+    assert_eq!(d("COUNTIF(A1:A3,\"15 Jan 2020\")"), "1");
+    assert_eq!(d("COUNTIF(A1:A3,\">=2020-01-15\")"), "2");
+    assert_eq!(d("COUNTIF(A1:A3,\"<2020-01-16\")"), "1");
+    assert_eq!(d("COUNTIF(A1:A3,\"<>2020-01-15\")"), "2");
+    assert_eq!(d("SUMIFS(A1:A3,A1:A3,\">January 15, 2020\")"), "43846");
+    // A number still reads first; a text that is no date stays a text.
+    assert_eq!(d("COUNTIF(A1:A3,\"43845\")"), "1");
+    assert_eq!(d("COUNTIF(A1:A3,\"*Jan*\")"), "1");
+    assert_eq!(d("COUNTIF(A1:A3,\"<=apple\")"), "1");
+    // A date text not read: refused at the function's name, without and
+    // with an operator, written or from a cell.
+    for (text, at) in [
+        ("COUNTIF(A1:A3,\"1/2/2020\")", 0),
+        ("1+COUNTIF(A1:A3,\"<>1/2/2020\")", 2),
+        ("SUMIF(A1:A3,B1)", 0),
+        ("COUNTIFS(A1:A3,1,A1:A3,\">=1/2/2020\")", 0),
+        // A wildcard text with a digit and a month's name may be a date.
+        ("COUNTIF(A1:A3,\"15 Jan*\")", 0),
+    ] {
+        let r = eval_in(&mut dated(), text).unwrap_err();
+        assert_eq!(
+            (r.class, r.at),
+            (crate::eval::Class::DateTextNotRead, at),
+            "{text}"
+        );
+    }
+    // In the 1904 system the same text is that system's serial, 42383,
+    // below both numbers.
+    let mut grid = dated();
+    grid.epoch = Some(Epoch::Y1904);
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(A1:A3,\"2020-01-15\")").unwrap()),
+        "0"
+    );
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(A1:A3,\">2020-01-15\")").unwrap()),
+        "2"
+    );
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(A1:A3,42383)").unwrap()),
+        "0"
+    );
+}

@@ -33,9 +33,13 @@
 //!
 //! - A criterion's text after its operator is read: as a number when it
 //!   reads as one ([`crate::value::text_to_number`]: no dates, no
-//!   thousands separators); as a boolean when it is `TRUE` or `FALSE` in
-//!   any case; as an error when it is one of the error values; else as a
-//!   text.
+//!   thousands separators); else as a date ([`super::dates::text_to_date`]
+//!   in the caller's date system), a serial being a number criterion as a
+//!   number text is and a text Excel may read as a date that the reader
+//!   does not being refused as [`super::Class::DateTextNotRead`] at the
+//!   function's name (planning's ruling L 3); as a boolean when it is
+//!   `TRUE` or `FALSE` in any case; as an error when it is one of the
+//!   error values; else as a text.
 //! - A number criterion compared by `=` matches a number cell equal to it
 //!   and a text cell that reads as that number; `<>` matches every cell `=`
 //!   does not. `<`, `<=`, `>` and `>=` match number cells alone: a text
@@ -69,8 +73,9 @@
 use std::cmp::Ordering;
 
 use super::area::Area;
+use super::dates::{DateText, text_to_date};
 use super::functions::Function;
-use super::{Cells, Item, Refusal, extent_of, refuse_cell, scalar};
+use super::{Cells, Class, Epoch, Item, Refusal, extent_of, refuse, refuse_cell, scalar};
 use crate::value::{ErrorValue, Value, compare, text_to_number};
 
 /// A comparison a criterion makes.
@@ -125,18 +130,19 @@ enum Criterion {
 }
 
 impl Criterion {
-    /// The criterion a value gives.
-    fn from_value(v: &Value) -> Criterion {
-        match v {
+    /// The criterion a value gives in the date system `epoch`; `None` for
+    /// a text the date reader does not read but Excel may read as a date.
+    fn from_value(v: &Value, epoch: Epoch) -> Option<Criterion> {
+        Some(match v {
             Value::Number(n) => Criterion::Number(Op::Equal, *n),
             Value::Empty => Criterion::Number(Op::Equal, 0.0),
             Value::Boolean(b) => Criterion::Boolean(Op::Equal, *b),
             Value::Error(e) => Criterion::Error(Op::Equal, *e),
-            Value::Text(t) => Criterion::from_text(t),
-        }
+            Value::Text(t) => return Criterion::from_text(t, epoch),
+        })
     }
 
-    fn from_text(t: &str) -> Criterion {
+    fn from_text(t: &str, epoch: Epoch) -> Option<Criterion> {
         let ops = [
             ("<=", Op::LessOrEqual),
             (">=", Op::GreaterOrEqual),
@@ -150,27 +156,34 @@ impl Criterion {
             .find_map(|(p, op)| t.strip_prefix(p).map(|rest| (*op, rest, true)))
             .unwrap_or((Op::Equal, t, false));
         if rest.is_empty() {
-            return match (op, written) {
+            return Some(match (op, written) {
                 (Op::Equal, false) => Criterion::Blank,
                 (Op::Equal, true) => Criterion::Empty,
                 (Op::NotEqual, _) => Criterion::NotEmpty,
                 // `<` and the like alone compare with the empty text.
                 _ => Criterion::Text(op, Vec::new(), String::new()),
-            };
+            });
         }
         if let Some(n) = text_to_number(rest) {
-            return Criterion::Number(op, n);
+            return Some(Criterion::Number(op, n));
+        }
+        // Ruling L 3: a date is a number criterion; a text the reader does
+        // not read but Excel may read as a date is refused.
+        match text_to_date(rest, epoch) {
+            DateText::Serial(n) => return Some(Criterion::Number(op, n)),
+            DateText::NotRead => return None,
+            _ => {}
         }
         if rest.eq_ignore_ascii_case("TRUE") {
-            return Criterion::Boolean(op, true);
+            return Some(Criterion::Boolean(op, true));
         }
         if rest.eq_ignore_ascii_case("FALSE") {
-            return Criterion::Boolean(op, false);
+            return Some(Criterion::Boolean(op, false));
         }
         if let Some(e) = ErrorValue::from_text(rest) {
-            return Criterion::Error(op, e);
+            return Some(Criterion::Error(op, e));
         }
-        Criterion::Text(op, pattern(rest), rest.to_string())
+        Some(Criterion::Text(op, pattern(rest), rest.to_string()))
     }
 
     /// Whether a cell's value matches.
@@ -272,12 +285,16 @@ pub(crate) fn wildcard(pieces: &[Piece], text: &str) -> bool {
         .all(|piece| *piece == Piece::Any)
 }
 
-/// A function by criteria applied to its arguments.
+/// A function by criteria applied to its arguments; `name_at` is the
+/// offset of the function's name, where a criterion's date text not read is
+/// refused.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: &[Item],
+    name_at: usize,
     cells: &mut C,
 ) -> Result<Value, Refusal> {
+    let epoch = cells.date_system();
     // (criteria area and its token, criterion) pairs, and the sum area.
     let mut pairs: Vec<(&Area, usize, Criterion)> = Vec::new();
     let mut sum: Option<(Area, usize)> = None;
@@ -297,7 +314,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             return Ok(Value::Error(ErrorValue::Value));
         };
         let criterion = scalar(args.get(i + 1).cloned().unwrap_or(Item::Missing), cells)?;
-        pairs.push((a, *at, Criterion::from_value(&criterion)));
+        let Some(criterion) = Criterion::from_value(&criterion, epoch) else {
+            return Err(refuse(Class::DateTextNotRead, name_at));
+        };
+        pairs.push((a, *at, criterion));
     }
     let Some((range, _, _)) = pairs.first() else {
         return Ok(Value::Error(ErrorValue::Value));

@@ -344,7 +344,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::CountIf
         | Function::CountIfs
         | Function::AverageIf => {
-            super::criteria::apply(f, &args.collect::<Vec<_>>(), cells).map(Item::Value)
+            super::criteria::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::Index
         | Function::Match
