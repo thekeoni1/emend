@@ -459,6 +459,8 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
         sheets: HashMap::new(),
         used: HashMap::new(),
         raw: HashMap::new(),
+        epoch: eval::Epoch::Y1900,
+        today: None,
     };
     let cell = |text: &str| Candidate {
         own: String::new(),
@@ -616,6 +618,8 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
         sheets: HashMap::from([("home".to_string(), cells())]),
         used: HashMap::from([("home".to_string(), (5, 1))]),
         raw: HashMap::from([("home".to_string(), raw(criterion))]),
+        epoch: eval::Epoch::Y1900,
+        today: None,
     };
     use eval::RowState::{Filtered, HiddenByHand, Shown};
     // No filterColumn: every hidden row is hidden by hand.
@@ -693,4 +697,55 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
     // The filter keys, whatever the outcome: one SUBTOTAL call each.
     assert_eq!(n(&c, "diag.first.f.filter_criterion.yes"), 2);
     assert_eq!(n(&c, "diag.first.f.hidden_row_is_filter_first.yes"), 2);
+}
+
+#[test]
+fn a_today_cell_is_a_formula_whose_whole_text_is_today() {
+    assert!(is_today("TODAY()"));
+    assert!(is_today("today()"));
+    assert!(is_today(" Today() "));
+    assert!(!is_today("TODAY()+1"));
+    assert!(!is_today("TODAY( )"));
+    assert!(!is_today("_xlfn.TODAY()"));
+}
+
+#[test]
+fn todays_date_is_the_number_every_today_cell_holds() {
+    let num = |n: f64| -> Cached { Ok(Value::Number(n)) };
+    assert_eq!(today_of(&[]), None);
+    assert_eq!(today_of(&[num(45000.0)]), Some(45000.0));
+    assert_eq!(today_of(&[num(45000.0), num(45000.0)]), Some(45000.0));
+    assert_eq!(today_of(&[num(45000.0), num(45001.0)]), None);
+    assert_eq!(today_of(&[num(45000.0), Ok(Value::Empty)]), None);
+    assert_eq!(today_of(&[Ok(Value::Text("x".into()))]), None);
+    assert_eq!(today_of(&[Err("date")]), None);
+}
+
+#[test]
+fn the_caller_gives_the_date_system_and_today() {
+    let book = |epoch, today| Book {
+        sheets: HashMap::new(),
+        used: HashMap::new(),
+        raw: HashMap::new(),
+        epoch,
+        today,
+    };
+    for (epoch, today) in [
+        (eval::Epoch::Y1900, None),
+        (eval::Epoch::Y1904, Some(43000.0)),
+    ] {
+        let b = book(epoch, today);
+        let caller = Caller {
+            book: &b,
+            own: "home",
+            at: (1, 1),
+            refused: None,
+            magnitude: 0.0,
+            formula_precedent: false,
+            fewest: None,
+            most: None,
+        };
+        assert_eq!(caller.date_system(), epoch);
+        assert_eq!(caller.today(), today);
+    }
 }

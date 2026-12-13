@@ -96,6 +96,16 @@
 //!   the 52 listed functions of the corpus, else `other`;
 //! - for the first set, `first.fn.<NAME>.<read|differ|refused>` for each
 //!   listed function the cell calls.
+//!
+//! # Dates (`specs/0064`, ruling A 6)
+//!
+//! The caller gives each workbook's date system, from the workbook part's
+//! `date1904`, and today's date by decision 2 A: the cached value of the
+//! workbook's own `TODAY()` cells (a formula whose whole text is `TODAY()`,
+//! case and spaces around it ignored; a member: its master's) when there is
+//! one such cell and every one holds the same number; else none. Part 4 P1
+//! does not widen the comparison, so no compared cell calls a date
+//! function yet.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
@@ -384,6 +394,10 @@ struct Book {
     used: HashMap<String, (u32, u32)>,
     /// What each sheet's raw part says, by name in lower case (ruling M).
     raw: HashMap<String, diag::Raw>,
+    /// The workbook's date system.
+    epoch: eval::Epoch,
+    /// Today's serial, from the workbook's own `TODAY()` cells.
+    today: Option<f64>,
 }
 
 /// One sheet's cached values by (row, column).
@@ -473,6 +487,14 @@ impl Cells for Caller<'_> {
             .ok()
             .and_then(|name| self.book.raw.get(&name))
             .is_some_and(|raw| raw.merged.contains(&(top, left, bottom, right)))
+    }
+
+    fn date_system(&self) -> eval::Epoch {
+        self.book.epoch
+    }
+
+    fn today(&self) -> Option<f64> {
+        self.book.today
     }
 
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
@@ -939,6 +961,23 @@ pub(crate) fn translate(text: &str, rows: i64, columns: i64) -> Option<String> {
     Some(out)
 }
 
+/// Whether a formula's whole text is `TODAY()`, case and spaces around it
+/// ignored.
+fn is_today(text: &str) -> bool {
+    text.trim().eq_ignore_ascii_case("TODAY()")
+}
+
+/// Today's serial from the cached values of a workbook's `TODAY()` cells:
+/// the number they all hold, when there is at least one; else none.
+fn today_of(todays: &[Cached]) -> Option<f64> {
+    match todays.split_first() {
+        Some((Ok(Value::Number(n)), rest)) if rest.iter().all(|v| *v == Ok(Value::Number(*n))) => {
+            Some(*n)
+        }
+        _ => None,
+    }
+}
+
 /// A column's letters, `A` for 1.
 fn letters(mut n: i64) -> String {
     let mut out = Vec::new();
@@ -967,7 +1006,15 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         sheets: HashMap::new(),
         used: HashMap::new(),
         raw: HashMap::new(),
+        epoch: if workbook.date1904 {
+            eval::Epoch::Y1904
+        } else {
+            eval::Epoch::Y1900
+        },
+        today: None,
     };
+    // The cached values of the workbook's own `TODAY()` cells.
+    let mut todays: Vec<Cached> = Vec::new();
     let mut part2: Vec<Candidate> = Vec::new();
     let mut first: Vec<Candidate> = Vec::new();
     for sheet in workbook
@@ -1002,6 +1049,9 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             if let Some(formula) = &cell.formula {
                 match book::step(formula, &ctx) {
                     Step::Text(shape, facts) => {
+                        if is_today(&formula.text) {
+                            todays.push(value.clone());
+                        }
                         subtotal = facts.counts.get("function.SUBTOTAL").copied().unwrap_or(0) > 0;
                         let h = byfunction::holds(&facts.counts, &facts.flags);
                         let key = book::cached_key(cell.kind, cell.value.as_deref());
@@ -1046,6 +1096,9 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             let Some((text, from, h, subtotal)) = masters.get(&index) else {
                 continue;
             };
+            if is_today(text) {
+                todays.push(value.clone());
+            }
             if let Some(stored) = cells_of.get_mut(&at) {
                 stored.subtotal = *subtotal;
             }
@@ -1086,6 +1139,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         }
         values.sheets.entry(own).or_insert(cells_of);
     }
+    values.today = today_of(&todays);
     let mut counts = Counts::new();
     let producer_key = producer(&mut package);
     add(&mut counts, producer_key, 1);
