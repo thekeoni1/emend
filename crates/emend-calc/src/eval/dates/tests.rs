@@ -522,7 +522,8 @@ fn argument_counts() {
 
 #[test]
 fn the_new_classes_are_in_the_one_list() {
-    assert_eq!(Class::ALL.len(), 14);
+    // P2's class follows them (`specs/0064` ruling F 4).
+    assert_eq!(Class::ALL.len(), 15);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
     assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }

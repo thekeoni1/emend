@@ -1,10 +1,12 @@
 //! The functions (`specs/0063-calc-functions-first-set.md`, "Areas and calls
 //! (P2)", "Aggregates (P3)" and "Lookup and the comparison (P4)"; and
-//! `specs/0064-calc-functions-second-set.md`, "Dates (P1)"): the nine of
+//! `specs/0064-calc-functions-second-set.md`, "Dates (P1)" and "Text and
+//! the rest (P2)"): the nine of
 //! logic and information and the three of arithmetic here; the nine
 //! aggregates in [`super::aggregate`], the five by criteria in
 //! [`super::criteria`], the seven of lookup and reference in
-//! [`super::lookup`] and the ten of dates in [`super::dates`].
+//! [`super::lookup`], the ten of dates in [`super::dates`], the seven of
+//! text in [`super::text`], and `PMT` and `SLOPE` in [`super::numeric`].
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -93,7 +95,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 43] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 52] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -137,6 +139,15 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 43] = [
     ("NETWORKDAYS", Function::NetworkDays, 2, 3),
     ("TODAY", Function::Today, 0, 0),
     ("DATEVALUE", Function::DateValue, 1, 1),
+    ("LEFT", Function::Left, 1, 2),
+    ("LEN", Function::Len, 1, 1),
+    ("LOWER", Function::Lower, 1, 1),
+    ("UPPER", Function::Upper, 1, 1),
+    ("TRIM", Function::Trim, 1, 1),
+    ("VALUE", Function::Value, 1, 1),
+    ("TEXT", Function::Text, 2, 2),
+    ("PMT", Function::Pmt, 3, 5),
+    ("SLOPE", Function::Slope, 2, 2),
 ];
 
 /// A function the evaluator knows.
@@ -229,6 +240,24 @@ pub enum Function {
     Today,
     /// `DATEVALUE`
     DateValue,
+    /// `LEFT`
+    Left,
+    /// `LEN`
+    Len,
+    /// `LOWER`
+    Lower,
+    /// `UPPER`
+    Upper,
+    /// `TRIM`
+    Trim,
+    /// `VALUE`
+    Value,
+    /// `TEXT`
+    Text,
+    /// `PMT`
+    Pmt,
+    /// `SLOPE`
+    Slope,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -335,6 +364,16 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::NetworkDays
         | Function::Today
         | Function::DateValue => super::dates::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Left
+        | Function::Len
+        | Function::Lower
+        | Function::Upper
+        | Function::Trim
+        | Function::Value
+        | Function::Text => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Pmt | Function::Slope => {
+            super::numeric::apply(f, args.collect(), at, cells).map(Item::Value)
+        }
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }

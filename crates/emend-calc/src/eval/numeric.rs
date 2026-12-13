@@ -1,0 +1,181 @@
+//! `PMT` and `SLOPE` (`specs/0064-calc-functions-second-set.md`, "Text and
+//! the rest (P2)", and planning's ruling F 8).
+//!
+//! - `PMT(rate, periods, present, future, type)`: the payment each period
+//!   that pays `present` down to `future` (0 when not given) over
+//!   `periods`, paid at each period's end (`type` 0, the default) or
+//!   start. Each argument is one value read as arithmetic reads it, a date
+//!   text included (`super::number`); an error is the result, the first
+//!   argument's first. With a rate of 0 the payment is
+//!   `-(present + future) / periods`; otherwise
+//!   `-(rate * (future + present * (1 + rate)^periods)) /
+//!   ((1 + rate * type) * ((1 + rate)^periods - 1))`.
+//! - `SLOPE(ys, xs)`: the slope of the least-squares line through the
+//!   pairs, `sum((x - mean x) * (y - mean y)) / sum((x - mean x)^2)`. Both
+//!   arguments are read as arrays (`specs/0063` ruling I, the evaluator's
+//!   array-argument rule): an area, or a value as an array of one. The
+//!   values pair by place, row by row; a pair with a text, a boolean or an
+//!   empty cell on either side is skipped. An error in either is the
+//!   result, the first by place, `ys` before `xs` at one place. Two
+//!   arguments of different numbers of cells are `#N/A`; no pair, or `xs`
+//!   all equal, is `#DIV/0!`.
+//!
+//! # Choices where Excel's behaviour was not certain
+//!
+//! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
+//! Excel check.
+//!
+//! 1. `PMT` with `periods` 0 is `#NUM!`, whatever the rate; a result that
+//!    is not a finite number is `#NUM!`.
+//! 2. `PMT`'s `type` is 0 when it reads as 0 and 1 otherwise.
+//! 3. `SLOPE` over two arguments of different shapes but as many cells
+//!    pairs the cells by their place row by row in each; an argument left
+//!    out is an empty array of one.
+
+use super::area::Area;
+use super::{Cells, Item, Refusal, extent_of, number, refuse_cell, scalar};
+use crate::eval::functions::Function;
+use crate::value::{ErrorValue, Value};
+
+/// `PMT` or `SLOPE` applied to its arguments, all read.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    match f {
+        Function::Pmt => pmt(args, at, cells),
+        Function::Slope => slope(args, cells),
+        _ => Ok(Value::Error(ErrorValue::Value)),
+    }
+}
+
+/// `PMT(rate, periods, present, future, type)`.
+fn pmt<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let mut read = [0.0; 5];
+    for (i, arg) in args.into_iter().enumerate() {
+        let v = scalar(arg, cells)?;
+        read[i] = match number(&v, at, cells)? {
+            Ok(n) => n,
+            Err(e) => return Ok(Value::Error(e)),
+        };
+    }
+    let [rate, periods, present, future, kind] = read;
+    if periods == 0.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let payment = if rate == 0.0 {
+        -(present + future) / periods
+    } else {
+        let kind = if kind == 0.0 { 0.0 } else { 1.0 };
+        let growth = (1.0 + rate).powf(periods);
+        -(rate * (future + present * growth)) / ((1.0 + rate * kind) * (growth - 1.0))
+    };
+    Ok(Value::number(payment))
+}
+
+/// One argument of `SLOPE` as an array: an area and where it came from, or
+/// a value as an array of one.
+enum Array {
+    Area(Area, usize),
+    One(Value),
+}
+
+impl Array {
+    fn of(item: Item) -> Array {
+        match item {
+            Item::Area(area, at) => Array::Area(area, at),
+            Item::Value(v) => Array::One(v),
+            Item::Missing => Array::One(Value::Empty),
+        }
+    }
+
+    /// Rows and columns.
+    fn shape(&self) -> (u32, u32) {
+        match self {
+            Array::Area(area, _) => (area.rows(), area.columns()),
+            Array::One(_) => (1, 1),
+        }
+    }
+
+    /// Rows and columns in use: past them every cell is empty.
+    fn in_use<C: Cells + ?Sized>(&self, cells: &mut C) -> Result<(u32, u32), Refusal> {
+        match self {
+            Array::Area(area, at) => extent_of(area, *at, cells),
+            Array::One(_) => Ok((1, 1)),
+        }
+    }
+
+    /// The value at a place, counted from 1.
+    fn value<C: Cells + ?Sized>(
+        &self,
+        row: u32,
+        column: u32,
+        cells: &mut C,
+    ) -> Result<Value, Refusal> {
+        match self {
+            Array::Area(area, at) => area.value(row, column, cells).map_err(|_| refuse_cell(*at)),
+            Array::One(v) => Ok(v.clone()),
+        }
+    }
+}
+
+/// `SLOPE(ys, xs)`.
+fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+    let mut args = args.into_iter();
+    let ys = Array::of(args.next().unwrap_or(Item::Missing));
+    let xs = Array::of(args.next().unwrap_or(Item::Missing));
+    let (ys_shape, xs_shape) = (ys.shape(), xs.shape());
+    let count = |(r, c): (u32, u32)| u64::from(r) * u64::from(c);
+    if count(ys_shape) != count(xs_shape) {
+        return Ok(Value::Error(ErrorValue::NA));
+    }
+    // The places to read: within the extents in use when the shapes are
+    // one, every place otherwise (choice 3).
+    let places: Vec<((u32, u32), (u32, u32))> = if ys_shape == xs_shape {
+        let (yr, yc) = ys.in_use(cells)?;
+        let (xr, xc) = xs.in_use(cells)?;
+        let (rows, columns) = (yr.max(xr), yc.max(xc));
+        (1..=rows)
+            .flat_map(|r| (1..=columns).map(move |c| ((r, c), (r, c))))
+            .collect()
+    } else {
+        let place = |i: u64, (_, columns): (u32, u32)| {
+            let columns = u64::from(columns);
+            ((i / columns + 1) as u32, (i % columns + 1) as u32)
+        };
+        (0..count(ys_shape))
+            .map(|i| (place(i, ys_shape), place(i, xs_shape)))
+            .collect()
+    };
+    let mut pairs = Vec::new();
+    for ((yr, yc), (xr, xc)) in places {
+        let y = ys.value(yr, yc, cells)?;
+        let x = xs.value(xr, xc, cells)?;
+        match (y, x) {
+            (Value::Error(e), _) | (_, Value::Error(e)) => return Ok(Value::Error(e)),
+            (Value::Number(y), Value::Number(x)) => pairs.push((x, y)),
+            _ => {}
+        }
+    }
+    if pairs.is_empty() {
+        return Ok(Value::Error(ErrorValue::Div0));
+    }
+    let n = pairs.len() as f64;
+    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
+    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
+    let mut across = 0.0;
+    let mut spread = 0.0;
+    for (x, y) in &pairs {
+        across += (x - mean_x) * (y - mean_y);
+        spread += (x - mean_x) * (x - mean_x);
+    }
+    if spread == 0.0 {
+        return Ok(Value::Error(ErrorValue::Div0));
+    }
+    Ok(Value::number(across / spread))
+}
+
+#[cfg(test)]
+mod tests;

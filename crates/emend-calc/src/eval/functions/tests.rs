@@ -34,8 +34,9 @@ fn g(text: &str) -> String {
 
 #[test]
 fn the_functions_are_found_in_any_case_with_their_limits() {
-    // P2's twelve, P3's fourteen and P4's seven; part 4 P1's ten.
-    assert_eq!(FUNCTIONS.len(), 43);
+    // P2's twelve, P3's fourteen and P4's seven; part 4 P1's ten and P2's
+    // nine.
+    assert_eq!(FUNCTIONS.len(), 52);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);

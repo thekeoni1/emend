@@ -96,6 +96,8 @@ pub mod criteria;
 pub mod dates;
 pub mod functions;
 pub mod lookup;
+pub mod numeric;
+pub mod text;
 
 pub use area::Area;
 use area::{Located, MAX_COLUMN, MAX_ROW};
@@ -247,9 +249,9 @@ pub enum Class {
     /// An area read cell by cell whose cells in use the caller does not
     /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
     UnboundedArea,
-    /// An argument read as an array by Excel (each of `SUMPRODUCT`'s, the
-    /// first of `LARGE`, `INDEX` and `ROWS`, the second of `MATCH` and
-    /// `VLOOKUP`) that is not a reference, a name, a table reference,
+    /// An argument read as an array by Excel (each of `SUMPRODUCT`'s and
+    /// `SLOPE`'s, the first of `LARGE`, `INDEX` and `ROWS`, the second of
+    /// `MATCH` and `VLOOKUP`) that is not a reference, a name, a table reference,
     /// those joined by the range operator, a literal, or one of those in
     /// parentheses, and that holds a reference, a name, a table reference or
     /// a call somewhere: the evaluator has no array arithmetic
@@ -264,13 +266,17 @@ pub enum Class {
     /// year depends on the region, with a two-digit year, a time, or a form
     /// not read (`specs/0064` decision 3 and planning's ruling C).
     DateTextNotRead,
+    /// A call of `TEXT` whose code, or whose value under the code, is one
+    /// where the renderer's text is not the text Excel's `TEXT` gives
+    /// (`specs/0064` decision 1 and ruling F 4; [`text`]).
+    FormatCodeNotRead,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
     /// those of part 4. One list, so a count prints a key for each
     /// (planning's rulings E 5 and L 3, and `specs/0064` ruling A 4).
-    pub const ALL: [Class; 14] = [
+    pub const ALL: [Class; 15] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -285,6 +291,7 @@ impl Class {
         Class::ArrayArgument,
         Class::TodayNotGiven,
         Class::DateTextNotRead,
+        Class::FormatCodeNotRead,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -304,6 +311,7 @@ impl Class {
             Class::ArrayArgument => "array_argument",
             Class::TodayNotGiven => "today_not_given",
             Class::DateTextNotRead => "date_text_not_read",
+            Class::FormatCodeNotRead => "format_code_not_read",
         }
     }
 }
@@ -672,6 +680,7 @@ fn call<'a>(
         Function::SumProduct => true,
         Function::Large | Function::Index | Function::Rows => i == 0,
         Function::Match | Function::VLookup => i == 1,
+        Function::Slope => true,
         _ => false,
     };
     if arguments
