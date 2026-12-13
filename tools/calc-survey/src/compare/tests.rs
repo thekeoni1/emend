@@ -510,6 +510,13 @@ fn the_raw_part_gives_hidden_rows_the_autofilter_and_cm() {
     assert_eq!(raw.hidden.iter().copied().collect::<Vec<_>>(), vec![2, 4]);
     assert!(raw.autofilter);
     assert_eq!(raw.filter_rows, Some((1, 4)));
+    assert!(!raw.filter_criterion);
+    let criterion = |xml: &[u8]| diag::raw(xml).filter_criterion;
+    assert!(criterion(br#"<x:autoFilter ref="A1:C9"><x:filterColumn colId="0"><x:filters/></x:filterColumn></x:autoFilter>"#));
+    assert!(!criterion(
+        br#"<autoFilter ref="A1:C9"></autoFilter><filterColumn colId="0"/>"#
+    ));
+    assert!(!criterion(br#"<autoFilter ref="A1:C9"/><autoFilter ref="A1:A2"><filterColumn colId="0"/></autoFilter>"#));
     assert_eq!(raw.cm.iter().copied().collect::<Vec<_>>(), vec![(2, 2)]);
     let merged = diag::raw(br#"<mergeCells count="2"><mergeCell ref="C5:B2"/><mergeCell ref="D7"/></mergeCells><autoFilter ref="B3:C9"/><autoFilter ref="A1:A2"/>"#);
     let mut ranges: Vec<_> = merged.merged.iter().copied().collect();
@@ -587,25 +594,57 @@ fn the_diagnosis_answers_a_for_an_error_against_a_text() {
 }
 
 #[test]
-fn the_caller_says_a_hidden_row_is_filtered_inside_the_autofilter_rows() {
+fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row() {
     let number = |n: f64| Stored {
         value: Ok(Value::Number(n)),
         formula: false,
         digits: None,
         subtotal: false,
     };
-    let cells: SheetValues = (1..=5u32).map(|r| ((r, 1), number(f64::from(r)))).collect();
-    // Rows 2 to 4 are the filter's; 2 and 4 hidden in it, 5 hidden by hand.
-    let raw = diag::Raw {
+    let cells = || -> SheetValues { (1..=5u32).map(|r| ((r, 1), number(f64::from(r)))).collect() };
+    // Rows 2 to 4 are the filter's; 2 (its first), 4 and 5 hidden; A1:B2
+    // merged (ruling O).
+    let raw = |criterion: bool| diag::Raw {
         filter_rows: Some((2, 4)),
+        filter_criterion: criterion,
         hidden: [2, 4, 5].into_iter().collect(),
+        merged: [(1, 1, 2, 2)].into_iter().collect(),
         ..Default::default()
     };
-    let values = Book {
-        sheets: HashMap::from([("home".to_string(), cells)]),
+    let book = |criterion: bool| Book {
+        sheets: HashMap::from([("home".to_string(), cells())]),
         used: HashMap::from([("home".to_string(), (5, 1))]),
-        raw: HashMap::from([("home".to_string(), raw)]),
+        raw: HashMap::from([("home".to_string(), raw(criterion))]),
     };
+    use eval::RowState::{Filtered, HiddenByHand, Shown};
+    // No filterColumn: every hidden row is hidden by hand.
+    let without = book(false);
+    let mut plain = Caller {
+        book: &without,
+        own: "home",
+        at: (9, 9),
+        refused: None,
+        magnitude: 0.0,
+        formula_precedent: false,
+        fewest: None,
+        most: None,
+    };
+    let states: Vec<eval::RowState> = (1..=6).map(|r| plain.row_state(None, r)).collect();
+    assert_eq!(
+        states,
+        vec![
+            Shown,
+            HiddenByHand,
+            Shown,
+            HiddenByHand,
+            HiddenByHand,
+            Shown
+        ]
+    );
+    assert!(plain.is_merged(None, 1, 1, 2, 2));
+    assert!(!plain.is_merged(None, 1, 1, 2, 3));
+    assert!(!plain.is_merged(None, 1, 1, 3, 2));
+    let values = book(true);
     let mut caller = Caller {
         book: &values,
         own: "home",
@@ -617,10 +656,10 @@ fn the_caller_says_a_hidden_row_is_filtered_inside_the_autofilter_rows() {
         most: None,
     };
     let states: Vec<eval::RowState> = (1..=6).map(|r| caller.row_state(None, r)).collect();
-    use eval::RowState::{Filtered, HiddenByHand, Shown};
+    // The filter's first row is not filtered.
     assert_eq!(
         states,
-        vec![Shown, Filtered, Shown, Filtered, HiddenByHand, Shown]
+        vec![Shown, HiddenByHand, Shown, Filtered, HiddenByHand, Shown]
     );
     let cell = |text: &str, cached: f64| Candidate {
         own: "home".to_string(),
@@ -632,9 +671,9 @@ fn the_caller_says_a_hidden_row_is_filtered_inside_the_autofilter_rows() {
         array: false,
     };
     let mut c = Counts::new();
-    // 1 + 3 + 5 with 9; 1 + 3 with 109; 15 with SUM's 9 if it read all.
+    // 1 + 2 + 3 + 5 with 9; 1 + 3 with 109; A1:B2 merged gives A1.
     count_one(
-        &cell("SUBTOTAL(9,A1:A5)", 9.0),
+        &cell("SUBTOTAL(9,A1:A5)", 11.0),
         true,
         "other",
         &values,
@@ -647,5 +686,10 @@ fn the_caller_says_a_hidden_row_is_filtered_inside_the_autofilter_rows() {
         &values,
         &mut c,
     );
+    count_one(&cell("A1:B2*7", 7.0), false, "other", &values, &mut c);
     assert_eq!(n(&c, "first.agree.same_double"), 2);
+    assert_eq!(n(&c, "agree.same_double"), 1);
+    // The filter keys, whatever the outcome: one SUBTOTAL call each.
+    assert_eq!(n(&c, "diag.first.f.filter_criterion.yes"), 2);
+    assert_eq!(n(&c, "diag.first.f.hidden_row_is_filter_first.yes"), 2);
 }

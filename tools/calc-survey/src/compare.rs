@@ -436,9 +436,10 @@ impl Cells for Caller<'_> {
         self.book.used.get(&name).copied()
     }
 
-    /// A hidden row inside the rows of the sheet's `autoFilter` range is
-    /// hidden by a filter; any other hidden row is hidden by hand
-    /// (planning's ruling N 4).
+    /// A hidden row is hidden by a filter when the sheet's first
+    /// `autoFilter` holds a `filterColumn` and the row is inside the
+    /// filter's rows below its first; any other hidden row is hidden by
+    /// hand (planning's rulings N 4 and O 1).
     fn row_state(&mut self, sheet: Option<&eval::Sheet>, row: u32) -> eval::RowState {
         let Some(raw) = sheet_name(self.own, sheet)
             .ok()
@@ -448,14 +449,30 @@ impl Cells for Caller<'_> {
         };
         if !raw.hidden.contains(&row) {
             eval::RowState::Shown
-        } else if raw
-            .filter_rows
-            .is_some_and(|(first, last)| (first..=last).contains(&row))
+        } else if raw.filter_criterion
+            && raw
+                .filter_rows
+                .is_some_and(|(first, last)| row > first && row <= last)
         {
             eval::RowState::Filtered
         } else {
             eval::RowState::HiddenByHand
         }
+    }
+
+    /// From the sheet part's `mergeCell` ranges (planning's ruling O 2).
+    fn is_merged(
+        &mut self,
+        sheet: Option<&eval::Sheet>,
+        top: u32,
+        left: u32,
+        bottom: u32,
+        right: u32,
+    ) -> bool {
+        sheet_name(self.own, sheet)
+            .ok()
+            .and_then(|name| self.book.raw.get(&name))
+            .is_some_and(|raw| raw.merged.contains(&(top, left, bottom, right)))
     }
 
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {

@@ -51,6 +51,9 @@
 //!   has an `autoFilter` element (`f.autofilter.yes` or `.no`), the count
 //!   of the area's cells in use that hold a SUBTOTAL
 //!   (`f.subtotal_cells.<n>`), and the gap's band (`f.band.<band>`).
+//!   Ruling O 1 adds, for every `SUBTOTAL` call whose areas hold a hidden
+//!   row whatever its outcome, `f.filter_criterion` and
+//!   `f.hidden_row_is_filter_first` ([`filter`]).
 //!
 //! A call's arguments are split in the text at the commas outside
 //! quotes, parentheses and braces; an argument is evaluated alone with the
@@ -77,6 +80,8 @@ pub(super) struct Raw {
     pub autofilter: bool,
     /// The first and last row of the first `autoFilter` element's `ref`.
     pub filter_rows: Option<(u32, u32)>,
+    /// Whether the first `autoFilter` element holds a `filterColumn`.
+    pub filter_criterion: bool,
     /// The `mergeCell` ranges: first row, first column, last row, last
     /// column.
     pub merged: HashSet<(u32, u32, u32, u32)>,
@@ -89,6 +94,8 @@ pub(super) struct Raw {
 pub(super) fn raw(xml: &[u8]) -> Raw {
     let mut out = Raw::default();
     let mut i = 0;
+    // Inside the first autoFilter element, which is not empty.
+    let (mut in_filter, mut filters) = (false, 0u32);
     while let Some(at) = xml[i..].iter().position(|b| *b == b'<') {
         let start = i + at + 1;
         if xml[start..].starts_with(b"!--") {
@@ -100,7 +107,17 @@ pub(super) fn raw(xml: &[u8]) -> Raw {
                 None => break,
             }
         }
-        if matches!(xml.get(start), Some(b'/' | b'?' | b'!') | None) {
+        if xml.get(start) == Some(&b'/') {
+            let close = &xml[start + 1..];
+            let len = close.iter().position(|b| *b == b'>').unwrap_or(close.len());
+            let name = &close[..len];
+            if name.rsplit(|b| *b == b':').next() == Some(b"autoFilter".as_slice()) {
+                in_filter = false;
+            }
+            i = start;
+            continue;
+        }
+        if matches!(xml.get(start), Some(b'?' | b'!') | None) {
             i = start;
             continue;
         }
@@ -140,7 +157,10 @@ pub(super) fn raw(xml: &[u8]) -> Raw {
                     out.cm.insert(at);
                 }
             }
+            b"filterColumn" if in_filter => out.filter_criterion = true,
             b"autoFilter" => {
+                filters += 1;
+                in_filter = filters == 1 && attrs.last() != Some(&b'/');
                 out.autofilter = true;
                 if out.filter_rows.is_none()
                     && let Some((r1, _, r2, _)) = attr(attrs, b"ref").and_then(range_ref)
@@ -453,6 +473,42 @@ pub(super) fn cell(
             number(c, text, *cv, *x, values, first, d);
         }
         _ => {}
+    }
+    if c.functions.contains("SUBTOTAL") {
+        for (args, _) in calls(text, "SUBTOTAL") {
+            filter(c, &args, values, d);
+        }
+    }
+}
+
+/// Ruling O 1: for a `SUBTOTAL` call whose areas hold a hidden row,
+/// whatever its outcome, whether its sheet's first `autoFilter` holds a
+/// `filterColumn` (`f.filter_criterion`) and whether a hidden row of its
+/// areas is the filter's first row (`f.hidden_row_is_filter_first`).
+fn filter(c: &Candidate, args: &[&str], values: &Book, d: &mut Counts) {
+    let mut seen: Option<(bool, bool)> = None;
+    for arg in args.iter().skip(1) {
+        for b in references(arg) {
+            let Some(raw) = b.sheet_name(&c.own).and_then(|s| values.raw.get(s)) else {
+                continue;
+            };
+            let mut hidden = raw.hidden.range(b.rows.0..=b.rows.1).peekable();
+            if hidden.peek().is_none() {
+                continue;
+            }
+            let first_row = raw.filter_rows.map(|(f, _)| f);
+            let is_first = hidden.any(|r| Some(*r) == first_row);
+            let (criterion, any_first) = seen.unwrap_or((false, false));
+            seen = Some((criterion || raw.filter_criterion, any_first || is_first));
+        }
+    }
+    if let Some((criterion, first)) = seen {
+        add(d, &format!("f.filter_criterion.{}", yes(criterion)), 1);
+        add(
+            d,
+            &format!("f.hidden_row_is_filter_first.{}", yes(first)),
+            1,
+        );
     }
 }
 
