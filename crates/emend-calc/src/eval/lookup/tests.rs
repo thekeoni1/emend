@@ -313,3 +313,38 @@ fn whole_columns_are_searched_over_the_cells_in_use() {
         "5"
     );
 }
+
+#[test]
+fn index_and_offset_give_a_reference_in_an_array_place() {
+    // specs/0065 ruling E 3: MATCH and SUMPRODUCT over INDEX and OFFSET.
+    let mut g = grid();
+    let ev = |g: &mut Grid, text: &str| {
+        show(&eval_in(g, text).unwrap_or_else(|r| panic!("{text:?}: {r:?}")))
+    };
+    assert_eq!(ev(&mut g, "MATCH(30,INDEX(A1:C5,0,1),0)"), "3");
+    assert_eq!(ev(&mut g, "MATCH(\"c\",INDEX(A1:C5,,2),0)"), "3");
+    assert_eq!(ev(&mut g, "MATCH(40,OFFSET(A1,1,0,4,1),0)"), "3");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(INDEX(A1:C5,0,1))"), "150");
+    assert_eq!(
+        ev(&mut g, "SUMPRODUCT(OFFSET(A1,0,2,5,1),INDEX(A1:A5,0))"),
+        "3500"
+    );
+    assert_eq!(ev(&mut g, "SUMPRODUCT((INDEX(A1:A5,0)))"), "150");
+    // INDEX within INDEX, and a range operator to an INDEX.
+    assert_eq!(ev(&mut g, "MATCH(20,INDEX(INDEX(A1:C5,0,1),0),0)"), "2");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(A1:INDEX(A1:A5,3))"), "60");
+    // A first argument that is not admitted: a literal, an operator over an
+    // area, another function's call, or a missing argument.
+    for text in [
+        "MATCH(3,INDEX(3,1),0)",
+        "MATCH(3,INDEX((\"x\"),1),0)",
+        "MATCH(20,INDEX(A1:A5*2,0),0)",
+        "SUMPRODUCT(OFFSET(INDEX(A1:A5*1,1),0,0))",
+        "SUMPRODUCT(INDEX(SUM(A1:A5),1))",
+        "SUMPRODUCT(INDEX(,1))",
+        "SUMPRODUCT(ROW(A1:A3))",
+    ] {
+        let r = eval_in(&mut g, text).unwrap_err();
+        assert_eq!(r.class, Class::ArrayArgument, "{text}");
+    }
+}

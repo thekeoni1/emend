@@ -943,8 +943,10 @@ fn holds_no_reference(expr: &Expr, form: &NameForm<'_>) -> bool {
 /// joined by the range operator, a literal, or one of those in parentheses.
 /// A table reference passes (specs/0063 ruling K 2): it gives the area it
 /// names when reached. A name passes when its text is admitted in an array
-/// place (specs/0065 ruling E 1). Read with a stack of its own, not
-/// recursion.
+/// place (specs/0065 ruling E 1). A call of INDEX or OFFSET passes when its
+/// first argument is a reference form that is not a literal: each gives a
+/// reference (specs/0065 ruling E 3; its other arguments are read when it
+/// is). Read with a stack of its own, not recursion.
 fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
@@ -952,6 +954,21 @@ fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
             Expr::Name { token, qualifier } => {
                 if !name_form(token, qualifier.as_ref(), form).0 {
                     return false;
+                }
+            }
+            Expr::Call {
+                name,
+                qualifier: None,
+                arguments,
+                ..
+            } if matches!(
+                functions::find(&name.text.to_ascii_uppercase()),
+                Some((Function::Index | Function::Offset, _, _))
+            ) =>
+            {
+                match arguments.first().and_then(|a| a.value.as_ref()) {
+                    Some(first) if !literal(first) => waiting.push(first),
+                    _ => return false,
                 }
             }
             Expr::Reference { .. }
@@ -969,6 +986,19 @@ fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
         }
     }
     true
+}
+
+/// Whether an expression is a literal number, text, boolean or error, or
+/// one in parentheses.
+fn literal(expr: &Expr) -> bool {
+    let mut e = expr;
+    while let Expr::Group { inner, .. } = e {
+        e = inner;
+    }
+    matches!(
+        e,
+        Expr::Number(_) | Expr::Text(_) | Expr::Boolean(_) | Expr::Error { .. }
+    )
 }
 
 /// The area a reference names; in a name's text, `shift` moves each
