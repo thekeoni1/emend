@@ -62,7 +62,7 @@ newest earlier reading by more than 128 section bytes.
 | `read` | 113224 | `specs/0027-read-back.md`, `specs/0032-read-breadth-styles.md`, `specs/0033-read-breadth-survey.md` | [21] |
 | `copy` | 13508 | `specs/0028-images-and-comments-second-half.md` | [21] |
 | `charts` | 168160 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [21] |
-| `refs` | 6740 alone (996316 - 989576); 58332 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [21] |
+| `refs` | 7236 alone (996812 - 989576); 58780 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [22] |
 | `autofit` | 104040, or 54000 over a build that has `read` | `specs/0057-autofit.md` | [21] |
 
 The core writes and reads gradient fills and named styles with no
@@ -293,3 +293,4 @@ Excel's own AutoFit is compared under "Excel" above.
 19. `records/size-m8p2-2026-11-10-8065795.md`
 20. `records/compare-umya-2026-12-12-55269ed.md`
 21. `records/size-0060-2026-12-12-e629446.md`
+22. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`

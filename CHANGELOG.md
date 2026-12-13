@@ -16,7 +16,7 @@
   from the oldest of three records, and the printed figures change by
   up to 2412 bytes (`tables`). Against each cost's newest earlier
   reading the largest difference is 128 bytes. The `refs` row now
-  also gives the lexer's cost alone, 6740. No library code changed
+  also gives the lexer's cost alone. No library code changed
   (`specs/0060-size-figures-at-one-commit.md`).
 
 ### Added
@@ -34,7 +34,9 @@
   `#N/A/A1`, ends where the value ends, so the reference or function
   after it is found; before, the lexer read `/` and the letters and
   digits after it as part of the error literal
-  (`specs/0062-calc-values-and-operators.md`, "The lexer fix").
+  (`specs/0062-calc-values-and-operators.md`, "The lexer fix"). The
+  feature now costs 7236 alone and 58780 over a build that has
+  `rowcol` (`records/size-m11p2-p1a-2026-12-12-9cda41d.md`).
 
 ## 0.2.0 (2026-12-12)
 

@@ -207,7 +207,7 @@ core unless the row says otherwise [4].
 | `read` | typed reads of formats and settings | 113224 |
 | `copy` | worksheet copy | 13508 |
 | `charts` | charts read, added, formatted and removed; chartsheets | 168160 |
-| `refs` | the reference lexer; with `rowcol`, reference repair | 6740 alone; 58332 over a build that has `rowcol` |
+| `refs` | the reference lexer; with `rowcol`, reference repair | 7236 alone; 58780 over a build that has `rowcol` [9] |
 | `autofit` | column autofit; turns on `dates` and `read` | 104040, or 54000 over a build that has `read` |
 
 `dates` is measured over the styles probe. The core writes and
@@ -318,6 +318,7 @@ licence (`LICENSE-APACHE`), at your option.
    ruling 4; `specs/0045-publish.md`;
    `specs/0048-the-two-refusals.md`, "The pivot cache source", and
    Amendment 1; `specs/0049-excel-check-and-release.md`, ruling F
+9. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
 
 [repair]: https://github.com/thekeoni1/emend/blob/main/docs/reference-repair.md
 [autofit]: https://github.com/thekeoni1/emend/blob/main/docs/autofit.md
