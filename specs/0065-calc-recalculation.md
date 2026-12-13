@@ -989,3 +989,101 @@ b23950ff, as briefed.
      there; say so in its record.
 5. P4a's doc commit (rule GN) carries this ruling before its
    first code commit.
+
+## Planning ruling O: P4a dry run 1 (2026-12-13)
+
+Read from primaries at 806313b: the six commits after d135333,
+the diff c49cdf1 to 806313b in full for emend (`cache.rs`, the
+`package.rs` diff) and for `recalc.rs` and `recalc/book.rs`,
+the tests by name, the dry run's log (64bacdd0, 5409 lines,
+202 as expected, 3 not, 0 FINDING, exit 1, 0 home paths) and
+the two drivers' difference.
+
+1. The word is withheld. The dry run failed on three driver
+   checks, and planning's reading found two defects in what an
+   edit feeds (O 3, O 4). A fix commit and a second dry run
+   come first.
+2. Accepted as read:
+   - the two doc commits hold the briefed files (blobs hashed
+     by planning) and name each by rule GN;
+   - every message ends with the trailer alone, in ASCII;
+   - no clock is left in an `emend-calc` test (K 4, L 1);
+   - K 5, L 5, L 6 and L 7 as written in the comparison tool;
+   - the feature `cache`: the three calls, the quiet rule, the
+     ten tests, the budget unchanged at 456360;
+   - no new dependency, the lock file unchanged, no `unsafe`;
+   - the driver's three failed checks are the driver's (the
+     shadowed variable, the test count's pattern). The fixed
+     driver 88ac3e6a differs from dry run 1's in those two
+     places, a comment for each, and the header, usage and
+     invocation texts.
+3. Defect: a name's text is not looked into. M 5 feeds by every
+   edit a formula that calls `OFFSET` or `TODAY`, or holds the
+   range operator between operands not both written references.
+   `recalc.rs` tests the cell's own text alone. A formula that
+   reads a name whose text calls `OFFSET` has no edge to what
+   the call reaches, is not fed, and keeps a cached value an
+   edit made wrong, with the flag not set. The fix:
+   - M 5's tests apply to the formula's text and to the text of
+     every name it reads, at any depth, each name once, within
+     the evaluator's bounds;
+   - a formula that reads a name whose text does not parse, or
+     calls a function of the kept list (INDIRECT, NOW, RAND,
+     RANDBETWEEN, RANDARRAY, CELL, INFO), or one the name
+     lookup cannot bound, is fed by every edit;
+   - a test for each: a name through `OFFSET` over a cell the
+     edit sets (written with the new value), a name inside a
+     name, a name whose text does not parse (not written, flag
+     set).
+4. Defect: the cells an array formula or a data table fills
+   are no node. M 6 makes a kept formula the edit reaches
+   stale with everything it feeds. An array formula and a data
+   table feed every cell of their written range. Today a
+   formula that reads one of those cells other than the anchor
+   is computed from the cached value and written. The fix:
+   - when the edit reaches an array formula or a data table,
+     every formula with an edge to a cell of its written range
+     is fed and stale, with everything it feeds;
+   - a formula that reads such a cell with no edge (through
+     `OFFSET`, or a range the operator spans) is stale too;
+   - a range that cannot be read makes the formula fed by every
+     edit and its sheet's formulas stale when it is reached;
+   - a test: an array formula over three cells, a reader of
+     its second cell, an edit the array reads; the reader is
+     not written, is reported stale, and the flag is set.
+   The mechanism is yours; emend gives the range as written
+   (`Formula::reference`). No change to emend is expected.
+5. Not a defect, fixed in the same commit: a read of a formula
+   cell that is not fed takes its cached value whether or not
+   the run has reached it. Today such a read through `OFFSET`
+   of a cell later in the order is refused as `order` and sets
+   the flag for nothing. A test: `OFFSET` reaching a formula
+   cell the edit does not feed, placed after the reader.
+6. Rules 1 to 13 of the stop report are accepted with these
+   notes:
+   - rule 1 gains O 3;
+   - rule 4 gains O 4 and O 5;
+   - rule 3 (an empty result written as 0), rule 6's formula
+     with no value and rule 13 stay [C] for part 6;
+   - rule 7: a set inside an array's range is refused by emend
+     at the write, after the call has returned. The call's
+     document says so already; the record's README says it as
+     a limit;
+   - rule 11 stands: the flag is set if and only if a fed cell
+     was not written.
+7. A consequence of M 5 for the record's README, as a stated
+   limit and not a defect: a workbook that holds a kept formula
+   of M 5's every-edit list has the flag set by every edit.
+   P4b's corpus run counts how many workbooks that is.
+8. K 5 is confirmed by a key once logged: workbook 15205770ae5c
+   has 3 differ cells, all `1_to_12.yes`, the 2 no-set cells
+   among them. The record's README cites the logged key in
+   place of the unlogged diagnostic.
+9. The sizes are accepted for information: 241022 without the
+   call, 385430 with it, the feature 11320 over the core. They
+   are measured again after the fix.
+10. Next: a doc commit with this ruling (rule GN), one fix
+    commit for O 3 to O 5 with its tests, a second dry run
+    with the fixed driver (its expected test counts raised by
+    the new tests and by nothing else), a stop report. Outputs
+    stay byte-equal as M 14 says. Nothing is pushed.
