@@ -54,7 +54,17 @@ pub(super) struct FormulaCell {
     pub kept: Option<&'static str>,
     /// What its `t` said.
     pub kind: FormulaKind,
+    /// For an array formula or a data table, the range it fills as its
+    /// `ref` writes it: first row, first column, last row, last column; an
+    /// error when there is none, it does not read as a range, or it holds
+    /// more than [`MAX_FILLED`] cells (ruling O 4).
+    pub fills: Option<Result<(u32, u32, u32, u32), ()>>,
 }
+
+/// The most cells the range of one array formula or data table may hold
+/// for its cells to be read one by one (ruling O 4); a larger one is read
+/// as a range that cannot be read.
+pub(super) const MAX_FILLED: u64 = 1 << 20;
 
 /// A table on a worksheet.
 struct TableOf {
@@ -162,12 +172,26 @@ impl Book {
                 {
                     masters.insert(index, (formula.text.clone(), at, kept));
                 }
+                let fills = match formula.kind {
+                    FormulaKind::Array | FormulaKind::DataTable => Some(
+                        formula
+                            .reference
+                            .as_deref()
+                            .and_then(|r| range_ref(r.as_bytes()))
+                            .filter(|(r1, c1, r2, c2)| {
+                                u64::from(r2 - r1 + 1) * u64::from(c2 - c1 + 1) <= MAX_FILLED
+                            })
+                            .ok_or(()),
+                    ),
+                    _ => None,
+                };
                 book.formulas.push(FormulaCell {
                     sheet: place,
                     at,
                     text,
                     kept,
                     kind: formula.kind,
+                    fills,
                 });
             }
             // A member's text is its master's moved to the member's cell.

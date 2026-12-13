@@ -58,6 +58,11 @@ const BASE: &str = "\
 /// The fixture with `extra` rows after the base's (rows 5 on), and a
 /// calculation chain when `chain`.
 fn fixture(extra: &str, chain: bool) -> Vec<u8> {
+    fixture_with(extra, chain, &[])
+}
+
+/// [`fixture`] with more defined names, each (name, text), workbook-wide.
+fn fixture_with(extra: &str, chain: bool, names: &[(&str, &str)]) -> Vec<u8> {
     let mut first = Vec::new();
     Package::new()
         .expect("the template")
@@ -74,6 +79,9 @@ fn fixture(extra: &str, chain: bool) -> Vec<u8> {
     package
         .add_defined_name("Rate", "Sheet1!$R$1", None)
         .expect("the name");
+    for (name, text) in names {
+        package.add_defined_name(name, text, None).expect("a name");
+    }
     if chain {
         package.add_part(
             CHAIN,
@@ -522,4 +530,128 @@ fn a_formula_replaced_by_a_new_formula() {
     assert!(sheet_text(&output).contains("<c r=\"B1\"><f>A1*5</f><v>10</v></c>"));
     assert_untouched(&input, &output, &[SHEET, RELS, TYPES], &[CHAIN]);
     assert!(!full_calc(&output));
+}
+
+#[test]
+fn a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit() {
+    // Ruling O 3: Shift reaches A1 through OFFSET, so no edge leads from A1
+    // to the reader.
+    let input = fixture_with(
+        "<row r=\"7\"><c r=\"C7\"><f>Shift*2</f><v>4</v></c></row>",
+        false,
+        &[("Shift", "OFFSET(Sheet1!$A$1,0,0)")],
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(written(&report)["C7"], Written::Number(8.0));
+    assert_eq!(report.flag, Flag::Untouched);
+    assert!(sheet_text(&output).contains("<c r=\"C7\"><f>Shift*2</f><v>8</v></c>"));
+}
+
+#[test]
+fn a_name_inside_a_name_is_looked_into() {
+    let input = fixture_with(
+        "<row r=\"7\"><c r=\"C7\"><f>Outer+1</f><v>3</v></c></row>",
+        false,
+        &[("Outer", "Inner*1"), ("Inner", "OFFSET(Sheet1!$A$1,0,0)")],
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(written(&report)["C7"], Written::Number(5.0));
+    assert_eq!(report.flag, Flag::Untouched);
+}
+
+#[test]
+fn a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written() {
+    let input = fixture_with(
+        "<row r=\"7\"><c r=\"C7\"><f>Broken+1</f><v>3</v></c></row>",
+        false,
+        &[("Broken", "1+")],
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert!(!written(&report).contains_key("C7"));
+    assert!(matches!(kept(&report)["C7"], Class::Refused(_)));
+    assert!(matches!(report.flag, Flag::Set { .. }));
+    assert!(full_calc(&output));
+    assert!(sheet_text(&output).contains("<c r=\"C7\"><f>Broken+1</f><v>3</v></c>"));
+}
+
+#[test]
+fn a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it() {
+    // Ruling O 4: J7:L7 is filled by the array formula at J7, which reads
+    // A1; M7 reads K7 by an edge and N7 through OFFSET, with no edge.
+    let input = fixture(
+        "<row r=\"7\">\
+         <c r=\"J7\"><f t=\"array\" ref=\"J7:L7\">A1*{1,2,3}</f><v>2</v></c>\
+         <c r=\"K7\"><v>4</v></c><c r=\"L7\"><v>6</v></c>\
+         <c r=\"M7\"><f>K7+1</f><v>5</v></c>\
+         <c r=\"N7\"><f>OFFSET(J7,0,1)+1</f><v>5</v></c>\
+         <c r=\"O7\"><f>M7*2</f><v>10</v></c>\
+         </row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let k = kept(&report);
+    assert_eq!(k["J7"], Class::Kept("array"));
+    assert_eq!(k["M7"], Class::Stale);
+    assert_eq!(k["N7"], Class::Stale);
+    assert_eq!(k["O7"], Class::Stale);
+    let w = written(&report);
+    for a1 in ["J7", "K7", "L7", "M7", "N7", "O7"] {
+        assert!(!w.contains_key(a1), "{a1}");
+    }
+    assert_eq!(w["B1"], Written::Number(12.0));
+    assert_eq!(report.flag, Flag::Set { not_computed: 4 });
+    assert!(full_calc(&output));
+    let read = cells(&output);
+    assert_eq!(read["M7"].0.as_deref(), Some("5"));
+    // An edit the array does not read leaves its readers alone.
+    let (report, _) = recalculated(&input, &[edit("A2", To::Number(1.0))], None);
+    assert!(!kept(&report).contains_key("M7"));
+    // N7 calls OFFSET, so every edit feeds it: it reads K7 as cached.
+    assert_eq!(written(&report)["N7"], Written::Number(5.0));
+    assert!(!written(&report).contains_key("M7"));
+}
+
+#[test]
+fn an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale() {
+    // The array is written with a range, which the fixture's table edit
+    // needs, then its `ref` is taken out of the finished workbook.
+    let made = fixture(
+        "<row r=\"7\"><c r=\"J7\"><f t=\"array\" ref=\"J7:J7\">A2*2</f><v>10</v></c></row>",
+        false,
+    );
+    let text = sheet_text(&made).replace(" ref=\"J7:J7\"", "");
+    assert!(text.contains("<c r=\"J7\"><f t=\"array\">A2*2</f><v>10</v></c>"));
+    let mut package = Package::open(Cursor::new(made)).expect("it opens");
+    package.replace_part(SHEET, emend::replacement_from_reader(Cursor::new(text)));
+    let mut input = Vec::new();
+    package.write_to(&mut input).expect("written");
+    let mut package = Package::open(Cursor::new(input)).expect("it opens");
+    let report =
+        recalculate(&mut package, &[edit("A1", To::Number(4.0))], None).expect("recalculated");
+    assert!(report.written.is_empty());
+    let k = kept(&report);
+    assert_eq!(k["J7"], Class::Kept("array"));
+    for a1 in ["B1", "C1", "D1", "E2", "H2", "H3", "Z1"] {
+        assert_eq!(k[a1], Class::Stale, "{a1}");
+    }
+    assert_eq!(report.flag, Flag::Set { not_computed: 8 });
+    // emend itself refuses an edit to a sheet holding an array formula
+    // whose range it cannot read: the write fails and nothing is written.
+    let mut out = Vec::new();
+    assert!(package.write_to(&mut out).is_err());
+}
+
+#[test]
+fn offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value() {
+    // Ruling O 5: A8 is fed by every edit (OFFSET); B9, after it in the
+    // order, is fed by none and reads as cached.
+    let input = fixture(
+        "<row r=\"8\"><c r=\"A8\"><f>OFFSET(B9,0,0)+0</f><v>0</v></c></row>\
+         <row r=\"9\"><c r=\"B9\"><f>1+1</f><v>99</v></c></row>",
+        false,
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(written(&report)["A8"], Written::Number(99.0));
+    assert!(!written(&report).contains_key("B9"));
+    assert_eq!(report.flag, Flag::Untouched);
 }

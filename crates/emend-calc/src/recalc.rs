@@ -24,21 +24,37 @@
 //!   is volatile in Excel: `INDIRECT`, `NOW`, `RAND`, `RANDBETWEEN`,
 //!   `RANDARRAY`, `CELL`, `INFO`.
 //!
+//! These tests read the formula's text and the text of every name it
+//! reads, at any depth, each name once (ruling O 3): a formula is also fed
+//! by every edit when a name it reads holds a text that does not parse or
+//! calls one of the functions above, or when its names go deeper than
+//! [`names::MAX_DEPTH`] or number more than [`names::MAX_READS`], the
+//! evaluator's bounds. An array formula or a data table whose range cannot
+//! be read (no `ref`, one that does not read as a range, or one of more
+//! than 1048576 cells) is fed by every edit, and then every formula of its
+//! sheet is stale (ruling O 4).
+//!
 //! A kept formula that parses gives the edges of its text, so the graph
-//! tells whether an edit reaches it. A cell not fed is never evaluated and
-//! never written (ruling M 7).
+//! tells whether an edit reaches it. Each cell an array formula or a data
+//! table fills, its own but, is a node with no formula, so the formulas
+//! that read it have edges to it: when the edits reach the formula that
+//! fills it, those formulas are fed and stale (ruling O 4). A cell not fed
+//! is never evaluated and never written (ruling M 7).
 //!
 //! # Evaluation (choices 2 to 4, ruling J 2)
 //!
 //! A formula fed is evaluated from the values of the cells it reads: an
 //! edited cell's new value, a formula's computed value, any other cell's
-//! value as the workbook caches it (a formula not fed among them). A cell
+//! value as the workbook caches it (a formula not fed among them, whether
+//! or not the run has reached it; ruling O 5). A cell
 //! the graph marks as on a cycle is evaluated by what it reads; those left
 //! are refused as a cycle. A kept formula the edit reaches (an array
 //! formula, a data table, a function outside the set, another workbook, a
 //! text the parser refuses) is stale, and so is everything it feeds. A
-//! cell that reads a cell refused, left on a cycle, kept or stale is
-//! stale; so is a cell with an edge to one of an earlier component, even
+//! cell that reads a cell refused, left on a cycle, kept or stale, or a
+//! cell filled by an array formula or a data table the edits reach, by an
+//! edge or not, is stale; so is a cell with an edge to one of an earlier
+//! component, even
 //! when an evaluation would not read it. `TODAY` takes the caller's date;
 //! with none it is refused.
 //!
@@ -79,7 +95,9 @@ use emend::cells::{CellRef, FormulaKind, Value as EditValue};
 use emend::package::Package;
 
 use crate::eval::functions::FUNCTIONS;
-use crate::eval::{self, Cell, Cells, Class as Refused, Epoch, RowState, Sheet};
+use crate::eval::{
+    self, Cell, Cells, Class as Refused, Epoch, RowState, Sheet, names, own_text, sheet_of,
+};
 use crate::graph::{self, Node};
 use crate::parser::{self, Binary, Expr, Formula};
 use crate::value::Value;
@@ -290,6 +308,7 @@ pub fn recalculate<R: Read + Seek>(
                     text: Ok(text.clone()),
                     kept: None,
                     kind: FormulaKind::Normal,
+                    fills: None,
                 };
                 match slot.get(key) {
                     Some(&i) => book.formulas[i] = cell,
@@ -311,6 +330,7 @@ pub fn recalculate<R: Read + Seek>(
     let mut kept: Vec<Option<&'static str>> = Vec::new();
     let mut always: Vec<bool> = Vec::new();
     let mut value_node: Vec<bool> = Vec::new();
+    let mut texts = NameTexts::default();
     for f in &book.formulas {
         let key = (f.sheet, f.at.0, f.at.1);
         if last
@@ -319,7 +339,18 @@ pub fn recalculate<R: Read + Seek>(
         {
             continue;
         }
-        let (formula, why, fed) = classify(f);
+        let (formula, why, mut fed) = classify(f);
+        // Ruling O 3: M 5's tests over the text of every name it reads.
+        if let Some(parsed) = &formula
+            && !fed
+        {
+            fed = texts.feed_all(parsed, &book, f.sheet);
+        }
+        // Ruling O 4: an array formula or a data table whose range cannot
+        // be read is fed by every edit.
+        if matches!(f.fills, Some(Err(()))) {
+            fed = true;
+        }
         if let Some(parsed) = &formula
             && calls(parsed).iter().any(|n| n == "SUBTOTAL")
         {
@@ -340,6 +371,47 @@ pub fn recalculate<R: Read + Seek>(
             value_node.push(true);
         }
     }
+    // Ruling O 4: each cell an array formula or a data table fills but its
+    // own is a node with no formula, so a formula that reads it has an
+    // edge to it. `filled[n]` is the node of the formula that fills n.
+    let mut filled: Vec<Option<usize>> = vec![None; nodes_at.len()];
+    let mut taken: HashSet<(usize, u32, u32)> = nodes_at.iter().copied().collect();
+    let anchors: Vec<(usize, Filled)> = nodes_at
+        .iter()
+        .enumerate()
+        .filter_map(|(v, key)| {
+            let f = &book.formulas[*slot.get(key)?];
+            match f.fills {
+                Some(Ok((r1, c1, r2, c2))) => Some((v, (key.0, r1, c1, r2, c2))),
+                _ => None,
+            }
+        })
+        .collect();
+    for (anchor, (sheet, r1, c1, r2, c2)) in anchors {
+        for row in r1..=r2 {
+            for column in c1..=c2 {
+                if taken.insert((sheet, row, column)) {
+                    nodes_at.push((sheet, row, column));
+                    formulas.push(None);
+                    kept.push(None);
+                    always.push(false);
+                    value_node.push(false);
+                    filled.push(Some(anchor));
+                }
+            }
+        }
+    }
+    // The sheets whose formulas are all stale when an edit is made: those
+    // holding an array formula or a data table whose range cannot be read.
+    let unreadable: HashSet<usize> = if order.is_empty() {
+        HashSet::new()
+    } else {
+        book.formulas
+            .iter()
+            .filter(|f| matches!(f.fills, Some(Err(()))))
+            .map(|f| f.sheet)
+            .collect()
+    };
     let nodes: Vec<Node<'_>> = nodes_at
         .iter()
         .zip(&formulas)
@@ -376,15 +448,41 @@ pub fn recalculate<R: Read + Seek>(
         }
     }
     if !order.is_empty() {
-        queue.extend((0..nodes.len()).filter(|&v| always[v]));
+        queue.extend((0..nodes.len()).filter(|&v| {
+            always[v]
+                || (formulas[v].is_some() || kept[v].is_some())
+                    && unreadable.contains(&nodes_at[v].0)
+        }));
+    }
+    // The cells each formula fills, by its node.
+    let mut fills_of: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (n, anchor) in filled.iter().enumerate() {
+        if let Some(a) = anchor {
+            fills_of.entry(*a).or_default().push(n);
+        }
     }
     while let Some(v) = queue.pop_front() {
-        if fed[v] || value_node[v] {
+        if fed[v] || value_node[v] || filled[v].is_some() {
             continue;
         }
         fed[v] = true;
         for &r in &readers[v] {
             queue.push_back(r as usize);
+        }
+        // What an array formula or a data table reached fills feeds its
+        // readers (ruling O 4).
+        for &n in fills_of.get(&v).map_or(&[][..], Vec::as_slice) {
+            for &r in &readers[n] {
+                queue.push_back(r as usize);
+            }
+        }
+    }
+    // A cell filled by a formula the edits reach is stale; any other reads
+    // as the workbook caches it.
+    let mut states = vec![State::Pending; nodes.len()];
+    for (n, anchor) in filled.iter().enumerate() {
+        if anchor.is_some_and(|a| fed[a]) {
+            states[n] = State::Stale;
         }
     }
 
@@ -397,8 +495,10 @@ pub fn recalculate<R: Read + Seek>(
         kept: &kept,
         fed: &fed,
         node_of: &node_of,
+        filled: &filled,
+        unreadable: &unreadable,
         today,
-        states: vec![State::Pending; nodes.len()],
+        states,
     };
     graph::run(&graph, &mut run);
     let states = run.states;
@@ -477,6 +577,116 @@ pub fn recalculate<R: Read + Seek>(
         };
     }
     Ok(report)
+}
+
+/// A range an array formula or a data table fills: its sheet, first row,
+/// first column, last row and last column.
+type Filled = (usize, u32, u32, u32, u32);
+
+/// The texts of the defined names, each parsed once, and the walk of
+/// ruling O 3 over them.
+#[derive(Default)]
+struct NameTexts {
+    /// Each text's place in `parsed` and `feeds`.
+    index: HashMap<String, usize>,
+    /// Each text parsed, or none when it does not parse.
+    parsed: Vec<Option<Formula>>,
+    /// Whether each text, by itself, makes a formula that reads it fed by
+    /// every edit.
+    feeds: Vec<bool>,
+}
+
+impl NameTexts {
+    /// Whether a formula is fed by every edit for what the names it reads
+    /// hold, at any depth, each name once (ruling O 3): a name's text that
+    /// calls `OFFSET` or `TODAY`, holds the range operator between operands
+    /// not both written references, does not parse, or calls a function of
+    /// [`READS_OUTSIDE`]; or names deeper than [`names::MAX_DEPTH`] or more
+    /// than [`names::MAX_READS`] of them, which the evaluator's bounds
+    /// leave unread. A name the workbook does not define is not followed.
+    /// With a stack of its own, not recursion.
+    fn feed_all(&mut self, formula: &Formula, book: &Book, own: usize) -> bool {
+        let mut entered: HashSet<(Option<String>, String)> = HashSet::new();
+        let mut waiting: Vec<(Option<usize>, usize)> = vec![(None, 0)];
+        while let Some((source, depth)) = waiting.pop() {
+            let found = match source {
+                None => names_read(&formula.expr),
+                Some(i) => match &self.parsed[i] {
+                    Some(f) => names_read(&f.expr),
+                    None => return true,
+                },
+            };
+            for (sheet, written) in found {
+                let key = (
+                    sheet.as_ref().map(|s| s.name.to_lowercase()),
+                    written.to_uppercase(),
+                );
+                if !entered.insert(key) {
+                    continue;
+                }
+                if depth + 1 > names::MAX_DEPTH || entered.len() > names::MAX_READS {
+                    return true;
+                }
+                let Some(text) = book.name(own, sheet.as_ref(), &written) else {
+                    continue;
+                };
+                let i = self.slot(&text);
+                if self.feeds[i] {
+                    return true;
+                }
+                waiting.push((Some(i), depth + 1));
+            }
+        }
+        false
+    }
+
+    /// The place of a name's text, parsed and judged the first time.
+    fn slot(&mut self, text: &str) -> usize {
+        if let Some(&i) = self.index.get(text) {
+            return i;
+        }
+        let parsed = parser::parse(text).ok();
+        let feeds = parsed.as_ref().is_none_or(|f| {
+            calls(f)
+                .iter()
+                .any(|n| RECALCULATED.contains(&n.as_str()) || READS_OUTSIDE.contains(&n.as_str()))
+                || spans_by_range(f)
+        });
+        let i = self.parsed.len();
+        self.parsed.push(parsed);
+        self.feeds.push(feeds);
+        self.index.insert(text.to_string(), i);
+        i
+    }
+}
+
+/// The names an expression reads, each as (its sheet, its text as
+/// written), those the evaluator does not ask its caller for left out, as
+/// the evaluator finds them.
+fn names_read(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
+    let mut found = Vec::new();
+    let mut waiting = vec![expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Name { token, qualifier } => {
+                let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
+                if names::asked(sheet.as_ref()) {
+                    found.push((sheet, own_text(token, qualifier.as_ref()).to_string()));
+                }
+            }
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => waiting.push(operand),
+            Expr::Chain { first, steps } => {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+            Expr::Call { arguments, .. } => {
+                waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+            }
+            _ => {}
+        }
+    }
+    found
 }
 
 /// A formula cell's parsed formula (for its edges, kept or not), why it is
@@ -666,12 +876,24 @@ struct Run<'a> {
     kept: &'a [Option<&'static str>],
     fed: &'a [bool],
     node_of: &'a HashMap<(usize, u32, u32), usize>,
+    /// The node of the formula that fills each node, for a cell an array
+    /// formula or a data table fills.
+    filled: &'a [Option<usize>],
+    /// The sheets whose formulas are stale (ruling O 4).
+    unreadable: &'a HashSet<usize>,
     today: Option<f64>,
     states: Vec<State>,
 }
 
 impl graph::Evaluate for Run<'_> {
     fn attempt(&mut self, v: usize) -> graph::Attempt {
+        if self.filled[v].is_some() {
+            // Stale or as read, set before the run.
+            if matches!(self.states[v], State::Pending) {
+                self.states[v] = State::AsRead;
+            }
+            return graph::Attempt::Done;
+        }
         if !self.fed[v] {
             self.states[v] = State::AsRead;
             return graph::Attempt::Done;
@@ -681,13 +903,17 @@ impl graph::Evaluate for Run<'_> {
             return graph::Attempt::Done;
         }
         let own = self.graph.component(v);
-        if self.graph.precedents(v).iter().any(|&p| {
-            self.graph.component(p as usize) != own
-                && matches!(
-                    self.states[p as usize],
-                    State::Refused(_) | State::Kept(_) | State::Stale | State::Pending
-                )
-        }) {
+        if self.unreadable.contains(&self.nodes[v].0)
+            || self.graph.precedents(v).iter().any(|&p| {
+                let p = p as usize;
+                self.graph.component(p) != own
+                    && match self.states[p] {
+                        State::Refused(_) | State::Kept(_) | State::Stale => true,
+                        State::Pending => self.fed[p],
+                        _ => false,
+                    }
+            })
+        {
             self.states[v] = State::Stale;
             return graph::Attempt::Done;
         }
@@ -754,6 +980,11 @@ impl Cells for Evaluated<'_, '_> {
         let graph = self.run.graph;
         match &self.run.states[i] {
             State::AsRead => self.inner.value(cell),
+            // Ruling O 5: a formula cell not fed reads as cached, whether
+            // or not the run has reached it.
+            State::Pending if !self.run.fed[i] && self.run.filled[i].is_none() => {
+                self.inner.value(cell)
+            }
             State::Computed(v) => Some(v.clone()),
             State::Pending if graph.component(i) == graph.component(self.node) => {
                 self.waits.get_or_insert(i as u32);
