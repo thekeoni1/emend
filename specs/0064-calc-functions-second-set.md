@@ -167,8 +167,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the ten date functions | briefed 2026-12-13 (ruling A) |
-| P2 | text, `PMT`, `SLOPE` | not started |
+| P1 | the ten date functions | DONE 2026-12-13 (doc c8f6d12, code 99dbea1 + c9e170b + 2e3ba10 + b89f4c3, record 9813bee local; rulings A to E) |
+| P2 | text, `PMT`, `SLOPE` | briefed 2026-12-13 (ruling F) |
 | P3 | the comparison, the size | not started |
 | Close | the close-out push | not started |
 
@@ -216,3 +216,171 @@ the 52. Any change to the core.
    counts on both targets, the evaluator's and the pair's
    section bytes, the core budget, and the dry log's hash and
    three counts.
+
+## Planning ruling B: the new classes and the compare output (2026-12-13)
+
+Ruling A 4 and A 6 cannot both hold as written: the tool prints a
+key for every class in the one list, zeros included, so each new
+class adds 8 total lines to the compare output (planning counted
+8 for one class in `records/logs/m11p3-p4/compare.txt`).
+
+1. The one list stays. The two classes go in it and the tool
+   prints them. Their keys: `today_not_given` and
+   `date_order_regional`.
+2. A 6's check becomes: the lines whose key ends in `refused.`
+   and one of the two new keys are removed; they number exactly
+   16 and each holds 0; what is left is byte-equal to part 3's
+   compare output. A control shows a planted line with a count
+   other than 0 fails the check.
+
+## Planning ruling C: P1's first dry run and one correction (2026-12-13)
+
+Planning read the driver a99f9bd4... (452 changed lines against
+part 3 P4's; base and range hashes equal to git's; it pushes and
+tags nothing), the code of the four commits (`eval/dates.rs`
+whole, the other files as diffs) and the dry log 6e6e589f...
+(2083 lines; 177 as expected, 0 not, 0 FINDING, exit 0; no home
+path; ASCII alone; 138 tests on each target; the 16 new lines
+hold 0 and the rest is byte-equal to part 3's compare output;
+budget 456360). Planning worked the date arithmetic at its
+boundaries (serials 0, 1, 60 and 61, a month 0, a day 0, the
+last day of 9999, the day of the week in both systems) and found
+no defect there.
+
+No word yet. One correction, planning's own rule in A 5 included:
+
+1. The text reader gives `#VALUE!` for texts Excel reads as a
+   date: a month name with a year alone, a day with a month name
+   alone, a month name, day and year without a comma, a date
+   with a time after it. That writes a wrong value, which
+   decision 3 exists to prevent. The rule becomes: a text
+   outside the read forms is refused when it holds an ASCII
+   digit and one of: a word that is an English month name (full,
+   its first three letters, or `sept`); a `:`; a word `am`, `pm`,
+   `a` or `p`, case ignored; two or more groups of digits. Any
+   other text is `#VALUE!`. A text in a read form that names no
+   day (day 30 of February, month 13) stays `#VALUE!`.
+2. The class then covers more than the region's order. Its key
+   becomes `date_text_not_read` and the variant is named to
+   match. Ruling B's check reads the new key.
+3. Tests: each case of point 1 on both sides of its line (the
+   same text with and without the digit, the month word, the
+   colon, the second group).
+4. A new commit, a second dry run with the driver changed for
+   the key alone, then the stop report.
+5. Accepted as reported: the choices 1 to 7 marked [C]; the
+   tool test moved from `DATE` to `LEFT` in the evaluator's
+   commit; the day of the week following the serial. Choice 8
+   is replaced by point 1 and stays [C].
+6. For P2: `VALUE` and the arithmetic coercion read a number
+   first and a date second, so a text such as `1.5` stays a
+   number.
+
+## Planning ruling D: P1's second dry run and the word (2026-12-13)
+
+Planning read the commit b89f4c3 (four files of `emend-calc`
+alone; the message ends with the Co-Authored-By line), the
+reader's new code whole, the driver f5feb414... as a diff
+against the first (35 lines) and the second dry log 99479e03...
+(2105 lines; 180 as expected, 0 not, 0 FINDING, exit 0; no home
+path; ASCII alone; the 16 lines of the new keys hold 0 and the
+rest is byte-equal to part 3's compare output; budget 456360).
+Planning worked the reader at its lines: a two-digit year, a
+month of three digits, month 13, day 0, a time after a comma
+form, a lone number.
+
+1. Planning's word for the one logged run with the driver
+   f5feb414... unchanged, then the independent check, the record
+   commit local, STOP.
+2. The driver's change beyond the key (the chain takes the fifth
+   commit) is accepted: the run could not pass without it.
+3. The refusal test keeps its name for the logged run. It is
+   renamed in P2's first code commit, with the driver's line.
+4. The record's README lists choices 1 to 8 marked [C] for part
+   6's Excel check, and the sizes: the evaluator 137858, the
+   pair 161910.
+
+## Planning verification: P1 (2026-12-13)
+
+Read from primaries, not from the report.
+
+- The commits, all local: doc c8f6d12, the owed tests 99dbea1,
+  the evaluator c9e170b, the tool 2e3ba10, the correction
+  b89f4c3, the record 9813bee. Each message ends with the
+  Co-Authored-By line alone; each address is the host's no-reply
+  one. No file under `crates/emend` changed.
+- The record 9813bee holds nine files under
+  `records/logs/m11p4-p1/` and nothing else. Each blob's hash
+  equals the reported one: `run.log` 55f6d480, `compare.txt`
+  1b00a4e9, `proof.txt` fba4668d, the driver f5feb414, the first
+  driver a99f9bd4, the dry logs 6e6e589f and 99479e03, the
+  README 026803ce, the check's answer a4f1dfaf.
+- `run.log` is byte-equal to the run directory's file: 2105
+  lines, 180 as expected, 0 not, 0 FINDING, the gate's nine
+  PASS, exit 0.
+- The nine files hold no home path and ASCII alone.
+- Planning's privacy scan of b89f4c3 to 9813bee: 1 commit, 3527
+  blobs, 0 findings.
+- Results: 43 functions; 138 tests on each target; the core
+  budget 456360; the evaluator 137858 section bytes and
+  `emend-calc` over emend with `refs` 161910 (part 3: 115962 and
+  140014); part 3's compare output unchanged but for the 16
+  lines of the two new keys, each 0.
+
+## Planning ruling E: the check's points on P1 (2026-12-13)
+
+1. A test for each of `EDATE`, `EOMONTH` and `NETWORKDAYS`
+   reading a boolean as a number (choice 5), and the stale test
+   comment corrected, go in P2's first code commit with ruling
+   D 3's rename.
+2. The driver's stale head comment is corrected in P2's driver.
+3. A word as a run of ASCII letters, so that `5a` holds the word
+   `a`, is accepted as the reading of ruling C 1.
+4. A year of five digits is refused where Excel likely gives
+   `#VALUE!`. A refusal writes no wrong value. Accepted.
+
+## Planning ruling F: P2's brief (2026-12-13)
+
+1. The doc commit holds this spec and ROADMAP as planning
+   supplies them (rule GN), and nothing else.
+2. The first code commit holds ruling E 1 and ruling D 3 and
+   nothing else.
+3. Decision 1 is one commit in `crates/emend` alone. A feature
+   `numfmt`, off by default, which turns on `dates`; `autofit`
+   turns it on. One public function, `emend::numfmt::render`,
+   taking a format code, a number and the date system and
+   giving the text or none. The renderer's file is moved, not
+   rewritten: its lines change only where visibility and paths
+   need it, and nothing is reformatted. The autofit tests pass
+   unchanged and the core budget stays 456360.
+4. The renderer was written to measure width. Before `TEXT` uses
+   it the implementing session reads it whole and lists each
+   place where its output is not the text Excel's `TEXT` gives
+   (fill and space characters, colours, conditions, elapsed
+   time). `TEXT` refuses a code that reaches such a place, under
+   a new class with the key `format_code_not_read`, in the one
+   list. The list goes in the stop report.
+5. `TEXT` of a text value gives the text; of a boolean, its
+   name; an error is the result. A rule not certain is marked
+   [C].
+6. `LEFT` and `LEN` count UTF-16 code units. What `LEFT` gives
+   when the count ends inside a pair is chosen and marked [C].
+7. A date text as a number. Wherever the evaluator reads a text
+   as a number for an operator or for a function's number
+   argument, and `VALUE`: a number is read first; if the text is
+   no number, the date reader is asked. A serial is the number,
+   a text not read is refused, anything else is `#VALUE!`. An
+   aggregate over an area still skips texts. The stop report
+   names each place changed.
+8. `PMT` and `SLOPE` as the spec says. `SLOPE` joins the
+   array-argument rule for both arguments.
+9. The compare output: the lines of the three new keys number
+   24 and each holds 0; the rest is byte-equal to part 3's. If
+   point 7 changes a part 2 or first-set cell, that is a FINDING
+   to report with ids and classes, not to fix in the run.
+10. Sizes in the stop report: the evaluator, the pair, the core
+    budget, and `numfmt` over a build with `dates` alone.
+11. The driver is P1's with its constants changed, its head
+    comment corrected (ruling E 2), the base 30b779d and the
+    range from 9813bee. ONE dry run, then the stop report.
+
