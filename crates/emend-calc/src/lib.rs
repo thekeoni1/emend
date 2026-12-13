@@ -12,5 +12,6 @@
 #![warn(missing_docs)]
 
 pub mod eval;
+pub mod graph;
 pub mod parser;
 pub mod value;

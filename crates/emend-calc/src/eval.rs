@@ -319,13 +319,18 @@ pub enum Class {
     /// where the renderer's text is not the text Excel's `TEXT` gives
     /// (`specs/0064` decision 1 and ruling F 4; [`text`]).
     FormatCodeNotRead,
+    /// A cell on a cycle of cells, as the graph finds it
+    /// ([`crate::graph`]; `specs/0065` ruling I 5). The evaluator does not
+    /// give it; a caller that recalculates a workbook does.
+    Cycle,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
-    /// those of part 4. One list, so a count prints a key for each
-    /// (planning's rulings E 5 and L 3, and `specs/0064` ruling A 4).
-    pub const ALL: [Class; 15] = [
+    /// those of part 4, then part 5's `cycle`. One list, so a count prints
+    /// a key for each (planning's rulings E 5 and L 3, `specs/0064` ruling
+    /// A 4 and `specs/0065` ruling I 5).
+    pub const ALL: [Class; 16] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -341,6 +346,7 @@ impl Class {
         Class::TodayNotGiven,
         Class::DateTextNotRead,
         Class::FormatCodeNotRead,
+        Class::Cycle,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -361,6 +367,7 @@ impl Class {
             Class::TodayNotGiven => "today_not_given",
             Class::DateTextNotRead => "date_text_not_read",
             Class::FormatCodeNotRead => "format_code_not_read",
+            Class::Cycle => "cycle",
         }
     }
 }
@@ -1044,7 +1051,7 @@ fn literal(expr: &Expr) -> bool {
 /// The area a reference names; in a name's text, `shift` moves each
 /// component not held by `$` by (rows, columns), wrapping at the sheet's
 /// edge (ruling D 3).
-fn area_of(
+pub(crate) fn area_of(
     sheet: Option<Sheet>,
     reference: &emend::refs::Reference,
     shift: Option<(u32, u32)>,
@@ -1096,7 +1103,7 @@ fn unquote_text(text: &str) -> String {
 }
 
 /// A token's own text, after its qualifier and `!`.
-fn own_text<'t>(token: &'t Token, qualifier: Option<&Qualifier>) -> &'t str {
+pub(crate) fn own_text<'t>(token: &'t Token, qualifier: Option<&Qualifier>) -> &'t str {
     match qualifier {
         Some(q) => {
             let after = q.range.end.saturating_sub(token.at) + 1;
@@ -1107,7 +1114,7 @@ fn own_text<'t>(token: &'t Token, qualifier: Option<&Qualifier>) -> &'t str {
 }
 
 /// The sheet a qualifier names, read from the token's text.
-fn sheet_of(token: &Token, q: &Qualifier) -> Sheet {
+pub(crate) fn sheet_of(token: &Token, q: &Qualifier) -> Sheet {
     let start = q.range.start.saturating_sub(token.at);
     let end = q.range.end.saturating_sub(token.at);
     let mut text = token.text.get(start..end).unwrap_or("");

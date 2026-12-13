@@ -1,0 +1,604 @@
+//! The graph of a workbook's formula cells (`specs/0065-calc-recalculation.md`,
+//! "The graph and the whole workbook (P3)", and planning's ruling I).
+//!
+//! The caller gives the formula cells ([`Node`]: each one's sheet, row,
+//! column and parsed formula, or none for a formula whose precedents are
+//! not listed) and the lookups [`Cells`] already has for names and tables,
+//! by the calling cell ([`Book`]). Nothing here reads a workbook. [`build`]
+//! gives each formula cell's precedents among the formula cells, an order
+//! in which every cell comes after the formula cells it reads, and the
+//! cells on a cycle ([`Graph`]).
+//!
+//! # Edges (ruling I 4)
+//!
+//! A formula reads the cells of each reference, name and table reference
+//! in its text: a name followed by P2's rules ([`crate::eval::names`]: asked
+//! of the caller as the evaluator asks it, a relative component read from
+//! A1 at the calling cell, a name on a cycle of names or past the depth
+//! giving nothing), a table reference by its form at the calling cell. An
+//! area gives an edge to each formula cell inside it, once per pair of
+//! cells. These give no edge, since no value is read: the arguments of
+//! `ROW` and `COLUMN`, the argument of `ROWS`, and the first argument of
+//! `OFFSET`. `INDEX`'s first argument gives an edge to its whole area. A
+//! branch not taken still gives its edges: the graph is of the text, not
+//! of one evaluation. A cell `OFFSET` reaches, or that the range operator
+//! spans between two operands, is not an edge; a caller that reads one
+//! before it is computed refuses it.
+//!
+//! A reference to another workbook, to a range of sheets or to a sheet the
+//! caller does not hold ([`Book::sheet`]), a deleted sheet's (`#REF!`), a
+//! table the caller does not give and a name the caller does not give that
+//! is no table's give no edge.
+//!
+//! # Order and cycles (ruling I 5)
+//!
+//! The cycles are the strongly connected components (Tarjan's method),
+//! read with a stack of its own, not recursion. A component is found after
+//! every component it reads, so the order is the components in the order
+//! they are found. A cell is on a cycle when its component holds two or
+//! more cells, or when it reads itself.
+//!
+//! # Bounds (ruling I 6)
+//!
+//! Nothing recurses: the walk of a formula's text, of a name's and the
+//! search for cycles each keep a stack of their own. At most [`MAX_EDGES`]
+//! edges are found for one workbook, counted before each cell's are made
+//! once; past that [`build`] gives [`TooManyEdges`] and no order.
+//!
+//! An area's formula cells are found in a map of each sheet's formula cells
+//! ordered by column and then row: for each column of the area that holds
+//! a formula cell, found by a search from the last column seen, one search
+//! to the area's top row and a walk to its bottom. The cost of an area is
+//! the columns of it that hold a formula cell and the cells it finds, each
+//! by a search in the map, never the cells of the sheet or of the area: a
+//! whole column over a column of formula cells costs the cells found.
+
+use std::collections::{BTreeMap, HashSet};
+
+use emend::refs::Sheets;
+
+use crate::eval::functions::{self, FUNCTIONS, Function};
+use crate::eval::names::{self, Names, State};
+use crate::eval::table::{self, Got};
+use crate::eval::{Cell, Cells, Sheet, Table, area_of, own_text, sheet_of};
+use crate::parser::{Expr, Formula};
+use crate::value::Value;
+
+/// The most edges found for one workbook (ruling I 6).
+pub const MAX_EDGES: usize = 1 << 22;
+
+/// One formula cell: its sheet (the caller's index), row and column, each
+/// from 1, and its parsed formula; `None` for a formula whose precedents
+/// are not listed (a text the parser refuses, a formula the caller keeps).
+#[derive(Clone, Copy, Debug)]
+pub struct Node<'f> {
+    /// The caller's index of the cell's sheet.
+    pub sheet: usize,
+    /// The cell's row, from 1.
+    pub row: u32,
+    /// The cell's column, from 1.
+    pub column: u32,
+    /// The cell's formula, or `None`.
+    pub formula: Option<&'f Formula>,
+}
+
+/// The lookups the graph needs, by the calling cell.
+pub trait Book {
+    /// The index of the sheet a reference names, from a cell on the sheet
+    /// `calling`: `None` names that sheet; `None` back when it is no one
+    /// sheet the caller holds (another workbook, a range of sheets, a sheet
+    /// not held).
+    fn sheet(&mut self, calling: usize, sheet: Option<&Sheet>) -> Option<usize>;
+
+    /// A name's text, as [`Cells::name`] gives it for a cell on the sheet
+    /// `calling`.
+    fn name(&mut self, calling: usize, sheet: Option<&Sheet>, name: &str) -> Option<String>;
+
+    /// A table, as [`Cells::table`] gives it for the cell at `calling`
+    /// (sheet, row, column).
+    fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<Table>;
+}
+
+/// What an edge came through, for a count of its form.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Through {
+    /// An A1 reference.
+    Reference,
+    /// A table reference, or a table's name alone.
+    Table,
+}
+
+/// How an edge was found: its leaf, whether a name's text was entered on
+/// the way, and the innermost listed function whose argument held it, with
+/// the argument's place from 0.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Via {
+    /// The leaf that gave the area.
+    pub through: Through,
+    /// Whether the leaf is in a name's text.
+    pub in_name: bool,
+    /// The innermost listed function and the argument's place, or `None`
+    /// outside every listed function's call.
+    pub call: Option<(&'static str, usize)>,
+}
+
+/// More edges than [`MAX_EDGES`] were found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TooManyEdges;
+
+/// A workbook's graph ([`build`]).
+#[derive(Debug)]
+pub struct Graph {
+    /// Each node's first edge in `edges`, and one more for the end.
+    starts: Vec<usize>,
+    edges: Vec<u32>,
+    vias: Vec<Via>,
+    order: Vec<u32>,
+    cycle: Vec<bool>,
+}
+
+impl Graph {
+    /// The formula cells a node reads, as indices of the nodes given, each
+    /// once, in order.
+    #[must_use]
+    pub fn precedents(&self, node: usize) -> &[u32] {
+        &self.edges[self.starts[node]..self.starts[node + 1]]
+    }
+
+    /// How each of [`Graph::precedents`] was found, in the same order.
+    #[must_use]
+    pub fn vias(&self, node: usize) -> &[Via] {
+        &self.vias[self.starts[node]..self.starts[node + 1]]
+    }
+
+    /// Every node once, each after the nodes it reads; the nodes of one
+    /// cycle together.
+    #[must_use]
+    pub fn order(&self) -> &[u32] {
+        &self.order
+    }
+
+    /// Whether a node is on a cycle.
+    #[must_use]
+    pub fn on_cycle(&self, node: usize) -> bool {
+        self.cycle[node]
+    }
+
+    /// The edges, each pair of cells once.
+    #[must_use]
+    pub fn edge_count(&self) -> usize {
+        self.edges.len()
+    }
+}
+
+/// The graph of `nodes`, their names and tables asked of `book`.
+///
+/// # Errors
+///
+/// [`TooManyEdges`] when more than [`MAX_EDGES`] edges are found.
+pub fn build<B: Book + ?Sized>(nodes: &[Node<'_>], book: &mut B) -> Result<Graph, TooManyEdges> {
+    build_capped(nodes, book, MAX_EDGES)
+}
+
+/// [`build`] with the cap given, for the tests at each side of it.
+pub(crate) fn build_capped<B: Book + ?Sized>(
+    nodes: &[Node<'_>],
+    book: &mut B,
+    cap: usize,
+) -> Result<Graph, TooManyEdges> {
+    // Each sheet's formula cells by (column, row).
+    let mut cells: BTreeMap<(usize, u32, u32), u32> = BTreeMap::new();
+    for (i, n) in nodes.iter().enumerate() {
+        let i = u32::try_from(i).map_err(|_| TooManyEdges)?;
+        cells.entry((n.sheet, n.column, n.row)).or_insert(i);
+    }
+    let mut found = 0usize;
+    let mut starts = Vec::with_capacity(nodes.len() + 1);
+    let mut edges: Vec<u32> = Vec::new();
+    let mut vias: Vec<Via> = Vec::new();
+    for node in nodes {
+        starts.push(edges.len());
+        let Some(formula) = node.formula else {
+            continue;
+        };
+        let mut own: Vec<(u32, Via)> = Vec::new();
+        let mut reached = |rect: Rect, via: Via, own: &mut Vec<(u32, Via)>| {
+            within(&cells, rect, |target| {
+                found += 1;
+                own.push((target, via));
+                found <= cap
+            })
+        };
+        if !walk(node, formula, book, &mut reached, &mut own) {
+            return Err(TooManyEdges);
+        }
+        // Each pair once, the first way found kept.
+        own.sort_by_key(|(target, _)| *target);
+        own.dedup_by_key(|(target, _)| *target);
+        for (target, via) in own {
+            edges.push(target);
+            vias.push(via);
+        }
+    }
+    starts.push(edges.len());
+    let mut graph = Graph {
+        starts,
+        edges,
+        vias,
+        order: Vec::with_capacity(nodes.len()),
+        cycle: vec![false; nodes.len()],
+    };
+    components(&mut graph);
+    Ok(graph)
+}
+
+/// A rectangle of cells on one sheet.
+#[derive(Clone, Copy, Debug)]
+struct Rect {
+    sheet: usize,
+    top: u32,
+    left: u32,
+    bottom: u32,
+    right: u32,
+}
+
+/// Gives `take` each formula cell inside `rect`, column by column, until it
+/// returns false; whether it never did.
+fn within(
+    cells: &BTreeMap<(usize, u32, u32), u32>,
+    rect: Rect,
+    mut take: impl FnMut(u32) -> bool,
+) -> bool {
+    let mut column = rect.left;
+    loop {
+        // The next column at or after `column` that holds a formula cell.
+        let Some((&(sheet, next, _), _)) = cells.range((rect.sheet, column, 0)..).next() else {
+            return true;
+        };
+        if sheet != rect.sheet || next > rect.right {
+            return true;
+        }
+        for (_, &target) in cells.range((sheet, next, rect.top)..=(sheet, next, rect.bottom)) {
+            if !take(target) {
+                return false;
+            }
+        }
+        match next.checked_add(1) {
+            Some(c) => column = c,
+            None => return true,
+        }
+    }
+}
+
+/// A name by its sheet (workbook index and name in lower case) and its
+/// name in upper case.
+type NameKey = (Option<(Option<u32>, String)>, String);
+
+/// One expression waiting to be walked: whether it is in a name's text
+/// (and the shift of its relative components), and the innermost listed
+/// call that holds it.
+struct Waiting<'e> {
+    expr: &'e Expr,
+    in_name: bool,
+    call: Option<(&'static str, usize)>,
+}
+
+/// The caller's lookups as [`Cells`] at one cell, for [`Names::resolve`]
+/// and the table lookups.
+struct At<'b, B: Book + ?Sized> {
+    book: &'b mut B,
+    sheet: usize,
+    row: u32,
+    column: u32,
+}
+
+impl<B: Book + ?Sized> Cells for At<'_, B> {
+    fn value(&mut self, _cell: &Cell) -> Option<Value> {
+        None
+    }
+
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        Some((self.row, self.column))
+    }
+
+    fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
+        self.book.name(self.sheet, sheet, name)
+    }
+
+    fn table(&mut self, name: Option<&str>) -> Option<Table> {
+        self.book.table((self.sheet, self.row, self.column), name)
+    }
+}
+
+/// The name of a listed function, from the table.
+fn function_name(f: Function) -> &'static str {
+    FUNCTIONS
+        .iter()
+        .find(|(_, g, ..)| *g == f)
+        .map_or("", |(name, ..)| name)
+}
+
+/// Walks one formula's text, the texts of its names included, and gives
+/// `reached` each area it reads; false when `reached` stopped.
+fn walk<B: Book + ?Sized>(
+    node: &Node<'_>,
+    formula: &Formula,
+    book: &mut B,
+    reached: &mut impl FnMut(Rect, Via, &mut Vec<(u32, Via)>) -> bool,
+    own: &mut Vec<(u32, Via)>,
+) -> bool {
+    let mut at = At {
+        book,
+        sheet: node.sheet,
+        row: node.row,
+        column: node.column,
+    };
+    let names = Names::resolve(formula, &mut at);
+    // A relative component of a name's text moves by the calling cell
+    // (ruling D 3); a cell at row or column 0 reads none (ruling E 4).
+    let shift = node.row.checked_sub(1).zip(node.column.checked_sub(1));
+    // Each name's text is entered once for the cell: its areas are the
+    // same each time.
+    let mut entered: HashSet<NameKey> = HashSet::new();
+    let mut waiting = vec![Waiting {
+        expr: &formula.expr,
+        in_name: false,
+        call: None,
+    }];
+    let mut area = |sheet: Option<&Sheet>, top, left, bottom, right, via, at: &mut At<'_, B>| {
+        let Some(sheet) = at.book.sheet(node.sheet, sheet) else {
+            return true;
+        };
+        let rect = Rect {
+            sheet,
+            top,
+            left,
+            bottom,
+            right,
+        };
+        reached(rect, via, own)
+    };
+    while let Some(w) = waiting.pop() {
+        let via = |through| Via {
+            through,
+            in_name: w.in_name,
+            call: w.call,
+        };
+        match w.expr {
+            Expr::Reference {
+                token,
+                reference,
+                qualifier,
+            } => {
+                if qualifier
+                    .as_ref()
+                    .is_some_and(|q| q.sheets == Sheets::Deleted)
+                {
+                    continue;
+                }
+                let moved = if w.in_name {
+                    // A name's reference names its sheet (ruling D 3).
+                    if qualifier.is_none() {
+                        continue;
+                    }
+                    if reference.components.iter().any(|c| !c.absolute) {
+                        match shift {
+                            Some(by) => Some(by),
+                            None => continue,
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
+                let a = area_of(sheet, reference, moved);
+                if let Some((s, top, left, bottom, right)) = a.corners()
+                    && !area(
+                        s,
+                        top,
+                        left,
+                        bottom,
+                        right,
+                        via(Through::Reference),
+                        &mut at,
+                    )
+                {
+                    return false;
+                }
+            }
+            Expr::Structured { token, qualifier } => {
+                if qualifier.is_some() {
+                    continue;
+                }
+                let Some((name, spec)) = table::split(&token.text) else {
+                    continue;
+                };
+                let Some(t) = at.table(name) else {
+                    continue;
+                };
+                if !table_area(&t, &spec, node, via(Through::Table), &mut area, &mut at) {
+                    return false;
+                }
+            }
+            Expr::Name { token, qualifier } => {
+                let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
+                if sheet.as_ref().is_some_and(|s| s.sheets == Sheets::Deleted)
+                    || !names::asked(sheet.as_ref())
+                {
+                    continue;
+                }
+                let written = own_text(token, qualifier.as_ref());
+                let key = (
+                    sheet.as_ref().map(|s| (s.workbook, s.name.to_lowercase())),
+                    written.to_uppercase(),
+                );
+                if !entered.insert(key) {
+                    continue;
+                }
+                match names.get(sheet.as_ref(), written) {
+                    Some(State::Body { formula, .. }) => waiting.push(Waiting {
+                        expr: &formula.expr,
+                        in_name: true,
+                        call: w.call,
+                    }),
+                    Some(State::Missing) if sheet.is_none() => {
+                        // A table's name alone gives its data.
+                        if let Some(t) = at.table(Some(written))
+                            && !table_area(
+                                &t,
+                                &table::Spec::data(),
+                                node,
+                                via(Through::Table),
+                                &mut area,
+                                &mut at,
+                            )
+                        {
+                            return false;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Expr::Call {
+                name,
+                qualifier,
+                arguments,
+                ..
+            } => {
+                let f = if qualifier.is_some() {
+                    None
+                } else {
+                    functions::find(&name.text.to_ascii_uppercase()).map(|(f, ..)| f)
+                };
+                for (i, arg) in arguments.iter().enumerate() {
+                    let read = match f {
+                        Some(Function::Row | Function::Column | Function::Rows) => false,
+                        Some(Function::Offset) => i != 0,
+                        _ => true,
+                    };
+                    if let (true, Some(expr)) = (read, arg.value.as_ref()) {
+                        waiting.push(Waiting {
+                            expr,
+                            in_name: w.in_name,
+                            call: f.map(|f| (function_name(f), i)).or(w.call),
+                        });
+                    }
+                }
+            }
+            Expr::Group { inner, .. } => waiting.push(Waiting {
+                expr: inner,
+                in_name: w.in_name,
+                call: w.call,
+            }),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => {
+                waiting.push(Waiting {
+                    expr: operand,
+                    in_name: w.in_name,
+                    call: w.call,
+                });
+            }
+            Expr::Chain { first, steps } => {
+                for e in std::iter::once(&**first).chain(steps.iter().map(|s| &s.right)) {
+                    waiting.push(Waiting {
+                        expr: e,
+                        in_name: w.in_name,
+                        call: w.call,
+                    });
+                }
+            }
+            Expr::Number(_)
+            | Expr::Text(_)
+            | Expr::Boolean(_)
+            | Expr::Error { .. }
+            | Expr::Array(_) => {}
+        }
+    }
+    true
+}
+
+/// Gives `area` the area a table reference names at the calling cell; an
+/// error or a refusal gives none.
+fn table_area<B: Book + ?Sized>(
+    t: &Table,
+    spec: &table::Spec,
+    node: &Node<'_>,
+    via: Via,
+    area: &mut impl FnMut(Option<&Sheet>, u32, u32, u32, u32, Via, &mut At<'_, B>) -> bool,
+    at: &mut At<'_, B>,
+) -> bool {
+    match table::area(t, spec, Some((node.row, node.column))) {
+        Got::Area(a) => match a.corners() {
+            Some((s, top, left, bottom, right)) => area(s, top, left, bottom, right, via, at),
+            None => true,
+        },
+        Got::Error(_) | Got::Refused => true,
+    }
+}
+
+/// Finds the strongly connected components (Tarjan's method, with a stack
+/// of its own), sets the order (each component after those it reads) and
+/// marks the cells on a cycle.
+fn components(graph: &mut Graph) {
+    let n = graph.starts.len() - 1;
+    let mut index: Vec<Option<usize>> = vec![None; n];
+    let mut low = vec![0usize; n];
+    let mut on = vec![false; n];
+    let mut held: Vec<usize> = Vec::new();
+    let mut counter = 0;
+    for start in 0..n {
+        if index[start].is_some() {
+            continue;
+        }
+        index[start] = Some(counter);
+        low[start] = counter;
+        counter += 1;
+        held.push(start);
+        on[start] = true;
+        let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
+        while let Some(top) = stack.last_mut() {
+            let (v, next) = *top;
+            if let Some(&w) = graph.precedents(v).get(next) {
+                top.1 += 1;
+                let w = w as usize;
+                match index[w] {
+                    None => {
+                        index[w] = Some(counter);
+                        low[w] = counter;
+                        counter += 1;
+                        held.push(w);
+                        on[w] = true;
+                        stack.push((w, 0));
+                    }
+                    Some(i) if on[w] => low[v] = low[v].min(i),
+                    Some(_) => {}
+                }
+                continue;
+            }
+            stack.pop();
+            if let Some(&(u, _)) = stack.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if Some(low[v]) == index[v] {
+                let mut component = Vec::new();
+                while let Some(w) = held.pop() {
+                    on[w] = false;
+                    component.push(w);
+                    if w == v {
+                        break;
+                    }
+                }
+                let on_cycle =
+                    component.len() > 1 || graph.precedents(v).binary_search(&(v as u32)).is_ok();
+                for &w in component.iter().rev() {
+                    graph.cycle[w] = on_cycle;
+                    graph.order.push(w as u32);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
