@@ -54,6 +54,18 @@ fn a_cached_value_is_written_beside_a_normal_formula_kept_byte_for_byte() {
         &rows(&format!("<c r=\"A1\">{f}<v>4</v></c>")),
         Cached::Error("#DIV/0!".to_string()),
     );
+    // Every error value is taken, the last two Excel's later ones.
+    for error in crate::cache::ERRORS {
+        let out = beside(
+            &rows(&format!("<c r=\"A1\">{f}<v>4</v></c>")),
+            Cached::Error(error.to_string()),
+        );
+        assert!(
+            out.contains(&format!("t=\"e\">{f}<v>{error}</v>")),
+            "{error}"
+        );
+    }
+    assert!(crate::cache::ERRORS.contains(&"#UNKNOWN!"));
     assert_eq!(
         out,
         sheet_with(&rows(&format!("<c r=\"A1\" t=\"e\">{f}<v>#DIV/0!</v></c>")))

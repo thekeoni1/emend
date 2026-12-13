@@ -33,7 +33,7 @@ use crate::archive::Error;
 use crate::cells::{forbidden_in_xml, number_text, text_escaped};
 
 /// The error values a cached value may hold, as Excel writes them.
-pub const ERRORS: [&str; 14] = [
+pub const ERRORS: [&str; 15] = [
     "#NULL!",
     "#DIV/0!",
     "#VALUE!",
@@ -47,6 +47,7 @@ pub const ERRORS: [&str; 14] = [
     "#FIELD!",
     "#BLOCKED!",
     "#CONNECT!",
+    "#UNKNOWN!",
     "#BUSY!",
 ];
 
