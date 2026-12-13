@@ -165,8 +165,8 @@ close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the count by producer and function | DONE 2026-12-13 (doc 604755f, code e6ccf42, record 20a1a94 local; rulings A to C) |
-| P2 | areas, calls, logic and arithmetic | briefed 2026-12-13 (ruling D) |
-| P3 | aggregates and criteria | not started |
+| P2 | areas, calls, logic and arithmetic | DONE 2026-12-13 (doc 3da4494, code 0528acc, record 283cfba local; rulings D to G; one correction owed in P3) |
+| P3 | aggregates and criteria | briefed 2026-12-13 (ruling H) |
 | P4 | lookup, the comparison, the size | not started |
 | Close | the close-out push | not started |
 
@@ -298,3 +298,133 @@ proven against Excel. The first set's 18: `NOT`, `TRUE`, `FALSE`,
    planning's word, one logged run, the check, the record commit
    local, STOP. A fault found in a commit is fixed by a new
    commit.
+
+## Planning ruling E: P2's first dry run and the second (2026-12-13)
+
+The first dry run (log 07dfd0e1..., driver dcb7b39f..., code
+0528acc) ended 101 as expected, 1 not, 0 FINDING, exit 1. The one
+"no" is the driver's constant for pushed main: a full hash typed by
+hand, right in its first seven characters alone. Planning read the
+doc commit 3da4494 (two blobs equal the brief), the code commit's
+three source files in full, and the log.
+
+1. The fix is named: that constant becomes the hash `git
+   rev-parse` prints for 3c6dc15, and nothing else in the driver
+   changes. A second dry run follows, then the stop report.
+2. The code commit's message says 16 function tests and the log
+   counts 15. The message stays; the record states it.
+3. The code is accepted as read. No defect found. The rules the
+   implementing session chose (its twelve points) are accepted as
+   the module documents state them; those Excel has not been seen
+   to follow join part 6's Excel check with the functions of
+   decision 2.
+4. For P3: an area read cell by cell over a whole column is
+   1048576 reads, and over a whole sheet far more. Before any
+   aggregate, the caller's trait gains a way to bound an area to
+   the cells in use (with a default that keeps today's behaviour),
+   and `AND` uses it too.
+5. For P4, when the tool changes: the two lists of refusal classes
+   become one, and a refused call's name is printed only when it
+   is one of the 52.
+
+## Planning ruling F: P2's second dry run and the word (2026-12-13)
+
+Planning read the driver 726415e3... as a diff against the first
+(the one constant) and the second dry log bb604f8a... (1704 lines;
+102 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, nine gate PASS,
+0 home paths, ASCII alone); the comparison's output equals part
+2's; the tree clean at 0528acc.
+
+1. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+2. The record holds both dry logs and drivers, and its README
+   states ruling E 2 and lists the rules of ruling E 3.
+
+## Planning verification: P2 (2026-12-13)
+
+The record commit 283cfba (parent 0528acc) adds nine files under
+records/logs/m11p3-p2/ and nothing else. Each blob's sha256 equals
+the reported one, and the committed run.log equals the logged
+run's file. run.log 72165c9b...: 1704 lines, 102 as-expected, 0
+not, 0 FINDING, STOP 0, exit 0, nine gate PASS. The nine files
+hold no home path and no non-ASCII byte. Planning's privacy scan
+of 0528acc..HEAD: 1 commit, 3476 blobs, 0 findings. The
+independent check answered partly, yes and partly, with no
+privacy concern and one finding (ruling G 1).
+
+| Figure | Value |
+| --- | --- |
+| emend-calc tests, each target | 79 |
+| part 2's comparison against its record | the same bytes |
+| the parser's proof against its record | the same bytes |
+| core budget | 456360 |
+| parser, section bytes | 24052 |
+| evaluator, section bytes (part 2: 60882) | 80586 |
+| parser and evaluator together | 104638 |
+
+P2 is DONE, with the correction of ruling G 1 owed in P3's first
+code commit.
+
+## Planning ruling G: the check's points on P2 (2026-12-13)
+
+1. FINDING, confirmed. `ROUND` returns the number unchanged when
+   exactly 15 significant digits are kept, so the rounding to 15
+   digits its document states is skipped: `ROUND(0.1+0.2,15)`
+   gives the double above 0.3. Planning read the function and did
+   not see it (ruling E 3 said no defect). The code is corrected
+   to match the document: at exactly 15 the result is the
+   15-digit decimal with the number's sign. A test pins it. This
+   goes in P3's first code commit, before any other change, as
+   its own commit.
+2. The module document of `ROUND` gains the `#NUM!` it gives on
+   overflow, and `sub_area`'s gains its answer for no rows or
+   columns. Same commit as point 1.
+3. A refused cell is now found when its value is used, where part
+   2 found it when the reference was reached. This is accepted:
+   lazy branches need it. Part 2's comparison is unchanged by it.
+4. `Refusal` lost `Copy` and gained the call's name. Accepted;
+   the crate is not published yet.
+5. `IFERROR` gives its alternative as it is, an area included,
+   and its kept value as one value. Accepted, and the module
+   document says so from the commit of point 1.
+6. A check writes its working files inside its own directory.
+
+## Planning ruling H: P3's brief (2026-12-13)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else.
+2. First code commit: ruling G 1, 2 and 5 alone.
+3. Second code commit, in `crates/emend-calc` alone: the bound of
+   ruling E 4, the nine aggregates and the five by criteria of
+   "Aggregates (P3)". No tool changes; part 2's comparison is run
+   unchanged and compared with the record's.
+4. The bound: the caller's trait gains a method, with a default,
+   that gives for a sheet the last row and column in use. Every
+   loop over an area stops there. With the default (not known) a
+   loop over more than a stated number of cells is refused with a
+   counted key of its own; it never reads a million empty cells
+   one by one. The stated number is in the module document.
+5. Memory: an aggregate reads its area in one pass and keeps no
+   copy, but for `LARGE` and `RANK`, which may keep the numbers,
+   and `SUMPRODUCT`, which reads its areas side by side. The
+   criteria functions read the criteria areas and the sum area
+   side by side.
+6. Rules to state in the module documents and list in the stop
+   report where Excel's behaviour is not certain to the
+   implementing session: what each aggregate does with a text or
+   a boolean written as an argument against one read from an
+   area; an empty argument; `AVERAGE`, `MIN`, `MAX` and `LARGE`
+   over no number; `RANK`'s order argument and ties, and a number
+   not in the list; `SUBTOTAL`'s function numbers outside the
+   set, and its skipping of cells that hold a `SUBTOTAL` (the
+   evaluator cannot see a cell's formula: a stated limit unless
+   the caller is asked, propose which); `SUMPRODUCT` over areas
+   of unequal shape, and over texts; a criterion's comparison of
+   numbers against texts that look like numbers, the empty
+   criterion, `=` and `<>` alone, and criteria and sum areas of
+   unequal shape (Excel takes the sum area's corner).
+7. The driver prints what P2's printed, with the per-module test
+   counts, the evaluator's section bytes beside 80586, and the
+   refusal keys.
+8. Order as ruling D 8. A typed hash is never trusted: every hash
+   in a driver is pasted from a command's output.
