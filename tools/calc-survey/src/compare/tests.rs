@@ -458,6 +458,7 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
     let values = Book {
         sheets: HashMap::new(),
         used: HashMap::new(),
+        raw: HashMap::new(),
     };
     let cell = |text: &str| Candidate {
         own: String::new(),
@@ -466,6 +467,7 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
         value: Ok(Value::Number(1.0)),
         digits: None,
         functions: BTreeSet::new(),
+        array: false,
     };
     let mut c = Counts::new();
     count_one(&cell("ROUND(1)"), true, "excel", &values, &mut c);
@@ -499,4 +501,74 @@ fn the_producer_reader_skips_comments() {
         application("<!-- a -- b --><Application>X</Application>"),
         Some("X")
     );
+}
+
+#[test]
+fn the_raw_part_gives_hidden_rows_the_autofilter_and_cm() {
+    let xml = br#"<worksheet><!-- <row r="7" hidden="1"> --><sheetData><row r="2" hidden="1" spans="1:2"><c r="B2" cm="1"><f t="array" ref="B2">A1:A2</f><v>1</v></c></row><row r="3" x:hidden="1"><c r="AA3" s="1"/></row><x:row r='4' hidden='true'/></sheetData><x:autoFilter ref="A1:B4"/></worksheet>"#;
+    let raw = diag::raw(xml);
+    assert_eq!(raw.hidden.iter().copied().collect::<Vec<_>>(), vec![2, 4]);
+    assert!(raw.autofilter);
+    assert_eq!(raw.cm.iter().copied().collect::<Vec<_>>(), vec![(2, 2)]);
+    assert_eq!(
+        diag::raw(b"<sheetData><row r=\"1\"/></sheetData>"),
+        diag::Raw::default()
+    );
+}
+
+#[test]
+fn the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys() {
+    let c = run_rows(
+        r#"<c r="A1"><v>5</v></c><c r="B1"><f>SUM(H1)</f><v>1</v></c><c r="C1"><f>TRUE()</f><v>1</v></c><c r="D1"><f>FALSE()</f><v>1</v></c><c r="E1"><f>COUNTIF(A1:A2,"&gt;1")</f><v>2</v></c><c r="F1"><f>SUBTOTAL(9,A1:A2)</f><v>9</v></c><c r="H1"><v>1.0000001</v></c>"#,
+        r#"<c r="A2" t="s"><v>1</v></c><c r="B2"><f>SUM(H1)</f><v>2</v></c>"#,
+    );
+    // The plain keys are as before the diagnosis.
+    assert_eq!(n(&c, "first.differ.number"), 4);
+    assert_eq!(n(&c, "first.differ.kind.boolean_number"), 2);
+    // b and d: 1.0000001 against 1 (one digit) and 2.
+    assert_eq!(n(&c, "diag.first.b.equal_at_cached_digits.yes"), 1);
+    assert_eq!(n(&c, "diag.first.b.equal_at_cached_digits.no"), 3);
+    assert_eq!(n(&c, "diag.first.d.SUM.1e-9_to_1e-6.yes"), 1);
+    assert_eq!(n(&c, "diag.first.d.SUM.1e-3_to_1.no"), 1);
+    assert_eq!(n(&c, "diag.first.d.COUNTIF.1e-3_to_1.no"), 1);
+    assert_eq!(n(&c, "diag.first.d.SUBTOTAL.1e-3_to_1.no"), 1);
+    // c.
+    assert_eq!(n(&c, "diag.first.c.boolean_number.true.yes"), 1);
+    assert_eq!(n(&c, "diag.first.c.boolean_number.false.no"), 1);
+    // e: the text "3" in A2 is counted by the rule before ruling I 2.
+    assert_eq!(n(&c, "diag.first.e.criterion.number_text.gt"), 1);
+    assert_eq!(n(&c, "diag.first.e.range.number"), 1);
+    assert_eq!(n(&c, "diag.first.e.range.text_number"), 1);
+    assert_eq!(n(&c, "diag.first.e.computed_less_cached.minus_1"), 1);
+    assert_eq!(n(&c, "diag.first.e.cell_is_the_call.yes"), 1);
+    assert_eq!(n(&c, "diag.first.e.p3_rule_extra.1"), 1);
+    assert_eq!(n(&c, "diag.first.e.p3_rule_gives_cached.yes"), 1);
+    // f: 5 against 9.
+    assert_eq!(n(&c, "diag.first.f.function.9"), 1);
+    assert_eq!(n(&c, "diag.first.f.set.1_to_11"), 1);
+    assert_eq!(n(&c, "diag.first.f.autofilter.no"), 1);
+    assert_eq!(n(&c, "diag.first.f.hidden_rows.0"), 1);
+    assert_eq!(n(&c, "diag.first.f.subtotal_cells.0"), 1);
+    assert_eq!(n(&c, "diag.first.f.band.1e-3_to_1"), 1);
+    assert!(c.keys().all(|k| !k.starts_with("diag.part2.")));
+}
+
+#[test]
+fn the_diagnosis_answers_a_for_an_error_against_a_text() {
+    let c = run_rows(
+        r#"<c r="A1" t="s"><v>0</v></c><c r="B1"><v>4</v></c>"#,
+        r#"<c r="A2"><v>2</v></c></row><row r="3"><c r="C3" t="str"><f>A1:B2</f><v>ab</v></c><c r="D3" t="str"><f>Data!A1:B2</f><v>4</v></c>"#,
+    );
+    assert_eq!(n(&c, "differ.error_value.error_text"), 2);
+    assert_eq!(n(&c, "diag.part2.a.error.value"), 2);
+    assert_eq!(n(&c, "diag.part2.a.areas.1"), 2);
+    assert_eq!(n(&c, "diag.part2.a.shape.block"), 2);
+    assert_eq!(n(&c, "diag.part2.a.own_row_inside.no"), 2);
+    assert_eq!(n(&c, "diag.part2.a.own_row_inside.yes"), 0);
+    assert_eq!(n(&c, "diag.part2.a.qualified.yes"), 1);
+    assert_eq!(n(&c, "diag.part2.a.cached_in_area.neither"), 1);
+    assert_eq!(n(&c, "diag.part2.a.cached_in_area.no"), 1);
+    assert_eq!(n(&c, "diag.part2.a.cached_in_area.as_number.no"), 1);
+    assert_eq!(n(&c, "diag.part2.a.array.no"), 2);
+    assert_eq!(n(&c, "diag.part2.a.cm.no"), 2);
 }

@@ -111,6 +111,8 @@ use crate::analyse::{Context, Counts, add};
 use crate::book::{self, Step};
 use crate::byfunction::{self, PRODUCERS};
 
+mod diag;
+
 /// A cell's cached value as read, or why it does not read.
 type Cached = Result<Value, &'static str>;
 
@@ -380,6 +382,8 @@ struct Book {
     sheets: HashMap<String, SheetValues>,
     /// Each sheet's last row and last column in use, by name in lower case.
     used: HashMap<String, (u32, u32)>,
+    /// What each sheet's raw part says, by name in lower case (ruling M).
+    raw: HashMap<String, diag::Raw>,
 }
 
 /// One sheet's cached values by (row, column).
@@ -737,12 +741,20 @@ struct Candidate {
     value: Cached,
     digits: Option<u8>,
     functions: BTreeSet<String>,
+    /// Whether the cell reader reads the formula as an array formula.
+    array: bool,
 }
 
 /// Evaluates one formula cell against the book's cached values and counts
-/// the outcome under part 2's keys, and the name of the function a refusal
-/// names.
-fn one(c: &Candidate, values: &Book, counts: &mut Counts) -> Option<String> {
+/// the outcome under part 2's keys, its diagnosis under `diag`'s (ruling
+/// M), and the name of the function a refusal names.
+fn one(
+    c: &Candidate,
+    first: bool,
+    values: &Book,
+    counts: &mut Counts,
+    diag: &mut Counts,
+) -> Option<String> {
     add(counts, "compare.read", 1);
     let Some(text) = &c.text else {
         add(counts, "compare.member_out_of_grid", 1);
@@ -781,6 +793,7 @@ fn one(c: &Candidate, values: &Book, counts: &mut Counts) -> Option<String> {
                 cached_digits: c.digits,
             };
             compare(&value, &c.value, &formula, &operands, counts);
+            diag::cell(c, text, &value, values, first, diag);
             None
         }
     }
@@ -814,9 +827,13 @@ fn count_one(c: &Candidate, first: bool, producer: &str, values: &Book, counts: 
         ("", "part2")
     };
     let mut local = Counts::new();
-    let function = one(c, values, &mut local);
+    let mut diag = Counts::new();
+    let function = one(c, first, values, &mut local, &mut diag);
     for (k, n) in &local {
         add(counts, &format!("{prefix}{k}"), *n);
+    }
+    for (k, n) in &diag {
+        add(counts, &format!("diag.{set}.{k}"), *n);
     }
     let outcome = outcome(&local);
     add(counts, &format!("by.{set}.{producer}.read"), 1);
@@ -910,6 +927,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
     let mut values = Book {
         sheets: HashMap::new(),
         used: HashMap::new(),
+        raw: HashMap::new(),
     };
     let mut part2: Vec<Candidate> = Vec::new();
     let mut first: Vec<Candidate> = Vec::new();
@@ -955,6 +973,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                             value: value.clone(),
                             digits,
                             functions: h.functions.clone(),
+                            array: formula.kind == emend::cells::FormulaKind::Array,
                         };
                         if book::plan_key(Some(facts.flags), shape, key) == "plan.part2" {
                             part2.push(candidate());
@@ -1003,6 +1022,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                     value,
                     digits,
                     functions: h.functions.clone(),
+                    array: false,
                 });
             }
         }
@@ -1010,6 +1030,19 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             (r.max(*row), c.max(*column))
         });
         values.used.entry(own.clone()).or_insert(used);
+        // The raw part, read again for the diagnosis alone (ruling M); a
+        // part that does not read leaves the sheet's answers `unknown`.
+        if let Some(index) = package.part(&sheet.part) {
+            let mut bytes = Vec::new();
+            if let Ok(mut part) = package.read_part(index)
+                && part.read_to_end(&mut bytes).is_ok()
+            {
+                values
+                    .raw
+                    .entry(own.clone())
+                    .or_insert_with(|| diag::raw(&bytes));
+            }
+        }
         values.sheets.entry(own).or_insert(cells_of);
     }
     let mut counts = Counts::new();
