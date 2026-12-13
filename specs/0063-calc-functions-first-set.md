@@ -167,8 +167,8 @@ close-out pushes main with no tag.
 | P1 | the count by producer and function | DONE 2026-12-13 (doc 604755f, code e6ccf42, record 20a1a94 local; rulings A to C) |
 | P2 | areas, calls, logic and arithmetic | DONE 2026-12-13 (doc 3da4494, code 0528acc, record 283cfba local; rulings D to G; one correction owed in P3) |
 | P3 | aggregates and criteria | DONE 2026-12-13 (doc eab4cf7, code 36d1fac + 5aa3fe6 + f3051e1, record 1f2b4f8 local; rulings H to K) |
-| P4 | lookup, the comparison, the size | briefed 2026-12-13 (ruling L) |
-| Close | the close-out push | not started |
+| P4 | lookup, the comparison, the size | DONE 2026-12-13 (doc 3421e2d, code b9562f9 to 609bab5 (eight commits), record 72438ff local; rulings L to S) |
+| Close | the close-out push | briefed 2026-12-13 (ruling T) |
 
 ## Out of scope
 
@@ -580,3 +580,284 @@ P3 is DONE. Code: 36d1fac, 5aa3fe6, f3051e1.
    emend with `refs` alone, beside part 2's 84934, with its
    commit.
 10. Order as ruling D 8, with ONE dry run after the third commit.
+
+## Planning ruling M: P4's first dry run and a round of diagnosis (2026-12-13)
+
+The first dry run (log 447f6d4b..., driver b86f7f51..., code
+b9562f9, c383d81, 1b68a62) ended 132 as expected, 0 not, 0
+FINDING, exit 0. Planning read the doc commit 3421e2d (two blobs
+equal the brief), the lookup module in full with its limits
+worked at their boundaries (`INDEX`'s row and column at 0, the
+size and one past it; `VLOOKUP`'s column the same; `OFFSET`'s
+height at -1, 0 and 1; the binary search over equal values and at
+both ends), the tool's diff, and compare.txt (939b489f..., 0
+lines outside the form). No defect found in what was read.
+
+The comparison, first-set cells: workbooks Excel wrote 320 read,
+320 agree, 0 differ, 0 refused. Another application's: 354 read,
+304 agree, 46 differ, 4 refused. No producer stated: 274 read,
+183 agree, 91 differ. Part 2's cells: the three areas of one
+workbook Excel wrote now evaluate, and each gives an error where
+the cached value is a text.
+
+1. The rules of the stop report are accepted as the module
+   documents state them, `ROWS`'s array place among them. The
+   four `LARGE` cells over an array constant stay refused as
+   `array`.
+2. No word for the logged run yet. One round of diagnosis, in a
+   new commit to the tool alone, with these named questions. Each
+   answer is a counted key; nothing of a cell's content is
+   printed.
+   a. The three part-2 cells in the workbook Excel wrote: which
+      error is computed; the area's shape (one column, one row,
+      a block); whether the own row or column is inside it;
+      whether the reference names a sheet; whether the cell or
+      its formula is marked in the part as an array or with cell
+      metadata; whether the cached text equals the value of a
+      cell of the area, and if so whether that cell is in the own
+      row, the own column, or neither.
+   b. Every number difference, both sets: does the computed
+      value, rounded to the count of digits the cached value is
+      written with, equal the cached value?
+   c. The 40 boolean against number differences: is the cached
+      number 1 where TRUE is computed and 0 where FALSE is?
+   d. Each first-set number difference as one counted key that
+      joins its functions, its gap band and the answer to b.
+   e. The `COUNTIF` difference: the criterion's kind and
+      operator; the count of cells in its area by kind (number,
+      text that reads as a number, other text, boolean, empty,
+      error); computed less cached.
+   f. The `SUBTOTAL` difference: the function number's set (1 to
+      11 or 101 to 111); the count of the area's rows the part
+      marks hidden; whether the sheet has a filter; the count of
+      the area's cells that hold a `SUBTOTAL`.
+3. Then a second dry run and a stop report with those keys in
+   full. Planning rules on each difference from them.
+
+## Planning ruling N: the diagnosis and what follows (2026-12-13)
+
+The second dry run (log 31ea87c4..., driver b4857f03..., tool
+commit 789bfda) ended 138 as expected, 0 not, 0 FINDING, exit 0.
+compare.txt (1eb1add2...) without its diagnosis lines equals the
+first dry run's. Planning read the diagnosis lines from the file.
+
+1. Cached values written with fewer digits. 91 first-set number
+   differences (88 in one workbook, three more in three others,
+   none stating a producer) and 4 of part 2's are equal to the
+   computed value once it is rounded to the digits the cached
+   value is written with. The writer kept fewer digits than a
+   double holds. A stated limit with its cause; the four are the
+   differences `specs/0062` left with no cause.
+2. Booleans written as numbers. One workbook of another
+   application caches 1 and 0 where `TRUE` and `FALSE` are
+   computed (40 cells), and its `COUNTIF` of the value TRUE over
+   those cells counts none of the cached numbers (1 cell). A
+   stated limit with its cause.
+3. Last digits. Four `SUM` cells in two workbooks of another
+   application differ below 1e-12 and not by the digits written.
+   The class of `specs/0062`'s fourteen: a stated limit.
+4. `SUBTOTAL` and a filter. One cell of another application's
+   workbook sums an area with a row the part marks hidden, on a
+   sheet with a filter. This is fixed, not left: the caller is
+   asked a row's state (shown, hidden by a filter, hidden by
+   hand; the default is shown). Function numbers 1 to 11 skip
+   rows a filter hides; 101 to 111 skip those and rows hidden by
+   hand. The tool answers "by a filter" for a hidden row inside
+   the sheet's filter range and "by hand" for any other hidden
+   row. The cell is expected to agree after it. The spec's limit
+   on hidden rows is replaced by this rule.
+5. The three cells of the workbook Excel wrote are not ruled yet.
+   A reference to a block on another sheet gives `#VALUE!` by
+   implicit intersection, and Excel cached the text of a cell of
+   the block. One more named question: is that cell the block's
+   top-left cell; is the block exactly a merged range of its
+   sheet; are the block's other cells empty?
+6. Two new commits (the evaluator's, then the tool's with the
+   question of point 5), a third dry run, a stop report.
+
+## Planning ruling O: the third dry run (2026-12-13)
+
+The third dry run (log eed0e58c..., driver aa9069a0..., commits
+3f12d43 and f7b5c6c) ended 149 as expected, 3 not, 1 FINDING,
+exit 1. The `SUBTOTAL` cell of the one workbook agrees now. A
+`SUBTOTAL` cell of a second workbook of another application, of
+the same shape by the keys (function 9, one hidden row inside the
+filter's rows), agreed before and differs now: its cached value
+counts the hidden row.
+
+1. The evaluator's rule of ruling N 4 stands. The tool's answer
+   is what is in doubt. Named fix: a hidden row is "by a filter"
+   only when the sheet's filter holds at least one column
+   criterion and the row is inside the filter's rows below its
+   first; any other hidden row is "by hand". Two diagnosis keys
+   beside it, for each `SUBTOTAL` cell with a hidden row in its
+   area: whether the filter holds a criterion, and whether the
+   hidden row is the filter's first. If both cells do not agree
+   after it, that is reported and ruled as a limit of the tool's
+   reading of filters in workbooks Excel did not write; the
+   evaluator keeps the caller question.
+2. The three cells of the workbook Excel wrote: each block is
+   exactly a merged range, the cached text is its top-left cell
+   and its other cells are empty. Excel reads a reference to
+   exactly a merged range as its top-left cell. Fixed: the caller
+   is asked whether an area is exactly a merged range of its
+   sheet (default no); where one value is needed such an area
+   gives its top-left cell, whatever the own cell. The tool
+   answers from the part's merged ranges. The rule joins part 6's
+   Excel check.
+3. Two new commits (the evaluator's, then the tool's), a fourth
+   dry run, a stop report. Expected: part 2's cells in workbooks
+   Excel wrote 148 agree, 0 differ, 0 refused; the first set's
+   other-application differences 44.
+
+## Planning ruling P: the fourth dry run (2026-12-13)
+
+The fourth dry run (log 95adf530..., driver dcf508e0..., commits
+f829249 and 609bab5) stopped in the commit checks after 895
+lines, with no summary and exit 1. The comparison did not run.
+
+1. The message of 609bab5 holds a body line that begins with a
+   word and a colon. It is not a trailer: the message ends with
+   the Co-Authored-By line alone. The message stays as written;
+   nothing is amended. The driver's check reads the last
+   paragraph of each message and wants the one trailer there.
+2. A check that fails must count one "no" and go on. The
+   driver's checks that end the shell run in a subshell. A fault
+   inherited from the earlier drivers; no earlier run met it.
+3. `SUBTOTAL`, by the implementing session's unrecorded build:
+   neither workbook's filter holds a criterion, so both hidden
+   rows are "by hand", and the first workbook's cell differs
+   again while the second's agrees. As ruling O 1 said: no third
+   rule. The tool keeps the rule of O 1. The one cell is a
+   stated limit: a workbook of another application whose cached
+   value leaves out a hidden row that its part does not mark as
+   filtered. The evaluator keeps the caller question.
+4. A fifth dry run with the driver changed for points 1 and 2
+   and the expectation of point 3 (the first set's
+   other-application differences 45), then the stop report. The
+   figures of the unrecorded build are not cited anywhere.
+
+## Planning ruling Q: the fifth dry run (2026-12-13)
+
+The fifth dry run (log 6526057a..., driver b8b7f939..., tip
+609bab5) ended 166 as expected, 1 not, 0 FINDING, exit 1. The one
+"no" is the expectation of ruling P 3: the first set's
+other-application differences are 46, not 45. The 45 was a figure
+the implementing session inferred and planning took into a ruling
+from an unrecorded build. The comparison's file (8a0c05ba...)
+gives 46: 44 in one workbook and 2 in another, as the second dry
+run gave. Both sessions recorded the pattern.
+
+1. The expectation is 46. Nothing else in the driver changes. A
+   sixth dry run, then the stop report.
+2. The 46 are: 40 booleans written as numbers, the `COUNTIF` over
+   them, the `SUBTOTAL` cell of ruling P 3, and four `SUM` cells
+   in their last digits. The 91 where no producer is stated are
+   all cached values written with fewer digits.
+
+## Planning ruling R: the sixth dry run and the word (2026-12-13)
+
+Planning read the driver 89d4f3f6... as a diff against the fifth
+(the expectation and its header comment) and the sixth dry log
+912c7edf... (2706 lines; 167 as-expected, 0 not, 0 FINDING, STOP
+0, exit 0, nine gate PASS, 0 home paths, ASCII alone). Its
+compare.txt equals the fifth's (8a0c05ba...). The tree is clean at
+609bab5.
+
+1. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+2. The record holds the six dry logs and their drivers, the
+   logged run's log and outputs, and a README with: the table by
+   producer for both sets; the differences by cause (rulings N 1
+   to 3 and P 3), each with its workbook ids and counts; the two
+   rules the comparison found and fixed (merged ranges, rows a
+   filter hides); the refusals; the size with its commit; the
+   rules for part 6's Excel check from this phase; and the
+   account of the dry runs, the two slips over the figure 45
+   among them. A committed script reproduces the tables from
+   compare.txt.
+3. The check is given every code commit of this phase and
+   rulings K to R.
+
+## Planning verification: P4 (2026-12-13)
+
+The record commit 72438ff (parent 609bab5) adds eighteen files
+under records/logs/m11p3-p4/ and nothing else. Each blob's sha256
+equals the reported one, and the committed run.log equals the
+logged run's file. run.log 547e5ef4...: 2706 lines, 167
+as-expected, 0 not, 0 FINDING, STOP 0, exit 0, nine gate PASS.
+The eighteen files hold no home path and no non-ASCII byte.
+compare.txt (8a0c05ba...) holds no line outside the form, and the
+committed script gives the record's tables from it. Planning's
+privacy scan of 609bab5..HEAD: 1 commit, 3507 blobs, 0 findings.
+The independent check found no defect in the code and no missing
+log line; its open points are ruled in S.
+
+Code of P4: b9562f9, c383d81, 1b68a62, 789bfda, 3f12d43, f7b5c6c,
+f829249, 609bab5.
+
+| Set | Producer | Read | Agree | Differ | Refused |
+| --- | --- | --- | --- | --- | --- |
+| first set | Excel | 320 | 320 | 0 | 0 |
+| first set | another application | 354 | 304 | 46 | 4 |
+| first set | none stated | 274 | 183 | 91 | 0 |
+| part 2's cells | Excel | 148 | 148 | 0 | 0 |
+| part 2's cells | another application | 260492 | 260478 | 14 | 0 |
+| part 2's cells | none stated | 90 | 86 | 4 | 0 |
+
+| Cause (ruling) | First set | Part 2's cells |
+| --- | --- | --- |
+| cached value written with fewer digits (N 1) | 91 | 4 |
+| booleans written as numbers (N 2) | 40 | 0 |
+| `COUNTIF` over those booleans (N 2) | 1 | 0 |
+| last digits, another application (N 3) | 4 | 14 |
+| `SUBTOTAL`, a hidden row not marked filtered (P 3) | 1 | 0 |
+
+No difference and no refusal is in a workbook Excel wrote. The
+four refusals are `LARGE` over an array constant.
+
+| Figure | Value |
+| --- | --- |
+| functions the evaluator knows | 33 |
+| emend-calc tests, each target | 112 |
+| core budget | 456360 |
+| evaluator, section bytes (P3: 104222) | 115962 |
+| emend-calc over emend with `refs` (part 2: 84934) | 140014 |
+
+P4 is DONE.
+
+## Planning ruling S: the check's points on P4 (2026-12-13)
+
+1. The merged-range tests gain the two sides not tried (the top
+   row and the left column removed), and the tool's comment that
+   says the raw part is read for the diagnosis alone is
+   corrected. Both in part 4's first code commit.
+2. The diagnosis keys of ruling O 1 count calls, not cells, and
+   the filter is read from the sheet's first filter element.
+   Accepted for a diagnosis tool; the record says so.
+3. The "last digits" column of the record's table is what is
+   left after the other causes. For part 2's fourteen cells the
+   cause rests on `specs/0062` ruling N and the maintainer's
+   decision there. Accepted as stated.
+
+## Planning ruling T: the close-out's brief (2026-12-13)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else. There is no text commit:
+   `emend-calc` is unpublished and no published text speaks of
+   it. The CHANGELOG's one sentence of P1 is already in the
+   range.
+2. The push carries twenty-three commits to main and no tag:
+   09fc4d8, 604755f, e6ccf42, 20a1a94, 3da4494, 0528acc, 283cfba,
+   eab4cf7, 36d1fac, 5aa3fe6, f3051e1, 1f2b4f8, 3421e2d, b9562f9,
+   c383d81, 1b68a62, 789bfda, 3f12d43, f7b5c6c, f829249, 609bab5,
+   72438ff and the doc commit.
+3. The driver is part 2's close-out driver with its constants and
+   range texts changed, the clock-offset step kept, and the
+   message check and subshell of ruling P 1 and 2. Every hash in
+   it is pasted from a command.
+4. Order: the doc commit, ONE pre dry run, a stop report,
+   planning's reading, planning's word, the logged pre, the
+   maintainer's typed authorisation in the implementing session,
+   the push, the post, the independent check, the record commit
+   local, STOP.
