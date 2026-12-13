@@ -139,8 +139,9 @@ fn digit_band(n: u8) -> &'static str {
     }
 }
 
-/// The producer key of a package (ruling M (c)).
-fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str {
+/// The producer key of a package (ruling M (c)), read from the entry
+/// `docProps/app.xml` by [`application`].
+pub(crate) fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str {
     let Some(index) = package.part(b"docProps/app.xml") else {
         return "producer.absent";
     };
@@ -159,20 +160,36 @@ fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str {
     }
 }
 
-/// The text of the first element whose local name is `Application`, with
-/// or without a namespace prefix.
+/// The text of the first start tag whose local name is exactly
+/// `Application`, with or without a namespace prefix and with or without
+/// attributes (`specs/0062` ruling O 2): the text up to the next `<`.
+/// An empty element gives an empty text. A closing tag, a name that only
+/// ends in `Application`, and a comment or processing instruction are
+/// passed over. Entities are not decoded.
 fn application(xml: &str) -> Option<&str> {
     let mut from = 0;
-    while let Some(at) = xml[from..].find("Application>") {
-        let end_of_open = from + at + "Application>".len();
-        let before = &xml[..from + at];
-        let open = before.rfind('<')?;
-        let name = &before[open + 1..];
-        if !name.starts_with('/') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b':') {
-            let close = xml[end_of_open..].find("</")?;
-            return Some(&xml[end_of_open..end_of_open + close]);
+    while let Some(at) = xml[from..].find('<') {
+        let start = from + at + 1;
+        let rest = &xml[start..];
+        let name_len = rest
+            .find(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
+            .unwrap_or(rest.len());
+        let name = &rest[..name_len];
+        let local = match name.split_once(':') {
+            Some((prefix, local)) if !prefix.is_empty() && !local.contains(':') => local,
+            Some(_) => "",
+            None => name,
+        };
+        if local == "Application" {
+            let close = rest.find('>')?;
+            if rest[..close].ends_with('/') {
+                return Some("");
+            }
+            let text_start = start + close + 1;
+            let len = xml[text_start..].find('<')?;
+            return Some(&xml[text_start..text_start + len]);
         }
-        from = end_of_open;
+        from = start;
     }
     None
 }
@@ -714,4 +731,4 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

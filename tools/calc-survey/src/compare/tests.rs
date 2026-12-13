@@ -14,7 +14,7 @@ fn book_of(home: &str, data: &str) -> Cursor<Vec<u8>> {
 }
 
 /// As [`book_of`], with a `docProps/app.xml` entry holding `app` when given.
-fn book_with_app(home: &str, data: &str, app: Option<&str>) -> Cursor<Vec<u8>> {
+pub(crate) fn book_with_app(home: &str, data: &str, app: Option<&str>) -> Cursor<Vec<u8>> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default();
     let sheet = |cells: &str| {
@@ -322,4 +322,29 @@ fn the_producer_is_read_from_the_extended_properties() {
             .expect("utf-8")
             .contains("SomeOtherTool")
     );
+}
+
+#[test]
+fn the_application_element_is_matched_by_its_exact_local_name() {
+    // specs/0062 ruling O 2: with or without attributes, with or without a
+    // prefix; a name that only ends in Application is passed over.
+    assert_eq!(application("<Application>X</Application>"), Some("X"));
+    assert_eq!(
+        application(r#"<Application xml:space="preserve">X</Application>"#),
+        Some("X")
+    );
+    assert_eq!(
+        application("<ap:Application a=\"1\">X</ap:Application>"),
+        Some("X")
+    );
+    assert_eq!(
+        application("<xApplication>Y</xApplication><Application>X</Application>"),
+        Some("X")
+    );
+    assert_eq!(application("<ApplicationName>Y</ApplicationName>"), None);
+    assert_eq!(application("</Application><Company>Y</Company>"), None);
+    assert_eq!(application("<Application/>"), Some(""));
+    assert_eq!(application("<Application />"), Some(""));
+    assert_eq!(application("<a:b:Application>Y</a:b:Application>"), None);
+    assert_eq!(application("<DocSecurity>0</DocSecurity>"), None);
 }

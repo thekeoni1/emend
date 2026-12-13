@@ -42,6 +42,19 @@
 //! Exit status 0 when every workbook was read and read = evaluated +
 //! refused + unparsed; 1 when not; 2 on a usage or directory error. A
 //! difference does not change the exit status.
+//!
+//! With `--functions <corpus directory>`, the count by producer and
+//! function (`specs/0063`, "The count by producer (P1)"; `byfunction`).
+//! It prints, under the same rule, one line per count of a workbook that
+//! is not 0, then `total` for every key seen and every fixed key, 0
+//! included (each function seen with each producer's `cells`), then the
+//! summary lines: per producer the count of the corpus's 52 functions
+//! that no cell of that producer's workbooks calls, then one line
+//! `excel_function\t<NAME>\t<cells>` per function the cells of
+//! Excel-written workbooks call. Exit status 0 when every workbook was
+//! read, each has one producer and every function a cell calls is one of
+//! the 52; 1 when not; 2 on a usage or directory error. The plain
+//! survey's output does not change.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -49,6 +62,7 @@ mod functions;
 
 mod analyse;
 mod book;
+mod byfunction;
 mod compare;
 mod proof;
 
@@ -59,7 +73,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -283,6 +297,7 @@ enum Mode {
     Survey,
     Proof,
     Compare,
+    Functions,
 }
 
 fn main() -> ExitCode {
@@ -303,7 +318,10 @@ fn main() -> ExitCode {
     let (mode, dir) = match args.as_slice() {
         [flag, dir] if flag == "--proof" => (Mode::Proof, dir),
         [flag, dir] if flag == "--compare" => (Mode::Compare, dir),
-        [dir] if dir != "--proof" && dir != "--compare" => (Mode::Survey, dir),
+        [flag, dir] if flag == "--functions" => (Mode::Functions, dir),
+        [dir] if dir != "--proof" && dir != "--compare" && dir != "--functions" => {
+            (Mode::Survey, dir)
+        }
         _ => {
             let _ = writeln!(io::stderr(), "error: {USAGE}");
             return ExitCode::from(2);
@@ -334,6 +352,17 @@ fn main() -> ExitCode {
             })
             .collect();
         print_compare(&books, other_files, &mut out)
+    } else if mode == Mode::Functions {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| byfunction::book(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print_functions(&books, other_files, &mut out)
     } else {
         let books: Vec<_> = paths
             .into_iter()
@@ -511,6 +540,117 @@ fn print_compare(
         yes(compared)
     );
     let whole = accounted && compared && get("workbook.unreadable") == 0 && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    whole
+}
+
+/// Prints the count by producer and function: one line per count of a
+/// workbook that is not 0, then `total` for every key seen and every fixed
+/// key, 0 included, then the summary. Whether it is whole: every workbook
+/// read, the producers' workbooks add up to the workbooks read, and every
+/// function a cell calls is one of the 52.
+fn print_functions(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(byfunction::keys());
+    keys.insert("workbook.read".to_string());
+    keys.insert("workbook.unreadable".to_string());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let cells = |p: &str, f: &str| get(&format!("fn.{p}.cells.{f}"));
+    // The functions the cells call: every NAME of a `fn.<p>.cells.NAME` key.
+    let called: BTreeSet<String> = totals
+        .iter()
+        .filter(|(_, n)| **n != 0)
+        .filter_map(|(k, _)| {
+            byfunction::PRODUCERS
+                .iter()
+                .find_map(|p| k.strip_prefix(&format!("fn.{p}.cells.")))
+                .map(str::to_string)
+        })
+        .collect();
+    let outside = called
+        .iter()
+        .filter(|n| !byfunction::corpus_functions().any(|f| f == n.as_str()))
+        .count();
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\tformula_cells\t{}", get("formula.cells"));
+    let _ = writeln!(
+        out,
+        "summary\tcorpus_functions\t{}",
+        byfunction::corpus_functions().count()
+    );
+    let _ = writeln!(out, "summary\tfirst_set\t{}", byfunction::FIRST_SET.len());
+    let _ = writeln!(out, "summary\tfunctions_called\t{}", called.len());
+    let _ = writeln!(out, "summary\tfunctions_called_outside_the_52\t{outside}");
+    let uncalled_all = byfunction::corpus_functions()
+        .filter(|f| byfunction::PRODUCERS.iter().all(|p| cells(p, f) == 0))
+        .count();
+    let _ = writeln!(out, "summary\tfunctions_uncalled.all\t{uncalled_all}");
+    for p in byfunction::PRODUCERS {
+        let _ = writeln!(
+            out,
+            "summary\tworkbooks.{p}\t{}",
+            get(&format!("producer.{p}"))
+        );
+        let uncalled = byfunction::corpus_functions()
+            .filter(|f| cells(p, f) == 0)
+            .count();
+        let _ = writeln!(out, "summary\tfunctions_uncalled.{p}\t{uncalled}");
+        let first = byfunction::FIRST_SET
+            .iter()
+            .filter(|f| cells(p, f) == 0)
+            .count();
+        let _ = writeln!(out, "summary\tfirst_set_uncalled.{p}\t{first}");
+    }
+    for name in byfunction::corpus_functions() {
+        let n = cells("excel", name);
+        if n != 0 {
+            let _ = writeln!(out, "excel_function\t{name}\t{n}");
+        }
+    }
+    let read = get("workbook.read");
+    let producers: u64 = byfunction::PRODUCERS
+        .iter()
+        .map(|p| get(&format!("producer.{p}")))
+        .sum();
+    let _ = writeln!(
+        out,
+        "summary\tproducers_cover_every_workbook\t{}",
+        yes(producers == read)
+    );
+    let whole =
+        !books.is_empty() && get("workbook.unreadable") == 0 && producers == read && outside == 0;
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
     whole
 }
