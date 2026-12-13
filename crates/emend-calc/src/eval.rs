@@ -356,10 +356,12 @@ enum Task<'a> {
     Missing,
     /// Apply prefix operators, the last written first, to the top value.
     Prefix(&'a [(Token, Prefix)]),
-    /// Divide the top value by 100 this many times.
-    Percent(usize),
-    /// Apply a binary operator to the two top items.
-    Binary(Binary),
+    /// Divide the top value by 100 this many times; the byte offset of the
+    /// first `%`.
+    Percent(usize, usize),
+    /// Apply a binary operator to the two top items; the byte offset of the
+    /// operator.
+    Binary(Binary, usize),
     /// Apply a function to its arguments, the top items; the byte offset
     /// of its name.
     Apply(Function, usize, usize),
@@ -367,8 +369,9 @@ enum Task<'a> {
     If(&'a [Argument]),
     /// `IFERROR`'s value is on top: keep it, or take the alternative.
     IfError(&'a [Argument]),
-    /// `CHOOSE`'s index is on top: take a value.
-    Choose(&'a [Argument]),
+    /// `CHOOSE`'s index is on top: take a value; the byte offset of its
+    /// name.
+    Choose(&'a [Argument], usize),
 }
 
 /// A formula's value, its cells read through `cells`.
@@ -386,14 +389,14 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
             Task::Missing => items.push(Item::Missing),
             Task::Prefix(ops) => {
                 let mut v = scalar(pop(&mut items), cells)?;
-                for (_, op) in ops.iter().rev() {
-                    v = prefix(*op, v);
+                for (token, op) in ops.iter().rev() {
+                    v = prefix(*op, v, token.at, cells)?;
                 }
                 items.push(Item::Value(v));
             }
-            Task::Percent(n) => {
+            Task::Percent(n, at) => {
                 let v = scalar(pop(&mut items), cells)?;
-                let mut out = v.to_number().map_or_else(Value::Error, Value::number);
+                let mut out = number(&v, at, cells)?.map_or_else(Value::Error, Value::number);
                 for _ in 0..n {
                     out = match out {
                         Value::Number(x) => Value::number(x / 100.0),
@@ -402,16 +405,16 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 }
                 items.push(Item::Value(out));
             }
-            Task::Binary(Binary::Range) => {
+            Task::Binary(Binary::Range, _) => {
                 let right = pop(&mut items);
                 let left = pop(&mut items);
                 items.push(range(left, right));
             }
-            Task::Binary(kind) => {
+            Task::Binary(kind, at) => {
                 let right = pop(&mut items);
                 let left = scalar(pop(&mut items), cells)?;
                 let right = scalar(right, cells)?;
-                items.push(Item::Value(binary(kind, &left, &right)));
+                items.push(Item::Value(binary(kind, &left, &right, at, cells)?));
             }
             Task::Apply(f, count, at) => {
                 let args = items.split_off(items.len().saturating_sub(count));
@@ -440,9 +443,9 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                     _ => items.push(Item::Value(v)),
                 }
             }
-            Task::Choose(args) => {
+            Task::Choose(args, at) => {
                 let index = scalar(pop(&mut items), cells)?;
-                match index.to_number() {
+                match number(&index, at, cells)? {
                     Err(e) => items.push(Item::Value(Value::Error(e))),
                     Ok(n) => {
                         let n = n.trunc();
@@ -620,7 +623,7 @@ fn eval_one<'a>(
             tasks.push(Task::Eval(operand));
         }
         Expr::Percent { operand, ops } => {
-            tasks.push(Task::Percent(ops.len()));
+            tasks.push(Task::Percent(ops.len(), ops[0].at));
             tasks.push(Task::Eval(operand));
         }
         Expr::Chain { first, steps } => {
@@ -635,7 +638,7 @@ fn eval_one<'a>(
                 }
             }
             for step in steps.iter().rev() {
-                tasks.push(Task::Binary(step.kind));
+                tasks.push(Task::Binary(step.kind, step.op.at));
                 tasks.push(Task::Eval(&step.right));
             }
             tasks.push(Task::Eval(first));
@@ -685,7 +688,7 @@ fn call<'a>(
     match f {
         Function::If => tasks.push(Task::If(arguments)),
         Function::IfError => tasks.push(Task::IfError(arguments)),
-        Function::Choose => tasks.push(Task::Choose(arguments)),
+        Function::Choose => tasks.push(Task::Choose(arguments, name.at)),
         _ => {
             tasks.push(Task::Apply(f, arguments.len(), name.at));
             for arg in arguments.iter().rev() {
@@ -838,21 +841,53 @@ fn sheet_of(token: &Token, q: &Qualifier) -> Sheet {
     }
 }
 
-/// A prefix operator on a value.
-fn prefix(op: Prefix, v: Value) -> Value {
-    match op {
-        Prefix::Plus => v,
-        Prefix::Minus => v
-            .to_number()
-            .map_or_else(Value::Error, |n| Value::number(-n)),
+/// A value read as a number for an operator or for a function's number
+/// argument (`specs/0064` ruling F 7): as [`Value::to_number`] reads it, and
+/// a text that reads as no number is asked of the date reader
+/// ([`dates::text_to_date`], in the caller's date system). A date gives its
+/// serial; a text the reader does not read but Excel may read as a date is
+/// refused as [`Class::DateTextNotRead`] at `at`; any other text is
+/// `#VALUE!`. An aggregate over an area still skips the area's texts.
+///
+/// # Errors
+///
+/// The refusal; the value's own error, or `#VALUE!`, is the inner result.
+pub(crate) fn number<C: Cells + ?Sized>(
+    v: &Value,
+    at: usize,
+    cells: &C,
+) -> Result<Result<f64, ErrorValue>, Refusal> {
+    match v {
+        Value::Text(t) if crate::value::text_to_number(t).is_none() => {
+            match dates::text_to_date(t, cells.date_system()) {
+                dates::DateText::Serial(serial) => Ok(Ok(serial)),
+                dates::DateText::NotRead => Err(refuse(Class::DateTextNotRead, at)),
+                dates::DateText::NotADate => Ok(Err(ErrorValue::Value)),
+            }
+        }
+        _ => Ok(v.to_number()),
     }
+}
+
+/// A prefix operator on a value; `at` is the operator's byte offset.
+fn prefix<C: Cells + ?Sized>(op: Prefix, v: Value, at: usize, cells: &C) -> Result<Value, Refusal> {
+    Ok(match op {
+        Prefix::Plus => v,
+        Prefix::Minus => number(&v, at, cells)?.map_or_else(Value::Error, |n| Value::number(-n)),
+    })
 }
 
 /// A binary operator on two values (the range operator is applied to the
 /// items before, and the union and intersection operators are refused
-/// before they are reached).
-fn binary(kind: Binary, left: &Value, right: &Value) -> Value {
-    match kind {
+/// before they are reached); `at` is the operator's byte offset.
+fn binary<C: Cells + ?Sized>(
+    kind: Binary,
+    left: &Value,
+    right: &Value,
+    at: usize,
+    cells: &C,
+) -> Result<Value, Refusal> {
+    Ok(match kind {
         Binary::Concatenate => match (left.to_text(), right.to_text()) {
             (Err(e), _) | (_, Err(e)) => Value::Error(e),
             (Ok(mut l), Ok(r)) => {
@@ -881,17 +916,17 @@ fn binary(kind: Binary, left: &Value, right: &Value) -> Value {
             }),
         },
         _ => {
-            let l = match left.to_number() {
+            let l = match number(left, at, cells)? {
                 Ok(n) => n,
-                Err(e) => return Value::Error(e),
+                Err(e) => return Ok(Value::Error(e)),
             };
-            let r = match right.to_number() {
+            let r = match number(right, at, cells)? {
                 Ok(n) => n,
-                Err(e) => return Value::Error(e),
+                Err(e) => return Ok(Value::Error(e)),
             };
             arithmetic(kind, l, r)
         }
-    }
+    })
 }
 
 /// `+ - * / ^` on two numbers.

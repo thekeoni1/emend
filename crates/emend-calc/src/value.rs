@@ -33,8 +33,12 @@
 //!   optional sign, digits with an optional decimal point (or a point and
 //!   digits), an optional exponent, and an optional `%` that divides by
 //!   100. Thousands separators, currency signs, parentheses for a negative
-//!   number, dates and times are not read: such a text is `#VALUE!` in
-//!   arithmetic.
+//!   number, dates and times are not read: such a text is `#VALUE!` from
+//!   [`Value::to_number`]. The evaluator reads a text in arithmetic and in
+//!   a function's number argument by this rule first and then by its date
+//!   reader (`specs/0064` ruling F 7): a date text is its serial, and a
+//!   text that reader does not read but Excel may read as a date (a time,
+//!   or two groups of digits such as `1,000`) is refused there.
 //! - [`compare`]: two texts are compared character by character after each
 //!   is lower-cased by Unicode's full mapping (`char::to_lowercase`, so
 //!   one character may become two), not by a locale's collation.

@@ -85,7 +85,7 @@ use std::cmp::Ordering;
 use super::area::{Area, MAX_COLUMN, MAX_ROW};
 use super::criteria::{Piece, pattern, wildcard};
 use super::functions::{Function, logical};
-use super::{Cells, Class, Item, Refusal, extent_of, refuse, refuse_cell, scalar};
+use super::{Cells, Class, Item, Refusal, extent_of, number, refuse, refuse_cell, scalar};
 use crate::value::{ErrorValue, Value, compare};
 
 /// One of the seven applied to its arguments, the byte offset of its name
@@ -110,14 +110,19 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Some(Item::Value(_)) => Value::Number(1.0),
             Some(Item::Missing) | None => Value::Error(ErrorValue::Value),
         }),
-        Function::Offset => offset(args, cells),
+        Function::Offset => offset(args, at, cells),
         _ => value(Value::Error(ErrorValue::Value)),
     }
 }
 
 /// A number read from an argument and truncated toward 0, or its error.
-fn whole<C: Cells + ?Sized>(item: Item, cells: &mut C) -> Result<Result<f64, ErrorValue>, Refusal> {
-    Ok(scalar(item, cells)?.to_number().map(f64::trunc))
+fn whole<C: Cells + ?Sized>(
+    item: Item,
+    at: usize,
+    cells: &mut C,
+) -> Result<Result<f64, ErrorValue>, Refusal> {
+    let v = scalar(item, cells)?;
+    Ok(number(&v, at, cells)?.map(f64::trunc))
 }
 
 /// An argument that is a reference or an array, as an area and the byte
@@ -137,13 +142,13 @@ fn as_area(item: Item, at: usize) -> Result<(Area, usize), ErrorValue> {
 fn index<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Item, Refusal> {
     let mut args = args.into_iter();
     let first = args.next().unwrap_or(Item::Missing);
-    let row = whole(args.next().unwrap_or(Item::Missing), cells)?;
+    let row = whole(args.next().unwrap_or(Item::Missing), at, cells)?;
     let column = match args.next() {
-        Some(item) => Some(whole(item, cells)?),
+        Some(item) => Some(whole(item, at, cells)?),
         None => None,
     };
     let area_number = match args.next() {
-        Some(item) => Some(whole(item, cells)?),
+        Some(item) => Some(whole(item, at, cells)?),
         None => None,
     };
     let error = |e| Ok(Item::Value(Value::Error(e)));
@@ -343,7 +348,7 @@ fn lookup_match<C: Cells + ?Sized>(
     let array = args.next().unwrap_or(Item::Missing);
     // The type's sign, not truncated: 0.5 is 1.
     let kind = match args.next() {
-        Some(item) => scalar(item, cells)?.to_number(),
+        Some(item) => number(&scalar(item, cells)?, at, cells)?,
         None => Ok(1.0),
     };
     if let Value::Error(e) = sought {
@@ -377,7 +382,7 @@ fn vlookup<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     let mut args = args.into_iter();
     let sought = scalar(args.next().unwrap_or(Item::Missing), cells)?;
     let table = args.next().unwrap_or(Item::Missing);
-    let column = whole(args.next().unwrap_or(Item::Missing), cells)?;
+    let column = whole(args.next().unwrap_or(Item::Missing), at, cells)?;
     let approximate = match args.next() {
         Some(item) => logical(&scalar(item, cells)?),
         None => Ok(true),
@@ -439,14 +444,14 @@ fn row_or_column<C: Cells + ?Sized>(
 }
 
 /// `OFFSET(reference, rows, columns, height, width)`.
-fn offset<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Item, Refusal> {
+fn offset<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Item, Refusal> {
     let mut args = args.into_iter();
     let reference = args.next().unwrap_or(Item::Missing);
     let mut numbers = Vec::with_capacity(4);
     for _ in 0..4 {
         numbers.push(match args.next() {
             None | Some(Item::Missing) => None,
-            Some(item) => Some(whole(item, cells)?),
+            Some(item) => Some(whole(item, at, cells)?),
         });
     }
     let error = |e| Ok(Item::Value(Value::Error(e)));

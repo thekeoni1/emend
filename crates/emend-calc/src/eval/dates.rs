@@ -16,11 +16,12 @@
 //!
 //! A serial or a number argument is one value (an area gives one cell by
 //! implicit intersection) read as arithmetic reads it
-//! ([`Value::to_number`]); its error is the result, the first argument's
-//! first. A serial is taken to the millisecond, then its whole day. A
-//! date text in such an argument is not read as a date in P1: it is
-//! `#VALUE!`, as part 2's coercion gives (planning's ruling A 4; P2 takes
-//! the reader up there).
+//! (`super::number`, `specs/0064` ruling F 7): a text that reads as no
+//! number is read by [`text_to_date`], so a date text is its serial and a
+//! text Excel may read as a date that the reader does not read is refused
+//! as [`Class::DateTextNotRead`]. Its error is the result, the first
+//! argument's first. A serial is taken to the millisecond, then its whole
+//! day.
 //!
 //! # The functions
 //!
@@ -83,7 +84,7 @@
 use emend::dates::{DateTime, Epoch};
 
 use super::functions::Function;
-use super::{Cells, Class, Item, Refusal, each, refuse, scalar};
+use super::{Cells, Class, Item, Refusal, each, number, refuse, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// Milliseconds in a day.
@@ -193,11 +194,6 @@ fn day_of_week(day: i64, epoch: Epoch) -> i64 {
         Epoch::Y1904 => day + 1462,
     };
     (in_1900 + 6).rem_euclid(7)
-}
-
-/// A number argument, or the error that is the result.
-fn number(v: &Value) -> Result<f64, ErrorValue> {
-    v.to_number()
 }
 
 /// What a text read as a date gives ([`text_to_date`]).
@@ -373,7 +369,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         let start = scalar(args.next().unwrap_or(Item::Missing), cells)?;
         let end = scalar(args.next().unwrap_or(Item::Missing), cells)?;
         let holidays = args.next();
-        return network_days(&start, &end, holidays, epoch, cells);
+        return network_days(&start, &end, holidays, epoch, at, cells);
     }
     let mut values = Vec::new();
     for arg in args {
@@ -393,7 +389,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
     let mut numbers = Vec::new();
     for v in &values {
-        match number(v) {
+        match number(v, at, cells)? {
             Ok(n) => numbers.push(n),
             Err(e) => return Ok(Value::Error(e)),
         }
@@ -496,9 +492,10 @@ fn network_days<C: Cells + ?Sized>(
     end: &Value,
     holidays: Option<Item>,
     epoch: Epoch,
+    at: usize,
     cells: &mut C,
 ) -> Result<Value, Refusal> {
-    let (start, end) = match (number(start), number(end)) {
+    let (start, end) = match (number(start, at, cells)?, number(end, at, cells)?) {
         (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
         (Ok(s), Ok(e)) => (s, e),
     };
@@ -512,7 +509,8 @@ fn network_days<C: Cells + ?Sized>(
             Value::Empty if area => return true,
             Value::Error(e) => Err(e),
             Value::Text(_) | Value::Boolean(_) if area => Err(ErrorValue::Value),
-            v => match number(&v) {
+            // One value, read as a number by the caller (below).
+            v => match v.to_number() {
                 Ok(n) => whole_day(n, epoch).ok_or(ErrorValue::Num),
                 Err(e) => Err(e),
             },
@@ -531,6 +529,10 @@ fn network_days<C: Cells + ?Sized>(
     match holidays {
         None | Some(Item::Missing) => {}
         Some(Item::Value(v)) => {
+            let v = match number(&v, at, cells)? {
+                Ok(n) => Value::Number(n),
+                Err(e) => Value::Error(e),
+            };
             take(v, false);
         }
         Some(Item::Area(area, at)) => each(&area, at, cells, |v| take(v, true))?,

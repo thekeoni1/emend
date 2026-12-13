@@ -421,11 +421,56 @@ fn coercion_of_text_in_arithmetic() {
     assert_eq!(ev("\" 2 \"+1"), "3");
     assert_eq!(ev("\"50%\"*2"), "1");
     assert_eq!(ev("\"1E2\"+0"), "100");
-    assert_eq!(ev("\"1,000\"+0"), V);
+    // Two groups of digits may be a date or a time to Excel (`specs/0064`
+    // rulings C 1 and F 7): refused, where part 2 gave `#VALUE!`.
+    assert_eq!(refused("\"1,000\"+0").class, Class::DateTextNotRead);
     assert_eq!(ev("\"\"+0"), V);
     assert_eq!(ev("-\"2\""), "-2");
     assert_eq!(ev("+\"a\""), "\"a\"");
     assert_eq!(ev("\"25\"%"), "0.25");
+}
+
+/// `specs/0064` ruling F 7: a text that reads as no number is asked of the
+/// date reader by every operator that reads a number, and by a function's
+/// number argument; the refusal is at the operator or the function's name.
+#[test]
+fn a_date_text_in_arithmetic_is_its_serial_or_refused() {
+    assert_eq!(ev("\"2020-01-15\"+0"), "43845");
+    assert_eq!(ev("\"15 January 2020\"*1"), "43845");
+    assert_eq!(ev("-\"2020-01-15\""), "-43845");
+    assert_eq!(ev("\"2020-01-15\"%"), "438.45");
+    assert_eq!(ev("\"2020-01-15\"-\"2020-01-01\""), "14");
+    assert_eq!(ev("ABS(\"Jan 15, 2020\")"), "43845");
+    assert_eq!(ev("CHOOSE(\"1900-01-02\",1,2,3)"), "2");
+    // A text written as an aggregate's argument is a number argument; a
+    // text in an area is still skipped.
+    assert_eq!(ev("SUM(\"2020-01-15\",1)"), "43846");
+    assert_eq!(ev("LARGE(5,\"1900-01-01\")"), "5");
+    assert_eq!(ev("SUBTOTAL(\"1900-01-09\",A1:A2)"), "0");
+    let mut grid = Grid::default().with("", 1, 1, Value::Text("2020-01-15".to_string()));
+    assert_eq!(show(&eval_in(&mut grid, "SUM(A1:A2)").unwrap()), "0");
+    // A number is read first: `1.5` stays a number (ruling C 6).
+    assert_eq!(ev("\"1.5\"+0"), "1.5");
+    // A form read that names no day, and a text no date: `#VALUE!`.
+    assert_eq!(ev("\"2020-02-30\"+0"), V);
+    assert_eq!(ev("\"abc\"+0"), V);
+    assert_eq!(ev("\"12 apples\"+0"), V);
+    // Refused where Excel may read a date or a time.
+    for (text, at) in [
+        ("\"1/2/2020\"+0", 10),
+        ("1+\"10:30\"", 1),
+        ("-\"Jan 2020\"", 0),
+        ("\"3 4\"%", 5),
+        ("ABS(\"1/2/2020\")", 0),
+        ("CHOOSE(\"1/2/2020\",1)", 0),
+        ("SUM(1,\"1/2/2020\")", 0),
+        ("INDEX(A1:A2,\"1/2/2020\")", 0),
+    ] {
+        let r = refused(text);
+        assert_eq!((r.class, r.at), (Class::DateTextNotRead, at), "{text}");
+    }
+    // The comparison reads nothing as a number.
+    assert_eq!(ev("\"2020-01-15\"=43845"), "FALSE");
 }
 
 #[test]

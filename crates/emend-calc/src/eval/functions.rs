@@ -88,7 +88,7 @@
 //!   not known.
 
 use super::area::Area;
-use super::{Cells, Class, Item, Refusal, each, scalar};
+use super::{Cells, Class, Item, Refusal, each, number, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
@@ -281,14 +281,14 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Err(e) => Value::Error(e),
         }),
         Function::IsNumber => value(Value::Boolean(matches!(next(cells)?, Value::Number(_)))),
-        Function::Abs => value(match next(cells)?.to_number() {
+        Function::Abs => value(match number(&next(cells)?, at, cells)? {
             Ok(n) => Value::number(n.abs()),
             Err(e) => Value::Error(e),
         }),
         Function::Mod | Function::Round => {
             let first = next(cells)?;
             let second = next(cells)?;
-            let (n, d) = match (first.to_number(), second.to_number()) {
+            let (n, d) = match (number(&first, at, cells)?, number(&second, at, cells)?) {
                 (Err(e), _) | (_, Err(e)) => return value(Value::Error(e)),
                 (Ok(n), Ok(d)) => (n, d),
             };
@@ -309,7 +309,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Rank
         | Function::Subtotal
         | Function::SumProduct => {
-            super::aggregate::apply(f, &args.collect::<Vec<_>>(), cells).map(Item::Value)
+            super::aggregate::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::SumIf
         | Function::SumIfs

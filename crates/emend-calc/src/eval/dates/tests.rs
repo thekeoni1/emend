@@ -121,8 +121,19 @@ fn a_serial_argument_is_read_as_arithmetic_reads_it() {
     assert_eq!(d("DAY(\"60\")"), "29");
     assert_eq!(d("DAY(A2)"), V);
     assert_eq!(d("DAY(A5)"), "#DIV/0!");
-    // A date text is not read as a date by the coercion in P1.
-    assert_eq!(d("DAY(\"2020-01-15\")"), V);
+    // A date text is read as a date by the coercion from P2 (ruling F 7).
+    assert_eq!(d("DAY(\"2020-01-15\")"), "15");
+    assert_eq!(d("YEAR(\"15 Jan 2020\")"), "2020");
+    assert_eq!(d("EDATE(\"2020-01-31\",1)"), "43890");
+    assert_eq!(
+        d("NETWORKDAYS(\"2020-01-01\",\"2020-01-31\",\"2020-01-01\")"),
+        "22"
+    );
+    assert_eq!(d("DAY(\"1/2/2020\")"), "refused date_text_not_read");
+    assert_eq!(
+        d("NETWORKDAYS(1,10,\"1/2/2020\")"),
+        "refused date_text_not_read"
+    );
     // The first argument's error first.
     assert_eq!(d("DATE(NA(),A5,1)"), NA);
     assert_eq!(d("DATE(1,A5,NA())"), "#DIV/0!");

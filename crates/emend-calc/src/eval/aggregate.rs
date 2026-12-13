@@ -97,24 +97,25 @@
 
 use super::area::Area;
 use super::functions::Function;
-use super::{Cell, Cells, Item, Refusal, RowState, each, extent_of, scalar};
+use super::{Cell, Cells, Item, Refusal, RowState, each, extent_of, number, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// An aggregate applied to its arguments.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: &[Item],
+    at: usize,
     cells: &mut C,
 ) -> Result<Value, Refusal> {
     Ok(match f {
-        Function::Sum => over(args, cells, Kind::Sum)?,
-        Function::Average => over(args, cells, Kind::Average)?,
-        Function::Min => over(args, cells, Kind::Min)?,
-        Function::Max => over(args, cells, Kind::Max)?,
+        Function::Sum => over(args, at, cells, Kind::Sum)?,
+        Function::Average => over(args, at, cells, Kind::Average)?,
+        Function::Min => over(args, at, cells, Kind::Min)?,
+        Function::Max => over(args, at, cells, Kind::Max)?,
         Function::CountA => counta(args, cells)?,
-        Function::Large => large(args, cells)?,
-        Function::Rank => rank(args, cells)?,
-        Function::Subtotal => subtotal(args, cells)?,
+        Function::Large => large(args, at, cells)?,
+        Function::Rank => rank(args, at, cells)?,
+        Function::Subtotal => subtotal(args, at, cells)?,
         Function::SumProduct => sumproduct(args, cells)?,
         _ => Value::Error(ErrorValue::Value),
     })
@@ -192,6 +193,7 @@ impl Tally {
 /// the first error, if any, after which nothing more is read.
 fn numbers<C: Cells + ?Sized>(
     args: &[Item],
+    at: usize,
     cells: &mut C,
     take: &mut impl FnMut(f64),
 ) -> Result<Option<ErrorValue>, Refusal> {
@@ -201,9 +203,9 @@ fn numbers<C: Cells + ?Sized>(
             Item::Value(Value::Empty) => {}
             Item::Value(Value::Number(n)) => take(*n),
             Item::Value(Value::Boolean(b)) => take(f64::from(u8::from(*b))),
-            Item::Value(Value::Text(t)) => match crate::value::text_to_number(t) {
-                Some(n) => take(n),
-                None => return Ok(Some(ErrorValue::Value)),
+            Item::Value(v @ Value::Text(_)) => match number(v, at, cells)? {
+                Ok(n) => take(n),
+                Err(e) => return Ok(Some(e)),
             },
             Item::Value(Value::Error(e)) => return Ok(Some(*e)),
             Item::Area(area, at) => {
@@ -240,9 +242,14 @@ fn area_numbers<C: Cells + ?Sized>(
 
 /// `SUM`, `AVERAGE`, `MIN` or `MAX` (and `SUBTOTAL`'s forms) over the
 /// arguments.
-fn over<C: Cells + ?Sized>(args: &[Item], cells: &mut C, kind: Kind) -> Result<Value, Refusal> {
+fn over<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+    kind: Kind,
+) -> Result<Value, Refusal> {
     let mut tally = Tally::default();
-    Ok(match numbers(args, cells, &mut |n| tally.take(n))? {
+    Ok(match numbers(args, at, cells, &mut |n| tally.take(n))? {
         Some(e) => Value::Error(e),
         None => tally.result(kind),
     })
@@ -267,7 +274,7 @@ fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refu
 }
 
 /// `LARGE(array, k)`.
-fn large<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+fn large<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
     let mut list: Vec<f64> = Vec::new();
     match args.first().unwrap_or(&Item::Missing) {
         Item::Area(area, at) => {
@@ -275,12 +282,16 @@ fn large<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refus
                 return Ok(Value::Error(e));
             }
         }
-        other => match scalar(other.clone(), cells)?.to_number() {
+        other => match number(&scalar(other.clone(), cells)?, at, cells)? {
             Ok(n) => list.push(n),
             Err(e) => return Ok(Value::Error(e)),
         },
     }
-    let k = match scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+    let k = match number(
+        &scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?,
+        at,
+        cells,
+    )? {
         Ok(k) => k.ceil(),
         Err(e) => return Ok(Value::Error(e)),
     };
@@ -293,14 +304,18 @@ fn large<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refus
 }
 
 /// `RANK(number, ref, order)`.
-fn rank<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
-    let number = match scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+fn rank<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let sought = match number(
+        &scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?,
+        at,
+        cells,
+    )? {
         Ok(n) => n,
         Err(e) => return Ok(Value::Error(e)),
     };
     let ascending = match args.get(2) {
         None => false,
-        Some(order) => match scalar(order.clone(), cells)?.to_number() {
+        Some(order) => match number(&scalar(order.clone(), cells)?, at, cells)? {
             Ok(o) => o != 0.0,
             Err(e) => return Ok(Value::Error(e)),
         },
@@ -311,9 +326,9 @@ fn rank<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusa
     let mut before = 0u64;
     let mut found = false;
     let error = area_numbers(area, *at, cells, &mut |n| {
-        if n == number {
+        if n == sought {
             found = true;
-        } else if (ascending && n < number) || (!ascending && n > number) {
+        } else if (ascending && n < sought) || (!ascending && n > sought) {
             before += 1;
         }
     })?;
@@ -325,8 +340,12 @@ fn rank<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusa
 }
 
 /// `SUBTOTAL(n, ref, ...)`.
-fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
-    let n = match scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?.to_number() {
+fn subtotal<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let n = match number(
+        &scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?,
+        at,
+        cells,
+    )? {
         Ok(n) => n.trunc(),
         Err(e) => return Ok(Value::Error(e)),
     };
@@ -354,7 +373,7 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
     if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
         return Ok(Value::Error(ErrorValue::Value));
     }
-    over(&args[1..], &mut SkipSubtotals(cells, by_hand), kind)
+    over(&args[1..], at, &mut SkipSubtotals(cells, by_hand), kind)
 }
 
 /// The caller's cells as `SUBTOTAL` reads them: a cell the caller says
