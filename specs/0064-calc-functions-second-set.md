@@ -169,8 +169,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 |---|---|---|
 | P1 | the ten date functions | DONE 2026-12-13 (doc c8f6d12, code 99dbea1 + c9e170b + 2e3ba10 + b89f4c3, record 9813bee local; rulings A to E) |
 | P2 | text, `PMT`, `SLOPE` | DONE 2026-12-13 (doc cef8410, code 4a1a758 + 7868301 + 371623c + 58cbe2b + d476e49 + 3bfccd6 + 2ef3b92, record d415a59 local; rulings F to J) |
-| P3 | the comparison, the size | briefed 2026-12-13 (ruling K) |
-| Close | the close-out push | not started |
+| P3 | the comparison, the size | DONE 2026-12-13 (doc 6e0b296, code 3c9df6a + 8362322 + e064240 + 5713851, record 6d86569 local; rulings K to O) |
+| Close | the close-out push | briefed 2026-12-13 (ruling P) |
 
 ## Out of scope
 
@@ -552,3 +552,134 @@ P2 is DONE. 52 functions, 15 refusal classes.
    161910, `numfmt` over `dates`, budget 456360.
 8. Driver: P2's with constants changed and J 2 applied; base
    30b779d, range from d415a59. ONE dry run, then a stop report.
+
+## Planning ruling L: P3 dry run 1; today's date; criteria (2026-12-13)
+
+Read: 6e0b296 (the two briefed hashes), 3c9df6a (comments only),
+8362322 (tools/calc-survey alone), dry log ce033615 (2798 lines,
+230/0/0, exit 0, nine PASS, no home path, ASCII), compare.txt
+1b266b83 (1573 lines), criteria.txt 35d99276 (190 lines). The
+second set: read 297, agree 271, differ 0, refused 26, each
+refusal `today_not_given` (25 in two workbooks Excel wrote).
+
+1. The maintainer decided on 2026-12-13: the comparison tool, not
+   the evaluator, takes today's date from the workbook's own
+   last-modified date in its document properties when no cell is
+   `TODAY()` alone. It tries that day and the day either side, one
+   value for the whole workbook: the candidate under which every
+   cell that calls `TODAY` agrees, else the saved day itself, the
+   differences reported. The output counts each workbook's source
+   by key (cell, saved day, day before, day after, none) and
+   prints no date. A workbook with no saved date stays refused.
+2. "Proven" is by compared cells. The README lists four groups:
+   proven; compared with a refusal; called by Excel-written cells
+   only in cells no set holds (names and tables, part 5); called
+   by no Excel-written cell. The list is final at part 5.
+3. Criteria. No criterion operand in the corpus reads as a date
+   or as a text not read (0 and 0 of 126 texts). So the rule
+   costs the corpus nothing: a criterion's text, its operator
+   taken off, that reads as no number is asked of the date
+   reader; a serial is a number criterion, a text not read is
+   refused as `date_text_not_read`, any other stays a text. [C].
+4. One emend-calc commit (3), one tool commit (1). The lines of
+   the output outside the second set stay byte-equal to
+   fb4c74ad's; a changed line is a FINDING. ONE second dry run,
+   then a stop report.
+
+## Planning ruling M: P3 dry run 2, a driver fault (2026-12-13)
+
+Read: e064240 (criteria.rs, its tests, one line of functions.rs),
+5713851 (the tool's saved day), dry log 65dd8327 (2876 lines, 240
+as expected, 1 not, exit 1, 0 FINDING). The one check not as
+expected is the driver's list of the date reader's callers, which
+L 3 lengthens by `criteria.rs` as ruled. The code is as ruled.
+
+1. The named fix is in the driver alone: the expected callers are
+   `eval.rs`, `criteria.rs` and `dates.rs` (rulings F 7 and L 3),
+   and the head comment names the fix. No code change.
+2. ONE third dry run, then a stop report.
+
+## Planning ruling N: P3 dry run 3 and the word (2026-12-13)
+
+Read: driver 16862d42 (two hunks from dry2's, the comment and the
+callers list), dry log a1d4dd06 (2881 lines, 241/0/0, exit 0, nine
+PASS, no home path, ASCII), compare.txt 7fc932cf (1609 lines),
+criteria.txt 35d99276. HEAD 5713851, tree clean.
+
+1. The word: ONE logged run of driver 16862d42 at HEAD 5713851,
+   the independent check, the record commit (local), and stop.
+2. The README holds ruling K 6's lists with L 2's four groups,
+   the today sources by key with the note that the saved day also
+   counts workbooks with no `TODAY` call, the one refusal's cause,
+   the criteria counts, the [C] rule of L 3, the sizes, and the
+   three dry runs with dry 2's driver fault named.
+
+## Planning verification: P3 (2026-12-13)
+
+From primaries, after the record commit 6d86569 (local, parent
+5713851).
+
+- Commits on d415a59: doc 6e0b296 (this spec 26e34a68, ROADMAP
+  8e3e3630, as briefed), 3c9df6a (comments only), 8362322 (the
+  tool), e064240 (ruling L 3), 5713851 (ruling L 1), record
+  6d86569. Each message ends with the Co-Authored-By line alone.
+- Logged run: run.log 9630830c, 2881 lines, 17:42:32Z to
+  17:54:16Z, 241 as expected, 0 not, 0 FINDING, STOP 0, exit 0,
+  nine PASS; equal to the run directory's copy. Budget 456360.
+- compare.txt 7fc932cf, 1609 lines, equal to dry 3's. Second set:
+  read 297, agree 296, differ 0, refused 1 (`today_not_given`,
+  a workbook with no producer and no saved day that reads). In
+  workbooks Excel wrote: 84 read, 84 agree. Today's sources over
+  39 workbooks: cell 1, saved day 16, day before 0, day after 0,
+  none 22. The lines outside the second set equal P2's.
+- criteria.txt 35d99276: 126 criterion texts read, none a date
+  and none a text not read.
+- The 52: proven 14; compared with a refusal 0; called by
+  Excel-written cells only in cells no set holds 10; called by
+  no Excel-written cell 28.
+- Sizes (i686): evaluator 186846, emend-calc over emend with
+  `refs` 210898 (part 3: 140014), parser 24052, `numfmt` over
+  `dates` 52528.
+- Record: 12 files, each blob's sha256 equal to the report's
+  (README 37fa9093, independent-check-1.md 0b77000b). No home
+  path, ASCII, no office file name in the two texts.
+- Privacy scans: d415a59..6d86569, 6 commits, 3566 blobs, 0
+  findings; 30b779d..6d86569, 22 commits, 3611 blobs, 0 findings.
+
+P3 is DONE.
+
+## Planning ruling O: the check's points on P3 (2026-12-13)
+
+1. D1: the wrap is ruling I 4 here. Planning's message numbered
+   it 5; the message and this spec differed, planning's slip. The
+   subject of 3c9df6a stays as recorded.
+2. D2: the stale statements in the driver's head comment are
+   corrected in the next driver built from it (part 5 P1's).
+3. O1: the candidate test counts a cell refused for another cause
+   as not agreeing. No corpus workbook is touched. Part 5's first
+   tool change makes the test read the evaluated cells alone.
+4. O2, E1 to E5 and the remark: the README of the P3 record is
+   corrected by the close-out's doc commit, a new commit, each
+   point as the check words it. The remark is added as written:
+   25 of `TODAY`'s 69 cells agree under a date the tool took from
+   the saved day, which proves the arithmetic round `TODAY` and
+   not its source.
+
+## Planning ruling P: the close-out's brief (2026-12-13)
+
+1. Doc commit: this spec, ROADMAP and the corrected README of
+   `records/logs/m11p4-p3`, each named with its sha256.
+2. No README, CHANGELOG or docs text changes in this close-out.
+   Owed to part 6's release texts: a `numfmt` row with its cost,
+   the sentences that say what `autofit` turns on, a CHANGELOG
+   bullet for `numfmt` and one for ruling G 1's rounding, and the
+   `autofit` cost measured again.
+3. The driver is part 3's close-out driver with constants changed
+   and 0063 ruling W 6 applied: the home-path check reads the
+   whole log; the head comment names the log; the repair tests
+   run once. Base 30b779d; the range is every commit after it.
+4. One pre dry run, then a stop report. Planning's word covers
+   the logged pre and the push. The push of main, with no tag,
+   needs the maintainer's authorisation typed in the implementing
+   session. Then post, the independent check, the record commit
+   (local).

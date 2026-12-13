@@ -17,7 +17,9 @@ asked by planning.
 | ruling L 3 | e064240 | M11 part 4 P3: a criterion's date text (ruling L 3) |
 | ruling L 1 | 5713851 | M11 part 4 P3: the comparison takes today from the saved day (ruling L 1) |
 
-The subjects are copied from `git log -1 --format=%s`.
+The subjects are copied from `git log -1 --format=%s`. 3c9df6a's
+subject says "I 5"; the width rule is ruling I 4 of the spec, and the
+subject stays as recorded (planning's ruling O 1).
 
 - The doc commit holds specs/0064 and ROADMAP.md alone, each named in its
   message with its sha256 (rule GN). Their sha256s equal the brief's
@@ -40,7 +42,12 @@ The subjects are copied from `git log -1 --format=%s`.
   workspace's manifest and lock (line 1104). The files of emend-calc that
   change are J 1's and L 3's alone (line 1111).
 - Ruling J 2:
-  - the driver's head comment names the true chain;
+  - the driver's head comment names the true chain, but keeps three
+    stale statements beside it: lines 5 to 11 and line 127 say the tool's
+    commit is the code commit, and line 507 says the comparison is against
+    part 3 P4's record, where it is against part 4 P2's. The checks
+    themselves are right. The statements are corrected in part 5 P1's
+    driver (ruling O 2);
   - the non-ASCII and U+2014 scan reads every file the range changes, 12
     files, with none exempt (lines 1180 and 1181).
 - run.log's commits section (lines 1003 to 1183) checks every point
@@ -156,8 +163,8 @@ By function, the cells read:
 **The one refusal** is `today_not_given`, in workbook 6e0be3d0f2b1 (line
 2292 on). Its producer is absent. The cell calls `TODAY` inside a larger
 formula, the workbook holds no cell whose formula is `TODAY()` alone,
-and its package holds no last-modified day, so no date is given (ruling
-L 1).
+and its package holds no saved day that reads, so no date is given
+(ruling L 1).
 
 **Today's source** by key (line 2299), one per workbook, adding up to 39
 (line 2300):
@@ -170,9 +177,14 @@ L 1).
 | day_after | 0 |
 | none | 22 |
 
-`saved_day` also counts workbooks that hold no compared cell calling
-`TODAY`: with no such cell, the saved day is the first candidate and
-passes. `none` is a workbook with no saved day; no workbook has `TODAY()`
+`saved_day` covers three cases: every compared cell calling `TODAY`
+agreed under the saved day; the workbook holds no compared cell calling
+`TODAY`, so the saved day is the first candidate and passes; or no
+candidate agreed and the tool fell back to the saved day. The third case
+is 0 here (the second set differs in 0 cells). `none` is a workbook with
+no saved day that reads: the tool's reader finds none when the part or
+its `modified` element is missing, and also when the element is present
+but does not read as `YYYY-MM-DD`. No workbook has `TODAY()`
 cells that disagree. The 22 are listed by id at lines 2301 to 2323.
 
 In dry1 the two Excel-written workbooks 18d1e8ba72b5 and 75387404b8af
@@ -185,9 +197,7 @@ day gives every one of those cells its cached value.
 least one Excel-written cell of the first or second set calls it, and
 every such cell agrees (run.log lines 2326 to 2379, from compare.txt).
 The groups also use `records/logs/m11p3-p1/functions.txt` (the
-`excel_function` lines, 24 functions). Its file is the same bytes as
-`calc-survey --functions` gives at 5713851, checked by hand outside the
-run. The list is final at part 5.
+`excel_function` lines, 24 functions). The list is final at part 5.
 
 1. **Proven (14).** Each with its Excel-written compared cells:
 
@@ -200,6 +210,11 @@ run. The list is final at part 5.
    | MONTH | 1 | TODAY | 69 |
    | WEEKDAY | 1 | YEAR | 26 |
    | LOWER | 13 | TEXT | 1 |
+
+   TODAY is listed as proven by 69 Excel-written cells. 25 of them agree
+   under a date the tool took from the saved day (ruling L 1). Their
+   agreement proves the date arithmetic around TODAY, not where TODAY's
+   value comes from. That is consistent with L 2 ("by compared cells").
 
 2. **Compared with a refusal (0).** No Excel-written compared cell is
    refused.
@@ -251,7 +266,9 @@ system:
 
 A wildcard text that holds a digit and a month's name (`15 Jan*`) is
 refused under this rule. The corpus counts above show the rule changes
-no corpus cell. The test is
+no operand the evaluator reads, and no compared cell (the rest of
+compare.txt is byte-equal). The 156 refused operands (names and tables)
+were never read. The test is
 `a_criterion_date_text_is_a_number_criterion_or_refused`.
 
 ## Part 4's limits (ruling K 6)
@@ -282,7 +299,7 @@ At 5713851, i686 section bytes for information:
 | figure | bytes | lines | earlier records |
 |---|---|---|---|
 | the parser | 24052 | 2719 | 24052 (part 2 P2) |
-| the evaluator | 186846 | 2720 | 186334 (part 4 P2), +512 for ruling L 3 |
+| the evaluator | 186846 | 2720 | 186334 (part 4 P2); the log gives the difference, 512, and ruling L 3 is the range's only code change to emend-calc, so the 512 is inferred to be its cost |
 | emend-calc over emend with refs alone | 210898 | 2722 | 140014 (part 3 P4), 161910 (part 4 P1), 210386 (part 4 P2) |
 | numfmt over a build with dates alone | 52528 | 2858 | 52528 (part 4 P2) |
 | the core's budget | 456360 | 2476 | 456360 |
