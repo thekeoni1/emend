@@ -66,6 +66,14 @@
 //! part 4's, holding no name and no table reference. Its other lines are
 //! unchanged.
 //!
+//! From `specs/0065` P2 (planning's ruling D 6), `--compare` also takes the
+//! third-set cells (`third.` keys and `third_` summary lines; `compare`): a
+//! cell whose formula holds a name or a table reference and whose
+//! functions, if any, are all among the 52. The caller now gives every
+//! set's cells the workbook's names and tables, which no earlier set's cell
+//! holds; the criteria operands' count reads them too. The earlier sets'
+//! lines are unchanged.
+//!
 //! With `--criteria <corpus directory>` (ruling K 4), the criteria
 //! operands' count (`compare::criteria`): each criterion argument of a call
 //! of a function by criteria, by the workbook's producer and the kind of
@@ -573,10 +581,10 @@ fn print_compare(
     let yes = |b: bool| if b { "yes" } else { "no" };
     let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
-    // Part 2's set, then the first set (`first_` lines), then the second
-    // set (`second_` lines).
+    // Part 2's set, then the first set (`first_` lines), the second set
+    // (`second_` lines) and the third (`third_` lines).
     let mut both = true;
-    for prefix in ["", "first.", "second."] {
+    for prefix in ["", "first.", "second.", "third."] {
         let line = prefix.replace('.', "_");
         let line = line.as_str();
         let agree: u64 = totals

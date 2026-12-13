@@ -119,6 +119,9 @@ pub(crate) struct Holds {
     /// no other function, no name and no table reference (`specs/0064`,
     /// "The comparison and the size (P3)"); never with `first_set`.
     pub(crate) second_set: bool,
+    /// A name or a table reference, and every function, if any, among the
+    /// 52 (`specs/0065` ruling D 6); never with the others.
+    pub(crate) third_set: bool,
 }
 
 /// The listed functions of a text's counts, and whether it is a first-set
@@ -140,10 +143,15 @@ pub(crate) fn holds(counts: &Counts, flags: &Flags) -> Holds {
     let second_set = plain
         && functions.iter().all(|f| corpus_functions().any(|g| g == f))
         && functions.iter().any(|f| PART_4.contains(&f.as_str()));
+    let third_set = !flags.unlexed
+        && !flags.other_function
+        && (flags.name || flags.table)
+        && functions.iter().all(|f| corpus_functions().any(|g| g == f));
     Holds {
         functions,
         first_set,
         second_set,
+        third_set,
     }
 }
 

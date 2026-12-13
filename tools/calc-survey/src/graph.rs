@@ -1223,4 +1223,4 @@ pub fn book(bytes: &[u8]) -> Result<Counts, ()> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

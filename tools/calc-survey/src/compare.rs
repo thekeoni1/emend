@@ -123,6 +123,31 @@
 //! The criteria operands' count (ruling K 4) reads the workbook the same
 //! way and is printed alone ([`criteria`], `--criteria`).
 //!
+//! # The third set (`specs/0065`, "Names and tables (P2)", planning's
+//! ruling D 6)
+//!
+//! Beside the others, the comparison takes the third-set cells: a cell
+//! whose formula holds a name or a table reference and whose functions, if
+//! it calls any, are all among the 52, whatever its plan key; a shared
+//! formula's member as for the first set. Its keys are part 2's with the
+//! prefix `third.`, `by.third.<producer>.` as for the others, and
+//! `third.fn.<NAME>.<read|differ|refused>` for each of the 52; the summary
+//! adds `third_` lines.
+//!
+//! The caller gives each defined name's text and each table, through
+//! emend (features `metadata` and `tables`), to every set's cells:
+//! - a name asked with no sheet is the calling cell's sheet's name, else
+//!   the workbook's; one asked with a sheet is that sheet's name, else the
+//!   workbook's; a sheet the workbook does not hold gives nothing. Names
+//!   match in any case;
+//! - a table asked by name is the one whose name or display name it is,
+//!   in any case; asked with no name, the table on the calling cell's
+//!   sheet whose area holds the calling cell. A table on the calling
+//!   cell's sheet is given with no sheet; one on another sheet by that
+//!   sheet's name.
+//!
+//! Today is chosen from the second set's cells alone, as before.
+//!
 //! # Today from the saved day (planning's ruling L 1)
 //!
 //! When no cell's formula is `TODAY()` alone, the tool, not the evaluator,
@@ -277,8 +302,8 @@ fn element<'a>(xml: &'a str, local: &str) -> Option<&'a str> {
 }
 
 /// The sets of cells compared, in the order they are counted and printed:
-/// part 2's, the first set's and the second set's.
-pub const SETS: [&str; 3] = ["part2", "first", "second"];
+/// part 2's, the first set's, the second set's and the third set's.
+pub const SETS: [&str; 4] = ["part2", "first", "second", "third"];
 
 /// The keys every comparison prints, 0 included.
 pub fn keys() -> Vec<String> {
@@ -354,6 +379,8 @@ pub fn keys() -> Vec<String> {
             .iter()
             .map(|c| format!("refused.{}", c.key())),
     );
+    // Part 2's keys, which each later set takes with its prefix.
+    let base = keys.clone();
     // The first set: part 2's keys prefixed, and its own.
     let first: Vec<String> = keys.iter().map(|k| format!("first.{k}")).collect();
     keys.extend(first);
@@ -376,6 +403,15 @@ pub fn keys() -> Vec<String> {
     for f in byfunction::corpus_functions() {
         for what in ["read", "differ", "refused"] {
             keys.push(format!("second.fn.{f}.{what}"));
+        }
+    }
+    // The third set (`specs/0065` P2): part 2's keys prefixed `third.`,
+    // and its own by each of the 52 functions.
+    keys.extend(base.iter().map(|k| format!("third.{k}")));
+    keys.push("third.compare.member_out_of_grid".to_string());
+    for f in byfunction::corpus_functions() {
+        for what in ["read", "differ", "refused"] {
+            keys.push(format!("third.fn.{f}.{what}"));
         }
     }
     for set in SETS {
@@ -450,6 +486,23 @@ struct Book {
     epoch: eval::Epoch,
     /// Today's serial, from the workbook's own `TODAY()` cells.
     today: Option<f64>,
+    /// Each worksheet's index in the workbook's sheets, by name in lower
+    /// case.
+    index: HashMap<String, usize>,
+    /// Each defined name's text by its scope (a sheet's index, `None` for
+    /// the workbook) and its name in upper case.
+    names: HashMap<(Option<usize>, String), String>,
+    /// The workbook's tables.
+    tables: Vec<TableOf>,
+}
+
+/// A table as the workbook holds it: its sheet's name as written and in
+/// lower case, its names in upper case, and what the evaluator is given.
+struct TableOf {
+    sheet: String,
+    own: String,
+    names: [String; 2],
+    table: eval::Table,
 }
 
 /// One sheet's cached values by (row, column).
@@ -547,6 +600,40 @@ impl Cells for Caller<'_> {
 
     fn today(&self) -> Option<f64> {
         self.book.today
+    }
+
+    fn name(&mut self, sheet: Option<&eval::Sheet>, name: &str) -> Option<String> {
+        let scope = match sheet {
+            None => self.own.to_string(),
+            Some(_) => sheet_name(self.own, sheet).ok()?,
+        };
+        let index = *self.book.index.get(&scope)?;
+        let upper = name.to_uppercase();
+        self.book
+            .names
+            .get(&(Some(index), upper.clone()))
+            .or_else(|| self.book.names.get(&(None, upper)))
+            .cloned()
+    }
+
+    fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {
+        let found = match name {
+            Some(n) => {
+                let upper = n.to_uppercase();
+                self.book.tables.iter().find(|t| t.names.contains(&upper))
+            }
+            None => self.book.tables.iter().find(|t| {
+                let a = &t.table;
+                t.own == self.own
+                    && (a.top..=a.bottom).contains(&self.at.0)
+                    && (a.left..=a.right).contains(&self.at.1)
+            }),
+        }?;
+        let mut table = found.table.clone();
+        if found.own != self.own {
+            table.sheet = Some(eval::Sheet::named(&found.sheet));
+        }
+        Some(table)
     }
 
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
@@ -1099,6 +1186,7 @@ struct Loaded {
     part2: Vec<Candidate>,
     first: Vec<Candidate>,
     second: Vec<Candidate>,
+    third: Vec<Candidate>,
     criteria: Vec<Candidate>,
     producer_key: &'static str,
 }
@@ -1115,7 +1203,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         .unwrap_or(producer_key);
     let source = choose_today(&mut loaded);
     add(&mut counts, &format!("second.today.{source}"), 1);
-    let sets = [&loaded.part2, &loaded.first, &loaded.second];
+    let sets = [&loaded.part2, &loaded.first, &loaded.second, &loaded.third];
     for (set, cells) in SETS.iter().zip(sets) {
         for c in cells {
             count_one(c, set, producer, &loaded.values, &mut counts);
@@ -1189,7 +1277,7 @@ pub(crate) fn outcomes<R: Read + Seek + 'static>(reader: R) -> Result<Outcomes, 
     let mut loaded = load(reader)?;
     choose_today(&mut loaded);
     let mut out = Outcomes::new();
-    let sets = [&loaded.part2, &loaded.first, &loaded.second];
+    let sets = [&loaded.part2, &loaded.first, &loaded.second, &loaded.third];
     for (set, cells) in SETS.iter().zip(sets) {
         for c in cells {
             let mut local = Counts::new();
@@ -1237,20 +1325,51 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
             eval::Epoch::Y1900
         },
         today: None,
+        index: HashMap::new(),
+        names: workbook
+            .defined_names()
+            .iter()
+            .map(|d| {
+                (
+                    (d.sheet.map(|s| s as usize), d.name.to_uppercase()),
+                    d.text.clone(),
+                )
+            })
+            .collect(),
+        tables: Vec::new(),
     };
     // The cached values of the workbook's own `TODAY()` cells.
     let mut todays: Vec<Cached> = Vec::new();
     let mut part2: Vec<Candidate> = Vec::new();
     let mut first: Vec<Candidate> = Vec::new();
     let mut second: Vec<Candidate> = Vec::new();
+    let mut third: Vec<Candidate> = Vec::new();
     let mut by_criteria: Vec<Candidate> = Vec::new();
-    for sheet in workbook
+    for (index, sheet) in workbook
         .sheets
         .iter()
-        .filter(|s| s.kind == SheetKind::Worksheet)
+        .enumerate()
+        .filter(|(_, s)| s.kind == SheetKind::Worksheet)
     {
         let own_upper = sheet.name.to_ascii_uppercase();
         let own = sheet.name.to_lowercase();
+        values.index.entry(own.clone()).or_insert(index);
+        // A sheet whose tables do not read gives none.
+        for t in package.tables(&sheet.part).unwrap_or_default() {
+            values.tables.push(TableOf {
+                sheet: sheet.name.clone(),
+                own: own.clone(),
+                names: [t.name.to_uppercase(), t.display_name.to_uppercase()],
+                table: eval::Table::new(
+                    None,
+                    (t.area.first.row, t.area.first.col),
+                    (t.area.last.row, t.area.last.col),
+                    t.header_row,
+                    t.totals_row,
+                    t.columns.clone(),
+                ),
+            });
+        }
         let ctx = Context {
             own_sheet: &own_upper,
             defined: &defined,
@@ -1299,6 +1418,9 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
                         if h.second_set {
                             second.push(candidate());
                         }
+                        if h.third_set {
+                            third.push(candidate());
+                        }
                         let calls_criteria = criteria::calls(&facts.counts);
                         if calls_criteria {
                             by_criteria.push(candidate());
@@ -1338,7 +1460,7 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
             if let Some(stored) = cells_of.get_mut(&at) {
                 stored.subtotal = *subtotal;
             }
-            if h.first_set || h.second_set || *calls_criteria {
+            if h.first_set || h.second_set || h.third_set || *calls_criteria {
                 let member = Candidate {
                     own: own.clone(),
                     text: translate(
@@ -1359,6 +1481,8 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
                     first.push(member);
                 } else if h.second_set {
                     second.push(member);
+                } else if h.third_set {
+                    third.push(member);
                 }
             }
         }
@@ -1392,6 +1516,7 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
         part2,
         first,
         second,
+        third,
         criteria: by_criteria,
         producer_key: producer(&mut package),
     })

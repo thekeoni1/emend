@@ -11,7 +11,7 @@ const RELS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relati
 /// row and a totals row, columns `Qty` and `Price`) and sheet `Data`, the
 /// defined names `names` (each `<definedName>` element, written as given)
 /// and each sheet's `<sheetData>` content.
-fn workbook(names: &str, home: &str, data: &str) -> Vec<u8> {
+pub(crate) fn workbook(names: &str, home: &str, data: &str) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default();
     let parts: Vec<(&str, String)> = vec![
@@ -64,7 +64,7 @@ fn workbook(names: &str, home: &str, data: &str) -> Vec<u8> {
 }
 
 /// One row of cells, each `(reference, inner XML)`.
-fn row(r: u32, cells: &[(&str, &str)]) -> String {
+pub(crate) fn row(r: u32, cells: &[(&str, &str)]) -> String {
     let mut out = format!(r#"<row r="{r}">"#);
     for (at, inner) in cells {
         out.push_str(&format!(r#"<c r="{at}">{inner}</c>"#));

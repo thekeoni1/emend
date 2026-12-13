@@ -205,39 +205,46 @@ fn refusals_by_class_and_the_callers_reasons() {
 fn the_keys_are_fixed_and_name_every_class() {
     let keys = keys();
     // A listed function's name, upper case, is the part after `first.fn.`
-    // (one of the first set) or `second.fn.` (one of the 52).
+    // (one of the first set) or `second.fn.` or `third.fn.` (one of the
+    // 52).
     assert!(keys.iter().all(|k| {
-        let (fixed, name, of_set) =
-            match (k.strip_prefix("first.fn."), k.strip_prefix("second.fn.")) {
-                (Some(rest), _) => rest
-                    .split_once('.')
-                    .map_or((k.as_str(), "", true), |(f, w)| {
-                        (w, f, crate::byfunction::FIRST_SET.contains(&f))
-                    }),
-                (_, Some(rest)) => rest
-                    .split_once('.')
-                    .map_or((k.as_str(), "", true), |(f, w)| {
-                        (w, f, crate::byfunction::corpus_functions().any(|g| g == f))
-                    }),
-                _ => (k.as_str(), "", false),
-            };
+        let of_52 = k
+            .strip_prefix("second.fn.")
+            .or_else(|| k.strip_prefix("third.fn."));
+        let (fixed, name, of_set) = match (k.strip_prefix("first.fn."), of_52) {
+            (Some(rest), _) => rest
+                .split_once('.')
+                .map_or((k.as_str(), "", true), |(f, w)| {
+                    (w, f, crate::byfunction::FIRST_SET.contains(&f))
+                }),
+            (_, Some(rest)) => rest
+                .split_once('.')
+                .map_or((k.as_str(), "", true), |(f, w)| {
+                    (w, f, crate::byfunction::corpus_functions().any(|g| g == f))
+                }),
+            _ => (k.as_str(), "", false),
+        };
         of_set == !name.is_empty()
             && fixed.bytes().all(|b| {
                 b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
             })
     }));
     for class in eval::Class::ALL {
-        for set in ["", "first.", "second."] {
+        for set in ["", "first.", "second.", "third."] {
             assert!(keys.contains(&format!("{set}refused.{}", class.key())));
             let by = if set.is_empty() { "part2." } else { set };
             assert!(keys.contains(&format!("by.{by}excel.refused.{}", class.key())));
         }
     }
-    assert!(keys.contains(&"second.compare.member_out_of_grid".to_string()));
-    assert_eq!(
-        keys.iter().filter(|k| k.starts_with("second.fn.")).count(),
-        52 * 3
-    );
+    for set in ["second", "third"] {
+        assert!(keys.contains(&format!("{set}.compare.member_out_of_grid")));
+        assert_eq!(
+            keys.iter()
+                .filter(|k| k.starts_with(&format!("{set}.fn.")))
+                .count(),
+            52 * 3
+        );
+    }
     let mut sorted = keys.clone();
     sorted.sort();
     sorted.dedup();
@@ -498,14 +505,13 @@ fn the_criteria_operands_are_counted_by_kind() {
     assert_eq!(n(&c, "criteria.cells.absent"), 8);
     assert_eq!(k("text.serial"), 1);
     assert_eq!(k("text.no_date"), 1);
-    // E1's 1, and J1's empty Z1, which the evaluator gives as 0.
-    assert_eq!(k("number"), 2);
+    // E1's 1, G1's name (Home!$A$1, which holds 1), and J1's empty Z1,
+    // which the evaluator gives as 0.
+    assert_eq!(k("number"), 3);
     assert_eq!(k("text.not_read"), 1);
     assert_eq!(k("missing"), 1);
-    // G1's name, which the workbook does not define, is #NAME? since
-    // specs/0065 ruling D 3.
+    // The caller gives G1's name since specs/0065 ruling D 6.
     assert_eq!(k("refused.name"), 0);
-    assert_eq!(k("error"), 1);
     assert_eq!(k("text.empty"), 1);
     assert_eq!(k("text.number"), 1);
     assert_eq!(k("empty"), 0);
@@ -548,6 +554,9 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
         raw: HashMap::new(),
         epoch: eval::Epoch::Y1900,
         today: None,
+        index: HashMap::new(),
+        names: HashMap::new(),
+        tables: Vec::new(),
     };
     let cell = |text: &str| Candidate {
         own: String::new(),
@@ -709,6 +718,9 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
         raw: HashMap::from([("home".to_string(), raw(criterion))]),
         epoch: eval::Epoch::Y1900,
         today: None,
+        index: HashMap::new(),
+        names: HashMap::new(),
+        tables: Vec::new(),
     };
     use eval::RowState::{Filtered, HiddenByHand, Shown};
     // No filterColumn: every hidden row is hidden by hand.
@@ -944,6 +956,9 @@ fn the_caller_gives_the_date_system_and_today() {
         raw: HashMap::new(),
         epoch,
         today,
+        index: HashMap::new(),
+        names: HashMap::new(),
+        tables: Vec::new(),
     };
     for (epoch, today) in [
         (eval::Epoch::Y1900, None),
@@ -962,5 +977,73 @@ fn the_caller_gives_the_date_system_and_today() {
         };
         assert_eq!(caller.date_system(), epoch);
         assert_eq!(caller.today(), today);
+    }
+}
+
+/// The third set over the graph's fictional workbook: Home's table Sales
+/// at A1:B4 (header and totals rows, columns Qty and Price), defined
+/// names, and Data's cells.
+fn third(names: &str, home: &[String], data: &[String]) -> Counts {
+    let bytes = crate::graph::tests::workbook(names, &home.concat(), &data.concat());
+    book(Cursor::new(bytes)).expect("the fictional workbook reads")
+}
+
+#[test]
+fn the_third_set_reads_names_and_table_references() {
+    use crate::graph::tests::row;
+    let names = concat!(
+        r#"<definedName name="Rate">Data!$A$1</definedName>"#,
+        r#"<definedName name="Local" localSheetId="0">Data!$A$2</definedName>"#,
+        r#"<definedName name="Local">Data!$A$3</definedName>"#,
+        r#"<definedName name="Left">Data!$A1</definedName>"#,
+    );
+    let home = [
+        row(1, &[("A1", "<v>0</v>"), ("B1", "<v>0</v>")]),
+        row(
+            2,
+            &[
+                ("A2", "<v>2</v>"),
+                ("B2", "<v>10</v>"),
+                ("C2", "<f>Sales[@Qty]*Sales[@Price]</f><v>20</v>"),
+                ("D2", "<f>Rate*2</f><v>8</v>"),
+                ("E2", "<f>Local</f><v>5</v>"),
+                ("F2", "<f>Left</f><v>5</v>"),
+                ("G2", "<f>SUM(Sales[Qty])</f><v>5</v>"),
+                ("H2", "<f>NOPE(Rate)</f><v>0</v>"),
+                ("I2", "<f>Rate+1</f><v>99</v>"),
+            ],
+        ),
+        row(
+            3,
+            &[
+                ("A3", "<v>3</v>"),
+                ("B3", "<v>20</v>"),
+                ("C3", "<f>Sales[[#Totals],[Qty]]</f><v>5</v>"),
+                ("D3", "<f>Sales[#This Row]</f><v>0</v>"),
+                ("E3", "<f>Data!Local</f><v>5</v>"),
+            ],
+        ),
+        row(4, &[("A4", "<v>5</v>"), ("C4", "<f>[@Qty]</f><v>0</v>")]),
+    ];
+    let data = [
+        row(1, &[("A1", "<v>4</v>")]),
+        row(2, &[("A2", "<v>5</v>")]),
+        row(3, &[("A3", "<v>6</v>")]),
+    ];
+    let c = third(names, &home, &data);
+    // H2 calls a function not among the 52 and is not read. I2's and E3's
+    // cached values are not the names' (E3's name is the workbook's: Data
+    // holds no Local of its own); D3's this row, a row of two cells, gives
+    // #VALUE! in column D; C4 is in no table.
+    assert_eq!(n(&c, "third.compare.read"), 10);
+    assert_eq!(n(&c, "third.agree.same_double"), 6);
+    assert_eq!(n(&c, "third.differ.number"), 2);
+    assert_eq!(n(&c, "third.differ.error_value.error_number"), 1);
+    assert_eq!(n(&c, "third.refused.table"), 1);
+    assert_eq!(n(&c, "third.fn.SUM.read"), 1);
+    assert_eq!(n(&c, "by.third.absent.read"), 10);
+    // No other set takes a name or a table reference.
+    for set in ["", "first.", "second."] {
+        assert_eq!(n(&c, &format!("{set}compare.read")), 0, "{set}");
     }
 }
