@@ -166,8 +166,8 @@ close-out pushes main with no tag.
 |---|---|---|
 | P1 | the count by producer and function | DONE 2026-12-13 (doc 604755f, code e6ccf42, record 20a1a94 local; rulings A to C) |
 | P2 | areas, calls, logic and arithmetic | DONE 2026-12-13 (doc 3da4494, code 0528acc, record 283cfba local; rulings D to G; one correction owed in P3) |
-| P3 | aggregates and criteria | briefed 2026-12-13 (ruling H) |
-| P4 | lookup, the comparison, the size | not started |
+| P3 | aggregates and criteria | DONE 2026-12-13 (doc eab4cf7, code 36d1fac + 5aa3fe6 + f3051e1, record 1f2b4f8 local; rulings H to K) |
+| P4 | lookup, the comparison, the size | briefed 2026-12-13 (ruling L) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -428,3 +428,155 @@ code commit.
    refusal keys.
 8. Order as ruling D 8. A typed hash is never trusted: every hash
    in a driver is pasted from a command's output.
+
+## Planning ruling I: P3's first dry run and two corrections (2026-12-13)
+
+The first dry run (log 04657187..., driver 88c8beb0..., code
+36d1fac and 5aa3fe6) ended 110 as expected, 0 not, 0 FINDING, exit
+0. Planning read the doc commit eab4cf7 (two blobs equal the
+brief), the first code commit's diff, the two new modules in full
+and the other files' diffs, with the limits worked at their
+boundaries (the extent, `LARGE`'s k, `SUBTOTAL`'s numbers, the
+count past the cells in use). Two points need a change before the
+logged run, so the word is not given yet.
+
+1. FINDING by planning: arguments read as arrays. Excel reads
+   every argument of `SUMPRODUCT`, and the first of `LARGE`, as an
+   array: `SUMPRODUCT((A1:A3>0)*B1:B3)` multiplies cell by cell.
+   The evaluator has no array arithmetic, so an operator on an
+   area inside such an argument takes one cell by implicit
+   intersection when the own cell is known, and a wrong number
+   comes back with no refusal. With the own cell not known the
+   formula is refused as `area`, which is why no test or run
+   shows it. The correction: an argument in one of those places
+   that is anything but a reference, references joined by the
+   range operator, a literal, or one of those in parentheses is
+   refused when the call is reached, with a counted key of its
+   own, `array_argument`. Tests pin it with the own cell known
+   and not known. P4 applies the same rule to the array places
+   of its lookup functions.
+2. A number criterion against a text cell. As planning knows
+   Excel, `=` and `<>` with a number take a text cell that reads
+   as that number, but `<`, `<=`, `>` and `>=` take number cells
+   alone: a text that reads as 5 is not counted by `">0"`. The
+   code and its document follow that, and the rule joins part 6's
+   Excel check.
+3. Both go in one new code commit. Then a second dry run with the
+   driver changed for the new commit, its test counts and the new
+   key alone, and the stop report.
+4. `SUBTOTAL` over cells that themselves hold a `SUBTOTAL`: the
+   caller question, in P4, with a default that keeps today's
+   limit. The module document's limit on hidden rows also names
+   rows a filter hides, which the plain forms skip in Excel too.
+5. The other rules of the stop report are accepted as the module
+   documents state them; those marked as the implementing
+   session's choice join part 6's Excel check.
+6. Noted for P4, no change now: reading a cell clones the sheet's
+   name. If the comparison's time shows it, it is ruled on then.
+
+## Planning ruling J: P3's second dry run and the word (2026-12-13)
+
+Planning read the third code commit f3051e1 (parent 5aa3fe6; six
+files in `crates/emend-calc`; the check of an array argument on a
+stack of its own, the criterion's one changed line, the documents)
+and the second dry log e29c8d86... with driver 8f5557dd... (1834
+lines; 114 as-expected, 0 not, 0 FINDING, STOP 0, exit 0, nine
+gate PASS, 0 home paths, ASCII alone); the comparison's output
+equals part 2's; the tree clean at f3051e1.
+
+1. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP.
+2. The narrower rule the implementing session proposed (accept an
+   array argument that names no reference) is not taken now. If
+   P4's comparison counts such refusals, it is ruled on then.
+3. The record holds both dry logs and both drivers (the first
+   driver as the first dry log prints it, if its file was not
+   kept, said so), and its README lists the rules for part 6's
+   Excel check, planning's rule of ruling I 2 among them.
+
+## Planning verification: P3 (2026-12-13)
+
+The record commit 1f2b4f8 (parent f3051e1) adds nine files under
+records/logs/m11p3-p3/ and nothing else. Each blob's sha256 equals
+the reported one, and the committed run.log equals the logged
+run's file. run.log ea81da9a...: 1834 lines, 114 as-expected, 0
+not, 0 FINDING, STOP 0, exit 0, nine gate PASS. The nine files
+hold no home path and no non-ASCII byte. Planning's privacy scan
+of f3051e1..HEAD: 1 commit, 3487 blobs, 0 findings. The
+independent check answered partly, yes and partly, with no
+privacy concern; its open points are ruled in K.
+
+| Figure | Value |
+| --- | --- |
+| emend-calc tests, each target | 100 |
+| functions the evaluator knows | 26 |
+| part 2's comparison against its record | the same bytes |
+| core budget | 456360 |
+| parser, section bytes | 24052 |
+| evaluator, section bytes (P2: 80586) | 104222 |
+| parser and evaluator together | 128274 |
+
+P3 is DONE. Code: 36d1fac, 5aa3fe6, f3051e1.
+
+## Planning ruling K: the check's points on P3 (2026-12-13)
+
+1. Three document corrections, in P4's first code commit: the
+   aggregate document's sentence on an empty value given by a
+   function names the aggregates it holds for; the criteria
+   document's sentence on error cells excepts `<>`; the count of
+   cells past those in use is written in the criteria module
+   document.
+2. The check of an array argument (ruling I 1) is narrowed, same
+   commit. A name and a table reference pass it, so they are
+   refused as `name` and `table` when reached, as before. An
+   argument that holds no reference, name, table reference or
+   call anywhere passes it too (the implementing session's
+   proposal), so `-1` and `2*3` are read. Everything else stays
+   refused as `array_argument`.
+3. The limit on an area with no known cells in use is per area,
+   as the module document says. Accepted.
+4. The driver's size heading cites the right ruling from P4 on.
+
+## Planning ruling L: P4's brief (2026-12-13)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else.
+2. First code commit, `crates/emend-calc` alone: ruling K 1 and 2.
+3. Second code commit, `crates/emend-calc` alone: `INDEX`,
+   `MATCH`, `VLOOKUP`, `ROW`, `ROWS`, `COLUMN`, `OFFSET` as
+   "Lookup and the comparison (P4)" says; the caller question for
+   a cell that holds a `SUBTOTAL` (ruling I 4), with a default;
+   the two lists of refusal classes made one (ruling E 5). The
+   array places of the lookup functions (`MATCH`'s second
+   argument, `INDEX`'s first, `VLOOKUP`'s second) follow the rule
+   of rulings I 1 and K 2. `ROW` and `COLUMN` with no argument
+   need the own cell and are refused without it.
+4. Third code commit, `tools/calc-survey` alone: the comparison
+   takes the first-set formula cells of P1 beside part 2's cells.
+   The caller gives the own cell, the cells in use, and the
+   answer on `SUBTOTAL`. The producer reader skips comments
+   (ruling C 1). A refused call's name is printed only when it is
+   one of the 52.
+5. The comparison's output keeps part 2's cells and the first-set
+   cells apart, each by producer: read, evaluated, agree (same
+   double, 15 digits, text, boolean, error), differ, refused by
+   class. Differences and refusals of first-set cells are also
+   counted by function (each listed function the cell calls) and
+   by workbook id. Part 2's cells are expected to change in the
+   three refused areas alone; any other change is a FINDING.
+   P1's totals are the check on the cells chosen: 320, 354, 274.
+6. A cell is compared with its cached value. `OFFSET` and every
+   other function here read cached values of other cells; no
+   chain of formulas is evaluated.
+7. Hidden and filtered rows stay a stated limit unless the
+   comparison shows a difference in a workbook Excel wrote that
+   they explain; then it is ruled on.
+8. Each difference is reported by class, function and workbook
+   id, never by content. A round of diagnosis needs planning's
+   word and a named question, as in `specs/0062` P3. The phase
+   ends when each difference is fixed or a stated limit; a limit
+   that touches a workbook Excel wrote goes to the maintainer.
+9. Size: the evaluator's consumer over the consumer that links
+   emend with `refs` alone, beside part 2's 84934, with its
+   commit.
+10. Order as ruling D 8, with ONE dry run after the third commit.
