@@ -91,6 +91,7 @@ pub mod aggregate;
 pub mod area;
 pub mod criteria;
 pub mod functions;
+pub mod lookup;
 
 pub use area::Area;
 use area::{Located, MAX_COLUMN, MAX_ROW};
@@ -145,6 +146,16 @@ pub trait Cells {
         let _ = sheet;
         None
     }
+
+    /// Whether a cell holds a formula that calls `SUBTOTAL`, which
+    /// `SUBTOTAL` skips so that a total over subtotals does not count them
+    /// twice (planning's rulings I 3 and L 3). `false`, the default, when it
+    /// is not known: then such a cell is read as any other, a stated limit
+    /// ([`aggregate`]).
+    fn holds_subtotal(&mut self, cell: &Cell) -> bool {
+        let _ = cell;
+        false
+    }
 }
 
 /// Why a formula was not evaluated.
@@ -180,7 +191,8 @@ pub enum Class {
     /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
     UnboundedArea,
     /// An argument read as an array by Excel (each of `SUMPRODUCT`'s, the
-    /// first of `LARGE`) that is not a reference, a name, a table reference,
+    /// first of `LARGE`, `INDEX` and `ROWS`, the second of `MATCH` and
+    /// `VLOOKUP`) that is not a reference, a name, a table reference,
     /// those joined by the range operator, a literal, or one of those in
     /// parentheses, and that holds a reference, a name, a table reference or
     /// a call somewhere: the evaluator has no array arithmetic
@@ -190,22 +202,10 @@ pub enum Class {
 }
 
 impl Class {
-    /// The nine classes of part 2, in order: part 2's comparison prints a
-    /// count for each, and keeps its keys.
-    pub const ALL: [Class; 9] = [
-        Class::Function,
-        Class::Name,
-        Class::Table,
-        Class::Array,
-        Class::Area,
-        Class::RangeOperator,
-        Class::UnionOperator,
-        Class::IntersectionOperator,
-        Class::CellRefused,
-    ];
-
-    /// Every class, in order: [`Class::ALL`] and the classes of part 3.
-    pub const EVERY: [Class; 12] = [
+    /// Every class, in order: part 2's nine, then those of part 3. One
+    /// list, so a count prints a key for each (planning's rulings E 5 and
+    /// L 3).
+    pub const ALL: [Class; 12] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -291,8 +291,9 @@ enum Task<'a> {
     Percent(usize),
     /// Apply a binary operator to the two top items.
     Binary(Binary),
-    /// Apply a function to its arguments, the top items.
-    Apply(Function, usize),
+    /// Apply a function to its arguments, the top items; the byte offset
+    /// of its name.
+    Apply(Function, usize, usize),
     /// `IF`'s condition is on top: take a branch.
     If(&'a [Argument]),
     /// `IFERROR`'s value is on top: keep it, or take the alternative.
@@ -343,9 +344,9 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 let right = scalar(right, cells)?;
                 items.push(Item::Value(binary(kind, &left, &right)));
             }
-            Task::Apply(f, count) => {
+            Task::Apply(f, count, at) => {
                 let args = items.split_off(items.len().saturating_sub(count));
-                items.push(functions::apply(f, args, cells)?);
+                items.push(functions::apply(f, args, at, cells)?);
             }
             Task::If(args) => {
                 let condition = scalar(pop(&mut items), cells)?;
@@ -435,7 +436,7 @@ fn range(left: Item, right: Item) -> Item {
     }
 }
 
-fn refuse(class: Class, at: usize) -> Refusal {
+pub(crate) fn refuse(class: Class, at: usize) -> Refusal {
     Refusal {
         class,
         at,
@@ -578,15 +579,18 @@ fn call<'a>(
     if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
         return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
     }
-    // Arguments Excel reads as arrays (specs/0063 rulings I 1 and K 2).
-    let as_arrays = match f {
-        Function::SumProduct => arguments.len(),
-        Function::Large => 1,
-        _ => 0,
+    // Arguments Excel reads as arrays (specs/0063 rulings I 1, K 2 and
+    // L 3).
+    let as_array = |i: usize| match f {
+        Function::SumProduct => true,
+        Function::Large | Function::Index | Function::Rows => i == 0,
+        Function::Match | Function::VLookup => i == 1,
+        _ => false,
     };
-    if arguments[..as_arrays]
+    if arguments
         .iter()
-        .any(|arg| arg.value.as_ref().is_some_and(|e| !read_as_array(e)))
+        .enumerate()
+        .any(|(i, arg)| as_array(i) && arg.value.as_ref().is_some_and(|e| !read_as_array(e)))
     {
         return Err(functions::refused(Class::ArrayArgument, name.at, &upper));
     }
@@ -599,7 +603,7 @@ fn call<'a>(
         Function::IfError => tasks.push(Task::IfError(arguments)),
         Function::Choose => tasks.push(Task::Choose(arguments)),
         _ => {
-            tasks.push(Task::Apply(f, arguments.len()));
+            tasks.push(Task::Apply(f, arguments.len(), name.at));
             for arg in arguments.iter().rev() {
                 push(arg, tasks);
             }

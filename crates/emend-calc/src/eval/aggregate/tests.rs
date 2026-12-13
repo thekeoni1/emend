@@ -314,3 +314,27 @@ fn an_argument_read_as_an_array_is_a_reference_or_a_literal() {
     }
     assert_eq!(Class::ArrayArgument.key(), "array_argument");
 }
+
+#[test]
+fn subtotal_skips_the_cells_the_caller_says_hold_one() {
+    // A1:A4 = 1, 2, 3, 4; A3 holds a SUBTOTAL when the caller says so.
+    let base = || {
+        (1..=4u32).fold(Grid::default(), |g, i| {
+            g.with("", i, 1, Value::Number(f64::from(i)))
+        })
+    };
+    let mut said = Grid {
+        subtotals: vec![(String::new(), 3, 1)],
+        ..base()
+    };
+    let v = |grid: &mut Grid, t: &str| show(&eval_in(grid, t).unwrap());
+    assert_eq!(v(&mut said, "SUBTOTAL(9,A1:A4)"), "7");
+    assert_eq!(v(&mut said, "SUBTOTAL(109,A1:A4)"), "7");
+    assert_eq!(v(&mut said, "SUBTOTAL(3,A1:A4)"), "3");
+    assert_eq!(v(&mut said, "SUBTOTAL(2,A1:A4)"), "3");
+    assert_eq!(v(&mut said, "SUM(A1:A4)"), "10");
+    // The default: read as any other cell (the stated limit).
+    let mut default = base();
+    assert_eq!(v(&mut default, "SUBTOTAL(9,A1:A4)"), "10");
+    assert_eq!(v(&mut default, "SUBTOTAL(3,A1:A4)"), "4");
+}

@@ -1,7 +1,9 @@
 //! The functions (`specs/0063-calc-functions-first-set.md`, "Areas and calls
-//! (P2)" and "Aggregates (P3)"): the nine of logic and information and the
-//! three of arithmetic here; the nine aggregates in [`super::aggregate`] and
-//! the five by criteria in [`super::criteria`].
+//! (P2)", "Aggregates (P3)" and "Lookup and the comparison (P4)"): the nine
+//! of logic and information and the three of arithmetic here; the nine
+//! aggregates in [`super::aggregate`], the five by criteria in
+//! [`super::criteria`] and the seven of lookup and reference in
+//! [`super::lookup`].
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -90,7 +92,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 26] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 33] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -117,6 +119,13 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 26] = [
     ("COUNTIF", Function::CountIf, 2, 2),
     ("COUNTIFS", Function::CountIfs, 2, 254),
     ("AVERAGEIF", Function::AverageIf, 2, 3),
+    ("INDEX", Function::Index, 2, 4),
+    ("MATCH", Function::Match, 2, 3),
+    ("VLOOKUP", Function::VLookup, 3, 4),
+    ("ROW", Function::Row, 0, 1),
+    ("ROWS", Function::Rows, 1, 1),
+    ("COLUMN", Function::Column, 0, 1),
+    ("OFFSET", Function::Offset, 3, 5),
 ];
 
 /// A function the evaluator knows.
@@ -175,6 +184,20 @@ pub enum Function {
     CountIfs,
     /// `AVERAGEIF`
     AverageIf,
+    /// `INDEX`
+    Index,
+    /// `MATCH`
+    Match,
+    /// `VLOOKUP`
+    VLookup,
+    /// `ROW`
+    Row,
+    /// `ROWS`
+    Rows,
+    /// `COLUMN`
+    Column,
+    /// `OFFSET`
+    Offset,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -212,6 +235,7 @@ pub(crate) fn logical(v: &Value) -> Result<bool, ErrorValue> {
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: Vec<Item>,
+    at: usize,
     cells: &mut C,
 ) -> Result<Item, Refusal> {
     let value = |v: Value| Ok(Item::Value(v));
@@ -263,6 +287,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::AverageIf => {
             super::criteria::apply(f, &args.collect::<Vec<_>>(), cells).map(Item::Value)
         }
+        Function::Index
+        | Function::Match
+        | Function::VLookup
+        | Function::Row
+        | Function::Rows
+        | Function::Column
+        | Function::Offset => super::lookup::apply(f, args.collect(), at, cells),
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }

@@ -20,6 +20,8 @@ pub(crate) struct Grid {
     /// When set, the grid does not give the cells in use (the default of
     /// `Cells::used`).
     pub(crate) unbounded: bool,
+    /// The cells (sheet name, row, column) said to hold a `SUBTOTAL`.
+    pub(crate) subtotals: Vec<(String, u32, u32)>,
 }
 
 impl Grid {
@@ -55,6 +57,14 @@ impl Cells for Grid {
                     (r.max(*row), c.max(*column))
                 }),
         )
+    }
+
+    fn holds_subtotal(&mut self, cell: &Cell) -> bool {
+        let sheet = cell
+            .sheet
+            .as_ref()
+            .map_or(String::new(), |s| s.name.clone());
+        self.subtotals.contains(&(sheet, cell.row, cell.column))
     }
 
     fn value(&mut self, cell: &Cell) -> Option<Value> {
@@ -550,15 +560,28 @@ fn each_refusal_class() {
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
-    assert_eq!(keys.len(), 9);
+    assert_eq!(keys.len(), 12);
+    // One list: part 2's nine in order, then part 3's (ruling L 3).
+    assert_eq!(
+        keys,
+        [
+            "function",
+            "name",
+            "table",
+            "array",
+            "area",
+            "range_operator",
+            "union_operator",
+            "intersection_operator",
+            "cell_refused",
+            "argument_count",
+            "unbounded_area",
+            "array_argument"
+        ]
+    );
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 9);
-    // EVERY is ALL, in its order, and argument_count after it.
-    assert_eq!(Class::EVERY[..9], Class::ALL);
-    assert_eq!(Class::EVERY[9].key(), "argument_count");
-    assert_eq!(Class::EVERY[10].key(), "unbounded_area");
-    assert_eq!(Class::EVERY[11].key(), "array_argument");
+    assert_eq!(keys.len(), 12);
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

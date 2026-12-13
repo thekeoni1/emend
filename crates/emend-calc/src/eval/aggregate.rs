@@ -59,8 +59,10 @@
 //!   limit).
 //! - `SUBTOTAL` in Excel skips a cell that itself holds a `SUBTOTAL`, so a
 //!   grand total over subtotals does not count them twice. The evaluator
-//!   sees a cell's value, not its formula, so it takes such cells as any
-//!   other: a stated limit in this phase.
+//!   sees a cell's value, not its formula, so it asks the caller
+//!   ([`Cells::holds_subtotal`]) and skips a cell the caller says holds one,
+//!   as an empty cell; with the default (`false`) such cells are read as
+//!   any other, a stated limit (planning's rulings I 3 and L 3).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -94,7 +96,7 @@
 
 use super::area::Area;
 use super::functions::Function;
-use super::{Cells, Item, Refusal, each, extent_of, scalar};
+use super::{Cell, Cells, Item, Refusal, each, extent_of, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// An aggregate applied to its arguments.
@@ -340,7 +342,7 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
             if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
                 return Ok(Value::Error(ErrorValue::Value));
             }
-            return counta(&args[1..], cells);
+            return counta(&args[1..], &mut SkipSubtotals(cells));
         }
         4 => Kind::Max,
         5 => Kind::Min,
@@ -354,7 +356,33 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
     if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
         return Ok(Value::Error(ErrorValue::Value));
     }
-    over(&args[1..], cells, kind)
+    over(&args[1..], &mut SkipSubtotals(cells), kind)
+}
+
+/// The caller's cells as `SUBTOTAL` reads them: a cell the caller says
+/// holds a `SUBTOTAL` is empty.
+struct SkipSubtotals<'c, C: ?Sized>(&'c mut C);
+
+impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
+    fn value(&mut self, cell: &Cell) -> Option<Value> {
+        if self.0.holds_subtotal(cell) {
+            Some(Value::Empty)
+        } else {
+            self.0.value(cell)
+        }
+    }
+
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        self.0.own_cell()
+    }
+
+    fn used(&mut self, sheet: Option<&super::Sheet>) -> Option<(u32, u32)> {
+        self.0.used(sheet)
+    }
+
+    fn holds_subtotal(&mut self, cell: &Cell) -> bool {
+        self.0.holds_subtotal(cell)
+    }
 }
 
 /// `SUMPRODUCT(a, ...)`.

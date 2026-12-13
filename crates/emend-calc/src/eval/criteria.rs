@@ -99,7 +99,7 @@ impl Op {
 
 /// One piece of a wildcard pattern.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Piece {
+pub(crate) enum Piece {
     /// `*`: any run of characters.
     Any,
     /// `?`: one character.
@@ -220,7 +220,7 @@ fn cmp_f64(a: f64, b: f64) -> Ordering {
 }
 
 /// A text's wildcard pattern, lower-cased.
-fn pattern(text: &str) -> Vec<Piece> {
+pub(crate) fn pattern(text: &str) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -239,7 +239,7 @@ fn pattern(text: &str) -> Vec<Piece> {
 
 /// Whether a text matches a pattern, case ignored; without recursion (the
 /// last `*` is returned to when a later piece fails).
-fn wildcard(pieces: &[Piece], text: &str) -> bool {
+pub(crate) fn wildcard(pieces: &[Piece], text: &str) -> bool {
     let chars: Vec<char> = text.chars().flat_map(char::to_lowercase).collect();
     let (mut p, mut t) = (0usize, 0usize);
     let mut star: Option<(usize, usize)> = None;

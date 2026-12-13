@@ -1,0 +1,315 @@
+//! Tests of the seven functions of lookup and reference (`specs/0063`,
+//! "Lookup and the comparison (P4)"): each function, each documented and
+//! chosen rule, and each limit at, below and above its boundary (ruling
+//! L). No corpus is read.
+
+use crate::eval::tests::{Grid, NA, RF, V, eval_in, show};
+use crate::eval::{Class, Value};
+
+/// A1:A5 = 10..50 ascending; B1:B5 = "a".."e"; C1:C5 = 50..10
+/// descending; D1:D6 = 1, "x", 3, TRUE, empty, 6; E1:E3 = "apple",
+/// "Banana", "cherry"; F1:F3 = 1, "1", 2; G1:I1 = 5, 7, 9; H2:H6 = 5, 1,
+/// 4, 2, 3 (unsorted).
+fn grid() -> Grid {
+    let mut grid = Grid::default();
+    for i in 1..=5u32 {
+        let n = f64::from(i * 10);
+        grid = grid
+            .with("", i, 1, Value::Number(n))
+            .with(
+                "",
+                i,
+                2,
+                Value::Text(char::from(b'a' + i as u8 - 1).to_string()),
+            )
+            .with("", i, 3, Value::Number(60.0 - n));
+    }
+    let t = |s: &str| Value::Text(s.into());
+    grid.with("", 1, 4, Value::Number(1.0))
+        .with("", 2, 4, t("x"))
+        .with("", 3, 4, Value::Number(3.0))
+        .with("", 4, 4, Value::Boolean(true))
+        .with("", 6, 4, Value::Number(6.0))
+        .with("", 1, 5, t("apple"))
+        .with("", 2, 5, t("Banana"))
+        .with("", 3, 5, t("cherry"))
+        .with("", 1, 6, Value::Number(1.0))
+        .with("", 2, 6, t("1"))
+        .with("", 3, 6, Value::Number(2.0))
+        .with("", 1, 7, Value::Number(5.0))
+        .with("", 1, 8, Value::Number(7.0))
+        .with("", 1, 9, Value::Number(9.0))
+        .with("", 2, 8, Value::Number(5.0))
+        .with("", 3, 8, Value::Number(1.0))
+        .with("", 4, 8, Value::Number(4.0))
+        .with("", 5, 8, Value::Number(2.0))
+        .with("", 6, 8, Value::Number(3.0))
+}
+
+fn g(text: &str) -> String {
+    match eval_in(&mut grid(), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+fn q(text: &str) -> String {
+    format!("{text:?}")
+}
+
+fn class(grid: &mut Grid, text: &str) -> Class {
+    eval_in(grid, text).unwrap_err().class
+}
+
+#[test]
+fn index_picks_a_cell_a_row_or_a_column() {
+    assert_eq!(g("INDEX(A1:B5,2,2)"), q("b"));
+    assert_eq!(g("INDEX(A1:B5,1,1)"), "10");
+    // Rows 4, 5 and 6 of five; columns 1, 2 and 3 of two.
+    assert_eq!(g("INDEX(A1:B5,4,2)"), q("d"));
+    assert_eq!(g("INDEX(A1:B5,5,2)"), q("e"));
+    assert_eq!(g("INDEX(A1:B5,6,2)"), RF);
+    assert_eq!(g("INDEX(A1:B5,5,1)"), "50");
+    assert_eq!(g("INDEX(A1:B5,5,3)"), RF);
+    // Row or column 0: the whole column or row.
+    assert_eq!(g("SUM(INDEX(A1:B5,0,1))"), "150");
+    assert_eq!(g("SUM(INDEX(A1:C5,2,0))"), "60");
+    assert_eq!(g("SUM(INDEX(A1:A5,0,0))"), "150");
+    // One number: a column's row, a row's column; two dimensions, a row.
+    assert_eq!(g("INDEX(A1:A5,3)"), "30");
+    assert_eq!(g("INDEX(A1:C1,3)"), "50");
+    assert_eq!(g("INDEX(A1:C1,4)"), RF);
+    assert_eq!(g("SUM(INDEX(A1:C5,2))"), "60");
+    // Truncated; negative is #VALUE!.
+    assert_eq!(g("INDEX(A1:A5,2.9)"), "20");
+    assert_eq!(g("INDEX(A1:A5,-1)"), V);
+    // -0.5 truncates to 0: the whole column.
+    assert_eq!(g("SUM(INDEX(A1:A5,-0.5))"), "150");
+    assert_eq!(g("SUM(INDEX(A1:A5,0.9))"), "150");
+    // The area number: 1 alone.
+    assert_eq!(g("INDEX(A1:A5,1,1,1)"), "10");
+    assert_eq!(g("INDEX(A1:A5,1,1,1.9)"), "10");
+    assert_eq!(g("INDEX(A1:A5,1,1,2)"), RF);
+    assert_eq!(g("INDEX(A1:A5,1,1,0)"), V);
+    // A value written in place of the reference; an error.
+    assert_eq!(g("INDEX(5,1)"), "5");
+    assert_eq!(g("INDEX(5,1,1)"), "5");
+    assert_eq!(g("INDEX(5,2)"), RF);
+    assert_eq!(g("INDEX(#N/A,1)"), NA);
+    assert_eq!(g("INDEX(A1:A5,#DIV/0!)"), "#DIV/0!");
+    // A reference: read by the range operator and by ROW.
+    assert_eq!(g("SUM(INDEX(A1:A5,2):A4)"), "90");
+    assert_eq!(g("ROW(INDEX(A1:A5,4))"), "4");
+    assert_eq!(g("COLUMN(INDEX(A1:C1,3))"), "3");
+}
+
+#[test]
+fn match_exact_and_its_wildcards() {
+    assert_eq!(g("MATCH(30,A1:A5,0)"), "3");
+    assert_eq!(g("MATCH(35,A1:A5,0)"), NA);
+    assert_eq!(g("MATCH(\"C\",B1:B5,0)"), "3");
+    assert_eq!(g("MATCH(\"b*\",E1:E3,0)"), "2");
+    assert_eq!(g("MATCH(\"?pple\",E1:E3,0)"), "1");
+    assert_eq!(g("MATCH(\"??pple\",E1:E3,0)"), NA);
+    assert_eq!(g("MATCH(\"~*\",E1:E3,0)"), NA);
+    // One kind against its own alone.
+    assert_eq!(g("MATCH(1,F1:F3,0)"), "1");
+    assert_eq!(g("MATCH(\"1\",F1:F3,0)"), "2");
+    assert_eq!(g("MATCH(TRUE,D1:D6,0)"), "4");
+    assert_eq!(g("MATCH(6,D1:D6,0)"), "6");
+    // A row; two dimensions; an empty or an error value; no array.
+    assert_eq!(g("MATCH(7,G1:I1,0)"), "2");
+    assert_eq!(g("MATCH(10,A1:B5,0)"), NA);
+    assert_eq!(g("MATCH(Z9,A1:A5,0)"), NA);
+    assert_eq!(g("MATCH(#DIV/0!,A1:A5,0)"), "#DIV/0!");
+    assert_eq!(g("MATCH(1,,0)"), NA);
+    // The type: its sign, an error.
+    assert_eq!(g("MATCH(35,A1:A5,0.5)"), "3");
+    assert_eq!(g("MATCH(35,C1:C5,-0.5)"), "2");
+    assert_eq!(g("MATCH(35,A1:A5,-0)"), NA);
+    assert_eq!(g("MATCH(35,A1:A5,0.0001)"), "3");
+    assert_eq!(g("MATCH(35,C1:C5,-0.0001)"), "2");
+    assert_eq!(g("MATCH(30,A1:A5,\"x\")"), V);
+}
+
+#[test]
+fn match_approximate_at_each_side_of_the_values() {
+    for (x, want) in [
+        ("9", NA),
+        ("10", "1"),
+        ("11", "1"),
+        ("49", "4"),
+        ("50", "5"),
+        ("51", "5"),
+        ("1E9", "5"),
+    ] {
+        assert_eq!(g(&format!("MATCH({x},A1:A5)")), want, "{x}");
+        assert_eq!(g(&format!("MATCH({x},A1:A5,1)")), want, "{x}");
+    }
+    for (x, want) in [
+        ("51", NA),
+        ("50", "1"),
+        ("49", "1"),
+        ("11", "4"),
+        ("10", "5"),
+        ("9", "5"),
+    ] {
+        assert_eq!(g(&format!("MATCH({x},C1:C5,-1)")), want, "{x}");
+    }
+    assert_eq!(g("MATCH(\"c\",B1:B5)"), "3");
+    assert_eq!(g("MATCH(\"CZ\",B1:B5)"), "3");
+    assert_eq!(g("MATCH(\"a\",B1:B5)"), "1");
+    assert_eq!(g("MATCH(\"0\",B1:B5)"), NA);
+    // A text against numbers, a number against texts: none of its kind.
+    assert_eq!(g("MATCH(\"z\",A1:A5)"), NA);
+    assert_eq!(g("MATCH(99,B1:B5)"), NA);
+}
+
+#[test]
+fn the_binary_search_follows_its_documented_steps() {
+    // Unsorted H2:H6 = 5, 1, 4, 2, 3: the middle (4) is above 3, so high
+    // goes to 2; the middle 1 (5) is above 3: none.
+    assert_eq!(g("MATCH(3,H2:H6)"), NA);
+    // 4 at the middle is kept, then 2, then 3: the last kept is 5.
+    assert_eq!(g("MATCH(4,H2:H6)"), "5");
+    // D1:D6 = 1, "x", 3, TRUE, empty, 6: the empty middle steps down past
+    // TRUE to below low, so low moves past it.
+    assert_eq!(g("MATCH(5,D1:D6)"), "3");
+    assert_eq!(g("MATCH(6,D1:D6)"), "6");
+    assert_eq!(g("MATCH(\"y\",D1:D6)"), "2");
+    assert_eq!(g("MATCH(FALSE,D1:D6)"), NA);
+    assert_eq!(g("MATCH(TRUE,D1:D6)"), "4");
+}
+
+#[test]
+fn vlookup_and_its_column_limits() {
+    assert_eq!(g("VLOOKUP(30,A1:B5,2,FALSE)"), q("c"));
+    assert_eq!(g("VLOOKUP(35,A1:B5,2)"), q("c"));
+    assert_eq!(g("VLOOKUP(35,A1:B5,2,TRUE)"), q("c"));
+    assert_eq!(g("VLOOKUP(35,A1:B5,2,FALSE)"), NA);
+    assert_eq!(g("VLOOKUP(35,A1:B5,2,0)"), NA);
+    assert_eq!(g("VLOOKUP(35,A1:B5,2,)"), NA);
+    assert_eq!(g("VLOOKUP(5,A1:B5,2)"), NA);
+    // The column: 0, 1, 2, 3 of two; truncated; negative.
+    assert_eq!(g("VLOOKUP(30,A1:B5,0)"), V);
+    assert_eq!(g("VLOOKUP(30,A1:B5,1)"), "30");
+    assert_eq!(g("VLOOKUP(30,A1:B5,2)"), q("c"));
+    assert_eq!(g("VLOOKUP(30,A1:B5,3)"), RF);
+    assert_eq!(g("VLOOKUP(30,A1:B5,2.9)"), q("c"));
+    assert_eq!(g("VLOOKUP(30,A1:B5,0.9)"), V);
+    assert_eq!(g("VLOOKUP(30,A1:B5,-1)"), V);
+    // An empty cell found is 0; an empty or error value; wildcards.
+    assert_eq!(g("VLOOKUP(30,A1:J5,10,FALSE)"), "0");
+    assert_eq!(g("VLOOKUP(Z9,A1:B5,2)"), NA);
+    assert_eq!(g("VLOOKUP(#N/A,A1:B5,2)"), NA);
+    assert_eq!(g("VLOOKUP(\"b*\",E1:F3,2,FALSE)"), q("1"));
+    assert_eq!(g("VLOOKUP(30,A1:B5,2,\"x\")"), V);
+    assert_eq!(g("VLOOKUP(30,#REF!,2)"), RF);
+}
+
+#[test]
+fn row_column_and_rows() {
+    assert_eq!(g("ROW(C7)"), "7");
+    assert_eq!(g("COLUMN(C7)"), "3");
+    assert_eq!(g("ROW(B2:D9)"), "2");
+    assert_eq!(g("COLUMN(B2:D9)"), "2");
+    assert_eq!(g("ROW(XFD1048576)"), "1048576");
+    assert_eq!(g("COLUMN(XFD1)"), "16384");
+    assert_eq!(g("ROW(1)"), V);
+    assert_eq!(g("ROW(#N/A)"), NA);
+    assert_eq!(g("ROWS(A1:B5)"), "5");
+    assert_eq!(g("ROWS(A:A)"), "1048576");
+    assert_eq!(g("ROWS(1:3)"), "3");
+    assert_eq!(g("ROWS(5)"), "1");
+    assert_eq!(g("ROWS(#N/A)"), NA);
+    assert_eq!(class(&mut grid(), "ROWS()"), Class::ArgumentCount);
+    // No argument: the own cell, or refused without it.
+    let mut own = grid().at(4, 6);
+    assert_eq!(show(&eval_in(&mut own, "ROW()").unwrap()), "4");
+    assert_eq!(show(&eval_in(&mut own, "COLUMN()").unwrap()), "6");
+    assert_eq!(class(&mut grid(), "ROW()"), Class::Area);
+    assert_eq!(class(&mut grid(), "1+COLUMN()"), Class::Area);
+}
+
+#[test]
+fn offset_moves_and_sizes_at_each_side_of_the_sheet() {
+    assert_eq!(g("OFFSET(A1,2,1)"), q("c"));
+    assert_eq!(g("OFFSET(A1,0,0)"), "10");
+    assert_eq!(g("SUM(OFFSET(A1,1,0,3))"), "90");
+    assert_eq!(g("SUM(OFFSET(A1,1,0,3,1))"), "90");
+    assert_eq!(g("SUM(OFFSET(A1:A2,1,0))"), "50");
+    assert_eq!(g("SUM(OFFSET(A1:A2,0,0,,1))"), "30");
+    assert_eq!(g("ROW(OFFSET(A1,3,0))"), "4");
+    // Height and width: -1, 0, 1; a negative one counts up or left.
+    assert_eq!(g("SUM(OFFSET(A5,0,0,-1))"), "50");
+    assert_eq!(g("OFFSET(A5,0,0,0)"), RF);
+    assert_eq!(g("SUM(OFFSET(A5,0,0,1))"), "50");
+    assert_eq!(g("SUM(OFFSET(A5,0,0,-3))"), "120");
+    assert_eq!(g("SUM(OFFSET(A3,0,0,-3))"), "60");
+    assert_eq!(g("OFFSET(A3,0,0,-4)"), RF);
+    assert_eq!(g("OFFSET(A1,0,0,1,0)"), RF);
+    assert_eq!(g("SUM(OFFSET(B1,0,0,1,-2))"), "10");
+    assert_eq!(g("OFFSET(B1,0,0,1,-3)"), RF);
+    // The sheet's edges: one inside, at, one past.
+    assert_eq!(g("OFFSET(A2,-1,0)"), "10");
+    assert_eq!(g("OFFSET(A1,-1,0)"), RF);
+    assert_eq!(g("OFFSET(B1,0,-1)"), "10");
+    assert_eq!(g("OFFSET(A1,0,-1)"), RF);
+    assert_eq!(g("ROW(OFFSET(A1,1048574,0))"), "1048575");
+    assert_eq!(g("ROW(OFFSET(A1,1048575,0))"), "1048576");
+    assert_eq!(g("OFFSET(A1,1048576,0)"), RF);
+    assert_eq!(g("COLUMN(OFFSET(A1,0,16383))"), "16384");
+    assert_eq!(g("OFFSET(A1,0,16384)"), RF);
+    assert_eq!(g("OFFSET(A1,0,0,1048577)"), RF);
+    assert_eq!(g("OFFSET(A1,1E300,0)"), RF);
+    // Truncated; not a reference; errors in order.
+    assert_eq!(g("OFFSET(A1,2.9,1.9)"), q("c"));
+    assert_eq!(g("OFFSET(5,1,1)"), V);
+    assert_eq!(g("OFFSET(#N/A,1,1)"), NA);
+    assert_eq!(g("OFFSET(A1,#N/A,0)"), NA);
+    assert_eq!(g("OFFSET(A1,0,0,#DIV/0!)"), "#DIV/0!");
+}
+
+#[test]
+fn the_array_places_of_the_lookup_functions() {
+    for own in [None, Some((2, 12))] {
+        let mut grid = Grid { own, ..grid() };
+        for text in [
+            "MATCH(10,A1:A5*1,0)",
+            "INDEX(A1:A5+0,1)",
+            "VLOOKUP(10,A1:B5&\"\",2)",
+            "ROWS(A1:A3*2)",
+            "INDEX(IF(TRUE,A1:A5),1)",
+        ] {
+            assert_eq!(class(&mut grid, text), Class::ArrayArgument, "{text}");
+        }
+        // References, names, literals pass; the other places take any.
+        assert_eq!(class(&mut grid, "MATCH(10,Rate,0)"), Class::Name);
+        assert_eq!(class(&mut grid, "INDEX(T[x],1)"), Class::Table);
+        let mut v = |t: &str| show(&eval_in(&mut grid, t).unwrap());
+        assert_eq!(v("MATCH(5*2,(A1:A5),0)"), "1");
+        assert_eq!(v("INDEX(A1:A2:A5,1+1)"), "20");
+        assert_eq!(v("VLOOKUP(30,A1:B5,1+1,FALSE)"), q("c"));
+        assert_eq!(v("ROWS(2*3)"), "1");
+    }
+}
+
+#[test]
+fn whole_columns_are_searched_over_the_cells_in_use() {
+    assert_eq!(g("MATCH(50,A:A,0)"), "5");
+    assert_eq!(g("MATCH(1E9,A:A)"), "5");
+    assert_eq!(g("VLOOKUP(50,A:B,2,FALSE)"), q("e"));
+    assert_eq!(g("MATCH(9,1:1,0)"), "9");
+    let mut unbounded = Grid {
+        unbounded: true,
+        ..grid()
+    };
+    assert_eq!(
+        class(&mut unbounded, "MATCH(50,A:A,0)"),
+        Class::UnboundedArea
+    );
+    assert_eq!(
+        show(&eval_in(&mut unbounded, "MATCH(50,A1:A5,0)").unwrap()),
+        "5"
+    );
+}

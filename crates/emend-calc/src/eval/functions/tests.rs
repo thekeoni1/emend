@@ -34,13 +34,13 @@ fn g(text: &str) -> String {
 
 #[test]
 fn the_functions_are_found_in_any_case_with_their_limits() {
-    // P2's twelve and P3's fourteen.
-    assert_eq!(FUNCTIONS.len(), 26);
+    // P2's twelve, P3's fourteen and P4's seven.
+    assert_eq!(FUNCTIONS.len(), 33);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
     }
-    assert_eq!(find("VLOOKUP"), None);
+    assert_eq!(find("HLOOKUP"), None);
     assert_eq!(ev("true()"), "TRUE");
     assert_eq!(ev("Abs(-2)"), "2");
 }

@@ -129,6 +129,20 @@ impl Area {
         }
     }
 
+    /// The sheet's row and column of the area's top left cell, each from 1;
+    /// `None` for an array in memory.
+    pub fn top_left(&self) -> Option<(u32, u32)> {
+        match &self.source {
+            Source::Cells { top, left, .. } => Some((*top, *left)),
+            Source::Values { .. } => None,
+        }
+    }
+
+    /// Whether the area is an array of values in memory, not cells.
+    pub fn is_array(&self) -> bool {
+        matches!(self.source, Source::Values { .. })
+    }
+
     /// The value at a row and column of the area, each from 1; a cell's
     /// is asked of the caller. A position outside the area is `#REF!`.
     ///
