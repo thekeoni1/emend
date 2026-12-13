@@ -15,6 +15,12 @@ fn book_of(home: &str, data: &str) -> Cursor<Vec<u8>> {
 
 /// As [`book_of`], with a `docProps/app.xml` entry holding `app` when given.
 pub(crate) fn book_with_app(home: &str, data: &str, app: Option<&str>) -> Cursor<Vec<u8>> {
+    book_with_entry(home, data, app.map(|a| ("docProps/app.xml", a)))
+}
+
+/// As [`book_of`], with one more package entry, its name and text, when
+/// given.
+fn book_with_entry(home: &str, data: &str, entry: Option<(&str, &str)>) -> Cursor<Vec<u8>> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default();
     let sheet = |cells: &str| {
@@ -46,9 +52,9 @@ pub(crate) fn book_with_app(home: &str, data: &str, app: Option<&str>) -> Cursor
         ("xl/worksheets/sheet1.xml", sheet(home)),
         ("xl/worksheets/sheet2.xml", sheet(data)),
     ];
-    if let Some(app) = app {
-        zip.start_file("docProps/app.xml", opts).expect("start");
-        zip.write_all(app.as_bytes()).expect("write");
+    if let Some((name, text)) = entry {
+        zip.start_file(name, opts).expect("start");
+        zip.write_all(text.as_bytes()).expect("write");
     }
     for (name, data) in parts {
         zip.start_file(name, opts).expect("start");
@@ -777,6 +783,112 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
     // The filter keys, whatever the outcome: one SUBTOTAL call each.
     assert_eq!(n(&c, "diag.first.f.filter_criterion.yes"), 2);
     assert_eq!(n(&c, "diag.first.f.hidden_row_is_filter_first.yes"), 2);
+}
+
+/// A `docProps/core.xml` whose last-modified time is `modified`.
+fn core(modified: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dcterms:created xsi:type="dcterms:W3CDTF">2001-01-01T00:00:00Z</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">{modified}</dcterms:modified></cp:coreProperties>"#
+    )
+}
+
+/// The comparison of a workbook whose Home row 1 is `home` and whose
+/// document properties are `core` when given.
+fn run_core(home: &str, core: Option<&str>) -> Counts {
+    book(book_with_entry(
+        home,
+        "",
+        core.map(|c| ("docProps/core.xml", c)),
+    ))
+    .expect("read")
+}
+
+#[test]
+fn todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone() {
+    // Ruling L 1. 2020-01-15 is 43845 in the 1900 system.
+    let modified = core("2020-01-15T10:00:00Z");
+    let one_cell = |cached: &str| {
+        format!(
+            r#"<c r="A1"><f>TODAY()+0</f><v>{cached}</v></c><c r="B1"><f>DAY(TODAY())</f><v>{}</v></c>"#,
+            match cached {
+                "43845" => 15,
+                "43844" => 14,
+                "43846" => 16,
+                _ => 1,
+            }
+        )
+    };
+    let source = |c: &Counts| {
+        TODAY_SOURCES
+            .iter()
+            .filter(|s| n(c, &format!("second.today.{s}")) == 1)
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    // The saved day, the day before and the day after, tried in that order.
+    let c = run_core(&one_cell("43845"), Some(&modified));
+    assert_eq!(source(&c), ["saved_day"]);
+    assert_eq!(n(&c, "second.agree.same_double"), 2);
+    let c = run_core(&one_cell("43844"), Some(&modified));
+    assert_eq!(source(&c), ["day_before"]);
+    assert_eq!(n(&c, "second.agree.same_double"), 2);
+    let c = run_core(&one_cell("43846"), Some(&modified));
+    assert_eq!(source(&c), ["day_after"]);
+    assert_eq!(n(&c, "second.agree.same_double"), 2);
+    // None agrees: the saved day, and the differences are differences.
+    let c = run_core(&one_cell("43900"), Some(&modified));
+    assert_eq!(source(&c), ["saved_day"]);
+    assert_eq!(n(&c, "second.differ.number"), 2);
+    // A cell that is TODAY() alone gives it, the saved day aside.
+    let c = run_core(
+        r#"<c r="A1"><f>TODAY()</f><v>43900</v></c><c r="B1"><f>TODAY()+1</f><v>43901</v></c>"#,
+        Some(&modified),
+    );
+    assert_eq!(source(&c), ["cell"]);
+    assert_eq!(n(&c, "second.agree.same_double"), 2);
+    // No saved day: none, and TODAY stays refused.
+    let c = run_core(&one_cell("43845"), None);
+    assert_eq!(source(&c), ["none"]);
+    assert_eq!(n(&c, "second.refused.today_not_given"), 2);
+    let c = run_core(&one_cell("43845"), Some(&core("not a date")));
+    assert_eq!(source(&c), ["none"]);
+    // TODAY() cells that disagree: none, as before.
+    let c = run_core(
+        r#"<c r="A1"><f>TODAY()</f><v>43900</v></c><c r="B1"><f>TODAY()</f><v>43901</v></c>"#,
+        Some(&modified),
+    );
+    assert_eq!(source(&c), ["none"]);
+}
+
+#[test]
+fn the_saved_day_is_read_from_the_modified_element() {
+    let day = |xml: &str| {
+        let mut package =
+            Package::open(book_with_entry("", "", Some(("docProps/core.xml", xml)))).expect("open");
+        saved_day(&mut package, eval::Epoch::Y1900)
+    };
+    assert_eq!(day(&core("2020-01-15T23:59:59Z")), Some(43845.0));
+    assert_eq!(day(&core("2020-01-15")), Some(43845.0));
+    assert_eq!(
+        day("<modified>2020-01-15T00:00:00Z</modified>"),
+        Some(43845.0)
+    );
+    assert_eq!(day(&core("2020/01/15T00:00:00Z")), None);
+    assert_eq!(day(&core("2020-1-15")), None);
+    assert_eq!(day(&core("2020-02-30T00:00:00Z")), None);
+    assert_eq!(day("<created>2020-01-15</created>"), None);
+    let mut package = Package::open(book_of("", "")).expect("open");
+    assert_eq!(saved_day(&mut package, eval::Epoch::Y1900), None);
+    let mut package = Package::open(book_with_entry(
+        "",
+        "",
+        Some(("docProps/core.xml", &core("2020-01-15"))),
+    ))
+    .expect("open");
+    assert_eq!(
+        saved_day(&mut package, eval::Epoch::Y1904),
+        Some(43845.0 - 1462.0)
+    );
 }
 
 #[test]

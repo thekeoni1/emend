@@ -122,6 +122,15 @@
 //!
 //! The criteria operands' count (ruling K 4) reads the workbook the same
 //! way and is printed alone ([`criteria`], `--criteria`).
+//!
+//! # Today from the saved day (planning's ruling L 1)
+//!
+//! When no cell's formula is `TODAY()` alone, the tool, not the evaluator,
+//! takes today from the workbook's last-modified day in its document
+//! properties ([`saved_day`]): that day, the day before or the day after,
+//! one value for the whole workbook ([`choose_today`]). Each workbook
+//! counts its source once, `second.today.<cell|saved_day|day_before|
+//! day_after|none>`; no date is printed.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
@@ -228,6 +237,13 @@ pub(crate) fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str
 /// passed over; a comment's text is skipped whole, to its `-->`
 /// (`specs/0063` ruling C 1). Entities are not decoded.
 fn application(xml: &str) -> Option<&str> {
+    element(xml, "Application")
+}
+
+/// The text of the first element of the local name `local`, read as
+/// [`application`] reads `Application`.
+fn element<'a>(xml: &'a str, local: &str) -> Option<&'a str> {
+    let wanted = local;
     let mut from = 0;
     while let Some(at) = xml[from..].find('<') {
         let start = from + at + 1;
@@ -246,7 +262,7 @@ fn application(xml: &str) -> Option<&str> {
             Some(_) => "",
             None => name,
         };
-        if local == "Application" {
+        if local == wanted {
             let close = rest.find('>')?;
             if rest[..close].ends_with('/') {
                 return Some("");
@@ -356,6 +372,7 @@ pub fn keys() -> Vec<String> {
         .collect();
     keys.extend(second);
     keys.push("second.compare.member_out_of_grid".to_string());
+    keys.extend(TODAY_SOURCES.iter().map(|s| format!("second.today.{s}")));
     for f in byfunction::corpus_functions() {
         for what in ["read", "differ", "refused"] {
             keys.push(format!("second.fn.{f}.{what}"));
@@ -1041,10 +1058,43 @@ pub fn criteria_keys() -> Vec<String> {
     criteria::keys()
 }
 
+/// The workbook's last-modified day as a serial of its date system
+/// (planning's ruling L 1): the text of the first `modified` element of the
+/// package entry `docProps/core.xml` (the name Excel writes; the root
+/// relationship is not followed), its first ten characters read as a
+/// year, month and day. `None` when the entry, the element or the day is
+/// missing or does not read.
+fn saved_day<R: Read + Seek>(package: &mut Package<R>, epoch: eval::Epoch) -> Option<f64> {
+    let index = package.part(b"docProps/core.xml")?;
+    let mut bytes = Vec::new();
+    package
+        .read_part(index)
+        .ok()?
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let text = String::from_utf8_lossy(&bytes);
+    let day = element(&text, "modified")?.trim().get(..10)?;
+    let b = day.as_bytes();
+    if b[4] != b'-' || b[7] != b'-' {
+        return None;
+    }
+    match eval::dates::text_to_date(day, epoch) {
+        eval::dates::DateText::Serial(n) => Some(n),
+        _ => None,
+    }
+}
+
+/// Where a workbook's today came from (ruling L 1), as a key's last part.
+pub const TODAY_SOURCES: [&str; 5] = ["cell", "saved_day", "day_before", "day_after", "none"];
+
 /// A workbook as the comparison reads it: its cached values, the cells of
 /// each set, the cells that call a function by criteria, and its producer's
 /// key.
 struct Loaded {
+    /// Whether a cell's formula is `TODAY()` alone.
+    today_cells: bool,
+    /// The last-modified day, from the document properties.
+    saved: Option<f64>,
     values: Book,
     part2: Vec<Candidate>,
     first: Vec<Candidate>,
@@ -1056,13 +1106,15 @@ struct Loaded {
 /// The comparison's counts of one workbook. Any refusal of emend's reader
 /// makes the whole workbook unreadable; nothing of the refusal is kept.
 pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
-    let loaded = load(reader)?;
+    let mut loaded = load(reader)?;
     let mut counts = Counts::new();
     let producer_key = loaded.producer_key;
     add(&mut counts, producer_key, 1);
     let producer = producer_key
         .strip_prefix("producer.")
         .unwrap_or(producer_key);
+    let source = choose_today(&mut loaded);
+    add(&mut counts, &format!("second.today.{source}"), 1);
     let sets = [&loaded.part2, &loaded.first, &loaded.second];
     for (set, cells) in SETS.iter().zip(sets) {
         for c in cells {
@@ -1070,6 +1122,49 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         }
     }
     Ok(counts)
+}
+
+/// Chooses the workbook's today (ruling L 1) and gives its source. A cell
+/// whose formula is `TODAY()` alone gives it as before (`cell`, or `none`
+/// when such cells disagree). Else the last-modified day, the day before
+/// and the day after are tried in that order: the first under which every
+/// second-set cell that calls `TODAY` agrees is taken; when none is, the
+/// saved day itself, and the cells' differences stay differences. No saved
+/// day: `none`, and `TODAY` stays refused.
+fn choose_today(loaded: &mut Loaded) -> &'static str {
+    if loaded.today_cells {
+        return if loaded.values.today.is_some() {
+            "cell"
+        } else {
+            "none"
+        };
+    }
+    let Some(saved) = loaded.saved else {
+        return "none";
+    };
+    let calls: Vec<&Candidate> = loaded
+        .second
+        .iter()
+        .filter(|c| c.functions.contains("TODAY"))
+        .collect();
+    for (day, source) in [
+        (saved, "saved_day"),
+        (saved - 1.0, "day_before"),
+        (saved + 1.0, "day_after"),
+    ] {
+        loaded.values.today = Some(day);
+        let all_agree = calls.iter().all(|c| {
+            let mut local = Counts::new();
+            let mut diag = Counts::new();
+            one(c, true, &loaded.values, &mut local, &mut diag);
+            outcome(&local).starts_with("agree.")
+        });
+        if all_agree {
+            return source;
+        }
+    }
+    loaded.values.today = Some(saved);
+    "saved_day"
 }
 
 /// The criteria operands' counts of one workbook ([`criteria`]). Any
@@ -1255,7 +1350,10 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
         values.sheets.entry(own).or_insert(cells_of);
     }
     values.today = today_of(&todays);
+    let saved = saved_day(&mut package, values.epoch);
     Ok(Loaded {
+        today_cells: !todays.is_empty(),
+        saved,
         values,
         part2,
         first,
