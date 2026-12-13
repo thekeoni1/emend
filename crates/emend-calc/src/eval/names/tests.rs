@@ -256,3 +256,39 @@ fn every_name_on_a_cycle_is_refused_however_the_cycle_is_met() {
     assert_eq!(class(&mut g, "Cy_E"), Class::Name);
     assert_eq!(ev(&mut g, "Cy_F"), "2");
 }
+
+#[test]
+fn a_name_in_an_array_place_is_admitted_by_its_text() {
+    let mut g = data()
+        .name("", "Amounts", "Data!$A$1:$A$3")
+        .name("", "Alias", "Amounts")
+        .name("", "Doubled", "Data!$A$1:$A$3*2")
+        .name("", "Via", "Doubled")
+        .name("", "Rate", "0.5")
+        .name("", "Twice", "Rate*2")
+        .at(2, 5);
+    // A range name, and a name over a range name, pass.
+    assert_eq!(ev(&mut g, "SUMPRODUCT(Amounts)"), "6");
+    assert_eq!(ev(&mut g, "MATCH(3,Amounts,0)"), "3");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(Alias,Data!$B$1:$B$3)"), "140");
+    // A constant name, and a name over a constant formula, pass.
+    assert_eq!(ev(&mut g, "SUMPRODUCT(Rate)"), "0.5");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(Twice)"), "1");
+    assert_eq!(ev(&mut g, "SUMPRODUCT(-Twice)"), "-1");
+    // A name the caller does not give passes and gives #NAME?.
+    assert_eq!(ev(&mut g, "SUMPRODUCT(Nowhere)"), "#NAME?");
+    // A formula name over a range, and a name over one, are refused where
+    // Excel reads an array; outside an array place the name takes one cell
+    // by implicit intersection (rule 20).
+    for text in [
+        "SUMPRODUCT(Doubled)",
+        "MATCH(4,Doubled,0)",
+        "SUMPRODUCT(Via)",
+        "INDEX(Doubled,2)",
+        "SUMPRODUCT(-Amounts)",
+    ] {
+        let r = eval_in(&mut g, text).unwrap_err();
+        assert_eq!(r.class, Class::ArrayArgument, "{text}");
+    }
+    assert_eq!(ev(&mut g, "Doubled+0"), "4");
+}

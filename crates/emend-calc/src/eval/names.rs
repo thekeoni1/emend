@@ -30,6 +30,11 @@
 //!   formula is evaluated; past that the formula is refused as
 //!   [`Class::Name`] at the token that reached the name (planning's ruling
 //!   E 2).
+//! - A name in a place Excel reads as an array is admitted when its text is
+//!   itself admitted there: a reference form, or a text that holds no
+//!   reference, the names in it tested the same way; a name the caller
+//!   does not give is admitted (ruling E 1). Each name's two answers are
+//!   found once, here (`Names::form`).
 //!
 //! [`Class::Name`]: super::Class::Name
 
@@ -70,6 +75,9 @@ pub(crate) enum State {
 /// The names a formula reaches, each asked once.
 pub(crate) struct Names {
     entries: Vec<(Key, State)>,
+    /// Each entry's form in a place Excel reads as an array: (admitted
+    /// there, holds no reference).
+    forms: Vec<(bool, bool)>,
 }
 
 fn key(sheet: Option<&Sheet>, name: &str) -> Key {
@@ -171,16 +179,20 @@ impl Names {
             };
             entries.push((k, state));
         }
-        let mut names = Names { entries };
+        let mut names = Names {
+            entries,
+            forms: Vec::new(),
+        };
         names.bound();
         names
     }
 
     /// Refuses each name on a cycle of names or heading a chain longer than
-    /// [`MAX_DEPTH`]. The cycles are the strongly connected components
-    /// (Tarjan's method), read with a stack of its own, not recursion; a
-    /// component is found after every component it reaches, so heights are
-    /// found in that order.
+    /// [`MAX_DEPTH`], then finds each name's form in an array place. The
+    /// cycles are the strongly connected components (Tarjan's method), read
+    /// with a stack of its own, not recursion; a component is found after
+    /// every component it reaches, so heights and forms are found in that
+    /// order.
     fn bound(&mut self) {
         let n = self.entries.len();
         let children: Vec<Vec<usize>> = self
@@ -272,11 +284,43 @@ impl Names {
                 *state = State::Refused;
             }
         }
+        // Forms, in the same order: a name the caller does not give is
+        // admitted (#NAME? or a table's data) and may give an area; a
+        // refused name is refused when reached.
+        let mut forms: Vec<(bool, bool)> = self
+            .entries
+            .iter()
+            .map(|(_, state)| match state {
+                State::Missing => (true, false),
+                _ => (true, true),
+            })
+            .collect();
+        for &v in &order {
+            if let State::Body { formula, .. } = &self.entries[v].1 {
+                let lookup = |s: Option<&Sheet>, w: &str| {
+                    self.index(s, w).map_or((true, true), |i| forms[i])
+                };
+                let form = (
+                    super::read_as_array(&formula.expr, &lookup),
+                    super::holds_no_reference(&formula.expr, &lookup),
+                );
+                forms[v] = form;
+            }
+        }
+        self.forms = forms;
     }
 
     fn index(&self, sheet: Option<&Sheet>, name: &str) -> Option<usize> {
         let k = key(sheet, name);
         self.entries.iter().position(|(e, _)| *e == k)
+    }
+
+    /// A name's form in a place Excel reads as an array: (admitted there,
+    /// holds no reference); a name not asked is refused when reached, and
+    /// passes here.
+    pub(crate) fn form(&self, sheet: Option<&Sheet>, name: &str) -> (bool, bool) {
+        self.index(sheet, name)
+            .map_or((true, true), |i| self.forms[i])
     }
 
     /// What a name gives; `None` for a name not asked (not expected).

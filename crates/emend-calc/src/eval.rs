@@ -778,7 +778,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
             qualifier,
             arguments,
             ..
-        } => call(name, qualifier.is_some(), arguments, tasks, ctx)?,
+        } => call(name, qualifier.is_some(), arguments, read.names, tasks, ctx)?,
         Expr::Array(array) => return Err(refuse(Class::Array, read.at(array.open.at))),
         Expr::Group { inner, .. } => tasks.push(Task::Eval(inner, ctx)),
         Expr::Prefix { ops, operand } => {
@@ -831,6 +831,7 @@ fn call<'a>(
     name: &Token,
     qualified: bool,
     arguments: &'a [Argument],
+    names: &Names,
     tasks: &mut Vec<Task<'a>>,
     ctx: Ctx,
 ) -> Result<(), Refusal> {
@@ -856,10 +857,11 @@ fn call<'a>(
         Function::Slope => true,
         _ => false,
     };
+    let form = |sheet: Option<&Sheet>, written: &str| names.form(sheet, written);
     if arguments
         .iter()
         .enumerate()
-        .any(|(i, arg)| as_array(i) && arg.value.as_ref().is_some_and(|e| !read_as_array(e)))
+        .any(|(i, arg)| as_array(i) && arg.value.as_ref().is_some_and(|e| !read_as_array(e, &form)))
     {
         return Err(functions::refused(Class::ArrayArgument, at, &upper));
     }
@@ -884,25 +886,43 @@ fn call<'a>(
     Ok(())
 }
 
-/// Whether an argument Excel reads as an array may be here (planning's
-/// rulings I 1 and K 2): a reference form ([`reference_or_literal`]), or an
-/// expression that holds no reference, name, table reference or call
-/// anywhere (`-1`, `2*3`), whose value is the same read as an array or as
-/// one value.
-fn read_as_array(expr: &Expr) -> bool {
-    reference_or_literal(expr) || holds_no_reference(expr)
+/// A name's form in a place Excel reads as an array, by its sheet and its
+/// text as written: (admitted there, holds no reference) (`Names::form`).
+type NameForm<'f> = dyn Fn(Option<&Sheet>, &str) -> (bool, bool) + 'f;
+
+/// The form of a name as written in a formula; a name not asked of the
+/// caller is refused when reached, and passes here.
+fn name_form(token: &Token, qualifier: Option<&Qualifier>, form: &NameForm<'_>) -> (bool, bool) {
+    let sheet = qualifier.map(|q| sheet_of(token, q));
+    if !names::asked(sheet.as_ref()) {
+        return (true, true);
+    }
+    form(sheet.as_ref(), own_text(token, qualifier))
 }
 
-/// Whether an expression holds no reference, name, table reference or call
-/// anywhere. Read with a stack of its own, not recursion.
-fn holds_no_reference(expr: &Expr) -> bool {
+/// Whether an argument Excel reads as an array may be here (specs/0063
+/// rulings I 1 and K 2, specs/0065 ruling E 1): a reference form
+/// ([`reference_or_literal`]), or an expression that holds no reference,
+/// table reference or call anywhere (`-1`, `2*3`), whose value is the same
+/// read as an array or as one value. A name is tested by its text
+/// (`form`).
+fn read_as_array(expr: &Expr, form: &NameForm<'_>) -> bool {
+    reference_or_literal(expr, form) || holds_no_reference(expr, form)
+}
+
+/// Whether an expression holds no reference, table reference or call
+/// anywhere, nor a name whose text holds one. Read with a stack of its
+/// own, not recursion.
+fn holds_no_reference(expr: &Expr, form: &NameForm<'_>) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
         match e {
-            Expr::Reference { .. }
-            | Expr::Name { .. }
-            | Expr::Structured { .. }
-            | Expr::Call { .. } => return false,
+            Expr::Name { token, qualifier } => {
+                if !name_form(token, qualifier.as_ref(), form).1 {
+                    return false;
+                }
+            }
+            Expr::Reference { .. } | Expr::Structured { .. } | Expr::Call { .. } => return false,
             Expr::Number(_)
             | Expr::Text(_)
             | Expr::Boolean(_)
@@ -921,15 +941,20 @@ fn holds_no_reference(expr: &Expr) -> bool {
 
 /// Whether an expression is a reference, a name, a table reference, those
 /// joined by the range operator, a literal, or one of those in parentheses.
-/// A name and a table reference pass (planning's ruling K 2): each gives
-/// the area or the value it names when reached. Read with a stack of its
-/// own, not recursion.
-fn reference_or_literal(expr: &Expr) -> bool {
+/// A table reference passes (specs/0063 ruling K 2): it gives the area it
+/// names when reached. A name passes when its text is admitted in an array
+/// place (specs/0065 ruling E 1). Read with a stack of its own, not
+/// recursion.
+fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
         match e {
+            Expr::Name { token, qualifier } => {
+                if !name_form(token, qualifier.as_ref(), form).0 {
+                    return false;
+                }
+            }
             Expr::Reference { .. }
-            | Expr::Name { .. }
             | Expr::Structured { .. }
             | Expr::Number(_)
             | Expr::Text(_)
