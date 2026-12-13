@@ -74,6 +74,16 @@
 //! for every fixed key, 0 included, then the summary lines. Exit status 0
 //! when every workbook was read; 1 when not; 2 on a usage or directory
 //! error.
+//!
+//! With `--graph <corpus directory>` (`specs/0065`, "The survey for part 5
+//! (P1)", planning's ruling A; `graph`): the defined names by kind and
+//! scope and their use, the table spans by form and place, the tool's own
+//! graph over every formula cell, and the once-volatile cells by what
+//! `--compare` now does with them. It prints, under the same rule, one
+//! line per count of a workbook that is not 0, then `total` for every key
+//! seen and every fixed key, 0 included, then the summary lines, each part
+//! that must add up said so. Exit status 0 when every workbook was read and
+//! every part adds up; 1 when not; 2 on a usage or directory error.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -83,6 +93,7 @@ mod analyse;
 mod book;
 mod byfunction;
 mod compare;
+mod graph;
 mod proof;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -92,7 +103,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -318,6 +329,7 @@ enum Mode {
     Compare,
     Functions,
     Criteria,
+    Graph,
 }
 
 fn main() -> ExitCode {
@@ -340,11 +352,13 @@ fn main() -> ExitCode {
         [flag, dir] if flag == "--compare" => (Mode::Compare, dir),
         [flag, dir] if flag == "--functions" => (Mode::Functions, dir),
         [flag, dir] if flag == "--criteria" => (Mode::Criteria, dir),
+        [flag, dir] if flag == "--graph" => (Mode::Graph, dir),
         [dir]
             if dir != "--proof"
                 && dir != "--compare"
                 && dir != "--functions"
-                && dir != "--criteria" =>
+                && dir != "--criteria"
+                && dir != "--graph" =>
         {
             (Mode::Survey, dir)
         }
@@ -400,6 +414,17 @@ fn main() -> ExitCode {
             })
             .collect();
         print_criteria(&books, other_files, &mut out)
+    } else if mode == Mode::Graph {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = fs::read(&path)
+                    .map_err(|_| ())
+                    .and_then(|bytes| graph::book(&bytes));
+                (id, result)
+            })
+            .collect();
+        print_graph(&books, other_files, &mut out)
     } else {
         let books: Vec<_> = paths
             .into_iter()
@@ -649,6 +674,113 @@ fn print_criteria(
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
     let _ = writeln!(out, "summary\toperands\t{operands}");
     let _ = writeln!(out, "summary\twhole\t{}", if whole { "yes" } else { "no" });
+    whole
+}
+
+/// Prints the `--graph` counts: one line per count of a workbook that is
+/// not 0, then `total` for every key seen and every fixed key, 0 included,
+/// then the summary, a line for each part that must add up. Whether it is
+/// whole: every workbook read and every part adds up.
+fn print_graph(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(graph::keys());
+    keys.insert("workbook.read".to_string());
+    keys.insert("workbook.unreadable".to_string());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let sum = |prefix: &str| -> u64 {
+        totals
+            .iter()
+            .filter(|(k, _)| k.starts_with(prefix))
+            .map(|(_, n)| *n)
+            .sum()
+    };
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let names = get("name.defined");
+    let cells = get("graph.cells");
+    let spans = get("table.spans");
+    let volatile = get("volatile.cells");
+    let checks = [
+        ("names_are_the_kinds", names, sum("name.kind.")),
+        (
+            "names_are_the_scopes",
+            names,
+            get("name.scope.workbook") + get("name.scope.sheet"),
+        ),
+        ("table_spans_are_the_forms", spans, sum("table.form.")),
+        ("table_spans_are_the_places", spans, sum("table.sheet.")),
+        (
+            "graph_cells_are_read_plus_not_read",
+            cells,
+            [
+                "read",
+                "unlexed",
+                "member_out_of_grid",
+                "member_without_master",
+                "empty_text",
+            ]
+            .iter()
+            .map(|k| get(&format!("graph.cells.{k}")))
+            .sum(),
+        ),
+        (
+            "graph_cells_are_with_plus_no_formula_precedent",
+            cells,
+            get("graph.cells.with_formula_precedent") + get("graph.cells.no_formula_precedent"),
+        ),
+        (
+            "volatile_cells_are_their_outcomes",
+            volatile,
+            compare::SETS
+                .iter()
+                .map(|set| sum(&format!("volatile.{set}.")))
+                .sum::<u64>()
+                + sum("volatile.not_compared."),
+        ),
+    ];
+    let _ = writeln!(out, "summary\tdefined_names\t{names}");
+    let _ = writeln!(out, "summary\ttable_spans\t{spans}");
+    let _ = writeln!(out, "summary\tgraph_cells\t{cells}");
+    let _ = writeln!(out, "summary\tgraph_edges\t{}", get("graph.edges"));
+    let _ = writeln!(out, "summary\tvolatile_cells\t{volatile}");
+    let mut add_up = true;
+    for (line, whole, parts) in checks {
+        let _ = writeln!(out, "summary\t{line}\t{}", yes(whole == parts));
+        add_up &= whole == parts;
+    }
+    let whole = add_up && get("workbook.unreadable") == 0 && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
     whole
 }
 

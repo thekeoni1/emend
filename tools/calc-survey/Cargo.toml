@@ -10,12 +10,13 @@ publish = false
 # (P1)": a workspace tool that is not packaged. It reads each workbook through
 # emend's cell reader and splits each formula with `emend::refs::spans`
 # (feature `refs`); the defined names come from `Workbook::defined_names`
-# (feature `metadata`). Its `--proof` mode parses each formula text with
-# emend-calc's parser and prints it back (specs/0061, "The parser (P2)"). It
-# depends on nothing else. Its tests build small fictional workbooks with
-# `zip`, pinned as the core pins it, already in the lock file.
+# (feature `metadata`); its `--graph` mode reads each worksheet's tables
+# (feature `tables`, specs/0065 P1). Its `--proof` mode parses each formula
+# text with emend-calc's parser and prints it back (specs/0061, "The parser
+# (P2)"). It depends on nothing else. Its tests build small fictional
+# workbooks with `zip`, pinned as the core pins it, already in the lock file.
 [dependencies]
-emend = { path = "../../crates/emend", features = ["refs", "metadata"] }
+emend = { path = "../../crates/emend", features = ["refs", "metadata", "tables"] }
 emend-calc = { path = "../../crates/emend-calc" }
 
 [dev-dependencies]

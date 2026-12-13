@@ -1171,6 +1171,36 @@ fn choose_today(loaded: &mut Loaded) -> &'static str {
     "saved_day"
 }
 
+/// The producer key of one workbook (`producer.<excel|other|absent>`),
+/// for `--graph`.
+pub(crate) fn producer_key<R: Read + Seek + 'static>(reader: R) -> Result<&'static str, ()> {
+    let mut package = Package::open(reader).map_err(|_| ())?;
+    Ok(producer(&mut package))
+}
+
+/// Each compared cell's set and outcome (as [`outcome`] gives it), by its
+/// sheet's name in lower case and its (row, column), with today chosen as
+/// [`book()`] chooses it; for `--graph`'s once-volatile cells
+/// (`specs/0065`, "The survey for part 5 (P1)").
+pub(crate) type Outcomes = HashMap<(String, (u32, u32)), (&'static str, String)>;
+
+/// The outcomes of one workbook ([`Outcomes`]).
+pub(crate) fn outcomes<R: Read + Seek + 'static>(reader: R) -> Result<Outcomes, ()> {
+    let mut loaded = load(reader)?;
+    choose_today(&mut loaded);
+    let mut out = Outcomes::new();
+    let sets = [&loaded.part2, &loaded.first, &loaded.second];
+    for (set, cells) in SETS.iter().zip(sets) {
+        for c in cells {
+            let mut local = Counts::new();
+            let mut diag = Counts::new();
+            one(c, *set != "part2", &loaded.values, &mut local, &mut diag);
+            out.insert((c.own.clone(), c.at), (*set, outcome(&local)));
+        }
+    }
+    Ok(out)
+}
+
 /// The criteria operands' counts of one workbook ([`criteria`]). Any
 /// refusal of emend's reader makes the whole workbook unreadable.
 pub fn criteria_book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
