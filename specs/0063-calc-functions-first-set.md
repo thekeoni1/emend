@@ -1,6 +1,7 @@
 # 0063: Milestone 11 part 3, functions, first set
 
-Status: APPROVED 2026-12-13 (the maintainer, in the planning
+Status: DONE and PUSHED 2026-12-13 (main at 30b779d, no tag).
+APPROVED 2026-12-13 (the maintainer, in the planning
 session: decisions 1 and 2 A). Follows
 `specs/0062-calc-values-and-operators.md`.
 
@@ -168,7 +169,7 @@ close-out pushes main with no tag.
 | P2 | areas, calls, logic and arithmetic | DONE 2026-12-13 (doc 3da4494, code 0528acc, record 283cfba local; rulings D to G; one correction owed in P3) |
 | P3 | aggregates and criteria | DONE 2026-12-13 (doc eab4cf7, code 36d1fac + 5aa3fe6 + f3051e1, record 1f2b4f8 local; rulings H to K) |
 | P4 | lookup, the comparison, the size | DONE 2026-12-13 (doc 3421e2d, code b9562f9 to 609bab5 (eight commits), record 72438ff local; rulings L to S) |
-| Close | the close-out push | briefed 2026-12-13 (ruling T) |
+| Close | the close-out push | DONE and PUSHED 2026-12-13 (main at 30b779d, 23 commits, no tag; record 7808221 local) |
 
 ## Out of scope
 
@@ -861,3 +862,104 @@ P4 is DONE.
    maintainer's typed authorisation in the implementing session,
    the push, the post, the independent check, the record commit
    local, STOP.
+
+## Planning ruling U: the close-out's pre dry run (2026-12-13)
+
+The pre dry run (log 4a1722ef..., driver e06135ae..., doc commit
+30b779d with its two blobs equal to the brief) ended 205 as
+expected, 1 not, 0 FINDING, exit 1. The one "no" is the count of
+message lines that hold a home path: 1, in 20a1a94's message,
+where the P1 check's answer quotes the search pattern itself in
+backticks. Planning read the line from git: the root's name and
+no directory after it. No message in the range holds a real path;
+the privacy scan of the range is 23 commits, 3571 blobs, 0
+findings; every commit's author and committer address is the
+host's no-reply one.
+
+1. The check keeps its pattern and its meaning. It gains a
+   second count: lines that hold the root's name followed by a
+   name (a real path) must be 0. The first count must be exactly
+   1, in 20a1a94 alone, and that line must equal the quoted line.
+   A control shows a planted real path counts in both.
+2. From now on a commit message does not quote a search pattern
+   that the range checks look for; the record file may.
+3. A second pre dry run with that change alone, then the stop
+   report.
+
+## Planning ruling V: the second pre dry run and the word (2026-12-13)
+
+Planning read the driver b92f2320... as a diff against the first
+(45 lines, the two home-path counts and their controls) and
+against part 2's close-out driver where it speaks of the remote
+(it pushes nothing and tags nothing), and the second pre dry log
+8e849d8b... (2860 lines; 213 as-expected, 0 not, 0 FINDING, exit
+0, 0 lines with a real path, ASCII alone). Planning's own read of
+the remote: main at 3c6dc15, the four tags as they were. The tree
+is clean at 30b779d.
+
+1. Planning's word for the push of main, 23 commits (3c6dc15 to
+   30b779d), no tag, after the logged pre ends with nothing
+   unexpected. The maintainer's typed authorisation in the
+   implementing session is still needed; this ruling is not it.
+2. The push is `main` alone to `origin`, no force, no tags.
+3. Then the post with the clock offset before the run reads, the
+   independent check, the record commit local, STOP.
+
+## Planning verification: the close-out (2026-12-13)
+
+Read from primaries, not from the report.
+
+- The remote, by planning's own read after the push: main at
+  30b779df727e, the four tags as they were (v0.1.0 cf727f70,
+  v0.1.1 635aabad, v0.1.2 8bc601f0, v0.2.0 fcc73104).
+- The workflow runs of the pushed head, by planning's own read:
+  `ci` 49112136422 and `msrv` 49112136337, both completed with
+  success.
+- The record commit 7808221 holds nine files under
+  `records/logs/m11p3-close/` and nothing else. Each blob's hash
+  equals the reported one: `pre.log` 7b9ceb3c, `post.log`
+  e0935e5f, `dry1-pre.log` 4a1722ef, `dry2-pre.log` 8e849d8b,
+  `close.sh` b92f2320, `close-dry1.sh` e06135ae,
+  `push-output.txt` 6f200193, `README.md` 0f954222,
+  `independent-check-1.md` e4f2fb74.
+- `pre.log`: 2860 lines, the driver's hash b92f2320 in its head,
+  exit 0. `post.log`: 2040 lines, 195 as expected, 0 not, 0
+  FINDING, exit 0; the three clock samples (50.9, 51.6 and 51.3
+  seconds) stand before the run reads.
+- `push-output.txt`: the pre-push scan of 23 commits, 3571 blobs,
+  0 findings, then main 3c6dc15 to 30b779d. No tag, no force.
+- The nine files hold no real home path and ASCII alone.
+  Planning's privacy scan of 30b779d to 7808221: 1 commit, 3516
+  blobs, 0 findings. The record's message ends with the
+  Co-Authored-By line alone; its two addresses are the host's
+  no-reply one.
+- The order, from the two sessions' own records: planning's word
+  (ruling V) left at 07:50:38Z, the logged pre began at
+  07:50:40Z, the maintainer typed the authorisation in the
+  implementing session at 12:52:01Z, and the runs of the pushed
+  head were created at 12:55:07Z.
+
+## Planning ruling W: the close-out report's points (2026-12-13)
+
+1. Planning's word came before the logged pre. Ruling V is that
+   word and it was sent two seconds before the run began (the
+   times above). No finding.
+2. Two pre dry runs where ruling T 4 says one: the first failed
+   one check, ruling U named the fix, and the second ran with
+   that fix alone. That is the rule for a failed run, kept.
+   Rulings U and V went by message while the tree had to stay
+   clean and are written here now.
+3. The steps beyond ruling T 3 (tests on both targets, the
+   comparison file against P4's, the core budget, the summary
+   line) come with part 2's driver, which T 3 names as the base.
+   Accepted.
+4. The record's message names the check's file and hash and does
+   not repeat its answer. Accepted, and it is the rule from now
+   on wherever the answer quotes a searched pattern (ruling U 2).
+   The answer stays verbatim in the record file.
+5. One word covered the logged pre and the push (ruling V 1).
+   No second word was owed after the pre.
+6. Three points of the check go to the next close-out driver:
+   the home-path check reads the whole log, its last lines too;
+   the driver's head comment names the log as well as the
+   messages; the repair tests run once.
