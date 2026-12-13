@@ -1,0 +1,199 @@
+//! Tests of the comparison over small fictional workbooks: two worksheets,
+//! Home and Data, and a shared strings table.
+
+use super::*;
+use std::io::{Cursor, Write};
+
+use zip::write::SimpleFileOptions;
+
+/// A fictional workbook: Home's row 1 holds `home`, Data's row 1 holds
+/// `data` (the `<c>` elements as given); the shared strings are "ab" (0)
+/// and "3" (1); the defined name Rate.
+fn book_of(home: &str, data: &str) -> Cursor<Vec<u8>> {
+    let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opts = SimpleFileOptions::default();
+    let sheet = |cells: &str| {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">{cells}</row></sheetData></worksheet>"#
+        )
+    };
+    let parts: [(&str, String); 7] = [
+        (
+            "[Content_Types].xml",
+            r#"<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>"#.to_string(),
+        ),
+        (
+            "_rels/.rels",
+            r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#.to_string(),
+        ),
+        (
+            "xl/workbook.xml",
+            r#"<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Home" sheetId="1" r:id="rId1"/><sheet name="Data" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="Rate">Home!$A$1</definedName></definedNames></workbook>"#.to_string(),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            r#"<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>"#.to_string(),
+        ),
+        (
+            "xl/sharedStrings.xml",
+            r#"<?xml version="1.0" encoding="UTF-8"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="2" uniqueCount="2"><si><t>ab</t></si><si><t>3</t></si></sst>"#.to_string(),
+        ),
+        ("xl/worksheets/sheet1.xml", sheet(home)),
+        ("xl/worksheets/sheet2.xml", sheet(data)),
+    ];
+    for (name, data) in parts {
+        zip.start_file(name, opts).expect("start");
+        zip.write_all(data.as_bytes()).expect("write");
+    }
+    let mut cursor = zip.finish().expect("finish");
+    cursor.set_position(0);
+    cursor
+}
+
+fn run(home: &str, data: &str) -> Counts {
+    book(book_of(home, data)).expect("the fictional workbook reads")
+}
+
+fn n(c: &Counts, key: &str) -> u64 {
+    c.get(key).copied().unwrap_or(0)
+}
+
+#[test]
+fn only_the_plans_part2_cells_are_read() {
+    // A part2 formula; a function (part3_4); a defined name (part5); no
+    // cached value (kept); a shared member (part5); an array (kept).
+    let c = run(
+        r#"<c r="A1"><v>2</v></c><c r="B1"><f>A1*3</f><v>6</v></c><c r="C1"><f>ROUND(A1,0)</f><v>2</v></c><c r="D1"><f>Rate+1</f><v>3</v></c><c r="E1"><f>A1+1</f></c><c r="F1"><f t="shared" ref="F1:G1" si="0">A1+1</f><v>3</v></c><c r="G1"><f t="shared" si="0"/><v>3</v></c><c r="H1"><f t="array" ref="H1">A1</f><v>2</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "compare.read"), 2);
+    assert_eq!(n(&c, "compare.evaluated"), 2);
+    assert_eq!(n(&c, "agree.same_double"), 2);
+}
+
+#[test]
+fn the_survey_and_the_comparison_count_the_same_part2_cells() {
+    let home = r#"<c r="A1"><v>2</v></c><c r="B1"><f>A1*3</f><v>6</v></c><c r="C1"><f>Data!A1&amp;"x"</f><v>1x</v></c><c r="D1"><f>[1]Ext!A1</f><v>1</v></c><c r="E1"><f>"open</f><v>1</v></c><c r="F1"><f>A1 B1</f><v>1</v></c>"#;
+    let data = r#"<c r="A1"><v>1</v></c><c r="B1"><f>Home!A1-1</f><v>1</v></c>"#;
+    let survey = crate::book::survey(book_of(home, data)).expect("reads");
+    let c = run(home, data);
+    assert_eq!(n(&c, "compare.read"), n(&survey, "plan.part2"));
+    assert_eq!(n(&c, "compare.read"), 4);
+}
+
+#[test]
+fn precedents_are_read_from_each_kind_of_cached_value_and_another_sheet() {
+    let c = run(
+        r#"<c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="C1" t="b"><v>1</v></c><c r="D1" t="e"><v>#N/A</v></c><c r="E1" t="inlineStr"><is><t>q</t></is></c><c r="F1" t="str"><f>A1&amp;E1</f><v>abq</v></c><c r="G1"><f>B1*2+C1</f><v>7</v></c><c r="H1" t="e"><f>D1+1</f><v>#N/A</v></c><c r="I1"><f>Data!A1+Z9</f><v>4</v></c><c r="J1" t="b"><f>'Data'!B1=TRUE</f><v>0</v></c>"#,
+        r#"<c r="A1"><v>4</v></c><c r="B1" t="str"><v>TRUE</v></c>"#,
+    );
+    assert_eq!(n(&c, "compare.read"), 5);
+    assert_eq!(n(&c, "agree.text"), 1);
+    assert_eq!(n(&c, "agree.same_double"), 2);
+    assert_eq!(n(&c, "agree.error"), 1);
+    // A text "TRUE" compared with a boolean is not equal.
+    assert_eq!(n(&c, "agree.boolean"), 1);
+}
+
+#[test]
+fn agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds() {
+    let c = run(
+        r#"<c r="A1"><v>0.1</v></c><c r="B1"><f>A1+0.2</f><v>0.30000000000000004</v></c><c r="C1"><f>A1+0.2</f><v>0.3</v></c><c r="D1"><f>A1*2</f><v>0.3</v></c><c r="E1"><f>A1-0.1</f><v>1E-3</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "agree.same_double"), 1);
+    assert_eq!(n(&c, "agree.digits_15"), 1);
+    assert_eq!(n(&c, "differ.number"), 2);
+    assert_eq!(n(&c, "gap.1e-3_to_1"), 1);
+    assert_eq!(n(&c, "gap.1_or_more"), 1);
+    assert_eq!(n(&c, "gap.computed_zero"), 1);
+    assert_eq!(n(&c, "differ.number.holds.multiply"), 1);
+    assert_eq!(n(&c, "differ.number.holds.subtract"), 1);
+    assert_eq!(n(&c, "differ.number.holds.reference"), 2);
+    assert_eq!(n(&c, "differ.number.holds.number"), 2);
+}
+
+#[test]
+fn a_gap_falls_in_one_band_each() {
+    assert_eq!(gap_band(0.0), "gap.under_1e-15");
+    assert_eq!(gap_band(1e-15), "gap.1e-15_to_1e-12");
+    assert_eq!(gap_band(5e-10), "gap.1e-12_to_1e-9");
+    assert_eq!(gap_band(1e-6), "gap.1e-6_to_1e-3");
+    assert_eq!(gap_band(0.5), "gap.1e-3_to_1");
+    assert_eq!(gap_band(1.0), "gap.1_or_more");
+    assert_eq!(gap_band(2.0), "gap.1_or_more");
+}
+
+#[test]
+fn differences_of_text_boolean_error_kind_and_error_against_value() {
+    let c = run(
+        r#"<c r="A1" t="str"><f>"a"&amp;"b"</f><v>AB</v></c><c r="B1" t="b"><f>1=1</f><v>0</v></c><c r="C1" t="e"><f>1/0</f><v>#N/A</v></c><c r="D1" t="str"><f>1+1</f><v>2</v></c><c r="E1" t="e"><f>1+1</f><v>#VALUE!</v></c><c r="F1"><f>"a"&amp;"b"</f><v/></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "differ.text"), 1);
+    assert_eq!(n(&c, "differ.boolean"), 1);
+    assert_eq!(n(&c, "differ.error"), 1);
+    assert_eq!(n(&c, "differ.error.div0_na"), 1);
+    assert_eq!(n(&c, "differ.kind"), 2);
+    assert_eq!(n(&c, "differ.kind.number_text"), 1);
+    assert_eq!(n(&c, "differ.kind.text_empty"), 1);
+    assert_eq!(n(&c, "differ.error_value"), 1);
+    assert_eq!(n(&c, "differ.error_value.number_error"), 1);
+}
+
+#[test]
+fn refusals_by_class_and_the_callers_reasons() {
+    let c = run(
+        r#"<c r="A1" t="d"><v>2026-01-01</v></c><c r="B1"><f>A1:A2</f><v>1</v></c><c r="C1"><f>A1+1</f><v>1</v></c><c r="D1"><f>Nowhere!A1+1</f><v>1</v></c><c r="E1"><f>Data:Home!A1+1</f><v>1</v></c>"#,
+        r#"<c r="A1"><v>x</v></c><c r="B1"><f>A1+1</f><v>1</v></c>"#,
+    );
+    assert_eq!(n(&c, "compare.refused"), 5);
+    assert_eq!(n(&c, "refused.area"), 1);
+    assert_eq!(n(&c, "refused.cell_refused"), 4);
+    assert_eq!(n(&c, "cell_refused.date"), 1);
+    assert_eq!(n(&c, "cell_refused.unknown_sheet"), 1);
+    assert_eq!(n(&c, "cell_refused.sheet_range"), 1);
+    assert_eq!(n(&c, "cell_refused.unreadable"), 1);
+}
+
+#[test]
+fn the_keys_are_fixed_and_name_every_class() {
+    let keys = keys();
+    assert!(keys.iter().all(|k| {
+        k.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
+        })
+    }));
+    for class in eval::Class::ALL {
+        assert!(keys.contains(&format!("refused.{}", class.key())));
+    }
+    let mut sorted = keys.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(sorted.len(), keys.len());
+}
+
+#[test]
+fn a_package_that_is_not_a_workbook_is_unreadable() {
+    assert!(book(Cursor::new(b"not a zip".to_vec())).is_err());
+}
+
+#[test]
+fn the_printout_holds_ids_keys_and_counts_alone() {
+    let c = run(
+        r#"<c r="A1" t="s"><v>0</v></c><c r="B1" t="str"><f>A1&amp;"zz"</f><v>abzz</v></c>"#,
+        "",
+    );
+    let mut out = Vec::new();
+    let whole = crate::print_compare(&[("000000000001".to_string(), Ok(c))], 0, &mut out);
+    let out = String::from_utf8(out).expect("utf-8");
+    assert!(whole);
+    assert!(!out.contains("abzz") && !out.contains("Home") && !out.contains("B1"));
+    assert!(out.contains("000000000001\tagree.text\t1\n"));
+    assert!(out.contains("summary\tformulas_read\t1\n"));
+    assert!(out.contains("summary\twhole\tyes\n"));
+    for line in out.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        assert_eq!(fields.len(), 3, "{line}");
+    }
+}

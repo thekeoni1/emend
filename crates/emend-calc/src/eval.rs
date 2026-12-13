@@ -39,12 +39,19 @@
 //!   gives the number 0, as Excel shows it.
 //! - A deleted sheet's reference (`#REF!A1`) is `#REF!`, the caller not
 //!   asked.
+//! - An error literal whose text is not one of the fifteen of
+//!   [`ErrorValue`] is `#NAME?`. (The parser reads only the fifteen, so
+//!   this is not expected to be reached.)
+//! - A number literal too large for a double (`1E999`) is `#NUM!`.
 //!
 //! # Refusals
 //!
 //! What a later part gives meaning to is refused with a [`Refusal`]: its
 //! [`Class`], a counted key, and the byte position of the token it was
-//! found at. The first refusal in evaluation order is returned.
+//! found at. The first refusal in evaluation order is returned, with one
+//! exception: a chain's range, union or intersection operator is refused
+//! when the chain is reached, before any of its operands is read, so
+//! `SUM(1) A1` is refused as `intersection_operator`, not `function`.
 //!
 //! # Limits
 //!

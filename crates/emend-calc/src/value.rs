@@ -36,7 +36,8 @@
 //!   number, dates and times are not read: such a text is `#VALUE!` in
 //!   arithmetic.
 //! - [`compare`]: two texts are compared character by character after each
-//!   is lower-cased by Unicode's simple rule, not by a locale's collation.
+//!   is lower-cased by Unicode's full mapping (`char::to_lowercase`, so
+//!   one character may become two), not by a locale's collation.
 //!   Two numbers are compared exactly, as doubles, with no 15-digit
 //!   tolerance.
 //! - A text longer than 32767 UTF-16 code units made by `&` is `#VALUE!`.

@@ -513,6 +513,21 @@ fn the_first_refusal_in_evaluation_order_is_returned() {
 }
 
 #[test]
+fn a_chains_range_union_or_intersection_is_refused_before_its_operands() {
+    // specs/0062 ruling J 2: the operator is refused when the chain is
+    // reached, before the function or name before it is read.
+    assert_eq!(
+        refused("SUM(1) A1"),
+        Refusal {
+            class: Class::IntersectionOperator,
+            at: 6
+        }
+    );
+    assert_eq!(refused("(Rate,A1)").class, Class::UnionOperator);
+    assert_eq!(refused("(SUM(1):A1)").class, Class::RangeOperator);
+}
+
+#[test]
 fn evaluation_needs_a_small_stack() {
     // As the parser's test: 64 KiB, the evaluator does not recurse.
     let run = || {

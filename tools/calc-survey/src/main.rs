@@ -32,6 +32,16 @@
 //! refused, and refused by class), then the summary lines. Exit status 0
 //! when every workbook was read, read = parsed + refused and none printed
 //! back unequal; 1 when not; 2 on a usage or directory error.
+//!
+//! With `--compare <corpus directory>`, the comparison (`specs/0062`, "The
+//! comparison (P3)", ruling K; `compare`): each formula cell the plan puts
+//! under `plan.part2`, evaluated by `emend-calc` from its precedents'
+//! cached values and compared with its own cached value. It prints, under
+//! the same rule, one line per count of a workbook that is not 0, then
+//! `total` for every comparison key, 0 included, then the summary lines.
+//! Exit status 0 when every workbook was read and read = evaluated +
+//! refused + unparsed; 1 when not; 2 on a usage or directory error. A
+//! difference does not change the exit status.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -39,6 +49,7 @@ mod functions;
 
 mod analyse;
 mod book;
+mod compare;
 mod proof;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,7 +59,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -266,6 +277,14 @@ fn print(books: &[(String, Result<Counts, ()>)], other_files: u64, out: &mut imp
     whole
 }
 
+/// What a run does.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Survey,
+    Proof,
+    Compare,
+}
+
 fn main() -> ExitCode {
     // A panic's payload or location could carry nothing private today, but
     // the rule is that no path prints anything but fixed text.
@@ -281,9 +300,10 @@ fn main() -> ExitCode {
         print_rules(&mut out);
         return ExitCode::SUCCESS;
     }
-    let (proof, dir) = match args.as_slice() {
-        [flag, dir] if flag == "--proof" => (true, dir),
-        [dir] if dir != "--proof" => (false, dir),
+    let (mode, dir) = match args.as_slice() {
+        [flag, dir] if flag == "--proof" => (Mode::Proof, dir),
+        [flag, dir] if flag == "--compare" => (Mode::Compare, dir),
+        [dir] if dir != "--proof" && dir != "--compare" => (Mode::Survey, dir),
         _ => {
             let _ = writeln!(io::stderr(), "error: {USAGE}");
             return ExitCode::from(2);
@@ -292,7 +312,7 @@ fn main() -> ExitCode {
     let Some((paths, other_files)) = corpus(dir) else {
         return ExitCode::from(2);
     };
-    let whole = if proof {
+    let whole = if mode == Mode::Proof {
         let books: Vec<_> = paths
             .into_iter()
             .map(|(id, path)| {
@@ -303,6 +323,17 @@ fn main() -> ExitCode {
             })
             .collect();
         print_proof(&books, other_files, &mut out)
+    } else if mode == Mode::Compare {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| compare::book(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print_compare(&books, other_files, &mut out)
     } else {
         let books: Vec<_> = paths
             .into_iter()
@@ -406,6 +437,80 @@ fn print_proof(
         && get("proof.unequal") == 0
         && get("workbook.unreadable") == 0
         && !books.is_empty();
+    let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    whole
+}
+
+/// Prints the comparison: one line per count of a workbook that is not 0,
+/// then `total` for every comparison key, 0 included, then the summary.
+/// Whether it is whole: every workbook read, and read = evaluated + refused
+/// + unparsed.
+fn print_compare(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(compare::keys());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let agree: u64 = totals
+        .iter()
+        .filter(|(k, _)| k.starts_with("agree."))
+        .map(|(_, n)| *n)
+        .sum();
+    let differ = ["number", "text", "boolean", "error", "kind", "error_value"]
+        .iter()
+        .map(|k| get(&format!("differ.{k}")))
+        .sum::<u64>();
+    let accounted = get("compare.read")
+        == get("compare.evaluated") + get("compare.refused") + get("compare.unparsed");
+    let compared = get("compare.evaluated") == agree + differ;
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\tformulas_read\t{}", get("compare.read"));
+    let _ = writeln!(out, "summary\tevaluated\t{}", get("compare.evaluated"));
+    let _ = writeln!(out, "summary\trefused\t{}", get("compare.refused"));
+    let _ = writeln!(out, "summary\tunparsed\t{}", get("compare.unparsed"));
+    let _ = writeln!(out, "summary\tagree\t{agree}");
+    let _ = writeln!(out, "summary\tdiffer\t{differ}");
+    let _ = writeln!(
+        out,
+        "summary\tread_is_evaluated_plus_refused_plus_unparsed\t{}",
+        yes(accounted)
+    );
+    let _ = writeln!(
+        out,
+        "summary\tevaluated_is_agree_plus_differ\t{}",
+        yes(compared)
+    );
+    let whole = accounted && compared && get("workbook.unreadable") == 0 && !books.is_empty();
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
     whole
 }

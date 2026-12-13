@@ -5,13 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek};
 
-use emend::cells::{CellKind, FormulaKind};
+use emend::cells::{CellKind, Formula, FormulaKind};
 use emend::package::{Package, SheetKind};
 
-use crate::analyse::{self, Context, Counts, Flags, add};
+use crate::analyse::{self, Context, Counts, Facts, Flags, add};
 
 /// The cached value's class.
-fn cached_key(kind: CellKind, value: Option<&str>) -> &'static str {
+pub(crate) fn cached_key(kind: CellKind, value: Option<&str>) -> &'static str {
     let Some(value) = value else {
         return "cached.none";
     };
@@ -27,15 +27,46 @@ fn cached_key(kind: CellKind, value: Option<&str>) -> &'static str {
 
 /// What kind of formula cell, for the plan.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Shape {
+pub(crate) enum Shape {
     Plain,
     Array,
     DataTable,
     Member,
 }
 
+/// What the survey reads of one formula cell before its plan key: a shared
+/// formula's member (its `si`), an empty text, or a text with its shape and
+/// facts. The survey and the comparison (`compare`) both take a cell's plan
+/// through this and [`plan_key`], so they put the same cells under
+/// `plan.part2`.
+pub(crate) enum Step {
+    /// A shared formula's member, by its master's `si`.
+    Member(u32),
+    /// A formula whose text is empty.
+    EmptyText,
+    /// A formula text, its shape and what `analyse` read of it.
+    Text(Shape, Facts),
+}
+
+/// The step of one formula cell.
+pub(crate) fn step(formula: &Formula, ctx: &Context<'_>) -> Step {
+    let shape = match formula.kind {
+        FormulaKind::Normal | FormulaKind::Shared { master: true, .. } => Shape::Plain,
+        FormulaKind::Shared {
+            index,
+            master: false,
+        } => return Step::Member(index),
+        FormulaKind::Array => Shape::Array,
+        FormulaKind::DataTable => Shape::DataTable,
+    };
+    if formula.text.is_empty() {
+        return Step::EmptyText;
+    }
+    Step::Text(shape, analyse::analyse(&formula.text, ctx))
+}
+
 /// The one plan key a formula cell is counted under.
-fn plan_key(flags: Option<Flags>, shape: Shape, cached: &str) -> &'static str {
+pub(crate) fn plan_key(flags: Option<Flags>, shape: Shape, cached: &str) -> &'static str {
     let Some(f) = flags else {
         return "plan.kept.member_without_master";
     };
@@ -133,39 +164,30 @@ pub fn survey<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             add(&mut counts, "formula.cells", 1);
             let cached = cached_key(cell.kind, cell.value.as_deref());
             add(&mut counts, cached, 1);
-            let shape = match formula.kind {
-                FormulaKind::Normal => {
-                    add(&mut counts, "formula.normal", 1);
-                    Shape::Plain
-                }
-                FormulaKind::Shared { master: true, .. } => {
-                    add(&mut counts, "formula.shared_master", 1);
-                    Shape::Plain
-                }
-                FormulaKind::Shared {
-                    index,
-                    master: false,
-                } => {
-                    add(&mut counts, "formula.shared_member", 1);
+            add(
+                &mut counts,
+                match formula.kind {
+                    FormulaKind::Normal => "formula.normal",
+                    FormulaKind::Shared { master: true, .. } => "formula.shared_master",
+                    FormulaKind::Shared { master: false, .. } => "formula.shared_member",
+                    FormulaKind::Array => "formula.array",
+                    FormulaKind::DataTable => "formula.data_table",
+                },
+                1,
+            );
+            let (shape, facts) = match step(formula, &ctx) {
+                Step::Member(index) => {
                     members.push((index, cached));
                     continue;
                 }
-                FormulaKind::Array => {
-                    add(&mut counts, "formula.array", 1);
-                    Shape::Array
+                Step::EmptyText => {
+                    add(&mut counts, "formula.empty_text", 1);
+                    add(&mut counts, "plan.kept.unlexed", 1);
+                    continue;
                 }
-                FormulaKind::DataTable => {
-                    add(&mut counts, "formula.data_table", 1);
-                    Shape::DataTable
-                }
+                Step::Text(shape, facts) => (shape, facts),
             };
-            if formula.text.is_empty() {
-                add(&mut counts, "formula.empty_text", 1);
-                add(&mut counts, "plan.kept.unlexed", 1);
-                continue;
-            }
             add(&mut counts, "formula.texts", 1);
-            let facts = analyse::analyse(&formula.text, &ctx);
             holds(&mut counts, &facts.flags);
             for (key, n) in &facts.counts {
                 add(&mut counts, key, *n);
