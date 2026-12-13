@@ -188,6 +188,16 @@ fn edate_keeps_the_day_or_the_month_end() {
     assert_eq!(d("EDATE(1,-1)"), NUM);
 }
 
+/// Choice 5: a boolean is read as a number, so TRUE is serial 1
+/// (1900-01-01) and FALSE serial 0.
+#[test]
+fn edate_reads_a_boolean_as_a_number() {
+    assert_eq!(d("EDATE(TRUE,1)"), "32");
+    assert_eq!(d("EDATE(FALSE,1)"), "31");
+    assert_eq!(d("EDATE(43845,TRUE)"), "43876");
+    assert_eq!(d("EDATE(A6,0)"), "1");
+}
+
 #[test]
 fn eomonth_gives_the_last_day() {
     assert_eq!(d("EOMONTH(43845,0)"), "43861");
@@ -211,6 +221,29 @@ fn edate_and_eomonth_in_february_1900() {
     // In the 1904 system the 1900 calendar is not reached; 1904 is a leap
     // year.
     assert_eq!(d4("EOMONTH(0,1)"), d4("DATE(1904,2,29)"));
+}
+
+/// Choice 5, as for `EDATE`.
+#[test]
+fn eomonth_reads_a_boolean_as_a_number() {
+    assert_eq!(d("EOMONTH(TRUE,0)"), "31");
+    // FALSE is serial 0, 31 December 1899 (choice 4): a month on is
+    // January 1900.
+    assert_eq!(d("EOMONTH(FALSE,1)"), "31");
+    assert_eq!(d("EOMONTH(FALSE,2)"), "60");
+    assert_eq!(d("EOMONTH(43845,TRUE)"), "43890");
+    assert_eq!(d("EOMONTH(A6,0)"), "31");
+}
+
+/// Choice 5: a start or an end that is a boolean is a serial. Serials 1
+/// to 7 are Sunday to Saturday as Excel counts them, so 2 to 6 are the
+/// working days.
+#[test]
+fn networkdays_reads_a_boolean_start_or_end_as_a_number() {
+    assert_eq!(d("NETWORKDAYS(TRUE,7)"), "5");
+    assert_eq!(d("NETWORKDAYS(A6,7)"), "5");
+    assert_eq!(d("NETWORKDAYS(7,TRUE)"), "-5");
+    assert_eq!(d("NETWORKDAYS(FALSE,TRUE)"), "0");
 }
 
 #[test]
@@ -245,12 +278,14 @@ fn networkdays_takes_holidays_as_an_area_or_a_value() {
     assert_eq!(d("NETWORKDAYS(43831,43861,43831)"), "22");
     assert_eq!(d("NETWORKDAYS(43831,43861,A3:A4)"), "21");
     assert_eq!(d("NETWORKDAYS(43831,43861,A3:A3)"), "22");
-    // The same date twice counts once; one outside the dates is not
-    // counted; a holiday on a Saturday is not counted.
+    // A union of areas is refused, as everywhere in the evaluator (the
+    // same date twice is tried in an area below).
     assert_eq!(
         d("NETWORKDAYS(43831,43861,(A3,A3))"),
         "refused union_operator"
     );
+    // A holiday outside the dates (A1, serial 60) is not counted, nor is
+    // one on a Saturday (2020-01-04).
     assert_eq!(d("NETWORKDAYS(43831,43861,A1)"), "23");
     assert_eq!(d("NETWORKDAYS(43831,43861,43834)"), "23");
     assert_eq!(d("NETWORKDAYS(43861,43831,A3:A4)"), "-21");
@@ -360,9 +395,9 @@ fn refused_as_not_read(text: &str) -> bool {
 
 /// A text outside the forms read is refused when Excel may read it as a
 /// date or a time (planning's ruling C 1): each case on both sides of its
-/// line, the refused text first. The test keeps its P1 name.
+/// line, the refused text first.
 #[test]
-fn datevalue_refuses_an_order_the_region_decides() {
+fn datevalue_refuses_a_text_excel_may_read_as_a_date() {
     for (refused, not) in [
         // An ASCII digit.
         ("Jan 5", "Jan"),
