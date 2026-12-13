@@ -10,6 +10,11 @@ use zip::write::SimpleFileOptions;
 /// `data` (the `<c>` elements as given); the shared strings are "ab" (0)
 /// and "3" (1); the defined name Rate.
 fn book_of(home: &str, data: &str) -> Cursor<Vec<u8>> {
+    book_with_app(home, data, None)
+}
+
+/// As [`book_of`], with a `docProps/app.xml` entry holding `app` when given.
+fn book_with_app(home: &str, data: &str, app: Option<&str>) -> Cursor<Vec<u8>> {
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default();
     let sheet = |cells: &str| {
@@ -41,6 +46,10 @@ fn book_of(home: &str, data: &str) -> Cursor<Vec<u8>> {
         ("xl/worksheets/sheet1.xml", sheet(home)),
         ("xl/worksheets/sheet2.xml", sheet(data)),
     ];
+    if let Some(app) = app {
+        zip.start_file("docProps/app.xml", opts).expect("start");
+        zip.write_all(app.as_bytes()).expect("write");
+    }
     for (name, data) in parts {
         zip.start_file(name, opts).expect("start");
         zip.write_all(data.as_bytes()).expect("write");
@@ -225,4 +234,92 @@ fn the_printout_holds_ids_keys_and_counts_alone() {
         let fields: Vec<&str> = line.split('\t').collect();
         assert_eq!(fields.len(), 3, "{line}");
     }
+}
+
+#[test]
+fn the_stored_digits_of_a_numbers_text() {
+    let cases: &[(&str, Option<u8>)] = &[
+        ("0", Some(0)),
+        ("1200", Some(2)),
+        ("1.50", Some(3)),
+        ("0.000123", Some(3)),
+        ("-1.2345678901234567E-5", Some(17)),
+        ("123456789012345", Some(15)),
+        ("1E+20", Some(1)),
+        ("0.30000000000000004", Some(17)),
+        ("2.5", Some(2)),
+        ("abc", None),
+        ("1e", None),
+        ("1.2.3", None),
+        ("", None),
+        (".", None),
+    ];
+    for (text, want) in cases {
+        assert_eq!(stored_digits(text), *want, "{text:?}");
+    }
+    assert_eq!(digit_band(0), "1_to_12");
+    assert_eq!(digit_band(12), "1_to_12");
+    assert_eq!(digit_band(13), "13_to_15");
+    assert_eq!(digit_band(15), "13_to_15");
+    assert_eq!(digit_band(16), "16");
+    assert_eq!(digit_band(17), "17_or_more");
+}
+
+#[test]
+fn the_digit_bands_by_outcome_and_of_the_precedents() {
+    // Ruling M (a) and (b). A1 is stored with 1 digit, E1 with 15.
+    let c = run(
+        r#"<c r="A1"><v>0.1</v></c><c r="E1"><v>123456789.123456</v></c><c r="B1"><f>A1*3</f><v>0.30000000000000004</v></c><c r="C1"><f>A1*3</f><v>0.3</v></c><c r="D1"><f>A1+E1</f><v>5</v></c><c r="F1"><f>2+3</f><v>6</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "digits.cached.same_double.17_or_more"), 1);
+    assert_eq!(n(&c, "digits.cached.digits_15.1_to_12"), 1);
+    assert_eq!(n(&c, "digits.cached.differ.1_to_12"), 2);
+    assert_eq!(n(&c, "digits.precedent_fewest.1_to_12"), 1);
+    assert_eq!(n(&c, "digits.precedent_most.13_to_15"), 1);
+    assert_eq!(n(&c, "digits.precedent_none"), 1);
+}
+
+#[test]
+fn the_producer_is_read_from_the_extended_properties() {
+    // Ruling M (c): one key per workbook; the text is never kept.
+    let app = |body: &str| {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?><Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">{body}</Properties>"#
+        )
+    };
+    let producer_of = |app: Option<String>| {
+        let c = book(book_with_app("", "", app.as_deref())).expect("reads");
+        ["producer.excel", "producer.other", "producer.absent"]
+            .into_iter()
+            .filter(|k| n(&c, k) == 1)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        producer_of(Some(app("<Application>Microsoft Excel</Application>"))),
+        ["producer.excel"]
+    );
+    assert_eq!(
+        producer_of(Some(app("<Application>SomeOtherTool</Application>"))),
+        ["producer.other"]
+    );
+    assert_eq!(
+        producer_of(Some(app("<DocSecurity>0</DocSecurity>"))),
+        ["producer.absent"]
+    );
+    assert_eq!(producer_of(None), ["producer.absent"]);
+    assert_eq!(application("<ap:Application>X</ap:Application>"), Some("X"));
+    let mut out = Vec::new();
+    let c = book(book_with_app(
+        "",
+        "",
+        Some(&app("<Application>SomeOtherTool</Application>")),
+    ))
+    .expect("reads");
+    crate::print_compare(&[("000000000001".to_string(), Ok(c))], 0, &mut out);
+    assert!(
+        !String::from_utf8(out)
+            .expect("utf-8")
+            .contains("SomeOtherTool")
+    );
 }

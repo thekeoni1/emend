@@ -51,6 +51,21 @@
 //!   `opgap.no_magnitude` when no such number is above 0;
 //! - `differ.number.formula_precedent`, the differences with at least one
 //!   precedent that is itself a formula cell.
+//!
+//! Three more (planning's ruling M), to test how the numbers were stored:
+//! - for every compared number, the significant digits of the cached
+//!   value's stored text ([`stored_digits`]), in bands, by outcome:
+//!   `digits.cached.<same_double|digits_15|differ>.<band>`;
+//! - for a number difference, the same bands for the numeric precedent
+//!   whose stored text has the fewest digits and the one with the most
+//!   (`digits.precedent_fewest.<band>`, `digits.precedent_most.<band>`),
+//!   and `digits.precedent_none` when the formula read no numeric
+//!   precedent;
+//! - per workbook, one of `producer.excel`, `producer.other` and
+//!   `producer.absent`: whether the package entry `docProps/app.xml` (the
+//!   name Excel writes; the root relationship is not followed) holds an
+//!   `Application` element whose text is `Microsoft Excel`; absent when the
+//!   entry or the element is missing. The text is compared and dropped.
 
 use std::collections::HashMap;
 use std::io::{Read, Seek};
@@ -78,6 +93,89 @@ const GAP_BANDS: [(f64, &str); 6] = [
     (1e-3, "gap.1e-6_to_1e-3"),
     (1.0, "gap.1e-3_to_1"),
 ];
+
+/// The digit bands of [`digit_band`].
+const DIGIT_BANDS: [&str; 4] = ["1_to_12", "13_to_15", "16", "17_or_more"];
+
+/// The significant digits of a number's stored text (ruling M (a)): the
+/// mantissa's digits, its sign, point and exponent not counted, leading
+/// zeros not counted, and an integer's trailing zeros not counted. `None`
+/// for a text that is not a number's. A zero has no significant digit and
+/// gives 0.
+fn stored_digits(text: &str) -> Option<u8> {
+    let t = text.strip_prefix(['-', '+']).unwrap_or(text);
+    let mantissa = match t.find(['e', 'E']) {
+        Some(i) => {
+            let exp = t[i + 1..].strip_prefix(['-', '+']).unwrap_or(&t[i + 1..]);
+            if exp.is_empty() || !exp.bytes().all(|b| b.is_ascii_digit()) {
+                return None;
+            }
+            &t[..i]
+        }
+        None => t,
+    };
+    if mantissa.is_empty()
+        || !mantissa.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        || mantissa.bytes().filter(|b| *b == b'.').count() > 1
+        || !mantissa.bytes().any(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let mut sig = digits.trim_start_matches('0');
+    if !mantissa.contains('.') {
+        sig = sig.trim_end_matches('0');
+    }
+    u8::try_from(sig.len()).ok()
+}
+
+/// The band of a digit count: 0 to 12 is `1_to_12`.
+fn digit_band(n: u8) -> &'static str {
+    match n {
+        0..=12 => DIGIT_BANDS[0],
+        13..=15 => DIGIT_BANDS[1],
+        16 => DIGIT_BANDS[2],
+        _ => DIGIT_BANDS[3],
+    }
+}
+
+/// The producer key of a package (ruling M (c)).
+fn producer<R: Read + Seek>(package: &mut Package<R>) -> &'static str {
+    let Some(index) = package.part(b"docProps/app.xml") else {
+        return "producer.absent";
+    };
+    let mut bytes = Vec::new();
+    let Ok(mut part) = package.read_part(index) else {
+        return "producer.absent";
+    };
+    if part.read_to_end(&mut bytes).is_err() {
+        return "producer.absent";
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    match application(&text) {
+        None => "producer.absent",
+        Some(name) if name.trim() == "Microsoft Excel" => "producer.excel",
+        Some(_) => "producer.other",
+    }
+}
+
+/// The text of the first element whose local name is `Application`, with
+/// or without a namespace prefix.
+fn application(xml: &str) -> Option<&str> {
+    let mut from = 0;
+    while let Some(at) = xml[from..].find("Application>") {
+        let end_of_open = from + at + "Application>".len();
+        let before = &xml[..from + at];
+        let open = before.rfind('<')?;
+        let name = &before[open + 1..];
+        if !name.starts_with('/') && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b':') {
+            let close = xml[end_of_open..].find("</")?;
+            return Some(&xml[end_of_open..end_of_open + close]);
+        }
+        from = end_of_open;
+    }
+    None
+}
 
 /// The keys every comparison prints, 0 included.
 pub fn keys() -> Vec<String> {
@@ -128,6 +226,26 @@ pub fn keys() -> Vec<String> {
         .iter()
         .map(|k| (*k).to_string()),
     );
+    for outcome in ["same_double", "digits_15", "differ"] {
+        keys.extend(
+            DIGIT_BANDS
+                .iter()
+                .map(|b| format!("digits.cached.{outcome}.{b}")),
+        );
+    }
+    for which in ["precedent_fewest", "precedent_most"] {
+        keys.extend(DIGIT_BANDS.iter().map(|b| format!("digits.{which}.{b}")));
+    }
+    keys.extend(
+        [
+            "digits.precedent_none",
+            "producer.excel",
+            "producer.other",
+            "producer.absent",
+        ]
+        .iter()
+        .map(|k| (*k).to_string()),
+    );
     keys.extend(
         eval::Class::ALL
             .iter()
@@ -174,9 +292,16 @@ struct Book {
     sheets: HashMap<String, SheetValues>,
 }
 
-/// One sheet's cached values by (row, column), each with whether the cell
-/// holds a formula.
-type SheetValues = HashMap<(u32, u32), (Cached, bool)>;
+/// One sheet's cached values by (row, column).
+type SheetValues = HashMap<(u32, u32), Stored>;
+
+/// One cell's cached value, whether it holds a formula, and the digits of a
+/// number's stored text.
+struct Stored {
+    value: Cached,
+    formula: bool,
+    digits: Option<u8>,
+}
 
 /// The caller of one formula: its own sheet, why a cell was refused, the
 /// largest magnitude of a number it gave, and whether a cell it gave holds
@@ -187,6 +312,8 @@ struct Caller<'a> {
     refused: Option<&'static str>,
     magnitude: f64,
     formula_precedent: bool,
+    fewest: Option<u8>,
+    most: Option<u8>,
 }
 
 impl Cells for Caller<'_> {
@@ -203,14 +330,24 @@ impl Cells for Caller<'_> {
         };
         match cells.get(&(cell.row, cell.column)) {
             None => Some(Value::Empty),
-            Some((Ok(v), is_formula)) => {
-                self.formula_precedent |= *is_formula;
+            Some(Stored {
+                value: Ok(v),
+                formula,
+                digits,
+            }) => {
+                self.formula_precedent |= *formula;
                 if let Value::Number(n) = v {
                     self.magnitude = self.magnitude.max(n.abs());
+                    if let Some(d) = *digits {
+                        self.fewest = Some(self.fewest.map_or(d, |f| f.min(d)));
+                        self.most = Some(self.most.map_or(d, |m| m.max(d)));
+                    }
                 }
                 Some(v.clone())
             }
-            Some((Err(why), _)) => self.refuse(why),
+            Some(Stored {
+                value: Err(why), ..
+            }) => self.refuse(why),
         }
     }
 }
@@ -340,6 +477,9 @@ fn literal_magnitude(formula: &parser::Formula) -> f64 {
 struct Operands {
     magnitude: f64,
     formula_precedent: bool,
+    fewest: Option<u8>,
+    most: Option<u8>,
+    cached_digits: Option<u8>,
 }
 
 /// Compares a computed value with the cached one, and counts it.
@@ -352,12 +492,41 @@ fn compare(
 ) {
     match (computed, cached) {
         (Value::Number(c), Ok(Value::Number(x))) => {
+            let outcome = if c == x {
+                "same_double"
+            } else if format!("{c:.14e}") == format!("{x:.14e}") {
+                "digits_15"
+            } else {
+                "differ"
+            };
+            if let Some(d) = operands.cached_digits {
+                add(
+                    counts,
+                    &format!("digits.cached.{outcome}.{}", digit_band(d)),
+                    1,
+                );
+            }
             if c == x {
                 add(counts, "agree.same_double", 1);
-            } else if format!("{c:.14e}") == format!("{x:.14e}") {
+            } else if outcome == "digits_15" {
                 add(counts, "agree.digits_15", 1);
             } else {
                 add(counts, "differ.number", 1);
+                match (operands.fewest, operands.most) {
+                    (Some(f), Some(m)) => {
+                        add(
+                            counts,
+                            &format!("digits.precedent_fewest.{}", digit_band(f)),
+                            1,
+                        );
+                        add(
+                            counts,
+                            &format!("digits.precedent_most.{}", digit_band(m)),
+                            1,
+                        );
+                    }
+                    _ => add(counts, "digits.precedent_none", 1),
+                }
                 let gap = (c - x).abs() / c.abs().max(x.abs());
                 add(counts, gap_band(gap), 1);
                 if *x == 0.0 {
@@ -434,7 +603,14 @@ fn key(e: ErrorValue) -> String {
 
 /// Evaluates one formula text against the book's cached values and counts
 /// the outcome.
-fn one(text: &str, own: &str, cached_value: &Cached, values: &Book, counts: &mut Counts) {
+fn one(
+    text: &str,
+    own: &str,
+    cached_value: &Cached,
+    cached_digits: Option<u8>,
+    values: &Book,
+    counts: &mut Counts,
+) {
     add(counts, "compare.read", 1);
     let Ok(formula) = parser::parse(text) else {
         add(counts, "compare.unparsed", 1);
@@ -446,6 +622,8 @@ fn one(text: &str, own: &str, cached_value: &Cached, values: &Book, counts: &mut
         refused: None,
         magnitude: 0.0,
         formula_precedent: false,
+        fewest: None,
+        most: None,
     };
     match eval::evaluate(&formula, &mut caller) {
         Err(refusal) => {
@@ -460,6 +638,9 @@ fn one(text: &str, own: &str, cached_value: &Cached, values: &Book, counts: &mut
             let operands = Operands {
                 magnitude: caller.magnitude,
                 formula_precedent: caller.formula_precedent,
+                fewest: caller.fewest,
+                most: caller.most,
+                cached_digits,
             };
             compare(&value, cached_value, &formula, &operands, counts);
         }
@@ -480,8 +661,9 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
     let mut values = Book {
         sheets: HashMap::new(),
     };
-    // The plan.part2 formulas: (own sheet in lower case, text, cached).
-    let mut part2: Vec<(String, String, Cached)> = Vec::new();
+    // The plan.part2 formulas: (own sheet in lower case, text, cached, the
+    // cached number's stored digits).
+    let mut part2: Vec<(String, String, Cached, Option<u8>)> = Vec::new();
     for sheet in workbook
         .sheets
         .iter()
@@ -498,24 +680,35 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         for cell in cells {
             let cell = cell.map_err(|_| ())?;
             let value = cached(cell.kind, cell.value.as_deref(), &sst);
+            let digits = match (&value, cell.kind) {
+                (Ok(Value::Number(_)), CellKind::Number) => {
+                    cell.value.as_deref().and_then(stored_digits)
+                }
+                _ => None,
+            };
             if let Some(formula) = &cell.formula
                 && let Step::Text(shape, facts) = book::step(formula, &ctx)
             {
                 let key = book::cached_key(cell.kind, cell.value.as_deref());
                 if book::plan_key(Some(facts.flags), shape, key) == "plan.part2" {
-                    part2.push((own.clone(), formula.text.clone(), value.clone()));
+                    part2.push((own.clone(), formula.text.clone(), value.clone(), digits));
                 }
             }
             cells_of.insert(
                 (cell.reference.row, cell.reference.col),
-                (value, cell.formula.is_some()),
+                Stored {
+                    value,
+                    formula: cell.formula.is_some(),
+                    digits,
+                },
             );
         }
         values.sheets.entry(own).or_insert(cells_of);
     }
     let mut counts = Counts::new();
-    for (own, text, value) in &part2 {
-        one(text, own, value, &values, &mut counts);
+    add(&mut counts, producer(&mut package), 1);
+    for (own, text, value, digits) in &part2 {
+        one(text, own, value, *digits, &values, &mut counts);
     }
     Ok(counts)
 }
