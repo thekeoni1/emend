@@ -1,0 +1,287 @@
+//! Tests of the functions of P2 (`specs/0063`, "Areas and calls (P2)"):
+//! each function, each argument rule and each rule the module documents
+//! as chosen. No corpus is read.
+
+use super::*;
+use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
+
+/// A grid: A1 1, A2 the text "x", A3 TRUE, A4 empty, A5 #DIV/0!, A6 0,
+/// B1 the text "TRUE", B2 2.5; the formula at `own` if given.
+fn grid(own: Option<(u32, u32)>) -> Grid {
+    Grid {
+        own,
+        ..Grid::default()
+    }
+    .with("", 1, 1, Value::Number(1.0))
+    .with("", 2, 1, Value::Text("x".into()))
+    .with("", 3, 1, Value::Boolean(true))
+    .with("", 5, 1, Value::Error(ErrorValue::Div0))
+    .with("", 6, 1, Value::Number(0.0))
+    .with("", 1, 2, Value::Text("TRUE".into()))
+    .with("", 2, 2, Value::Number(2.5))
+}
+
+fn on(own: Option<(u32, u32)>, text: &str) -> String {
+    match eval_in(&mut grid(own), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+fn g(text: &str) -> String {
+    on(None, text)
+}
+
+#[test]
+fn the_twelve_are_found_in_any_case_with_their_limits() {
+    assert_eq!(FUNCTIONS.len(), 12);
+    for (name, f, fewest, most) in FUNCTIONS {
+        assert_eq!(find(name), Some((f, fewest, most)));
+        assert!(fewest <= most);
+    }
+    assert_eq!(find("SUM"), None);
+    assert_eq!(ev("true()"), "TRUE");
+    assert_eq!(ev("Abs(-2)"), "2");
+}
+
+#[test]
+fn true_false_and_na() {
+    assert_eq!(ev("TRUE()"), "TRUE");
+    assert_eq!(ev("FALSE()"), "FALSE");
+    assert_eq!(ev("NA()"), NA);
+    assert_eq!(ev("TRUE()+1"), "2");
+}
+
+#[test]
+fn a_logical_is_read_from_numbers_booleans_empty_and_two_texts() {
+    assert_eq!(ev("NOT(0)"), "TRUE");
+    assert_eq!(ev("NOT(-0.5)"), "FALSE");
+    assert_eq!(ev("NOT(FALSE)"), "TRUE");
+    assert_eq!(ev("NOT(\"true\")"), "FALSE");
+    assert_eq!(ev("NOT(\"False\")"), "TRUE");
+    // Chosen: only TRUE and FALSE are read from a text.
+    assert_eq!(ev("NOT(\"1\")"), V);
+    assert_eq!(ev("NOT(\"yes\")"), V);
+    assert_eq!(ev("NOT(#N/A)"), NA);
+    assert_eq!(g("NOT(A4)"), "TRUE");
+    assert_eq!(g("NOT(B1)"), "FALSE");
+}
+
+#[test]
+fn not_takes_one_value_by_implicit_intersection() {
+    assert_eq!(on(Some((6, 3)), "NOT(A1:A6)"), "TRUE");
+    assert_eq!(on(Some((1, 3)), "NOT(A1:A6)"), "FALSE");
+    assert_eq!(on(Some((9, 3)), "NOT(A1:A6)"), V);
+    assert_eq!(
+        eval_in(&mut grid(None), "NOT(A1:A6)").unwrap_err().class,
+        Class::Area
+    );
+}
+
+#[test]
+fn and_over_values_written_as_arguments() {
+    assert_eq!(ev("AND(TRUE,1)"), "TRUE");
+    assert_eq!(ev("AND(TRUE,0)"), "FALSE");
+    assert_eq!(ev("AND(\"TRUE\",TRUE)"), "TRUE");
+    assert_eq!(ev("AND(\"x\",TRUE)"), V);
+    assert_eq!(ev("AND(1,#N/A,#DIV/0!)"), NA);
+    // An error after a FALSE is still the result.
+    assert_eq!(ev("AND(FALSE,#N/A)"), NA);
+    // Chosen: a missing argument is FALSE.
+    assert_eq!(ev("AND(TRUE,)"), "FALSE");
+}
+
+#[test]
+fn and_over_areas_skips_texts_and_empty_cells() {
+    // A1 1, A2 "x", A3 TRUE, A4 empty: the text and the empty cell skipped.
+    assert_eq!(g("AND(A1:A4)"), "TRUE");
+    assert_eq!(g("AND(A1:A4,A6)"), "FALSE");
+    // A reference to one cell is an area: its text is skipped.
+    assert_eq!(g("AND(A2,TRUE)"), "TRUE");
+    assert_eq!(g("AND(B1,TRUE)"), "TRUE");
+    // Nothing but texts and empty cells: #VALUE!.
+    assert_eq!(g("AND(A2,A4)"), V);
+    assert_eq!(g("AND(A2:A2)"), V);
+    // An error in an area is the result.
+    assert_eq!(g("AND(A1:A6)"), "#DIV/0!");
+    assert_eq!(g("AND(TRUE,A5)"), "#DIV/0!");
+    // Chosen: an empty value given as a value is skipped as an empty cell.
+    assert_eq!(g("AND(IFERROR(A4,0),TRUE)"), "TRUE");
+    // An area needs no own cell.
+    assert_eq!(g("AND(A:A)"), "#DIV/0!");
+}
+
+#[test]
+fn and_reads_a_refused_cell_as_a_refusal() {
+    let mut grid = Grid {
+        refuse_sheet: Some("Other".into()),
+        ..Grid::default()
+    };
+    let r = eval_in(&mut grid, "AND(TRUE,Other!A1:A2)").unwrap_err();
+    assert_eq!((r.class, r.at), (Class::CellRefused, 9));
+}
+
+#[test]
+fn if_takes_a_branch() {
+    assert_eq!(ev("IF(TRUE,1,2)"), "1");
+    assert_eq!(ev("IF(0,1,2)"), "2");
+    assert_eq!(ev("IF(\"false\",1,2)"), "2");
+    assert_eq!(ev("IF(\"x\",1,2)"), V);
+    assert_eq!(ev("IF(#N/A,1,2)"), NA);
+    // Chosen: two arguments and a false condition give FALSE; a branch
+    // written empty is 0; a missing condition is FALSE.
+    assert_eq!(ev("IF(FALSE,1)"), "FALSE");
+    assert_eq!(ev("IF(TRUE,,1)"), "0");
+    assert_eq!(ev("IF(FALSE,1,)"), "0");
+    assert_eq!(ev("IF(,1,2)"), "2");
+    assert_eq!(g("IF(A4,1,2)"), "2");
+    // The condition is one value: an area by implicit intersection.
+    assert_eq!(on(Some((3, 4)), "IF(A1:A6,\"y\",\"n\")"), "\"y\"");
+    assert_eq!(on(Some((6, 4)), "IF(A1:A6,\"y\",\"n\")"), "\"n\"");
+    assert_eq!(on(Some((2, 4)), "IF(A1:A6,\"y\",\"n\")"), V);
+}
+
+#[test]
+fn iferror_takes_the_alternative_for_an_error() {
+    assert_eq!(ev("IFERROR(1/0,5)"), "5");
+    assert_eq!(ev("IFERROR(#N/A,\"a\")"), "\"a\"");
+    assert_eq!(ev("IFERROR(3,5)"), "3");
+    assert_eq!(ev("IFERROR(\"t\",5)"), "\"t\"");
+    // Chosen: an empty cell is an empty value: 0 as the formula's value,
+    // the empty text in &.
+    assert_eq!(g("IFERROR(A4,5)"), "0");
+    assert_eq!(g("IFERROR(A4,5)&\"z\""), "\"z\"");
+    // Chosen: a missing first argument is 0; a missing alternative is 0.
+    assert_eq!(ev("IFERROR(,5)"), "0");
+    assert_eq!(ev("IFERROR(#N/A,)"), "0");
+    // The first argument is one value: an area by implicit intersection.
+    assert_eq!(on(Some((5, 3)), "IFERROR(A1:A6,7)"), "7");
+    assert_eq!(on(Some((1, 3)), "IFERROR(A1:A6,7)"), "1");
+    assert_eq!(on(Some((9, 3)), "IFERROR(A1:A6,7)"), "7");
+    assert_eq!(
+        eval_in(&mut grid(None), "IFERROR(A1:A6,7)")
+            .unwrap_err()
+            .class,
+        Class::Area
+    );
+}
+
+#[test]
+fn choose_picks_by_an_index_truncated_toward_zero() {
+    assert_eq!(ev("CHOOSE(1,\"a\",\"b\")"), "\"a\"");
+    assert_eq!(ev("CHOOSE(2.9,\"a\",\"b\")"), "\"b\"");
+    assert_eq!(ev("CHOOSE(0,\"a\",\"b\")"), V);
+    assert_eq!(ev("CHOOSE(0.5,\"a\",\"b\")"), V);
+    assert_eq!(ev("CHOOSE(3,\"a\",\"b\")"), V);
+    assert_eq!(ev("CHOOSE(-1,\"a\",\"b\")"), V);
+    assert_eq!(ev("CHOOSE(#N/A,\"a\",\"b\")"), NA);
+    // Chosen: the index is read as arithmetic reads it.
+    assert_eq!(ev("CHOOSE(TRUE,\"a\",\"b\")"), "\"a\"");
+    assert_eq!(ev("CHOOSE(\"2\",\"a\",\"b\")"), "\"b\"");
+    assert_eq!(ev("CHOOSE(\"x\",\"a\",\"b\")"), V);
+    // Chosen: a value written empty is 0.
+    assert_eq!(ev("CHOOSE(1,,\"b\")"), "0");
+    assert_eq!(g("CHOOSE(B2,10,20,30)"), "20");
+}
+
+#[test]
+fn isnumber_is_never_an_error() {
+    assert_eq!(ev("ISNUMBER(1)"), "TRUE");
+    assert_eq!(ev("ISNUMBER(\"1\")"), "FALSE");
+    assert_eq!(ev("ISNUMBER(TRUE)"), "FALSE");
+    assert_eq!(ev("ISNUMBER(#N/A)"), "FALSE");
+    assert_eq!(ev("ISNUMBER(1/0)"), "FALSE");
+    assert_eq!(g("ISNUMBER(A4)"), "FALSE");
+    assert_eq!(g("ISNUMBER(A1)"), "TRUE");
+    // Chosen: an area by implicit intersection; #VALUE! there is FALSE.
+    assert_eq!(on(Some((6, 3)), "ISNUMBER(A1:A6)"), "TRUE");
+    assert_eq!(on(Some((2, 3)), "ISNUMBER(A1:A6)"), "FALSE");
+    assert_eq!(on(Some((9, 3)), "ISNUMBER(A1:A6)"), "FALSE");
+}
+
+#[test]
+fn abs() {
+    assert_eq!(ev("ABS(-2.5)"), "2.5");
+    assert_eq!(ev("ABS(3)"), "3");
+    assert_eq!(ev("ABS(\"-4\")"), "4");
+    assert_eq!(ev("ABS(\"x\")"), V);
+    assert_eq!(ev("ABS(TRUE)"), "1");
+    assert_eq!(ev("ABS(#N/A)"), NA);
+    assert_eq!(g("ABS(A4)"), "0");
+}
+
+#[test]
+fn mod_takes_the_divisors_sign() {
+    assert_eq!(ev("MOD(7,3)"), "1");
+    assert_eq!(ev("MOD(-7,3)"), "2");
+    assert_eq!(ev("MOD(7,-3)"), "-2");
+    assert_eq!(ev("MOD(-7,-3)"), "-1");
+    assert_eq!(ev("MOD(6,3)"), "0");
+    assert_eq!(ev("MOD(5.5,2)"), "1.5");
+    assert_eq!(ev("MOD(7,0)"), "#DIV/0!");
+    assert_eq!(ev("MOD(7,)"), "#DIV/0!");
+    // The first argument's error first.
+    assert_eq!(ev("MOD(#N/A,0)"), NA);
+    assert_eq!(ev("MOD(\"x\",#N/A)"), V);
+    assert_eq!(ev("MOD(1,#N/A)"), NA);
+    // Chosen: no limit on the quotient; a tiny negative gives the divisor.
+    assert_eq!(ev("MOD(1E15,7)"), "6");
+    assert_eq!(ev("MOD(1E15+1,7)"), "0");
+    assert_eq!(ev("MOD(-1E-20,1)"), "1");
+}
+
+#[test]
+fn round_half_away_from_zero_at_fifteen_digits() {
+    assert_eq!(ev("ROUND(2.5,0)"), "3");
+    assert_eq!(ev("ROUND(-2.5,0)"), "-3");
+    assert_eq!(ev("ROUND(2.4,0)"), "2");
+    assert_eq!(ev("ROUND(1.005,2)"), "1.01");
+    // Chosen: the double below 2.675 rounds as 2.675 does.
+    assert_eq!(ev("ROUND(2.675,2)"), "2.68");
+    assert_eq!(ev("ROUND(-2.675,2)"), "-2.68");
+    assert_eq!(ev("ROUND(1234.5678,1)"), "1234.6");
+    // Negative digits.
+    assert_eq!(ev("ROUND(1250,-2)"), "1300");
+    assert_eq!(ev("ROUND(1249,-2)"), "1200");
+    assert_eq!(ev("ROUND(-1250,-2)"), "-1300");
+    assert_eq!(ev("ROUND(4,-1)"), "0");
+    assert_eq!(ev("ROUND(5,-1)"), "10");
+    assert_eq!(ev("ROUND(9.99,-3)"), "0");
+    assert_eq!(ev("ROUND(950,-3)"), "1000");
+    // Digits truncated toward 0.
+    assert_eq!(ev("ROUND(1.25,1.9)"), "1.3");
+    assert_eq!(ev("ROUND(125,-1.9)"), "130");
+    // More digits than 15 significant: unchanged.
+    assert_eq!(ev("ROUND(1/3,20)"), "0.333333333333333");
+    assert_eq!(ev("ROUND(1/3,1E10)"), "0.333333333333333");
+    assert_eq!(ev("ROUND(123,-1E10)"), "0");
+    assert_eq!(ev("ROUND(0,2)"), "0");
+    assert_eq!(ev("ROUND(\"x\",2)"), V);
+    assert_eq!(ev("ROUND(#N/A,#DIV/0!)"), NA);
+    assert_eq!(ev("ROUND(1.5,)"), "2");
+    // A rounding past the largest double is #NUM!.
+    assert_eq!(ev("ROUND(1.7976931348623157E308,-308)"), "#NUM!");
+}
+
+#[test]
+fn the_value_of_each_function_against_its_own_rule() {
+    // Each function in the twelve evaluated once more, in one table, so a
+    // change to dispatch shows here.
+    let cases = [
+        ("IF(1,\"a\")", "\"a\""),
+        ("IFERROR(NA(),1)", "1"),
+        ("AND(1,TRUE())", "TRUE"),
+        ("NOT(FALSE())", "TRUE"),
+        ("TRUE()", "TRUE"),
+        ("FALSE()", "FALSE"),
+        ("NA()", NA),
+        ("ISNUMBER(ABS(-1))", "TRUE"),
+        ("CHOOSE(3,1,2,MOD(9,4))", "1"),
+        ("ABS(-ROUND(-1.45,1))", "1.5"),
+        ("MOD(ROUND(7.6,0),3)", "2"),
+        ("ROUND(MOD(-1.25,1),1)", "0.8"),
+    ];
+    for (text, want) in cases {
+        assert_eq!(ev(text), want, "{text:?}");
+    }
+}

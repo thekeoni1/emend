@@ -3,8 +3,9 @@
 //! [`parser::parse`] reads a formula's text, as a cell's `f` element holds
 //! it, into a tree on `emend::refs::spans`, and [`parser::print_back`] writes
 //! a tree back to the same bytes. [`eval::evaluate`] gives the value of a
-//! tree that calls no function, from its cells' values
-//! (`specs/0062-calc-values-and-operators.md`); [`value`] holds the values
+//! tree from its cells' values (`specs/0062-calc-values-and-operators.md`),
+//! with areas and the functions of [`eval::functions`]
+//! (`specs/0063-calc-functions-first-set.md`); [`value`] holds the values
 //! and Excel's coercion rules.
 
 #![forbid(unsafe_code)]

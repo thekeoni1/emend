@@ -1,0 +1,319 @@
+//! The functions (`specs/0063-calc-functions-first-set.md`, "Areas and calls
+//! (P2)"): in P2 the nine of logic and information and the three of
+//! arithmetic.
+//!
+//! A call names a function of [`FUNCTIONS`], its name compared in ASCII
+//! upper case, or is refused as [`Class::Function`] with its name kept; a
+//! name with a qualifier (`[1]!F(...)`) is refused so. An argument count
+//! outside the function's limits is refused as [`Class::ArgumentCount`].
+//!
+//! `IF`, `IFERROR` and `CHOOSE` evaluate only the argument they take; the
+//! evaluator does that (`super`). The others take their arguments read left
+//! to right, and a function that reads a value from more than one argument
+//! takes the first argument's error first.
+//!
+//! # Arguments
+//!
+//! - Where one value is needed, an area gives one cell by implicit
+//!   intersection ([`super::area`]); with no own cell known, an area of more
+//!   than one cell is refused as [`Class::Area`].
+//! - A missing argument (the second of `MOD(1,)`) is an empty value: 0 in
+//!   arithmetic, `FALSE` as a logical.
+//! - A logical is read from a number (not 0 is `TRUE`), a boolean, an empty
+//!   value (`FALSE`), or the texts `TRUE` and `FALSE` in any case; any
+//!   other text is `#VALUE!`.
+//!
+//! # The functions
+//!
+//! - `TRUE()`, `FALSE()`: the boolean. `NA()`: `#N/A`.
+//! - `NOT(x)`: the logical of `x`, negated.
+//! - `AND(x, ...)`: `TRUE` when every logical read is `TRUE`. An argument
+//!   written as a value gives a logical as above. An area, a reference to
+//!   one cell included, gives the logical of each number and boolean in
+//!   it, row by row, and skips its texts and empty cells. An error in an
+//!   argument or an area is the result, the first in that order. With no
+//!   logical read at all the result is `#VALUE!`.
+//! - `IF(x, then, else)`: the logical of `x` takes `then` or `else`; the
+//!   one taken is the result as it is, a reference included.
+//! - `IFERROR(x, alternative)`: `x`'s value, or `alternative` when it is
+//!   an error.
+//! - `CHOOSE(i, v1, ...)`: `i` read as a number and truncated toward 0
+//!   picks one of the values; outside 1 to their count it is `#VALUE!`.
+//! - `ISNUMBER(x)`: whether `x`'s value is a number; never an error.
+//! - `ABS(x)`; `MOD(n, d)`; `ROUND(x, digits)`.
+//!
+//! # Choices where Excel's behaviour was not certain
+//!
+//! Each is a rule chosen here and named in the P2 stop report; the
+//! comparison of P4 and the Excel check of part 6 test them.
+//!
+//! - `ROUND`: `digits` is truncated toward 0. The number is first rounded
+//!   to 15 significant digits, as Excel shows it, and that decimal is then
+//!   rounded half away from 0, so `ROUND(2.675,2)` is 2.68 though the
+//!   double is below 2.675. Negative digits round to tens, hundreds and so
+//!   on (`ROUND(1250,-2)` is 1300); a rounding to more digits than 15
+//!   significant gives the number unchanged; one to fewer than the first
+//!   gives 0.
+//! - `MOD`: the result has the divisor's sign: the remainder of the
+//!   division, exact as the doubles give it, plus the divisor when the
+//!   signs differ, so `MOD(-1E-20,1)` is 1. A divisor of 0 is `#DIV/0!`.
+//!   No limit is put on the quotient (Excel 2007 and before gave `#NUM!`
+//!   from 2^27).
+//! - `AND`: a missing argument (`AND(TRUE,)`) is `FALSE`; an empty value
+//!   given as a value (as `IFERROR` gives for an empty cell) is skipped as
+//!   an empty cell is.
+//! - `IF`: takes 2 or 3 arguments, as Excel's own entry of the function
+//!   does (OpenFormula allows 1). With 2 and a false condition the result
+//!   is `FALSE`. A branch written but empty (`IF(TRUE,,1)`) is 0.
+//! - `CHOOSE`: the index is read as arithmetic reads it, so `TRUE` is 1
+//!   and the text `"2"` is 2. A value picked that is written but empty is 0.
+//! - `IFERROR`: its first argument is one value (an area gives one cell by
+//!   implicit intersection). An empty cell there gives an empty value: 0
+//!   as the formula's value, the empty text in `&`. A missing first
+//!   argument is 0.
+//! - `ISNUMBER`: an area gives one cell by implicit intersection; where
+//!   that is `#VALUE!` the result is `FALSE`.
+//! - A text read as a logical is `TRUE` or `FALSE` only; `"1"` and `"yes"`
+//!   are `#VALUE!`.
+//! - An argument count outside the limits is refused here; Excel does not
+//!   let such a formula be entered, and what it does with one in a file is
+//!   not known.
+
+use super::area::Area;
+use super::{Cells, Class, Item, Refusal, refuse_cell, scalar};
+use crate::value::{ErrorValue, Value};
+
+/// The functions of P2, with their argument limits: name, function,
+/// fewest, most.
+pub const FUNCTIONS: [(&str, Function, usize, usize); 12] = [
+    ("IF", Function::If, 2, 3),
+    ("IFERROR", Function::IfError, 2, 2),
+    ("AND", Function::And, 1, 255),
+    ("NOT", Function::Not, 1, 1),
+    ("TRUE", Function::True, 0, 0),
+    ("FALSE", Function::False, 0, 0),
+    ("NA", Function::Na, 0, 0),
+    ("ISNUMBER", Function::IsNumber, 1, 1),
+    ("CHOOSE", Function::Choose, 2, 255),
+    ("ABS", Function::Abs, 1, 1),
+    ("MOD", Function::Mod, 2, 2),
+    ("ROUND", Function::Round, 2, 2),
+];
+
+/// A function the evaluator knows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Function {
+    /// `IF`
+    If,
+    /// `IFERROR`
+    IfError,
+    /// `AND`
+    And,
+    /// `NOT`
+    Not,
+    /// `TRUE`
+    True,
+    /// `FALSE`
+    False,
+    /// `NA`
+    Na,
+    /// `ISNUMBER`
+    IsNumber,
+    /// `CHOOSE`
+    Choose,
+    /// `ABS`
+    Abs,
+    /// `MOD`
+    Mod,
+    /// `ROUND`
+    Round,
+}
+
+/// The function a name in ASCII upper case names, and its limits.
+pub(crate) fn find(upper: &str) -> Option<(Function, usize, usize)> {
+    FUNCTIONS
+        .iter()
+        .find(|(name, ..)| *name == upper)
+        .map(|&(_, f, fewest, most)| (f, fewest, most))
+}
+
+/// A value read as a logical.
+pub(crate) fn logical(v: &Value) -> Result<bool, ErrorValue> {
+    match v {
+        Value::Number(n) => Ok(*n != 0.0),
+        Value::Boolean(b) => Ok(*b),
+        Value::Empty => Ok(false),
+        Value::Text(t) if t.eq_ignore_ascii_case("TRUE") => Ok(true),
+        Value::Text(t) if t.eq_ignore_ascii_case("FALSE") => Ok(false),
+        Value::Text(_) => Err(ErrorValue::Value),
+        Value::Error(e) => Err(*e),
+    }
+}
+
+/// A function taking its arguments, all read, applied to them.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    cells: &mut C,
+) -> Result<Item, Refusal> {
+    let value = |v: Value| Ok(Item::Value(v));
+    let mut args = args.into_iter();
+    let mut next = |cells: &mut C| scalar(args.next().unwrap_or(Item::Missing), cells);
+    match f {
+        Function::True => value(Value::Boolean(true)),
+        Function::False => value(Value::Boolean(false)),
+        Function::Na => value(Value::Error(ErrorValue::NA)),
+        Function::Not => value(match logical(&next(cells)?) {
+            Ok(b) => Value::Boolean(!b),
+            Err(e) => Value::Error(e),
+        }),
+        Function::IsNumber => value(Value::Boolean(matches!(next(cells)?, Value::Number(_)))),
+        Function::Abs => value(match next(cells)?.to_number() {
+            Ok(n) => Value::number(n.abs()),
+            Err(e) => Value::Error(e),
+        }),
+        Function::Mod | Function::Round => {
+            let first = next(cells)?;
+            let second = next(cells)?;
+            let (n, d) = match (first.to_number(), second.to_number()) {
+                (Err(e), _) | (_, Err(e)) => return value(Value::Error(e)),
+                (Ok(n), Ok(d)) => (n, d),
+            };
+            value(if f == Function::Mod {
+                modulo(n, d)
+            } else {
+                round(n, d)
+            })
+        }
+        Function::And => and(args.collect(), cells).map(Item::Value),
+        // The evaluator takes these three itself, lazily.
+        Function::If | Function::IfError | Function::Choose => {
+            value(Value::Error(ErrorValue::Value))
+        }
+    }
+}
+
+/// `AND` over its arguments.
+fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+    let mut any = false;
+    let mut all = true;
+    let mut first_error: Option<ErrorValue> = None;
+    let mut take = |b: bool| {
+        any = true;
+        all &= b;
+    };
+    for arg in args {
+        if first_error.is_some() {
+            break;
+        }
+        match arg {
+            Item::Missing => take(false),
+            Item::Value(Value::Empty) => {}
+            Item::Value(v) => match logical(&v) {
+                Ok(b) => take(b),
+                Err(e) => first_error = Some(e),
+            },
+            Item::Area(area, at) => {
+                if let Some(e) = and_area(&area, at, cells, &mut take)? {
+                    first_error = Some(e);
+                }
+            }
+        }
+    }
+    Ok(match first_error {
+        Some(e) => Value::Error(e),
+        None if !any => Value::Error(ErrorValue::Value),
+        None => Value::Boolean(all),
+    })
+}
+
+/// `AND` over one area, row by row; its first error, if any.
+fn and_area<C: Cells + ?Sized>(
+    area: &Area,
+    at: usize,
+    cells: &mut C,
+    take: &mut impl FnMut(bool),
+) -> Result<Option<ErrorValue>, Refusal> {
+    for row in 1..=area.rows() {
+        for column in 1..=area.columns() {
+            match area
+                .value(row, column, cells)
+                .map_err(|_| refuse_cell(at))?
+            {
+                Value::Number(n) => take(n != 0.0),
+                Value::Boolean(b) => take(b),
+                Value::Error(e) => return Ok(Some(e)),
+                Value::Text(_) | Value::Empty => {}
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// `MOD(n, d)`: the divisor's sign.
+fn modulo(n: f64, d: f64) -> Value {
+    if d == 0.0 {
+        return Value::Error(ErrorValue::Div0);
+    }
+    let r = n % d;
+    if r != 0.0 && (r < 0.0) != (d < 0.0) {
+        Value::number(r + d)
+    } else {
+        Value::number(r)
+    }
+}
+
+/// `ROUND(n, digits)`: 15 significant digits, then half away from 0.
+fn round(n: f64, digits: f64) -> Value {
+    if n == 0.0 {
+        return Value::Number(0.0);
+    }
+    // At most 15 significant digits are kept, so a digits argument past
+    // 400 either way rounds as 400 does.
+    let digits = digits.trunc().clamp(-400.0, 400.0) as i64;
+    let printed = format!("{:.14e}", n.abs());
+    let Some((mantissa, exponent)) = printed.split_once('e') else {
+        return Value::number(n);
+    };
+    let Ok(exponent) = exponent.parse::<i64>() else {
+        return Value::number(n);
+    };
+    let figures: Vec<u64> = mantissa
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|b| u64::from(b - b'0'))
+        .collect();
+    // The number is 0.f1 f2 ... f15 times 10 to (exponent + 1); keep is
+    // how many of the figures stay.
+    let keep = exponent + 1 + digits;
+    if keep >= figures.len() as i64 {
+        return Value::number(n);
+    }
+    if keep < 0 {
+        return Value::Number(0.0);
+    }
+    let keep = keep as usize;
+    let mut kept = figures[..keep].iter().fold(0u64, |m, f| m * 10 + f);
+    if figures[keep] >= 5 {
+        kept += 1;
+    }
+    if kept == 0 {
+        return Value::Number(0.0);
+    }
+    let scale = exponent + 1 - keep as i64;
+    let magnitude: f64 = format!("{kept}e{scale}").parse().unwrap_or(f64::INFINITY);
+    Value::number(magnitude.copysign(n))
+}
+
+/// The class of a refused call, for [`super::evaluate`].
+pub(crate) fn refused(class: Class, at: usize, name: &str) -> Refusal {
+    Refusal {
+        class,
+        at,
+        function: Some(name.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,6 +1,8 @@
 //! Tests of the evaluator (`specs/0062`, "Values and operators (P2)", and
 //! ruling G): one per operator and operand-kind pair, each coercion rule,
-//! each error rule and each refusal class. No corpus is read.
+//! each error rule and each refusal class; and (`specs/0063`, "Areas and
+//! calls (P2)") areas, implicit intersection, the range operator and calls.
+//! The functions' own tests are in `functions/tests.rs`. No corpus is read.
 
 use std::collections::HashMap;
 
@@ -10,20 +12,30 @@ use crate::value::general;
 
 /// Cells by (sheet name, row, column); the formula's own sheet is "".
 #[derive(Default)]
-struct Grid {
-    cells: HashMap<(String, u32, u32), Value>,
-    asked: Vec<Cell>,
-    refuse_sheet: Option<String>,
+pub(crate) struct Grid {
+    pub(crate) cells: HashMap<(String, u32, u32), Value>,
+    pub(crate) asked: Vec<Cell>,
+    pub(crate) refuse_sheet: Option<String>,
+    pub(crate) own: Option<(u32, u32)>,
 }
 
 impl Grid {
-    fn with(mut self, sheet: &str, row: u32, column: u32, v: Value) -> Grid {
+    pub(crate) fn with(mut self, sheet: &str, row: u32, column: u32, v: Value) -> Grid {
         self.cells.insert((sheet.to_string(), row, column), v);
+        self
+    }
+
+    pub(crate) fn at(mut self, row: u32, column: u32) -> Grid {
+        self.own = Some((row, column));
         self
     }
 }
 
 impl Cells for Grid {
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        self.own
+    }
+
     fn value(&mut self, cell: &Cell) -> Option<Value> {
         self.asked.push(cell.clone());
         let sheet = cell
@@ -42,7 +54,7 @@ impl Cells for Grid {
     }
 }
 
-fn show(v: &Value) -> String {
+pub(crate) fn show(v: &Value) -> String {
     match v {
         Value::Number(n) => general(*n),
         Value::Text(t) => format!("{t:?}"),
@@ -52,16 +64,16 @@ fn show(v: &Value) -> String {
     }
 }
 
-fn eval_in(grid: &mut Grid, text: &str) -> Result<Value, Refusal> {
+pub(crate) fn eval_in(grid: &mut Grid, text: &str) -> Result<Value, Refusal> {
     let f = parse(text).unwrap_or_else(|r| panic!("{text:?} refused by the parser: {r:?}"));
     evaluate(&f, grid)
 }
 
-fn ev(text: &str) -> String {
+pub(crate) fn ev(text: &str) -> String {
     show(&eval_in(&mut Grid::default(), text).unwrap_or_else(|r| panic!("{text:?}: {r:?}")))
 }
 
-fn refused(text: &str) -> Refusal {
+pub(crate) fn refused(text: &str) -> Refusal {
     match eval_in(&mut Grid::default(), text) {
         Ok(v) => panic!("{text:?} evaluated to {}", show(&v)),
         Err(r) => r,
@@ -112,9 +124,9 @@ fn table(op: &str, expected: [[&str; 6]; 6]) {
     }
 }
 
-const V: &str = "#VALUE!";
-const NA: &str = "#N/A";
-const RF: &str = "#REF!";
+pub(crate) const V: &str = "#VALUE!";
+pub(crate) const NA: &str = "#N/A";
+pub(crate) const RF: &str = "#REF!";
 
 #[test]
 fn add_for_every_pair_of_kinds() {
@@ -463,14 +475,12 @@ fn a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked() {
 #[test]
 fn each_refusal_class() {
     let cases: &[(&str, Class, usize)] = &[
-        ("1+SUM(1)", Class::Function, 2),
         ("1+Rate", Class::Name, 2),
         ("Table1[Amount]*2", Class::Table, 0),
         ("{1,2}", Class::Array, 0),
         ("A1:B2", Class::Area, 0),
         ("1+A:A", Class::Area, 2),
         ("2:2", Class::Area, 0),
-        ("(A1):(B1)", Class::RangeOperator, 4),
         ("(A1,B1)", Class::UnionOperator, 3),
         ("A1 B1", Class::IntersectionOperator, 2),
     ];
@@ -479,7 +489,29 @@ fn each_refusal_class() {
             refused(text),
             Refusal {
                 class: *class,
-                at: *at
+                at: *at,
+                function: None
+            },
+            "{text:?}"
+        );
+    }
+    let calls: &[(&str, Class, usize, &str)] = &[
+        ("1+SUM(1)", Class::Function, 2, "SUM"),
+        ("1+sum(1)", Class::Function, 2, "SUM"),
+        ("[1]!Abs(1)", Class::Function, 0, "[1]!ABS"),
+        ("_xlfn.IFS(TRUE,1)", Class::Function, 0, "_XLFN.IFS"),
+        ("1+ABS()", Class::ArgumentCount, 2, "ABS"),
+        ("ABS(1,2)", Class::ArgumentCount, 0, "ABS"),
+        ("IF(TRUE)", Class::ArgumentCount, 0, "IF"),
+        ("NA(1)", Class::ArgumentCount, 0, "NA"),
+    ];
+    for (text, class, at, name) in calls {
+        assert_eq!(
+            refused(text),
+            Refusal {
+                class: *class,
+                at: *at,
+                function: Some((*name).to_string())
             },
             "{text:?}"
         );
@@ -492,7 +524,8 @@ fn each_refusal_class() {
         eval_in(&mut grid, "1+Other!A1"),
         Err(Refusal {
             class: Class::CellRefused,
-            at: 2
+            at: 2,
+            function: None
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
@@ -500,6 +533,9 @@ fn each_refusal_class() {
     keys.sort_unstable();
     keys.dedup();
     assert_eq!(keys.len(), 9);
+    // EVERY is ALL, in its order, and argument_count after it.
+    assert_eq!(Class::EVERY[..9], Class::ALL);
+    assert_eq!(Class::EVERY[9].key(), "argument_count");
     assert_eq!(
         refused("SUM(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"
@@ -513,18 +549,21 @@ fn the_first_refusal_in_evaluation_order_is_returned() {
 }
 
 #[test]
-fn a_chains_range_union_or_intersection_is_refused_before_its_operands() {
+fn a_chains_union_or_intersection_is_refused_before_its_operands() {
     // specs/0062 ruling J 2: the operator is refused when the chain is
-    // reached, before the function or name before it is read.
+    // reached, before the function or name before it is read. Since
+    // specs/0063 P2 the range operator is evaluated, so the function
+    // before it is reached and refused.
     assert_eq!(
         refused("SUM(1) A1"),
         Refusal {
             class: Class::IntersectionOperator,
-            at: 6
+            at: 6,
+            function: None
         }
     );
     assert_eq!(refused("(Rate,A1)").class, Class::UnionOperator);
-    assert_eq!(refused("(SUM(1):A1)").class, Class::RangeOperator);
+    assert_eq!(refused("(SUM(1):A1)").class, Class::Function);
 }
 
 #[test]
@@ -540,6 +579,172 @@ fn evaluation_needs_a_small_stack() {
         let mut grid = Grid::default().with("", 1, 1, Value::Number(2.0));
         let chain = vec!["-A1%"; 2000].join("^");
         eval_in(&mut grid, &chain).unwrap();
+    };
+    std::thread::Builder::new()
+        .stack_size(64 * 1024)
+        .spawn(run)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+/// A grid with 1 to 5 in A1:A5 and 10 to 50 in A1:E1's row 1 (B1:E1),
+/// the formula at `own`.
+fn lines(own: Option<(u32, u32)>) -> Grid {
+    let mut grid = Grid {
+        own,
+        ..Grid::default()
+    };
+    for i in 1..=5 {
+        grid = grid.with("", i, 1, Value::Number(f64::from(i)));
+    }
+    for i in 2..=5 {
+        grid = grid.with("", 1, i, Value::Number(f64::from(i * 10)));
+    }
+    grid
+}
+
+fn at(own: (u32, u32), text: &str) -> String {
+    match eval_in(&mut lines(Some(own)), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+#[test]
+fn implicit_intersection_on_a_column_takes_the_own_row() {
+    // The formula in G3: A1:A5 gives A3.
+    assert_eq!(at((3, 7), "A1:A5"), "3");
+    assert_eq!(at((3, 7), "A1:A5*2"), "6");
+    assert_eq!(at((3, 7), "-$A$1:$A$5"), "-3");
+    assert_eq!(at((5, 7), "A:A"), "5");
+    // Outside the column's rows: #VALUE!.
+    assert_eq!(at((9, 7), "A1:A5"), V);
+    assert_eq!(at((9, 7), "A1:A5+1"), V);
+    // The own row is taken whatever sheet the area is on.
+    let mut grid = Grid::default()
+        .with("Data", 4, 2, Value::Number(8.0))
+        .at(4, 1);
+    assert_eq!(show(&eval_in(&mut grid, "Data!B1:B9").unwrap()), "8");
+}
+
+#[test]
+fn implicit_intersection_on_a_row_takes_the_own_column() {
+    // The formula in C9: A1:E1 gives C1.
+    assert_eq!(at((9, 3), "A1:E1"), "30");
+    assert_eq!(at((9, 5), "A1:E1&\"\""), "\"50\"");
+    assert_eq!(at((9, 1), "1:1"), "1");
+    // Outside the row's columns: #VALUE!.
+    assert_eq!(at((9, 7), "A1:E1"), V);
+}
+
+#[test]
+fn implicit_intersection_of_two_dimensions_and_of_one_cell() {
+    // An area of rows and columns is #VALUE! wherever the formula is.
+    assert_eq!(at((2, 2), "A1:E5"), V);
+    assert_eq!(at((20, 20), "A1:E5"), V);
+    // An area of one cell gives it wherever the formula is, and with no
+    // own cell known.
+    assert_eq!(at((20, 20), "B1:B1"), "20");
+    assert_eq!(show(&eval_in(&mut lines(None), "B1:B1").unwrap()), "20");
+    // An area of more than one cell with no own cell known is refused.
+    assert_eq!(
+        eval_in(&mut lines(None), "1+A1:A5").unwrap_err().class,
+        Class::Area
+    );
+    // An empty cell taken is 0 as the formula's value.
+    assert_eq!(at((7, 2), "B6:B9"), "0");
+}
+
+#[test]
+fn the_range_operator_spans_two_references() {
+    assert_eq!(at((3, 7), "(A1):(A5)"), "3");
+    assert_eq!(at((3, 7), "A5:A1"), "3");
+    assert_eq!(at((3, 7), "(A2:A3):A5"), "3");
+    assert_eq!(at((9, 2), "A1:B1:E1"), "20");
+    assert_eq!(at((9, 2), "IF(TRUE,A1,B2):E1"), "20");
+    assert_eq!(at((9, 7), "(A1):(A5)"), V);
+    // Same sheet named twice, case ignored.
+    let mut grid = Grid::default()
+        .with("Data", 3, 1, Value::Number(9.0))
+        .at(3, 2);
+    assert_eq!(show(&eval_in(&mut grid, "Data!A1:DATA!A4").unwrap()), "9");
+    // Two sheets, or the own sheet unnamed and named: #VALUE!.
+    assert_eq!(show(&eval_in(&mut grid, "Data!A1:Other!A4").unwrap()), V);
+    assert_eq!(show(&eval_in(&mut grid, "A1:Data!A4").unwrap()), V);
+    // An operand that is not a reference: #VALUE!; an error: itself.
+    assert_eq!(at((3, 7), "A1:IF(TRUE,2)"), V);
+    assert_eq!(at((3, 7), "A1:IF(TRUE,#N/A)"), NA);
+    assert_eq!(at((3, 7), "IF(TRUE,#DIV/0!):IF(TRUE,#N/A)"), "#DIV/0!");
+    assert_eq!(at((3, 7), "#REF!A1:A5"), RF);
+}
+
+#[test]
+fn a_refused_cell_is_found_when_its_value_is_used() {
+    let mut grid = Grid {
+        refuse_sheet: Some("Other".into()),
+        own: Some((2, 2)),
+        ..Grid::default()
+    };
+    // Taken: refused at the reference's token.
+    assert_eq!(
+        eval_in(&mut grid, "1+Other!A1:A5"),
+        Err(Refusal {
+            class: Class::CellRefused,
+            at: 2,
+            function: None
+        })
+    );
+    // In a branch not taken: never read.
+    let asked = grid.asked.len();
+    assert_eq!(
+        show(&eval_in(&mut grid, "IF(FALSE,Other!A1,7)").unwrap()),
+        "7"
+    );
+    assert_eq!(grid.asked.len(), asked);
+}
+
+#[test]
+fn if_iferror_and_choose_take_only_their_branch() {
+    // A refused name, function or table in a branch not taken is never
+    // reached.
+    assert_eq!(ev("IF(TRUE,1,Rate)"), "1");
+    assert_eq!(ev("IF(FALSE,SUM(1),2)"), "2");
+    assert_eq!(ev("IFERROR(5,Table1[x])"), "5");
+    assert_eq!(ev("CHOOSE(2,Rate,3,SUM(1))"), "3");
+    assert_eq!(refused("IF(TRUE,Rate,1)").class, Class::Name);
+    assert_eq!(refused("IFERROR(1/0,Rate)").class, Class::Name);
+    assert_eq!(refused("CHOOSE(1,SUM(1),3)").class, Class::Function);
+    // A cell in a branch not taken is not asked.
+    let mut grid = Grid::default();
+    assert_eq!(show(&eval_in(&mut grid, "IF(1,2,B7)").unwrap()), "2");
+    assert!(grid.asked.is_empty());
+    // A branch gives a reference: implicit intersection takes it after.
+    assert_eq!(at((4, 3), "IF(TRUE,A1:A5,0)"), "4");
+    assert_eq!(at((4, 3), "CHOOSE(2,0,A1:A5)+1"), "5");
+    assert_eq!(at((9, 3), "IFERROR(1/0,A1:E1)"), "30");
+}
+
+#[test]
+fn calls_nest_without_the_machine_stack() {
+    // As the parser's test: 64 KiB, the evaluator does not recurse.
+    let run = || {
+        let deep = format!(
+            "{}1{}",
+            "ABS(".repeat(MAX_DEPTH - 1),
+            ")".repeat(MAX_DEPTH - 1)
+        );
+        assert_eq!(ev(&deep), "1");
+        let deep = format!(
+            "{}1{}",
+            "IF(TRUE,".repeat(MAX_DEPTH - 1),
+            ",0)".repeat(MAX_DEPTH - 1)
+        );
+        assert_eq!(ev(&deep), "1");
+        let wide = format!("AND({})", vec!["TRUE"; 255].join(","));
+        assert_eq!(ev(&wide), "TRUE");
+        let chain = vec!["ROUND(1.5,0)"; 5000].join("+");
+        assert_eq!(ev(&chain), "10000");
     };
     std::thread::Builder::new()
         .stack_size(64 * 1024)

@@ -1,19 +1,34 @@
 //! The evaluator: a parsed formula and its precedents' values give the
 //! formula's value (`specs/0062-calc-values-and-operators.md`, "Values and
-//! operators (P2)", and planning's ruling G).
+//! operators (P2)", and planning's ruling G;
+//! `specs/0063-calc-functions-first-set.md`, "Areas and calls (P2)", and
+//! planning's ruling D).
 //!
-//! [`evaluate`] reads a [`Formula`] that calls no function. Each cell the
-//! formula reads is asked of the caller through [`Cells`]: part 2's caller
-//! answers from the cached values, part 5's from the recalculation.
+//! [`evaluate`] reads a [`Formula`]. Each cell the formula reads is asked of
+//! the caller through [`Cells`]: part 2's caller answers from the cached
+//! values, part 5's from the recalculation. The caller may give the
+//! formula's own cell ([`Cells::own_cell`]), for implicit intersection.
 //!
 //! # What evaluates
 //!
 //! - Literals: a number, a text (its quotes removed and a doubled quote
 //!   made one), `TRUE` and `FALSE`, an error (a qualifier before it is
 //!   ignored).
-//! - A reference to one cell: the caller's value for it. A reference to
-//!   another sheet or workbook is passed to the caller, who may refuse it.
-//!   A reference whose sheet was deleted (`#REF!A1`) is `#REF!`.
+//! - A reference: an [`Area`] of cells, one cell included, read through
+//!   the caller when its values are used. A reference to another sheet or
+//!   workbook is passed to the caller, who may refuse it. A reference whose
+//!   sheet was deleted (`#REF!A1`) is `#REF!`. Whole columns are rows 1 to
+//!   1048576; whole rows are columns 1 to 16384.
+//! - Where one value is needed (an operator's operand, a function's
+//!   argument that takes one value, the formula's own value), an area
+//!   gives one cell by implicit intersection ([`area`]). With no own cell
+//!   known, an area of more than one cell there is refused as
+//!   [`Class::Area`].
+//! - The range operator `:` between two areas of cells on the same sheet:
+//!   the smallest area holding both. An error operand is the result, the
+//!   left first; any other operand, or two sheets, is `#VALUE!`. The
+//!   formula's own sheet unnamed and the same sheet named are taken as two.
+//! - A call of one of the functions of [`functions`].
 //! - Parentheses; the prefix `+` and `-`; the percent `%`; `^`, `*`, `/`,
 //!   `+`, `-`; `&`; `=`, `<>`, `<`, `<=`, `>`, `>=`. Coercion is
 //!   [`crate::value`]'s.
@@ -47,24 +62,37 @@
 //! # Refusals
 //!
 //! What a later part gives meaning to is refused with a [`Refusal`]: its
-//! [`Class`], a counted key, and the byte position of the token it was
-//! found at. The first refusal in evaluation order is returned, with one
-//! exception: a chain's range, union or intersection operator is refused
-//! when the chain is reached, before any of its operands is read, so
-//! `SUM(1) A1` is refused as `intersection_operator`, not `function`.
+//! [`Class`], a counted key, the byte position of the token it was found
+//! at, and for a call the function's name. The first refusal in evaluation
+//! order is returned, with one exception: a chain's union or intersection
+//! operator is refused when the chain is reached, before any of its
+//! operands is read, so `SUM(1) A1` is refused as `intersection_operator`,
+//! not `function`. A call outside the set, or with an argument count
+//! outside its limits, is refused when it is reached, before its
+//! arguments. A refused cell is found when its value is used. What an
+//! untaken branch of `IF`, `IFERROR` or `CHOOSE` holds is never reached.
 //!
 //! # Limits
 //!
-//! [`evaluate`] does not recurse: the operands and operators waiting are on
-//! stacks of its own on the heap, as the parser's are.
+//! [`evaluate`] does not recurse: the operands, operators and calls waiting
+//! are on stacks of its own on the heap, as the parser's are, so the
+//! parser's depth limit bounds a call's nesting and the machine stack does
+//! not.
 
 use std::cmp::Ordering;
 use std::fmt;
 
 use emend::refs::{Axis, Form, Qualifier, Sheets};
 
-use crate::parser::{Binary, Expr, Formula, Prefix, Token};
+use crate::parser::{Argument, Binary, Expr, Formula, Prefix, Token};
 use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
+
+pub mod area;
+pub mod functions;
+
+pub use area::Area;
+use area::{Located, MAX_COLUMN, MAX_ROW};
+use functions::Function;
 
 /// The sheet a reference names, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,13 +126,21 @@ pub trait Cells {
     /// cell of another workbook the caller cannot read). An empty cell is
     /// [`Value::Empty`].
     fn value(&mut self, cell: &Cell) -> Option<Value>;
+
+    /// The formula's own cell, as (row, column) each from 1 on the
+    /// formula's own sheet, for implicit intersection; `None`, the
+    /// default, when it is not known.
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        None
+    }
 }
 
 /// Why a formula was not evaluated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[non_exhaustive]
 pub enum Class {
-    /// A function call.
+    /// A call of a function outside the set ([`Refusal::function`] holds
+    /// its name).
     Function,
     /// A defined name.
     Name,
@@ -112,9 +148,12 @@ pub enum Class {
     Table,
     /// An array constant.
     Array,
-    /// An area, whole columns or whole rows where one value is needed.
+    /// An area of more than one cell where one value is needed and the
+    /// formula's own cell is not known.
     Area,
-    /// The range operator `:` between two operands.
+    /// The range operator `:` between two operands. Since part 3 P2 the
+    /// operator is evaluated and this class is not given; it is kept so
+    /// part 2's counts print the same keys.
     RangeOperator,
     /// The union operator `,`.
     UnionOperator,
@@ -122,10 +161,14 @@ pub enum Class {
     IntersectionOperator,
     /// The caller refused a cell.
     CellRefused,
+    /// A call of a function in the set with an argument count outside its
+    /// limits ([`Refusal::function`] holds its name).
+    ArgumentCount,
 }
 
 impl Class {
-    /// Every class, in order.
+    /// The nine classes of part 2, in order: part 2's comparison prints a
+    /// count for each, and keeps its keys.
     pub const ALL: [Class; 9] = [
         Class::Function,
         Class::Name,
@@ -136,6 +179,20 @@ impl Class {
         Class::UnionOperator,
         Class::IntersectionOperator,
         Class::CellRefused,
+    ];
+
+    /// Every class, in order: [`Class::ALL`] and the classes of part 3.
+    pub const EVERY: [Class; 10] = [
+        Class::Function,
+        Class::Name,
+        Class::Table,
+        Class::Array,
+        Class::Area,
+        Class::RangeOperator,
+        Class::UnionOperator,
+        Class::IntersectionOperator,
+        Class::CellRefused,
+        Class::ArgumentCount,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -150,18 +207,24 @@ impl Class {
             Class::UnionOperator => "union_operator",
             Class::IntersectionOperator => "intersection_operator",
             Class::CellRefused => "cell_refused",
+            Class::ArgumentCount => "argument_count",
         }
     }
 }
 
 /// A formula [`evaluate`] refused: why, and where.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Refusal {
     /// Why.
     pub class: Class,
     /// The byte offset in the formula's text of the token it was found at.
     pub at: usize,
+    /// For [`Class::Function`] and [`Class::ArgumentCount`], the function's
+    /// name as written, its qualifier included, in ASCII upper case. It may
+    /// be a name the workbook's author chose: a count prints it only when
+    /// it is a listed function.
+    pub function: Option<String>,
 }
 
 impl fmt::Display for Refusal {
@@ -177,16 +240,38 @@ impl fmt::Display for Refusal {
 
 impl std::error::Error for Refusal {}
 
+/// An operand waiting on the stack: one value, an area, or an argument
+/// written empty.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Item {
+    /// One value.
+    Value(Value),
+    /// An area, and the byte offset of the token it came from.
+    Area(Area, usize),
+    /// An empty argument, as the second of `MOD(1,)`.
+    Missing,
+}
+
 /// What waits to be done.
 enum Task<'a> {
-    /// Evaluate an expression and push its value.
+    /// Evaluate an expression and push its item.
     Eval(&'a Expr),
+    /// Push an empty argument.
+    Missing,
     /// Apply prefix operators, the last written first, to the top value.
     Prefix(&'a [(Token, Prefix)]),
     /// Divide the top value by 100 this many times.
     Percent(usize),
-    /// Apply a binary operator to the two top values.
+    /// Apply a binary operator to the two top items.
     Binary(Binary),
+    /// Apply a function to its arguments, the top items.
+    Apply(Function, usize),
+    /// `IF`'s condition is on top: take a branch.
+    If(&'a [Argument]),
+    /// `IFERROR`'s value is on top: keep it, or take the alternative.
+    IfError(&'a [Argument]),
+    /// `CHOOSE`'s index is on top: take a value.
+    Choose(&'a [Argument]),
 }
 
 /// A formula's value, its cells read through `cells`.
@@ -197,19 +282,20 @@ enum Task<'a> {
 /// caller refused.
 pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<Value, Refusal> {
     let mut tasks = vec![Task::Eval(&formula.expr)];
-    let mut values: Vec<Value> = Vec::new();
+    let mut items: Vec<Item> = Vec::new();
     while let Some(task) = tasks.pop() {
         match task {
-            Task::Eval(expr) => eval_one(expr, cells, &mut tasks, &mut values)?,
+            Task::Eval(expr) => eval_one(expr, &mut tasks, &mut items)?,
+            Task::Missing => items.push(Item::Missing),
             Task::Prefix(ops) => {
-                let mut v = values.pop().unwrap_or(Value::Empty);
+                let mut v = scalar(pop(&mut items), cells)?;
                 for (_, op) in ops.iter().rev() {
                     v = prefix(*op, v);
                 }
-                values.push(v);
+                items.push(Item::Value(v));
             }
             Task::Percent(n) => {
-                let v = values.pop().unwrap_or(Value::Empty);
+                let v = scalar(pop(&mut items), cells)?;
                 let mut out = v.to_number().map_or_else(Value::Error, Value::number);
                 for _ in 0..n {
                     out = match out {
@@ -217,83 +303,170 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                         other => other,
                     };
                 }
-                values.push(out);
+                items.push(Item::Value(out));
+            }
+            Task::Binary(Binary::Range) => {
+                let right = pop(&mut items);
+                let left = pop(&mut items);
+                items.push(range(left, right));
             }
             Task::Binary(kind) => {
-                let right = values.pop().unwrap_or(Value::Empty);
-                let left = values.pop().unwrap_or(Value::Empty);
-                values.push(binary(kind, &left, &right));
+                let right = pop(&mut items);
+                let left = scalar(pop(&mut items), cells)?;
+                let right = scalar(right, cells)?;
+                items.push(Item::Value(binary(kind, &left, &right)));
+            }
+            Task::Apply(f, count) => {
+                let args = items.split_off(items.len().saturating_sub(count));
+                items.push(functions::apply(f, args, cells)?);
+            }
+            Task::If(args) => {
+                let condition = scalar(pop(&mut items), cells)?;
+                match functions::logical(&condition) {
+                    Err(e) => items.push(Item::Value(Value::Error(e))),
+                    Ok(b) => {
+                        let taken = if b { 1 } else { 2 };
+                        match args.get(taken) {
+                            Some(arg) => branch(arg, &mut tasks, &mut items),
+                            None => items.push(Item::Value(Value::Boolean(false))),
+                        }
+                    }
+                }
+            }
+            Task::IfError(args) => {
+                let v = match pop(&mut items) {
+                    Item::Missing => Value::Number(0.0),
+                    item => scalar(item, cells)?,
+                };
+                match (&v, args.get(1)) {
+                    (Value::Error(_), Some(arg)) => branch(arg, &mut tasks, &mut items),
+                    _ => items.push(Item::Value(v)),
+                }
+            }
+            Task::Choose(args) => {
+                let index = scalar(pop(&mut items), cells)?;
+                match index.to_number() {
+                    Err(e) => items.push(Item::Value(Value::Error(e))),
+                    Ok(n) => {
+                        let n = n.trunc();
+                        let count = args.len() - 1;
+                        if n >= 1.0 && n <= count as f64 {
+                            branch(&args[n as usize], &mut tasks, &mut items);
+                        } else {
+                            items.push(Item::Value(Value::Error(ErrorValue::Value)));
+                        }
+                    }
+                }
             }
         }
     }
-    Ok(match values.pop().unwrap_or(Value::Empty) {
+    Ok(match scalar(pop(&mut items), cells)? {
         Value::Empty => Value::Number(0.0),
         v => v,
     })
 }
 
-fn refuse(class: Class, at: usize) -> Refusal {
-    Refusal { class, at }
+/// The top item; an empty value if there is none (not expected).
+fn pop(items: &mut Vec<Item>) -> Item {
+    items.pop().unwrap_or(Item::Value(Value::Empty))
 }
 
-/// One expression: a leaf's value is pushed; an operator's work is pushed
-/// on the task stack.
-fn eval_one<'a, C: Cells + ?Sized>(
+/// A branch of `IF`, `IFERROR` or `CHOOSE` is taken: its expression is
+/// evaluated, or one written empty is 0.
+fn branch<'a>(arg: &'a Argument, tasks: &mut Vec<Task<'a>>, items: &mut Vec<Item>) {
+    match &arg.value {
+        Some(expr) => tasks.push(Task::Eval(expr)),
+        None => items.push(Item::Value(Value::Number(0.0))),
+    }
+}
+
+/// One value from an item: an area gives one cell by implicit
+/// intersection.
+pub(crate) fn scalar<C: Cells + ?Sized>(item: Item, cells: &mut C) -> Result<Value, Refusal> {
+    match item {
+        Item::Value(v) => Ok(v),
+        Item::Missing => Ok(Value::Empty),
+        Item::Area(area, at) => match area.locate(cells.own_cell()) {
+            Located::At(row, column) => area.value(row, column, cells).map_err(|_| refuse_cell(at)),
+            Located::None => Ok(Value::Error(ErrorValue::Value)),
+            Located::Unknown => Err(refuse(Class::Area, at)),
+        },
+    }
+}
+
+/// The range operator on two items.
+fn range(left: Item, right: Item) -> Item {
+    match (left, right) {
+        (Item::Value(Value::Error(e)), _) => Item::Value(Value::Error(e)),
+        (Item::Area(a, at), Item::Area(b, _)) => a
+            .span(&b)
+            .map_or(Item::Value(Value::Error(ErrorValue::Value)), |s| {
+                Item::Area(s, at)
+            }),
+        (_, Item::Value(Value::Error(e))) => Item::Value(Value::Error(e)),
+        _ => Item::Value(Value::Error(ErrorValue::Value)),
+    }
+}
+
+fn refuse(class: Class, at: usize) -> Refusal {
+    Refusal {
+        class,
+        at,
+        function: None,
+    }
+}
+
+/// A cell the caller refused, found at the token at `at`.
+pub(crate) fn refuse_cell(at: usize) -> Refusal {
+    refuse(Class::CellRefused, at)
+}
+
+/// One expression: a leaf's item is pushed; an operator's or a call's work
+/// is pushed on the task stack.
+fn eval_one<'a>(
     expr: &'a Expr,
-    cells: &mut C,
     tasks: &mut Vec<Task<'a>>,
-    values: &mut Vec<Value>,
+    items: &mut Vec<Item>,
 ) -> Result<(), Refusal> {
     match expr {
-        Expr::Number(t) => values.push(
+        Expr::Number(t) => items.push(Item::Value(
             t.text
                 .parse::<f64>()
                 .map_or(Value::Error(ErrorValue::Num), Value::number),
-        ),
-        Expr::Text(t) => values.push(Value::Text(unquote_text(&t.text))),
-        Expr::Boolean(t) => values.push(Value::Boolean(t.text.eq_ignore_ascii_case("TRUE"))),
+        )),
+        Expr::Text(t) => items.push(Item::Value(Value::Text(unquote_text(&t.text)))),
+        Expr::Boolean(t) => items.push(Item::Value(Value::Boolean(
+            t.text.eq_ignore_ascii_case("TRUE"),
+        ))),
         Expr::Error { token, qualifier } => {
             let own = own_text(token, qualifier.as_ref());
-            values.push(Value::Error(
+            items.push(Item::Value(Value::Error(
                 ErrorValue::from_text(own).unwrap_or(ErrorValue::Name),
-            ));
+            )));
         }
         Expr::Reference {
             token,
             reference,
             qualifier,
         } => {
-            if reference.form != Form::Cell {
-                return Err(refuse(Class::Area, token.at));
-            }
             if qualifier
                 .as_ref()
                 .is_some_and(|q| q.sheets == Sheets::Deleted)
             {
-                values.push(Value::Error(ErrorValue::Ref));
+                items.push(Item::Value(Value::Error(ErrorValue::Ref)));
                 return Ok(());
             }
-            let index = |axis| {
-                reference
-                    .components
-                    .iter()
-                    .find(|c| c.axis == axis)
-                    .map_or(0, |c| c.index)
-            };
-            let cell = Cell {
-                sheet: qualifier.as_ref().map(|q| sheet_of(token, q)),
-                row: index(Axis::Row),
-                column: index(Axis::Column),
-            };
-            match cells.value(&cell) {
-                Some(Value::Number(n)) => values.push(Value::number(n)),
-                Some(v) => values.push(v),
-                None => return Err(refuse(Class::CellRefused, token.at)),
-            }
+            let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
+            items.push(Item::Area(area_of(sheet, reference), token.at));
         }
         Expr::Structured { token, .. } => return Err(refuse(Class::Table, token.at)),
         Expr::Name { token, .. } => return Err(refuse(Class::Name, token.at)),
-        Expr::Call { name, .. } => return Err(refuse(Class::Function, name.at)),
+        Expr::Call {
+            name,
+            qualifier,
+            arguments,
+            ..
+        } => call(name, qualifier.is_some(), arguments, tasks)?,
         Expr::Array(array) => return Err(refuse(Class::Array, array.open.at)),
         Expr::Group { inner, .. } => tasks.push(Task::Eval(inner)),
         Expr::Prefix { ops, operand } => {
@@ -307,7 +480,6 @@ fn eval_one<'a, C: Cells + ?Sized>(
         Expr::Chain { first, steps } => {
             for step in steps {
                 let class = match step.kind {
-                    Binary::Range => Some(Class::RangeOperator),
                     Binary::Union => Some(Class::UnionOperator),
                     Binary::Intersection => Some(Class::IntersectionOperator),
                     _ => None,
@@ -324,6 +496,74 @@ fn eval_one<'a, C: Cells + ?Sized>(
         }
     }
     Ok(())
+}
+
+/// A call reached: refused, or its work pushed.
+fn call<'a>(
+    name: &Token,
+    qualified: bool,
+    arguments: &'a [Argument],
+    tasks: &mut Vec<Task<'a>>,
+) -> Result<(), Refusal> {
+    let upper = name.text.to_ascii_uppercase();
+    let found = if qualified {
+        None
+    } else {
+        functions::find(&upper)
+    };
+    let Some((f, fewest, most)) = found else {
+        return Err(functions::refused(Class::Function, name.at, &upper));
+    };
+    if arguments.len() < fewest || arguments.len() > most {
+        return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
+    }
+    let push = |arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {
+        Some(expr) => tasks.push(Task::Eval(expr)),
+        None => tasks.push(Task::Missing),
+    };
+    match f {
+        Function::If => tasks.push(Task::If(arguments)),
+        Function::IfError => tasks.push(Task::IfError(arguments)),
+        Function::Choose => tasks.push(Task::Choose(arguments)),
+        _ => {
+            tasks.push(Task::Apply(f, arguments.len()));
+            for arg in arguments.iter().rev() {
+                push(arg, tasks);
+            }
+            return Ok(());
+        }
+    }
+    // The lazy three: their first argument now, the rest when taken.
+    push(&arguments[0], tasks);
+    Ok(())
+}
+
+/// The area a reference names.
+fn area_of(sheet: Option<Sheet>, reference: &emend::refs::Reference) -> Area {
+    let of = |axis| {
+        reference
+            .components
+            .iter()
+            .filter(move |c| c.axis == axis)
+            .map(|c| c.index)
+    };
+    let mut rows = of(Axis::Row);
+    let mut columns = of(Axis::Column);
+    let (first_row, last_row) = match reference.form {
+        Form::Columns => (1, MAX_ROW),
+        _ => {
+            let first = rows.next().unwrap_or(1);
+            (first, rows.next().unwrap_or(first))
+        }
+    };
+    let (first_column, last_column) = match reference.form {
+        Form::Rows => (1, MAX_COLUMN),
+        _ => {
+            let first = columns.next().unwrap_or(1);
+            (first, columns.next().unwrap_or(first))
+        }
+    };
+    Area::cells(sheet, (first_row, first_column), (last_row, last_column))
 }
 
 /// A text literal's value: the quotes removed, a doubled quote made one.
@@ -385,8 +625,9 @@ fn prefix(op: Prefix, v: Value) -> Value {
     }
 }
 
-/// A binary operator on two values (the range, union and intersection
-/// operators are refused before they are reached).
+/// A binary operator on two values (the range operator is applied to the
+/// items before, and the union and intersection operators are refused
+/// before they are reached).
 fn binary(kind: Binary, left: &Value, right: &Value) -> Value {
     match kind {
         Binary::Concatenate => match (left.to_text(), right.to_text()) {
