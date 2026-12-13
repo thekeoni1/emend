@@ -861,6 +861,26 @@ fn todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone() {
 }
 
 #[test]
+fn a_refused_today_cell_does_not_stop_a_candidate() {
+    // Ruling O 3 of specs/0064: the candidate test asks the evaluated
+    // cells alone. A1 agrees under the day before; B1 calls TODAY and is
+    // refused (a format code TEXT does not read), so it is not asked.
+    let modified = core("2020-01-15T10:00:00Z");
+    let home = r#"<c r="A1"><f>TODAY()+0</f><v>43844</v></c><c r="B1" t="str"><f>TEXT(TODAY(),"[Red]0")</f><v>43844</v></c>"#;
+    let c = run_core(home, Some(&modified));
+    assert_eq!(n(&c, "second.today.day_before"), 1);
+    assert_eq!(n(&c, "second.today.saved_day"), 0);
+    assert_eq!(n(&c, "second.agree.same_double"), 1);
+    assert_eq!(n(&c, "second.differ.number"), 0);
+    assert_eq!(n(&c, "second.refused.format_code_not_read"), 1);
+    // A refused cell alone: the saved day is the first candidate and
+    // passes, as with no compared cell.
+    let home = r#"<c r="B1" t="str"><f>TEXT(TODAY(),"[Red]0")</f><v>43844</v></c>"#;
+    let c = run_core(home, Some(&modified));
+    assert_eq!(n(&c, "second.today.saved_day"), 1);
+}
+
+#[test]
 fn the_saved_day_is_read_from_the_modified_element() {
     let day = |xml: &str| {
         let mut package =

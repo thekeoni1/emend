@@ -1128,7 +1128,8 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
 /// whose formula is `TODAY()` alone gives it as before (`cell`, or `none`
 /// when such cells disagree). Else the last-modified day, the day before
 /// and the day after are tried in that order: the first under which every
-/// second-set cell that calls `TODAY` agrees is taken; when none is, the
+/// second-set cell that calls `TODAY` and is evaluated agrees is taken (a
+/// refused cell is not asked, ruling O 3 of specs/0064); when none is, the
 /// saved day itself, and the cells' differences stay differences. No saved
 /// day: `none`, and `TODAY` stays refused.
 fn choose_today(loaded: &mut Loaded) -> &'static str {
@@ -1153,11 +1154,14 @@ fn choose_today(loaded: &mut Loaded) -> &'static str {
         (saved + 1.0, "day_after"),
     ] {
         loaded.values.today = Some(day);
+        // Ruling O 3 of specs/0064: the evaluated cells alone are asked;
+        // a cell refused, unparsed or off the grid neither passes nor
+        // fails a candidate.
         let all_agree = calls.iter().all(|c| {
             let mut local = Counts::new();
             let mut diag = Counts::new();
             one(c, true, &loaded.values, &mut local, &mut diag);
-            outcome(&local).starts_with("agree.")
+            outcome(&local) != "differ"
         });
         if all_agree {
             return source;
