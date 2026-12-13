@@ -162,8 +162,8 @@ record commit local, STOP. The close-out pushes main with no tag.
 |---|---|---|
 | P1 | the lexer's error-literal rule | DONE 2026-12-12 (doc 6cb7230, code de52e66 + 9cda41d, records 9c084c6 + ca350c8 local; rulings A to F) |
 | P2 | values, coercion, errors, operators | DONE 2026-12-12 (doc ca8e1a1, code 599d5e4, record 5d0161d local; rulings G to J) |
-| P3 | the corpus comparison and the size probe | briefed 2026-12-12 (ruling K) |
-| Close | the close-out push | not started |
+| P3 | the corpus comparison and the size probe | DONE 2026-12-13 (doc 64a76ff, code 657d88a + af2a4af + 36c091b, record 4bd81d9 local; rulings K to O; two stated limits) |
+| Close | the close-out push | briefed 2026-12-13 (ruling P) |
 
 ## Out of scope
 
@@ -456,3 +456,194 @@ P2 is DONE.
    budget is printed.
 9. Order: the doc commit, the code, ONE dry run, a stop report,
    planning's ruling, and a logged run only on planning's word.
+
+## Planning ruling L: P3's first dry run and its two classes (2026-12-13)
+
+The first dry run (log fccb1013..., driver cfd1f7aa...) ended 116
+as expected, 0 not, 0 FINDING, exit 0. Planning read compare.rs in
+full, the diffs of book.rs and main.rs, ruling J's edits, and the
+log, and counted compare.txt (469fbff5...) itself: 0 lines outside
+the allowed form.
+
+| Figure | Value |
+| --- | --- |
+| formulas read | 260730 |
+| evaluated | 260727 |
+| agree as the same double | 195826 |
+| agree to 15 digits | 64870 |
+| agree as text | 13 |
+| differ, number against number | 18 |
+| refused, an area where one value is needed | 3 |
+
+By workbook id, 260000 of the 260730 formulas are in two workbooks
+with the same counts in each (130000 read, 97628 the same double,
+32372 to 15 digits, 0 differing). The other 730 are in 18
+workbooks, several of them in pairs with equal counts. The record
+of P3 states this weight beside its totals.
+
+1. The 3 refused areas are a stated limit of part 2: an area where
+   one value is needed (Excel's implicit intersection) is taken up
+   with areas in part 3.
+2. The 18 differences have a relative gap between 1e-15 and 1e-9,
+   no zero and no sign change, and hold a subtraction (14) or a
+   division (4). The counts do not yet name the cause. Planning's
+   reading is that a precedent's cached value, rounded where it was
+   stored, is magnified by cancellation. The evaluator does not
+   change.
+3. The fix is named and it is in the tool alone: for a difference
+   between two numbers the comparison also counts (a) the gap
+   against the largest magnitude among the values the formula
+   read and its number literals, in the same bands, and (b)
+   whether a precedent is itself a formula cell. If the gap
+   against the largest operand is under 1e-15 in every case, the
+   cause is rounding of an operand and the class is a limit with
+   its count.
+4. A second dry run follows with that one change, then the stop
+   report. The first dry log, driver and compare.txt are kept for
+   the record.
+
+## Planning ruling M: P3's second dry run and one more count (2026-12-13)
+
+The second dry run (log 3fff36c2..., driver 367ec7f7..., code
+af2a4af in the tool alone) ended 121 as expected, 0 not, 0 FINDING,
+exit 0. The totals are those of the first run. Of the 18
+differences, 14 read a precedent that is a formula cell; against
+the largest operand 2 gaps are under 1e-15, 12 are between 1e-15
+and 1e-12, and 4 are between 1e-12 and 1e-9.
+
+1. The test of ruling L 3 is not met, so cancellation of one
+   rounding is not shown to be the cause. Planning's reading was
+   too narrow and is withdrawn.
+2. By workbook id the 18 are: 7 and 7 in a pair of workbooks with
+   equal counts, each reading a formula precedent; 3 in one
+   workbook and 1 in another, with no formula precedent and a gap
+   against the operand in the same band as the gap against the
+   result. Those 4 have no cancellation at all. A division or a
+   subtraction of stored numbers that differs from the stored
+   result in the tenth to twelfth digit points at how the numbers
+   were stored, which the evaluator cannot change.
+3. One more change in the tool alone, named here, to test that:
+   (a) for every compared number, the count of significant digits
+   in the stored text of the cached value, in bands (1 to 12, 13
+   to 15, 16, 17 or more), by outcome (same double, 15 digits,
+   differ);
+   (b) for a difference, the same bands for the stored text of
+   the numeric precedent with the fewest and with the most digits;
+   (c) per workbook, one boolean: whether the package's
+   application property names Microsoft Excel. The property's text
+   is not printed.
+4. A third dry run follows, then the stop report. This is the last
+   diagnostic round. If the counts still do not name a cause, the
+   class goes to the maintainer as a limit whose cause the counts
+   could not determine, with the option of the maintainer looking
+   at the cells.
+
+## Planning ruling N: P3's third dry run, the maintainer's decisions and the word (2026-12-13)
+
+The third dry run (log 7e425e99..., driver ad96320b..., code
+36c091b in the tool alone) ended 127 as expected, 0 not, 0 FINDING,
+exit 0. Planning read the driver as a diff against P2's and counted
+compare.txt (b156c3c1...) by the producer key of each workbook:
+
+| Producer stated by the workbook | Workbooks | Read | Same double | 15 digits | Text | Differ | Refused |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Microsoft Excel | 17 | 148 | 132 | 0 | 13 | 0 | 3 |
+| another application | 17 | 260492 | 195608 | 64870 | 0 | 14 | 0 |
+| none stated | 5 | 90 | 86 | 0 | 0 | 4 | 0 |
+
+The maintainer decided, in the planning session on 2026-12-13:
+
+1. The 14 differences in the two workbooks of another application
+   are a stated limit: the producer is not Excel and stores each
+   value rounded to 13 to 15 digits. The evaluator does not change.
+2. The 4 differences in the two workbooks that state no producer
+   are a stated limit whose cause the counts could not determine.
+   No cell of them was read by either session.
+3. Every comparison of this part and of parts 3 to 5 reports the
+   workbooks Excel wrote apart from the rest. A published sentence
+   about agreement cites the figure for the workbooks Excel wrote.
+   The Excel check of part 6 stays the gate.
+
+Planning adds:
+
+4. The producer is read from the entry Excel names for the
+   extended properties. A package that names the part otherwise
+   reads as stating none. That choice is accepted and is stated in
+   the record.
+5. The word: one logged run with the driver unchanged, the
+   independent check, the record commit local, STOP. The record
+   gives the table above from the logged run's output, the
+   per-workbook table by id (ruling L), the two limits with their
+   counts, the three refused areas, and the size delta of ruling
+   K 8 with the commit.
+
+## Planning verification: P3 (2026-12-13)
+
+The record commit 4bd81d9 (parent 36c091b) adds sixteen files under
+records/logs/m11p2-p3/ and nothing else. Each blob's sha256 equals
+the reported one; the committed run.log equals the logged run's
+file, and compare.txt equals the third dry run's. run.log
+eeef4263...: 1903 lines, 127 as-expected, 0 not, 0 FINDING, STOP 0,
+exit 0, nine gate PASS. The sixteen files hold no home path and no
+non-ASCII byte. Planning's privacy scan of 36c091b..HEAD: 1 commit,
+3444 blobs, 0 findings. The record's script gives the table of
+ruling N from compare.txt, row for row. The independent check
+answered yes, yes and partly; its points on the record's wording
+were answered in the record before the commit.
+
+| Figure | Value |
+| --- | --- |
+| formulas read (`plan.part2`) | 260730 |
+| evaluated | 260727 |
+| agree | 260709 |
+| differ, all in workbooks Excel did not write | 18 |
+| refused, an area where one value is needed | 3 |
+| in workbooks Excel wrote: read, agree, differ, refused | 148, 145, 0, 3 |
+| `emend-calc` with its evaluator over emend with `refs` alone | 84934 |
+| the core's budget | 456360 |
+
+P3 is DONE, with two stated limits (ruling N 1 and 2) and the three
+refused areas left to part 3.
+
+## Planning ruling O: four notes on the comparison tool (2026-12-13)
+
+1. A cached zero counts 0 digits and falls in the band `1_to_12`.
+   Accepted as documented.
+2. The producer is found by the literal text `Application>`, so an
+   element written with an attribute reads as stating none. No
+   workbook of this run is known to be affected. The match is made
+   exact in the tool's first change of part 3, and the producer
+   counts are compared with this run's then.
+3. Two sheets whose names are equal in lower case: the first is
+   kept. Accepted; Excel refuses such a pair.
+4. The driver's header names rulings J and K alone. The record
+   stands.
+
+## Planning ruling P: the close-out's brief (2026-12-13)
+
+1. The doc commit holds this spec and ROADMAP as planning supplies
+   them (rule GN), and nothing else.
+2. A text commit follows it, the last of the range. It replaces
+   the two `refs` figures, 6740 and 58332, with 7236 and 58780 in
+   the README's feature table and in `docs/measurements.md`, where
+   the subtraction shown becomes 996812 - 989576. Each row cites
+   `records/size-m11p2-p1a-2026-12-12-9cda41d.md` by a new numbered
+   note in the file's own form. In the CHANGELOG the unreleased
+   sentence that gives 6740 loses the figure, and the `refs` bullet
+   under Fixed gains the two new figures with the record. No other
+   sentence changes. `emend-calc` is unpublished and no published
+   text speaks of it.
+3. The push carries sixteen commits to main and no tag: 73c9552,
+   6cb7230, de52e66, 9c084c6, 9cda41d, ca350c8, ca8e1a1, 599d5e4,
+   5d0161d, 64a76ff, 657d88a, af2a4af, 36c091b, 4bd81d9, the doc
+   commit and the text commit.
+4. The driver is `specs/0061`'s close-out driver with its
+   constants and range texts changed, the clock-offset step kept.
+   It also checks the text commit: the three files alone, the old
+   figures gone from the two rows, the new ones present, and the
+   record named.
+5. Order: the doc commit, the text commit, ONE pre dry run, a stop
+   report, planning's reading of the text commit's diff and the
+   driver, planning's word, the logged pre, the maintainer's typed
+   authorisation in the implementing session, the push, the post,
+   the independent check, the record commit local, STOP.
