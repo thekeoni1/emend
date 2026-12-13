@@ -195,8 +195,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 |---|---|---|
 | P1 | the survey for part 5; the carried items | DONE 2026-12-13 (doc 119eca9, code 1096ec7 + 7a83b11, record ac58676 local; rulings A to C) |
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
-| P3 | the graph, cycles, the whole-workbook comparison | briefed 2026-12-13 (ruling I) |
-| P4 | recalculation after an edit, cached values written, sizes | not started |
+| P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
+| P4 | recalculation after an edit, cached values written, sizes | briefed 2026-12-13 (ruling M) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -653,3 +653,286 @@ All go in P3's first code commit, each with a test.
 14. ONE dry run, then the stop report: commits, driver and log
     hashes, the table of item 8 by producer, items 9 to 11, the
     sizes. Nothing is pushed.
+
+## Planning ruling J: P3 dry run 1 (2026-12-13)
+
+The word is withheld. One new code commit, then a second dry
+run and a stop report. Nothing is amended.
+
+1. H 3's test: your choice (a). The wall-clock bound is removed
+   and the test asserts the counts alone (names asked, texts
+   entered) at MAX_NAMES. A test that depends on the load of the
+   machine is a test defect.
+2. Ruling I 4 is planning's fault and is changed. It made 234
+   cells of an Excel-written workbook `cycle` and 77 `stale`,
+   yet all of them agreed in P2 from cached precedents, so Excel
+   computes them. Excel finds a cycle by what an evaluation
+   reads, not by the text. New rule:
+   - The graph, its edges and its components stay as built. The
+     edges remain the answer to "what does a changed cell feed"
+     (P4) and the order between components.
+   - A component the graph marks as a cycle (two or more cells,
+     or a self-reader) is no longer refused outright. Its cells
+     are evaluated by what they read: an attempt that reads a
+     formula cell of the same component not yet computed is put
+     back, not refused, and is tried again after another cell of
+     the component is computed. When no cell of the component
+     can be computed, those left are `refused.cycle`.
+   - A value is only ever computed from computed values (or a
+     kept cell's cached value, as before). No cell is given a
+     value from a cached precedent.
+   - Bound: a named constant caps the attempts of one component
+     (state how it grows with the component's size; it must not
+     be quadratic in evaluations for a column where each cell
+     reads the one above). Past the cap the cells left are
+     `refused.cycle` and counted under a key of their own. A
+     test at both sides. No recursion.
+   - Write it where P4's public call can use the same code, not
+     only in the tool.
+3. Tests for item 2, each with a value asserted: a cell whose
+   INDEX names its own column and picks another cell (computed);
+   a column of such cells each reading the one above (computed,
+   in any order of the nodes given); a cell that SUMs its own
+   column (cycle); two cells that read each other (cycle); IF
+   whose branch not taken names the cell itself (computed); a
+   component where some cells compute and a true cycle remains
+   (those cells `cycle`, their readers stale).
+4. `--whole` additions:
+   - `cycle.component`: components the graph marks, the cells in
+     them, the cells computed by item 2 and the cells left, by
+     producer; attempts made, and the most for one component.
+   - Rule 3 of your report stays, with one split: a read of a
+     formula cell not yet computed outside the component is
+     `order`; a read of a cell that is refused or stale is
+     counted under a key of its own, not `order`.
+   - Every `differ` is accounted for. Beside `changed`, count
+     each differ cell as one of: differed in a comparison set;
+     in no set. For those in no set give the same
+     `precedent.<outcome>` count as for `changed`. A differ cell
+     in no set whose precedents all agree exactly is a finding.
+5. Item 9's 222 cells: accepted as a stated limit carried
+   through (the two stated-limit causes, other producers, 0 in
+   Excel-written workbooks), provided dry run 2 shows the same
+   counts and item 4's account closes. They join part 6's
+   limits list.
+6. Item 11 is reprinted after item 2; the proven list is final
+   at the logged run, not now.
+7. Your rules 1, 2, 4, 5, 7, 8, 10 are accepted. Rule 6 stands.
+   Rule 9 is replaced by item 2 and is [C]: "Excel finds a
+   cycle by what the evaluation reads" joins part 6's Excel
+   check, with one case per test of item 3.
+8. Read and accepted without change: 0bc6195 (H 1, H 2, H 4,
+   H 5 and H 3's code), graph.rs at 82fd143, whole.rs at
+   faef022. The sizes are information; report them again.
+9. The outputs of I 12 stay byte-equal. `cycle` stays out of
+   the comparison's and the criteria count's keys.
+
+## Planning ruling K: P3 dry run 2, the word (2026-12-13)
+
+Planning's word for ONE logged run at 3e122e0 with driver
+4e74b3e0 (m11p5-p3-run.sh), then the independent check, the
+record commit (local) and stop. Nothing is pushed.
+
+1. Read from primaries: commit 3e122e0 (six files, trailer
+   alone), graph.rs's run and whole.rs in full, dry run 2's log
+   009a965b (3420 lines, 322 as expected, 1 not, 1 FINDING, STOP
+   0, home paths 0) and whole.txt 21f4c795. Compare f3433348,
+   criteria eb36d239 and graph c8f25d92 equal P2's record.
+2. The one "no" is the driver's count of changed cells in
+   Excel-written workbooks, which read the total lines. The fix
+   in 4e74b3e0 (ids alone, with a planted control) is read and
+   accepted. The logged run is its first run; if the control or
+   that line is not as expected the run is a finding, not a
+   reason to run again.
+3. Expected at the logged run, from dry run 2's whole.txt: read
+   263528; Excel-written 1640 = 1472 same double, 141 text, 25
+   error, 2 kept, with 0 differ, 0 refused, 0 stale; cycle
+   components 4, cells 234, computed 234, left 0, capped 0;
+   differ 372 = 222 set_agree, 148 set_differ, 0 set_other, 2
+   no_set; changed 222 (98, 98, 26 by the three ids); stale 30;
+   proven 24 of 52. One FINDING line (item 5) is expected and
+   does not fail the run.
+4. J 1: accepted as built. No counter is added: the map in Names
+   is what keeps resolving linear, and the module's doc says so.
+   The other wall-clock assert in the same test file (P2's
+   fan(16) case) is the same defect. It is not touched now. It
+   is removed in P4's first code commit, the test asserting its
+   counts alone.
+5. The 2 differ cells in no set (15205770ae5c, producer absent):
+   accepted as a stated limit under 0063 cause 1 (the cached
+   value is written with fewer digits), on your diagnostic. That
+   diagnostic is in no record, so the record's README says so in
+   those words. P4's first code commit makes it a primary:
+   `--whole` counts, for each differ cell, the band of its
+   cached value's digits and whether the computed value rounded
+   to that many digits equals the cached value.
+6. The 222 changed cells: a stated limit carried through (ruling
+   J 5 holds; the counts are dry run 1's). The 30 stale cells
+   read a TODAY cell refused as today_not_given: as 0064 L 1.
+7. Rules a to e of your report are accepted; e is [C]. Rule b
+   is stated in the README as a limit: a cell with an edge to a
+   refused or stale cell of an earlier component is stale even
+   when an evaluation would not read it.
+8. The record's README lists for part 6: the [C] rules (3, 6,
+   e, with one Excel case per graph test), the limits (items 5,
+   6, 7), and the final proven and unproven lists as the logged
+   run prints them.
+9. The record holds: README, run.log, whole.txt and the other
+   outputs, the three drivers, both dry run logs, the
+   independent check. Its message names the check's file and
+   sha256.
+
+## Planning verification: P3 (2026-12-13)
+
+Read from primaries, not from the stop reports alone.
+
+- Commits, all local: doc 572d1c8 (this spec 55ac3ad4, ROADMAP
+  4effc3a4, as briefed), 0bc6195 (H 1 to H 5), 82fd143 (the
+  graph), faef022 (`--whole`), 3e122e0 (ruling J), record
+  d135333 (parent 3e122e0). Trailers alone, ASCII.
+- The record, records/logs/m11p5-p3/, 15 files, each hash as
+  reported: README b8635a8f, run.log 8ee4f385 (3428 lines),
+  whole.txt 21f4c795 (the same bytes as dry run 2's), the check
+  179e4e55. Home paths 0, non-ASCII 0.
+- The logged run, once: 324 as expected, 0 not, 1 FINDING (the
+  2 cells of K 5), STOP 0, exit 0, the gate's nine PASS. The
+  control of K 2 and its line are as expected.
+- Byte-equal to P2's record: compare f3433348, criteria
+  eb36d239, graph c8f25d92.
+- `scripts/privacy.sh --range ab4faff..d135333`: 6 commits,
+  3620 blobs, 0 findings, PASS.
+- The whole workbook, 263528 formula cells, one outcome each:
+
+| producer | read | agree | differ | kept | refused | stale |
+|---|---|---|---|---|---|---|
+| Excel-written | 1640 | 1638 | 0 | 2 | 0 | 0 |
+| other | 261240 | 260985 | 251 | 4 | 0 | 0 |
+| absent | 648 | 225 | 121 | 271 | 1 | 30 |
+
+- The 234 cells P1 counted on cycles (4 components, one
+  Excel-written workbook) are all computed and agree; 0 left.
+- Differ 372: 222 agreed in a set and differ here (a stated
+  limit carried through, K 6), 148 differed in a set, 2 in no
+  set (K 5).
+- Proven 24 of the 52, unproven 28, as the logged run prints
+  them. This list is final for part 5.
+- Sizes (i686, information): evaluator 216642, the graph with
+  its run 22868, emend-calc over emend with refs 240694 (263562
+  with the graph linked). Core budget 456360.
+- Planning's choice 2 is now read under ruling J 2: a cell is
+  on a cycle when it is left after its component is evaluated
+  by what it reads.
+
+P3 is DONE. Nothing is pushed.
+
+## Planning ruling L: the check's points on P3 (2026-12-13)
+
+The check answered partly to all three questions. Its report
+points are corrected in the README. Its code points:
+
+1. 1.1, a third wall-clock assert (graph/tests.rs, the whole
+   column test, added at 82fd143): the same defect as J 1. It
+   goes in P4's first code commit with K 4's, each test
+   asserting counts alone. Planning read the graph's tests by
+   name only and missed it.
+2. 1.2 (the two caps are tested through small caps): accepted.
+   The cap is a parameter of the same code.
+3. 1.3 (H 4 by bounds and u64): accepted; no sum can overflow.
+4. 1.4 (keys beyond the rulings): accepted, each is counted in
+   the add-up.
+5. 1.5 (the doc of changed.precedent): corrected in P4's first
+   code commit. The precedents are in node order.
+6. 1.6 (a cell of an unmarked component that reads itself
+   through OFFSET): P4's first code commit counts it as a cycle
+   cell left, so the two cycle sums agree, with a test.
+7. 1.7 (reads_kept beside a stale cell): P4's first code commit
+   counts reads_kept for a cell that was evaluated to a value
+   or a refusal only.
+8. 2.1 and 2.2: accepted. whole.txt is byte-equal to the one
+   planning read; proof, survey and functions have their own
+   records.
+
+## Planning ruling M: P4's brief (2026-12-13)
+
+1. Doc commit first (rule GN): this spec and ROADMAP.md, each by
+   its sha256 as planning's message gives it.
+2. First code commit: K 4, K 5 and L 1, L 5, L 6, L 7. No clock
+   is read by any test of emend-calc after it.
+3. The new emend feature (choice 1), off by default. One edit:
+   set a formula cell's cached value (number, text, boolean,
+   error) and leave its formula element byte for byte, for a
+   normal formula, a shared master and a shared member. A cell
+   that holds no formula, an array formula and a data table are
+   refused. You name the feature. With it off the core is byte
+   for byte what it is and the budget is 456360.
+4. `emend-calc`'s one public call (decision 2 A): the package,
+   the edits (a cell set to a value or to a new formula), and
+   the caller's date or none. It records the edits, builds the
+   graph, finds what the edits feed, evaluates through
+   `graph::run`, records each computed value with item 3's
+   edit, and returns a report: the cells written, the cells
+   kept with each one's class, whether the flag was set.
+5. What an edit feeds. The readers of an edited cell by the
+   graph's edges, at any distance. Besides these, since no edge
+   shows what they read, each of these is fed by every edit:
+   - a formula that calls OFFSET or TODAY, or holds a range
+     operator between operands that are not both written
+     references (Excel recalculates the first two on every
+     change);
+   - a kept formula whose text does not parse.
+   A kept formula that parses gives the edges of its text, so
+   the graph can tell whether an edit reaches it. A kept formula
+   that calls a function that reads outside its arguments or is
+   volatile in Excel (INDIRECT, NOW, RAND, RANDBETWEEN,
+   RANDARRAY, CELL, INFO) is fed by every edit. [C]
+6. Choices 2 to 4 hold, choice 2 as ruling J 2 reads it. A kept
+   formula the edit reaches is stale with everything it feeds:
+   none is written, each is reported, and the flag is set. A
+   cell refused, left on a cycle or stale is not written and
+   sets the flag. When everything reached is evaluated the
+   workbook part is not touched.
+7. Bounds: the call does not recurse; it returns an error, and
+   writes nothing, when the graph's build does. A cell not fed
+   is never evaluated and never written.
+8. A value written is the value computed, in the form emend
+   writes a number (say which, and that a read gives back the
+   same double). A formula cell whose computed value equals its
+   cached value is still written; say so in the report's counts
+   (written, of them unchanged).
+9. The calculation chain (choice 5): say what emend does today
+   when an edit replaces a formula with a value or sets a new
+   formula, and keep it. If a new formula on a cell that held
+   none leaves the chain without it, report that; planning
+   rules before the dry run.
+10. The fixture and its tests (the spec's list, plus a formula
+    fed by every edit under item 5 and a cell left on a cycle),
+    fictional, documented with what made it. Each test asserts
+    the values written, the cells not written, the report and
+    the flag.
+11. The harness run over the corpus, as the spec says. The rule
+    that picks the edited cell and the rule that changes its
+    value are stated in the record and neither is printed. For
+    each workbook: entries not touched byte-identical; the sheet
+    differs only in the edited cell and each written cell's
+    value; the workbook part only by the flag. Counted by
+    producer: cells fed, written, unchanged, kept by class,
+    stale, the flag set, and workbooks with no cell to edit.
+12. The second proof: each output opened by the pinned
+    LibreOffice, headless, recalculated on load; its values for
+    the written cells against emend-calc's, by producer, as the
+    comparison decides agreement. A difference is a finding
+    with its cause; planning rules each. LibreOffice differing
+    from Excel is not emend's fault: where the cached value
+    before the edit shows the same gap, say so.
+13. Sizes with their commit: emend-calc over emend with refs,
+    with and without the public call linked; the new feature's
+    own cost over the core; the core budget unchanged.
+14. Unchanged and checked by the driver: the outputs of I 12
+    and whole.txt are byte-equal to P3's record, but for the
+    keys K 5 and L 6 add, which are listed.
+15. Rules you choose where Excel's behaviour is not certain are
+    listed in the stop report, [C] where Excel must confirm.
+    Corpus content is never printed.
+16. If the phase is too large for one dry run, say so before
+    code and propose the split; planning rules. Else ONE dry
+    run, then the stop report. Nothing is pushed.
