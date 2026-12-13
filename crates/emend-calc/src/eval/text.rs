@@ -239,11 +239,11 @@ fn has_date_field(bare: &str) -> bool {
 /// - a code the renderer does not render: scientific, fraction, text,
 ///   General with more, and any other;
 /// - a date or time code with a serial, as it is or taken to the second
-///   (rulings G 3 and H 1), the renderer writes as General (below 0, past the last day, 29
-///   February 1900), or with a date field and a serial before 1 March
-///   1900, where Excel's day of the week and day 0 differ from the
-///   calendar's; and a date or time code of more than one section (ruling
-///   G 4);
+///   (rulings G 3 and H 1), the renderer writes as General (below 0, past
+///   the last day, 29 February 1900), or with a date field and a serial
+///   before 1 March 1900, where Excel's day of the week and day 0 differ
+///   from the calendar's; and a date or time code of more than one section
+///   (ruling G 4);
 /// - a number written with more than 15 significant digits, where Excel
 ///   writes zeros past the fifteenth; a number code with a comma after the
 ///   decimal point, which Excel reads as a scaling comma and the renderer

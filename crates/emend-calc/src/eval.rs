@@ -251,10 +251,10 @@ pub enum Class {
     UnboundedArea,
     /// An argument read as an array by Excel (each of `SUMPRODUCT`'s and
     /// `SLOPE`'s, the first of `LARGE`, `INDEX` and `ROWS`, the second of
-    /// `MATCH` and `VLOOKUP`) that is not a reference, a name, a table reference,
-    /// those joined by the range operator, a literal, or one of those in
-    /// parentheses, and that holds a reference, a name, a table reference or
-    /// a call somewhere: the evaluator has no array arithmetic
+    /// `MATCH` and `VLOOKUP`) that is not a reference, a name, a table
+    /// reference, those joined by the range operator, a literal, or one of
+    /// those in parentheses, and that holds a reference, a name, a table
+    /// reference or a call somewhere: the evaluator has no array arithmetic
     /// ([`Refusal::function`] holds the function's name; planning's rulings
     /// I 1 and K 2).
     ArrayArgument,
