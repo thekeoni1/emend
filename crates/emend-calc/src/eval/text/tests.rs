@@ -236,6 +236,30 @@ fn text_refuses_a_serial_whose_date_is_not_excels() {
     // A time alone is written below 61.
     assert_eq!(t("TEXT(0.25,\"h:mm\")"), q("6:00"));
     assert_eq!(t("TEXT(60.5,\"hh:mm:ss\")"), q("12:00:00"));
+    // An m before an hour field is a month (ruling G 2): refused below
+    // 61; an m after an hour field is minutes.
+    for serial in ["0", "5", "60", "60.5"] {
+        assert_eq!(t(&format!("TEXT({serial},\"mm hh\")")), refused, "{serial}");
+        assert_eq!(
+            t(&format!("TEXT({serial},\"m h:ss\")")),
+            refused,
+            "{serial}"
+        );
+    }
+    assert_eq!(t("TEXT(0.5,\"hh:mm\")"), q("12:00"));
+    assert_eq!(t("TEXT(0.5,\"h \"\"x\"\" mm\")"), q("12 x 00"));
+    assert_eq!(t("TEXT(0.5,\"mm:ss\")"), q("00:00"));
+    assert_eq!(t("TEXT(0.5,\"h:mm.0\")"), q("12:00.0"));
+    assert_eq!(t("TEXT(61,\"mm hh\")"), q("03 00"));
+    // The serial to the second (ruling G 3): within half a second of the
+    // end of the last day is past it.
+    assert_eq!(t("TEXT(2958465.9999999,\"yyyy\")"), refused);
+    assert_eq!(t("TEXT(2958465.5,\"yyyy\")"), q("9999"));
+    assert_eq!(t("TEXT(-0.000001,\"h:mm\")"), q("0:00"));
+    // A date or time code of more than one section (ruling G 4).
+    assert_eq!(t("TEXT(A3,\"yyyy;0.00\")"), refused);
+    assert_eq!(t("TEXT(-1,\"yyyy;0.00\")"), refused);
+    assert_eq!(t("TEXT(0.5,\"h:mm;h\")"), refused);
     // The 1904 system has no such day.
     assert_eq!(in_system(Epoch::Y1904, "TEXT(1,\"dddd\")"), q("Saturday"));
 }

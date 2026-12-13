@@ -47,9 +47,10 @@
 //!    percent, date or time, after rounding it to 15 significant digits
 //!    (not a date or a time). General writes at most 11 characters, as
 //!    the renderer measures a wide column.
-//! 5. `TEXT` with a date or time code: a field of a date is one of `y` and
-//!    `d`, a run of three or more `m`, or an `m` in a code with no `h` and
-//!    no `s`.
+//! 5. `TEXT` with a date or time code: a field of a date is a run of `y`
+//!    or `d`, or a run of `m` that is not minutes by the renderer's rule (an
+//!    hour field before it or a seconds field after it, literals aside;
+//!    ruling G 2).
 
 use emend::dates::Epoch;
 
@@ -173,6 +174,59 @@ fn bare(code: &str) -> (String, bool) {
     (out, not_read)
 }
 
+/// A part of a date code, as the renderer reads it.
+#[derive(Clone, Copy, PartialEq)]
+enum Part {
+    /// A run of one of `y m d h s`.
+    Field(char),
+    /// `.0` to `.000`, or `AM/PM` or `A/P`.
+    Other,
+    /// Anything else.
+    Literal,
+}
+
+/// Whether a date code (in [`bare`]'s form) holds a field of a date: a run
+/// of `y` or `d`, or a run of `m` that is not minutes by the renderer's
+/// rule (choice 5, ruling G 2): an `m` run is minutes when the part before
+/// it, literals aside, is an hour field or the part after it is a seconds
+/// field.
+fn has_date_field(bare: &str) -> bool {
+    let chars: Vec<char> = bare.chars().collect();
+    let mut parts = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let rest: String = chars[i..].iter().collect();
+        let c = chars[i];
+        if rest.starts_with("am/pm") {
+            parts.push(Part::Other);
+            i += 5;
+        } else if rest.starts_with("a/p") {
+            parts.push(Part::Other);
+            i += 3;
+        } else if matches!(c, 'y' | 'm' | 'd' | 'h' | 's') {
+            let run = chars[i..].iter().take_while(|&&d| d == c).count();
+            parts.push(Part::Field(c));
+            i += run;
+        } else if c == '.' && chars.get(i + 1) == Some(&'0') {
+            parts.push(Part::Other);
+            i += 1 + chars[i + 1..].iter().take_while(|&&d| d == '0').count();
+        } else {
+            parts.push(Part::Literal);
+            i += 1;
+        }
+    }
+    let fields: Vec<Part> = parts.into_iter().filter(|p| *p != Part::Literal).collect();
+    fields.iter().enumerate().any(|(i, p)| match p {
+        Part::Field('y' | 'd') => true,
+        Part::Field('m') => {
+            let minute = (i > 0 && fields[i - 1] == Part::Field('h'))
+                || fields.get(i + 1) == Some(&Part::Field('s'));
+            !minute
+        }
+        _ => false,
+    })
+}
+
 /// `TEXT(value, code)`: the text, or `None` where the renderer's text is
 /// not the text Excel's `TEXT` gives (ruling F 4), each place a test
 /// below:
@@ -184,10 +238,12 @@ fn bare(code: &str) -> (String, bool) {
 ///   (the renderer does not follow them in a code);
 /// - a code the renderer does not render: scientific, fraction, text,
 ///   General with more, and any other;
-/// - a date or time code with a serial the renderer writes as General
-///   (below 0, past the last day, 29 February 1900), or with a date field
-///   and a serial before 1 March 1900, where Excel's day of the week and
-///   day 0 differ from the calendar's;
+/// - a date or time code with a serial, taken to the second (ruling G 3),
+///   the renderer writes as General (below 0, past the last day, 29
+///   February 1900), or with a date field and a serial before 1 March
+///   1900, where Excel's day of the week and day 0 differ from the
+///   calendar's; and a date or time code of more than one section (ruling
+///   G 4);
 /// - a number written with more than 15 significant digits, where Excel
 ///   writes zeros past the fifteenth;
 /// - a text that reads as no number, under a code with `@` or four
@@ -218,11 +274,18 @@ fn text<C: Cells + ?Sized>(
     let datetime =
         bare.contains(['y', 'm', 'd', 'h', 's']) || bare.contains("am/pm") || bare.contains("a/p");
     if datetime {
-        let m_run = bare.split(|c| c != 'm').map(str::len).max().unwrap_or(0);
-        let date_field = bare.contains(['y', 'd'])
-            || m_run >= 3
-            || (bare.contains('m') && !bare.contains(['h', 's']));
-        if n < 0.0 || n >= last(epoch) + 1.0 || (epoch == Epoch::Y1900 && date_field && n < 61.0) {
+        // One section alone: the number section of a code with more skips
+        // the 15-digit rule and the digit count (ruling G 4).
+        if bare.contains(';') {
+            return Ok(None);
+        }
+        // The serial to the second, as the renderer rounds it before it
+        // takes the day (ruling G 3).
+        let rounded = (n * 86_400.0).round() / 86_400.0;
+        if rounded < 0.0
+            || rounded >= last(epoch) + 1.0
+            || (epoch == Epoch::Y1900 && has_date_field(&bare) && rounded < 61.0)
+        {
             return Ok(None);
         }
         return Ok(emend::numfmt::render(code, n, epoch));
