@@ -351,8 +351,49 @@ fn datevalue_reads_the_forms_that_mean_one_date() {
     assert_eq!(d("DATEVALUE(\"9999-12-31\")"), "2958465");
 }
 
+fn refused_as_not_read(text: &str) -> bool {
+    match eval_in(&mut Grid::default(), &format!("DATEVALUE(\"{text}\")")) {
+        Err(r) => r.class == Class::DateTextNotRead && r.class.key() == "date_text_not_read",
+        Ok(_) => false,
+    }
+}
+
+/// A text outside the forms read is refused when Excel may read it as a
+/// date or a time (planning's ruling C 1): each case on both sides of its
+/// line, the refused text first. The test keeps its P1 name.
 #[test]
 fn datevalue_refuses_an_order_the_region_decides() {
+    for (refused, not) in [
+        // An ASCII digit.
+        ("Jan 5", "Jan"),
+        ("5 pm", "pm"),
+        (":5", ":"),
+        ("1 Jan", "one Jan"),
+        // A month word: full, three letters, or sept.
+        ("15 Jan", "15 Jab"),
+        ("15 sep", "15 se"),
+        ("15 Sept", "15 Septe"),
+        ("15 September", "15 Septembe"),
+        // A colon.
+        ("10:", "10"),
+        ("1:", "1;"),
+        // A word am, pm, a or p.
+        ("5 pm", "5 pn"),
+        ("5 AM", "5 AN"),
+        ("5 a", "5 b"),
+        ("5 p", "5 q"),
+        ("5PM", "5PMX"),
+        // Two or more runs of digits.
+        ("1 2", "12"),
+        ("1.5", "15"),
+        ("1-2", "12-"),
+        ("1/15/2020", "1152020"),
+    ] {
+        assert!(refused_as_not_read(refused), "{refused:?}");
+        assert_eq!(d(&format!("DATEVALUE(\"{not}\")")), V, "{not:?}");
+    }
+    // The orders the region decides, two-digit years, times and forms not
+    // read.
     for text in [
         "1/15/2020",
         "15/1/2020",
@@ -364,32 +405,12 @@ fn datevalue_refuses_an_order_the_region_decides() {
         "15 Jan 20",
         "15-Jan-20",
         "Jan 15, 20",
-    ] {
-        let r = eval_in(&mut Grid::default(), &format!("DATEVALUE(\"{text}\")")).unwrap_err();
-        assert_eq!(r.class, Class::DateOrderRegional, "{text}");
-        assert_eq!(r.class.key(), "date_order_regional");
-    }
-    assert_eq!(text_to_date("1/2/2020", Epoch::Y1900), DateText::Regional);
-}
-
-#[test]
-fn datevalue_gives_value_for_anything_else() {
-    for text in [
-        "",
-        "x",
-        "2020",
         "2020-01-15 10:00",
         "2020-01-15T10:00",
         "January 15, 2020 10:00",
-        "2020-02-30",
-        "2021-02-29",
-        "2020-13-01",
-        "2020-00-10",
-        "2020-01-00",
         "2020-001-15",
         "2020-01-015",
         "2020-01/15",
-        "1899-12-31",
         "15 Janu 2020",
         "15 Jan 202",
         "15 Jan 02020",
@@ -399,7 +420,33 @@ fn datevalue_gives_value_for_anything_else() {
         "January 15 2020",
         "15 January, 2020",
         "1/2/3/4",
+        "10:30",
+        "3 PM",
     ] {
+        assert!(refused_as_not_read(text), "{text:?}");
+    }
+    assert_eq!(text_to_date("1/2/2020", Epoch::Y1900), DateText::NotRead);
+    assert_eq!(text_to_date("x", Epoch::Y1900), DateText::NotADate);
+}
+
+#[test]
+fn datevalue_gives_value_for_anything_else() {
+    // A text in a form read that names no day.
+    for text in [
+        "2020-02-30",
+        "2021-02-29",
+        "2020-13-01",
+        "2020-00-10",
+        "2020-01-00",
+        "1899-12-31",
+        "31 Apr 2020",
+        "0 Jan 2020",
+        "Feb 30, 2020",
+    ] {
+        assert_eq!(d(&format!("DATEVALUE(\"{text}\")")), V, "{text:?}");
+    }
+    // A text that cannot be a date: no digit, or one run of digits alone.
+    for text in ["", "   ", "x", "2020", "12345", "Jan", "abc:def", "pm"] {
         assert_eq!(d(&format!("DATEVALUE(\"{text}\")")), V, "{text:?}");
     }
     // A value that is not a text.
@@ -431,7 +478,7 @@ fn argument_counts() {
 fn the_new_classes_are_in_the_one_list() {
     assert_eq!(Class::ALL.len(), 14);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
-    assert_eq!(Class::ALL[13], Class::DateOrderRegional);
+    assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }
 
 #[test]

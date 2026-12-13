@@ -48,8 +48,9 @@
 //! - `TODAY()`: the date the caller gives ([`Cells::today`]); with none
 //!   the formula is refused as [`Class::TodayNotGiven`] (decision 2).
 //! - `DATEVALUE(text)`: the serial of a date text, by [`text_to_date`]. A
-//!   value that is not a text is `#VALUE!`; a text whose order depends on
-//!   the region is refused as [`Class::DateOrderRegional`] (decision 3).
+//!   value that is not a text is `#VALUE!`; a text the reader does not read
+//!   but Excel may read as a date is refused as [`Class::DateTextNotRead`]
+//!   (decision 3, planning's ruling C).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -73,10 +74,11 @@
 //!    `#NUM!`; a holiday given as one value is read as arithmetic reads
 //!    it.
 //! 7. `DATEVALUE` reads 29 February 1900 in the 1900 system as 60.
-//! 8. [`text_to_date`]: a date given by year, month and day in digits
-//!    takes the same separator twice; a form not listed there (a month
-//!    name and a year alone, a day and a month name alone) is `#VALUE!`,
-//!    where Excel may read it with the current year or as the first day.
+//! 8. [`text_to_date`] (planning's ruling C): a text outside the forms it
+//!    reads is refused when it may be a date or a time to Excel, by the
+//!    test written there, and is `#VALUE!` otherwise; a text in a form it
+//!    reads that names no day is `#VALUE!`. A word there is a run of ASCII
+//!    letters, so `5PM` holds the word `pm`.
 
 use emend::dates::{DateTime, Epoch};
 
@@ -204,11 +206,11 @@ fn number(v: &Value) -> Result<f64, ErrorValue> {
 pub enum DateText {
     /// The date's serial, a whole day.
     Serial(f64),
-    /// A text of two or three numbers whose order depends on the region,
-    /// or a date with a two-digit year.
-    Regional,
-    /// Not a date this reader reads, or a date that is not one of the
-    /// system's: `#VALUE!`.
+    /// A text outside the forms read that Excel may read as a date or a
+    /// time: refused, [`Class::DateTextNotRead`].
+    NotRead,
+    /// Not a date: `#VALUE!`. A text in a form read that names no day of
+    /// the system's, or a text that cannot be a date.
     NotADate,
 }
 
@@ -243,94 +245,113 @@ fn digits(word: &str) -> bool {
 }
 
 /// A text read as a date in `epoch` (`specs/0064` decision 3 A and
-/// planning's ruling A 5). Spaces around the text are ignored. Read:
+/// planning's rulings A 5 and C). Spaces around the text are ignored. The
+/// forms read:
 ///
-/// - year, month and day in digits, the year of four, separated by `-`
-///   or by `/` (the same twice): `2020-01-15`, `2020/1/5`;
-/// - day, month name and year, separated by spaces or `-`:
-///   `15 January 2020`, `15-Jan-2020`;
+/// - year, month and day in digits, the year of four, the month and the
+///   day of one or two, separated by `-` or by `/` (the same twice):
+///   `2020-01-15`, `2020/1/5`;
+/// - day, month name and year, the day of one or two digits and the year
+///   of four, separated by spaces or `-`: `15 January 2020`,
+///   `15-Jan-2020`;
 /// - month name, day, a comma and year: `January 15, 2020`, `Jan 15,2020`.
 ///
-/// A month name is English, full or its first three letters, case
-/// ignored. A text of two or three numbers separated by `-`, `/` or `.`
-/// in another order, and any of the forms above with a two-digit year,
-/// is [`DateText::Regional`]. Anything else, a time after the date
-/// included, is [`DateText::NotADate`], as is a day outside its month or
-/// a date before the system's first day.
+/// A month name there is English, full or its first three letters, case
+/// ignored. A text in one of these forms gives its date's serial, or
+/// [`DateText::NotADate`] when it names no day of the system's (30
+/// February, month 13, a date before the first day).
+///
+/// Any other text is [`DateText::NotRead`] when it holds an ASCII digit
+/// and one of: a word that is a month's English name (full, its first
+/// three letters, or `sept`), a `:`, a word `am`, `pm`, `a` or `p`, or two
+/// or more runs of digits; else
+/// [`DateText::NotADate`]. A word is a run of ASCII letters, case ignored.
 pub fn text_to_date(text: &str, epoch: Epoch) -> DateText {
     let text = text.trim_matches(' ');
-    let date = |year: &str, month: u32, day: &str| -> DateText {
-        if !digits(year) || !digits(day) || day.len() > 2 {
-            return DateText::NotADate;
-        }
-        if year.len() == 2 {
-            return DateText::Regional;
-        }
-        if year.len() != 4 {
-            return DateText::NotADate;
-        }
-        let (Ok(year), Ok(day)) = (year.parse::<i64>(), day.parse::<i64>()) else {
-            return DateText::NotADate;
-        };
-        if !(1..=12).contains(&month) || day < 1 {
-            return DateText::NotADate;
-        }
-        match month_days(year, month, epoch) {
-            Some(n) if day <= n => {}
-            _ => return DateText::NotADate,
-        }
-        // The 1900 system's serial 0 is no date a text names.
-        match serial_of(year, month, day as f64, epoch) {
-            Some(s) if epoch == Epoch::Y1904 || s >= 1 => DateText::Serial(s as f64),
-            _ => DateText::NotADate,
-        }
+    match read_form(text) {
+        Some((year, month, day)) => day_of(year, month, day, epoch),
+        None if may_be_a_date(text) => DateText::NotRead,
+        None => DateText::NotADate,
+    }
+}
+
+/// The year, month and day of a text in one of the forms
+/// [`text_to_date`] reads; `None` for a text in none of them.
+fn read_form(text: &str) -> Option<(i64, u32, i64)> {
+    let number = |w: &str, most: usize| -> Option<i64> {
+        (digits(w) && w.len() <= most)
+            .then(|| w.parse().ok())
+            .flatten()
     };
-    // Numbers alone: year-month-day, or an order the region decides.
-    if !text.is_empty()
-        && text
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b'/' | b'.'))
-    {
-        for sep in ['-', '/'] {
-            let parts: Vec<&str> = text.split(sep).collect();
-            if parts.len() == 3 && parts.iter().all(|p| digits(p)) && parts[0].len() == 4 {
-                let month = if parts[1].len() <= 2 {
-                    parts[1].parse::<u32>().unwrap_or(0)
-                } else {
-                    0
-                };
-                return date(parts[0], month, parts[2]);
-            }
-        }
-        let parts: Vec<&str> = text.split(['-', '/', '.']).collect();
-        // A four-digit year first with two separators that differ.
-        if parts.len() == 3 && parts[0].len() == 4 && !text.contains('.') {
-            return DateText::NotADate;
-        }
-        if (2..=3).contains(&parts.len()) && parts.iter().all(|p| digits(p) && p.len() <= 4) {
-            return DateText::Regional;
-        }
-        return DateText::NotADate;
-    }
-    // Month name, day, a comma and year.
-    if let Some((before, year)) = text.split_once(',') {
-        let year = year.trim_start_matches(' ');
-        let mut words = before.split(' ').filter(|w| !w.is_empty());
-        if let (Some(m), Some(day), None) = (words.next(), words.next(), words.next())
-            && let Some(month) = month_name(m)
+    let year = |w: &str| -> Option<i64> { (w.len() == 4).then(|| number(w, 4)).flatten() };
+    for sep in ['-', '/'] {
+        if let [y, m, d] = text.split(sep).collect::<Vec<_>>()[..]
+            && let (Some(y), Some(m), Some(d)) = (year(y), number(m, 2), number(d, 2))
         {
-            return date(year, month, day);
+            // At most two digits, so 0 to 99.
+            return Some((y, m as u32, d));
         }
+    }
+    if let Some((before, y)) = text.split_once(',') {
+        let words: Vec<&str> = before.split(' ').filter(|w| !w.is_empty()).collect();
+        if let [m, d] = words[..]
+            && let (Some(m), Some(d), Some(y)) =
+                (month_name(m), number(d, 2), year(y.trim_start_matches(' ')))
+        {
+            return Some((y, m, d));
+        }
+        return None;
+    }
+    let words: Vec<&str> = text.split([' ', '-']).filter(|w| !w.is_empty()).collect();
+    if let [d, m, y] = words[..]
+        && let (Some(d), Some(m), Some(y)) = (number(d, 2), month_name(m), year(y))
+    {
+        return Some((y, m, d));
+    }
+    None
+}
+
+/// The serial of a year, month and day a text names, if it is a day of
+/// the system's.
+fn day_of(year: i64, month: u32, day: i64, epoch: Epoch) -> DateText {
+    if !(1..=12).contains(&month) || day < 1 {
         return DateText::NotADate;
     }
-    // Day, month name and year.
-    let words: Vec<&str> = text.split([' ', '-']).filter(|w| !w.is_empty()).collect();
-    if let [day, m, year] = words[..]
-        && let Some(month) = month_name(m)
-    {
-        return date(year, month, day);
+    match month_days(year, month, epoch) {
+        Some(n) if day <= n => {}
+        _ => return DateText::NotADate,
     }
-    DateText::NotADate
+    // The 1900 system's serial 0 is no date a text names.
+    match serial_of(year, month, day as f64, epoch) {
+        Some(s) if epoch == Epoch::Y1904 || s >= 1 => DateText::Serial(s as f64),
+        _ => DateText::NotADate,
+    }
+}
+
+/// Whether a text outside the forms read may be a date or a time to Excel
+/// (planning's ruling C 1): it holds an ASCII digit and one of a month
+/// word (full, three letters or `sept`), a `:`, a word `am`, `pm`, `a` or
+/// `p`, or two or more runs of digits.
+pub(crate) fn may_be_a_date(text: &str) -> bool {
+    if !text.bytes().any(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    let words = text
+        .split(|c: char| !c.is_ascii_alphabetic())
+        .filter(|w| !w.is_empty())
+        .map(str::to_ascii_lowercase);
+    let mut month_or_time = false;
+    for w in words {
+        if month_name(&w).is_some() || w == "sept" || matches!(w.as_str(), "am" | "pm" | "a" | "p")
+        {
+            month_or_time = true;
+        }
+    }
+    let runs = text
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|r| !r.is_empty())
+        .count();
+    month_or_time || text.contains(':') || runs >= 2
 }
 
 /// A date function applied to its arguments, all read.
@@ -364,7 +385,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Value::Error(e) => Value::Error(e),
             Value::Text(t) => match text_to_date(&t, epoch) {
                 DateText::Serial(s) => Value::Number(s),
-                DateText::Regional => return Err(refuse(Class::DateOrderRegional, at)),
+                DateText::NotRead => return Err(refuse(Class::DateTextNotRead, at)),
                 DateText::NotADate => Value::Error(ErrorValue::Value),
             },
             _ => Value::Error(ErrorValue::Value),

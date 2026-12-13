@@ -615,7 +615,7 @@ fn each_refusal_class() {
             "unbounded_area",
             "array_argument",
             "today_not_given",
-            "date_order_regional"
+            "date_text_not_read"
         ]
     );
     keys.sort_unstable();

@@ -259,10 +259,11 @@ pub enum Class {
     /// A call of `TODAY` when the caller gives no date ([`Cells::today`];
     /// `specs/0064` decision 2).
     TodayNotGiven,
-    /// A text read as a date whose order of day, month and year depends on
-    /// the region, or that has a two-digit year
-    /// ([`dates::text_to_date`]; `specs/0064` decision 3).
-    DateOrderRegional,
+    /// A text outside the forms [`dates::text_to_date`] reads that Excel
+    /// may read as a date or a time: one whose order of day, month and
+    /// year depends on the region, with a two-digit year, a time, or a form
+    /// not read (`specs/0064` decision 3 and planning's ruling C).
+    DateTextNotRead,
 }
 
 impl Class {
@@ -283,7 +284,7 @@ impl Class {
         Class::UnboundedArea,
         Class::ArrayArgument,
         Class::TodayNotGiven,
-        Class::DateOrderRegional,
+        Class::DateTextNotRead,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -302,7 +303,7 @@ impl Class {
             Class::UnboundedArea => "unbounded_area",
             Class::ArrayArgument => "array_argument",
             Class::TodayNotGiven => "today_not_given",
-            Class::DateOrderRegional => "date_order_regional",
+            Class::DateTextNotRead => "date_text_not_read",
         }
     }
 }
