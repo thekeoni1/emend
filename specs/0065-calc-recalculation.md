@@ -196,7 +196,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P1 | the survey for part 5; the carried items | DONE 2026-12-13 (doc 119eca9, code 1096ec7 + 7a83b11, record ac58676 local; rulings A to C) |
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
-| P4 | recalculation after an edit, cached values written, sizes | briefed 2026-12-13 (ruling M) |
+| P4a | the cached-value feature, the public call, the fixture, sizes | briefed 2026-12-13 (rulings M, N; doc 59d6a8c) |
+| P4b | the corpus harness run and the LibreOffice proof | not started |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -936,3 +937,55 @@ points are corrected in the README. Its code points:
 16. If the phase is too large for one dry run, say so before
     code and propose the split; planning rules. Else ONE dry
     run, then the stop report. Nothing is pushed.
+
+## Planning ruling N: the chain, the flag and the split (2026-12-13)
+
+Doc commit 59d6a8c carries this spec f7e1ea42 and ROADMAP
+b23950ff, as briefed.
+
+1. What emend does today (your reading of package.rs): an edit
+   that sets a formula, or replaces a normal formula with a
+   value, drops the calculation chain and sets `fullCalcOnLoad`.
+   A cell in a shared, array or data table formula cannot be
+   edited.
+2. M 9's "keep it" is withdrawn where it meets decision 1 A.
+   The decision is the maintainer's and holds for every edit the
+   public call takes: the flag is set only when an affected
+   formula could not be evaluated. Your option C is taken:
+   - Behind the new feature, emend offers the caller a way to
+     record a formula edit (a new formula with its cached value,
+     or a formula replaced by a value) under which the chain is
+     dropped as today and the flag is NOT set by the formula
+     rule.
+   - `emend-calc` uses that way for every such edit, and sets
+     the flag itself under decision 1 A and M 6 alone. The
+     report says why the flag was set.
+   - Dropping the chain touches the workbook's relationships
+     and the content types. M 6's "the workbook part is not
+     touched" is corrected: with a formula edit among the
+     edits, the chain's three places change and nothing else;
+     the flag is as decision 1 A says.
+   - With the feature off, and through emend's own edit calls
+     with it on, the formula rule is byte for byte what it is.
+     A test for each.
+   - A new formula on a cell of a shared, array or data table
+     formula stays refused, as does a value edit there.
+   - [C] for part 6's Excel check: a workbook whose chain was
+     dropped, whose flag is not set and whose new formula
+     carries a cached value opens with no repair prompt and
+     shows the value.
+3. Option B is not taken: a chain that misses a formula cell is
+   unmeasured in Excel. Option A is not taken: it narrows a
+   maintainer decision.
+4. The split is accepted.
+   - P4a: M 1 to M 10, M 13, M 14 and this ruling. Its fixture
+     gains a case with a new formula among the edits (chain
+     dropped, flag not set, value written) and one replacing a
+     formula with a value. One dry run, a stop report, the
+     word, one logged run, the check, the record.
+   - P4b: M 11 and M 12, on P4a's call as recorded. Its brief
+     follows P4a's verification. The harness's generated edit
+     is a value on an input cell, so the chain is not touched
+     there; say so in its record.
+5. P4a's doc commit (rule GN) carries this ruling before its
+   first code commit.
