@@ -194,8 +194,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the survey for part 5; the carried items | DONE 2026-12-13 (doc 119eca9, code 1096ec7 + 7a83b11, record ac58676 local; rulings A to C) |
-| P2 | names and table references | briefed 2026-12-13 (ruling D) |
-| P3 | the graph, cycles, the whole-workbook comparison | not started |
+| P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
+| P3 | the graph, cycles, the whole-workbook comparison | briefed 2026-12-13 (ruling I) |
 | P4 | recalculation after an edit, cached values written, sizes | not started |
 | Close | the close-out push | not started |
 
@@ -358,3 +358,298 @@ P1 is DONE.
 9. Size: the evaluator's section bytes and `emend-calc` over
    emend with `refs`, beside 186846 and 210898.
 10. One dry run, then the stop report.
+
+## Planning ruling E: P2's dry run, word withheld (2026-12-13)
+
+Read from primaries: the four commits (8d58030 with both GN hashes,
+344bed7, ffbbc23, a7c4745; trailers clean), the driver 3df0490a (1049
+lines), the dry log 8bd855e6 (283/1/1, STOP 0, nine gate PASS, 0 home
+paths), the outputs (compare 90a92d35 less its third-set lines is
+byte-equal to m11p4-p3's 7fc932cf; graph c8f25d92 less four
+volatile.third lines is byte-equal to P1's; criteria 516db263 moves 60
+and 96 operands as reported), and eval.rs, names.rs, table.rs and the
+tool's caller in full. The report's figures are the log's. The word
+for the logged run is withheld for items 1 to 3 below, each a new
+commit, never an amend, then one more dry run.
+
+1. DEFECT: a name in an array argument. `call` tests the argument's
+   own expression, and a name passes as a reference form (0063 K 2,
+   written when a name was refused). A name whose text is a formula
+   over an area (a range times 2) given to SUMPRODUCT, MATCH or any
+   other array place is now read as one value by implicit
+   intersection, where Excel reads an array: a wrong value, not a
+   refusal. Fix: in an array place a name is admitted only when its
+   text is itself admitted there (a reference form, or no reference
+   anywhere), the names in it tested the same way; else the call is
+   refused as array_argument. A name the caller does not give stays
+   admitted (#NAME?, or a table's data). Tests: a range name passes;
+   a name over a range name passes; a formula name over a range is
+   refused; a constant name passes.
+2. DEFECT: no bound on the work names cause. Depth 16 bounds the
+   chain, not the count: a name that names the next one k times, 16
+   deep, is read k^16 times, so one small hostile workbook holds
+   `evaluate` for hours. Fix: count each name text entered in one
+   `evaluate`; past a limit (4096, a constant beside MAX_NAMES) the
+   formula is refused as name at the token that reached it. Test: 16
+   names, each naming the next twice in a sum, are refused, and the
+   test ends at once; a chain inside the limit still gives its value.
+3. INDEX and OFFSET in an array place. The 216 refused cells of the
+   Excel-written workbook f3a462783621 pass a table column through
+   INDEX to MATCH. Both functions give a reference here (lookup.rs),
+   so the refusal is ours, not Excel's. Fix: an array place admits a
+   call of INDEX or OFFSET whose first argument is a reference form
+   that is not a literal (item 1's rule for a name in it). Their other
+   arguments are read as before. Tests for MATCH and SUMPRODUCT over
+   each, and for a first argument that is not admitted. The third
+   set's new counts are findings to report, whatever they are.
+4. Small, in item 2's commit: (a) `row - 1` and `column - 1` on a
+   calling cell the caller gives as 0 must not overflow; refuse as
+   name. (b) `bound` marks only the names on the stack at a back
+   edge, so a name on a cycle reached by a cross edge is not marked
+   (A names B and C, B and C name D, D names A: C is unmarked).
+   Evaluation still ends, since every cycle holds a marked name, but
+   the doc's rule ("or when it reaches itself") is not what the code
+   does. Make the code do it, with that shape as a test.
+5. The 82 date_text_not_read cells are in two Excel-written
+   workbooks, so they are not a limit planning may accept (maintainer
+   rule: such a limit goes to the maintainer). First, before any code
+   for it: report the refused texts' shapes by character class only
+   (digit run, letter run that is or is not an English month name,
+   each separator, in order) with a count per shape and per workbook
+   id, no content. Get them by a throwaway change that is in no
+   commit and is restored before anything else; say how. Planning
+   then rules the forms to add, or asks the maintainer. Items 1 to 4
+   do not wait for this.
+6. The driver: the range's file count becomes 16 (your fault as
+   stated; the file set was right). It gains the new commits and
+   tests; the third set's expected figures come from the new dry
+   run's output, not from this one.
+7. Accepted as reported: the two PMT differences (other producer,
+   last digits) are a stated limit with 0064's cause; ffbbc23's
+   message fault stays as recorded; the criteria operand moves; the
+   sizes; 16 proven of 52 (information; final at P3).
+8. Rules 1 to 18 stand as chosen, with these marks for part 6's
+   Excel check: rule 10's "this row of a table on another sheet is
+   #VALUE!" is [C]; rule 11 is [C]; new rule 19 [C]: a name with no
+   qualifier inside a name's text is asked for the calling cell's
+   sheet, not the sheet of the name that holds it; new rule 20 [C]:
+   outside an array place, a name whose text applies an operator or a
+   function to an area of several cells takes one cell by implicit
+   intersection at the calling cell. Rule 6's first half is Excel's
+   known behaviour and needs no mark.
+
+Stop report after the dry run: commits, driver and log hashes, the
+third set by producer, class and function, and the shapes of item 5
+(sent as soon as you have them, ahead of the rest).
+
+## Planning ruling F: the 82 date texts are read (2026-12-13)
+
+The shapes reported (classes only): month name, one or two spaces,
+one digit (34 cells, 3084c0591814); one digit, month name, nothing
+between (48 cells, f9efcac9808f). No year in any. Both workbooks are
+Excel-written, so the cells are fixed, not a limit. This stays inside
+0064's decisions: English month names are already read (decision 3),
+and the caller gives today's date (decision 2).
+
+1. The date reader reads two more forms: a day of one or two digits,
+   then a month name; and a month name, then a day of one or two
+   digits. Between the two, any number of spaces, none included, or
+   one `-`. The month name is as the reader's other forms take it.
+   The year is the year of the date the caller gives as today.
+2. With no today given, a text in one of these forms is refused as
+   today_not_given. This holds for every caller of the reader,
+   criteria included.
+3. The digits must be a day of that month in that year (1 to its
+   length). Any other number (0, `Feb 30`, a month name with a year)
+   stays as it is now: not read, refused as date_text_not_read. [C]
+4. One commit of its own, after E's. Tests: each form with 0, 1 and
+   2 spaces and with `-`; both orders; the three-letter and the full
+   name; 29 February in a leap year and in another; day 0 and day 32
+   refused; no today refused as today_not_given; the reader's earlier
+   forms unchanged. The doc on the reader and on rule 8 lists the new
+   forms. The driver's list of the reader's callers follows any
+   change to its signature.
+5. Marked [C] for part 6's Excel check: the year is today's; the
+   forms with no space and with `-`; item 3.
+6. The dry run after E's and this commit reports the 82 cells'
+   outcomes by workbook id and class. They are findings whatever
+   they are.
+
+Planning's own choice; the maintainer may overrule it.
+
+## Planning ruling G: the word for P2's logged run (2026-12-13)
+
+Read from primaries after rulings E and F: the eight commits
+ac58676..ce9c47b (20 files, all under crates/emend-calc and
+tools/calc-survey but the two documents; trailers clean), the diff of
+the four fix commits line by line, the driver 1f02c0c0 (1097 lines;
+no push, tag, stash or elevation; one guarded `rm -r`; 0 home paths)
+and the dry log 098347dd (307 as expected, 0 not, 0 FINDING, STOP 0,
+nine gate PASS, exit 0, 0 home paths). Outputs: compare f3433348 less
+its third-set lines is byte-equal to m11p4-p3's 7fc932cf; graph
+c8f25d92; criteria eb36d239 differs from m11p4-p3's by the 60 and 96
+operand moves and three zero text.no_today keys. Third set: 1181
+read, 1179 agree, 2 differ, 0 refused; Excel-written 997 of 997.
+
+1. The word is given: one logged run with the driver 1f02c0c0 as it
+   is, at HEAD ce9c47b, tree clean. Then the independent check, the
+   record commit (local), and stop. Nothing is pushed.
+2. E 1 to E 4 and F are done as ruled. The fixes read correct:
+   the count of texts entered, the checked calling cell, the
+   components by Tarjan's method, the name forms found once in
+   component order, INDEX and OFFSET by their first argument, the two
+   date forms with the year from today.
+3. Rules F a to F c stand. F a (a day past the month's longest is
+   date_text_not_read whatever today is) joins F 3's [C].
+4. The record's README states, for part 6: the [C] rules of your
+   list (3, 6 second half, 8, 9, 10, 11, 15, 16), rules 19 and 20,
+   F 3, F 5, F b; the unproven table forms; the stated limit (two
+   PMT cells, other producer, last digits); the recorded message
+   fault of ffbbc23; dry run 1's driver fault and its cause.
+5. Sizes are information: evaluator 201946, emend-calc over emend
+   with refs 225998; parser, numfmt and the core budget unchanged.
+6. The proven table (24 of 52) is information; final at P3.
+
+## Planning verification: P2 (2026-12-13)
+
+Read from primaries, not from the stop reports.
+
+- Commits, all local, on ac58676: doc 8d58030 (both GN hashes
+  equal the briefed ones), 344bed7 (ruling C 1), ffbbc23 (names
+  and tables), a7c4745 (the third set), 0bdf696 (E 2, E 4),
+  be59293 (E 1), a4e1f93 (E 3), ce9c47b (F). 20 files. Each
+  message ends with the Co-Authored-By line alone. ffbbc23's body
+  holds two wrapped lines that begin as a trailer does: a recorded
+  fault, not amended.
+- Dry run 1: driver 3df0490a, log 8bd855e6, 283/1/1. The 1 was
+  the driver's own file count (17 written by hand, 16 in the
+  range). Planning's reading of the diff found E 1 and E 2.
+- Dry run 2: driver 1f02c0c0, log 098347dd, 307/0/0.
+- Logged run: the same driver at ce9c47b, run.log 66cb74c9, 3364
+  lines, 307 as expected, 0 not, 0 FINDING, STOP 0, exit 0, nine
+  gate PASS, ended 21:10:05Z.
+- Record ab4faff (parent ce9c47b), 10 files under
+  `records/logs/m11p5-p2/`: README eb926f9e, run.log 66cb74c9,
+  compare f3433348, criteria eb36d239, graph c8f25d92, the two
+  drivers, the two dry logs, independent-check-1.md 561a7ac0.
+  Home paths 0, non-ASCII 0. The privacy scan over
+  ac58676..ab4faff: 9 commits, 3611 blobs, 0 findings.
+- The third set: 1181 read, 1179 agree, 2 differ, 0 refused.
+  Excel-written 997 of 997 agree. The 2 are PMT cells of the
+  other producer (16c3be622455, ae7e17525a35), a stated limit
+  with 0064's cause (last digits).
+- compare.txt less its third-set lines is byte-equal to
+  m11p4-p3's (7fc932cf); graph.txt is P1's plus four zero lines.
+- Sizes (i686, information): evaluator 201946, emend-calc over
+  emend with refs 225998; parser 24052, numfmt 52528 and the core
+  budget 456360 unchanged.
+- The check answered yes, yes, no (seven README points, five
+  corrected and two answered in the README). Its code points are
+  ruled in H.
+
+## Planning ruling H: the check's points on P2 (2026-12-13)
+
+All go in P3's first code commit, each with a test.
+
+1. D1: a range between an area with no sheet and one that names
+   a sheet gives #VALUE! today, where Excel gives the range when
+   the named sheet is the formula's own. The evaluator does not
+   know its own sheet's name, so that case is refused as
+   range_operator. A wrong value becomes a refusal.
+2. D2: in an array place, an argument of INDEX or OFFSET after
+   the first that gives an area of more than one cell is refused
+   as array_argument (Excel reads an array there). One cell and a
+   value are read as before. The third set's counts are reported
+   if any moves.
+3. D3: `Names` finds a name by a map, not a scan, and the names of
+   one text are asked once each, so resolving is not quadratic in
+   the names. A test with MAX_NAMES names ends at once.
+4. D4: `table::area` uses checked arithmetic on the caller's
+   fields; a table that is no area of the grid is refused as
+   table.
+5. D5: the month-first form gains its two-space test.
+6. D6: no action.
+
+## Planning ruling I: P3's brief (2026-12-13)
+
+1. Doc commit first (rule GN): this spec and ROADMAP.md, each by
+   its sha256 as planning's message gives it.
+2. First code commit: ruling H 1 to H 5.
+3. `emend-calc` gains the graph (a module of its own, no new
+   dependency, no `unsafe`, no reading of a workbook: the caller
+   gives the formula cells, each with its sheet, row, column and
+   parsed formula, and the lookups `Cells` already has for names
+   and tables). It gives, for a workbook: each formula cell's
+   precedents, an order in which every cell comes after the
+   formula cells it reads, and the cells on a cycle. The same
+   structure must serve P4, which asks what a set of changed
+   cells feeds; P3 need not write that call.
+4. What is an edge. A formula reads the cells of each reference,
+   name and table reference in its text, names and tables
+   followed by P2's rules (a relative name read from A1 at the
+   calling cell). An area gives an edge to each formula cell
+   inside it. Not edges, since no value is read: the arguments
+   of ROW and COLUMN, the argument of ROWS, and the first
+   argument of OFFSET. INDEX's first argument is an edge to the
+   whole area. A branch not taken still gives its edges (the
+   graph is of the text, not of one evaluation).
+5. A cell on a cycle is refused under a new class, key `cycle`,
+   the sixteenth of `Class::ALL`; a cell that reads itself is a
+   cycle of one. Cells that read a cycle's cell are stale (item
+   8), not `cycle`.
+6. Bounds, each a named constant with a test at both sides: no
+   recursion anywhere (a chain of 100000 cells, each reading the
+   one before, is ordered); the edges of one workbook are capped,
+   and past the cap the build returns an error and no order. The
+   build must not be quadratic in formula cells for whole-column
+   areas inside the cap: say in the module's doc how an area's
+   formula cells are found.
+7. The tool gains `--whole`: for each workbook it builds the
+   graph and evaluates every formula cell in the order, each
+   precedent's value taken from what was computed, a cell that
+   holds no formula from the workbook. TODAY is taken as the
+   comparison takes it (0064 ruling L 1). A shared member's text
+   is its master's, translated (choice 6).
+8. Each formula cell gets exactly one outcome, counted by
+   producer and by workbook id, and the outcomes add up to the
+   survey's 263528:
+   - `agree` and `differ`, as the comparison decides them;
+   - `refused.<class>`, `cycle` among them;
+   - `kept`: a formula the evaluator is not given (array, a
+     function outside the 52, another workbook, unparsed, a
+     member out of the grid). Its cached value stands for its
+     value;
+   - `stale`: a formula that reads, at any distance, a cell that
+     is refused, on a cycle or stale. It is not evaluated. A
+     formula that reads a kept cell is evaluated from the kept
+     cell's cached value and is counted in `reads_kept` beside
+     its outcome.
+   A cell that OFFSET's result reaches and that the order has
+   not yet computed is refused as cell_refused and counted in
+   `order` beside it.
+9. Counted apart: each cell that agreed in P2's comparison (from
+   cached precedents) and differs here, with its workbook id,
+   its functions and the first precedent that differs. Each is a
+   finding with its cause in the stop report. Planning rules
+   each: fixed, or a stated limit (one in an Excel-written
+   workbook goes to the maintainer).
+10. The 234 cells P1 counted in cycles are in an Excel-written
+    workbook. Report how many remain on a cycle under item 4's
+    edges, and for those that remain which argument makes the
+    edge, as a class of form, no content.
+11. The final list of the 52 functions: a function is proven
+    when a cell of an Excel-written workbook calls it and agrees
+    under `--whole`; else unproven. Printed by the tool, each of
+    the 52 once.
+12. Unchanged and checked by the driver: the comparison's, the
+    graph survey's, the criteria count's, the survey's and the
+    proof's outputs are byte-equal to P2's record; emend is
+    untouched; the core budget is 456360. Sizes of the evaluator
+    and of emend-calc over emend with refs are information.
+13. Rules you choose where Excel's behaviour is not certain are
+    listed in the stop report, [C] where Excel must confirm.
+    Corpus content is never printed: ids, counts, keys and the
+    52 function names only.
+14. ONE dry run, then the stop report: commits, driver and log
+    hashes, the table of item 8 by producer, items 9 to 11, the
+    sizes. Nothing is pushed.
