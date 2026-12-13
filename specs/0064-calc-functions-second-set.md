@@ -1,8 +1,8 @@
 # 0064: Milestone 11 part 4, functions, second set
 
 Status: APPROVED 2026-12-13 (the maintainer, in the planning
-session: decisions 1 to 3 A). Follows
-`specs/0063-calc-functions-first-set.md`.
+session: decisions 1 to 3 A). DONE and PUSHED 2026-12-13 (main
+at 8bd8b75). Follows `specs/0063-calc-functions-first-set.md`.
 
 Part 4 gives `emend-calc` the other 19 of the 52 listed functions
 the corpus uses: dates, text, `PMT` and `SLOPE`. After it every
@@ -170,7 +170,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P1 | the ten date functions | DONE 2026-12-13 (doc c8f6d12, code 99dbea1 + c9e170b + 2e3ba10 + b89f4c3, record 9813bee local; rulings A to E) |
 | P2 | text, `PMT`, `SLOPE` | DONE 2026-12-13 (doc cef8410, code 4a1a758 + 7868301 + 371623c + 58cbe2b + d476e49 + 3bfccd6 + 2ef3b92, record d415a59 local; rulings F to J) |
 | P3 | the comparison, the size | DONE 2026-12-13 (doc 6e0b296, code 3c9df6a + 8362322 + e064240 + 5713851, record 6d86569 local; rulings K to O) |
-| Close | the close-out push | briefed 2026-12-13 (ruling P) |
+| Close | the close-out push | DONE and PUSHED 2026-12-13 (main at 8bd8b75, no tag; record 4776b9b local; rulings P to R) |
 
 ## Out of scope
 
@@ -683,3 +683,62 @@ P3 is DONE.
    needs the maintainer's authorisation typed in the implementing
    session. Then post, the independent check, the record commit
    (local).
+
+## Planning ruling Q: the close-out's pre dry run and the word (2026-12-13)
+
+Read: doc commit 8bd8b75 (three files; this spec 6d2c13d2, ROADMAP
+e4aa5a12, the P3 README a9117935 with ruling O 4's corrections, 41
+diff lines), the driver close.sh 91cc0533 (834 lines; it pushes
+nothing and makes no tag), the pre dry log 97b1d822 (2357 lines,
+215/0/0, exit 0, no home path in the whole log, ASCII). The range
+30b779d..8bd8b75 is 23 commits; origin's main is 30b779d.
+
+1. The word: ONE logged pre run of driver 91cc0533 at HEAD
+   8bd8b75. When it is clean, and the maintainer has typed the
+   authorisation in the implementing session, the push of main to
+   8bd8b75 with no tag. Then post, the independent check, the
+   record commit (local), and stop. This word covers the pre and
+   the push; it is not the maintainer's authorisation.
+2. A pre run that is not clean stops everything; no push.
+3. W 6 is applied as the driver's diff shows. Dropping the
+   per-commit home-line checks is right: no message in the range
+   quotes one.
+4. The record commit's message names the independent check's
+   file and its sha256 and quotes no searched pattern.
+
+## Planning verification: the close-out (2026-12-13)
+
+Read from primaries, not from the report.
+
+- Logged pre: pre.log 02eef90d, 2357 lines, 215/0/0, exit 0,
+  ended 18:34:52Z. Privacy 23 commits, 3614 blobs, 0 findings.
+- The authorisation: the implementing session's transcript holds
+  the maintainer's typed "push" at 18:35:24Z; the push command
+  follows at 18:35:30Z.
+- The push: push-output.txt de706cb4; the pre-push scan 23
+  commits, 3614 blobs, 0 findings; 30b779d..8bd8b75 to main.
+- Planning's own reading of the remote: main is 8bd8b759; the
+  tags are v0.1.0 cf727f70, v0.1.1 635aabad, v0.1.2 8bc601f0 and
+  v0.2.0 fcc73104, unchanged; no new tag.
+- CI on 8bd8b759: ci run 49148057283 and msrv run 49148057220,
+  both success.
+- Post: post.log 0f3ae506, 1479 lines, 193/0/0, exit 0.
+- Record 4776b9b (local, parent 8bd8b75): 7 files under
+  `records/logs/m11p4-close`, each blob equal to its reported
+  sha256 (README a7c5ba5c, independent-check-1.md 0b043374,
+  close.sh 91cc0533, dry1-pre.log 97b1d822). No home path, ASCII,
+  the trailer is the Co-Authored-By line alone. Privacy scan
+  8bd8b75..4776b9b: 1 commit, 3561 blobs, 0 findings.
+- The check: Q1 yes with exceptions, Q2 yes, Q3 yes with
+  exceptions. Its points 3 E1 and E2 were corrected in the README
+  before the commit.
+
+Part 4 is DONE and PUSHED.
+
+## Planning ruling R: the check's points on the close-out (2026-12-13)
+
+1. D1 and D2: line 16 of close.sh cites specs/0063 for ruling
+   P 2 and is over the column limit. The script stays as run. The
+   next driver built from it (part 5 P1's) carries the corrected
+   line, beside ruling O 2.
+2. The two observations need no action.
