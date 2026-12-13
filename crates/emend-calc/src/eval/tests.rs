@@ -24,6 +24,8 @@ pub(crate) struct Grid {
     pub(crate) subtotals: Vec<(String, u32, u32)>,
     /// The rows (sheet name, row) not shown, with their state.
     pub(crate) rows: Vec<(String, u32, RowState)>,
+    /// The merged ranges (sheet name, top, left, bottom, right).
+    pub(crate) merged: Vec<(String, u32, u32, u32, u32)>,
 }
 
 impl Grid {
@@ -67,6 +69,18 @@ impl Cells for Grid {
             .as_ref()
             .map_or(String::new(), |s| s.name.clone());
         self.subtotals.contains(&(sheet, cell.row, cell.column))
+    }
+
+    fn is_merged(
+        &mut self,
+        sheet: Option<&Sheet>,
+        top: u32,
+        left: u32,
+        bottom: u32,
+        right: u32,
+    ) -> bool {
+        let name = sheet.map_or(String::new(), |s| s.name.clone());
+        self.merged.contains(&(name, top, left, bottom, right))
     }
 
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
@@ -808,4 +822,52 @@ fn calls_nest_without_the_machine_stack() {
         .unwrap()
         .join()
         .unwrap();
+}
+
+/// B2:C3 merged on the own sheet and on Data, B2 holding "m" on each and
+/// C3 holding 5; the formula at `own`.
+fn merged(own: Option<(u32, u32)>) -> Grid {
+    Grid {
+        own,
+        merged: vec![
+            (String::new(), 2, 2, 3, 3),
+            ("Data".to_string(), 2, 2, 3, 3),
+        ],
+        ..Grid::default()
+    }
+    .with("", 2, 2, Value::Text("m".into()))
+    .with("", 3, 3, Value::Number(5.0))
+    .with("Data", 2, 2, Value::Text("m".into()))
+}
+
+#[test]
+fn a_merged_range_gives_its_top_left_cell_where_one_value_is_needed() {
+    let one = |own: Option<(u32, u32)>, text: &str| match eval_in(&mut merged(own), text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    };
+    // Exactly the range: its top left, the own cell outside, inside, or
+    // not known; on another sheet too.
+    for own in [Some((9, 9)), Some((3, 3)), Some((2, 2)), None] {
+        assert_eq!(one(own, "B2:C3"), "\"m\"", "{own:?}");
+        assert_eq!(one(own, "$B$2:$C$3&\"\""), "\"m\"", "{own:?}");
+        assert_eq!(one(own, "Data!B2:C3"), "\"m\"", "{own:?}");
+    }
+    // One row or column more or less is not the range: the usual rules.
+    assert_eq!(one(Some((9, 9)), "B2:C4"), V);
+    assert_eq!(one(Some((9, 9)), "B2:D3"), V);
+    assert_eq!(one(Some((9, 9)), "B1:C3"), V);
+    assert_eq!(one(Some((9, 9)), "A2:C3"), V);
+    // A row less is one row: the own column C gives C2 (empty, 0).
+    assert_eq!(one(Some((9, 3)), "B2:C2"), "0");
+    assert_eq!(one(Some((9, 9)), "B2:C2"), V);
+    // A column less is one column: the own row 3 gives B3 (empty, 0).
+    assert_eq!(one(Some((3, 9)), "B2:B3"), "0");
+    assert_eq!(one(None, "B2:C4"), "refused area");
+    // Data's range named on the own sheet is not Data's.
+    assert_eq!(one(Some((9, 9)), "Home!B2:C3"), V);
+    // Areas read as areas are unchanged.
+    assert_eq!(one(Some((9, 9)), "SUM(B2:C3)"), "5");
+    assert_eq!(one(Some((9, 9)), "COUNTA(B2:C3)"), "2");
+    assert_eq!(one(None, "ROWS(B2:C3)"), "2");
 }

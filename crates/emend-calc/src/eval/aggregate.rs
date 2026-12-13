@@ -391,6 +391,17 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
     fn row_state(&mut self, sheet: Option<&super::Sheet>, row: u32) -> RowState {
         self.0.row_state(sheet, row)
     }
+
+    fn is_merged(
+        &mut self,
+        sheet: Option<&super::Sheet>,
+        top: u32,
+        left: u32,
+        bottom: u32,
+        right: u32,
+    ) -> bool {
+        self.0.is_merged(sheet, top, left, bottom, right)
+    }
 }
 
 /// `SUMPRODUCT(a, ...)`.

@@ -21,8 +21,10 @@
 //!   1048576; whole rows are columns 1 to 16384.
 //! - Where one value is needed (an operator's operand, a function's
 //!   argument that takes one value, the formula's own value), an area
-//!   gives one cell by implicit intersection ([`area`]). With no own cell
-//!   known, an area of more than one cell there is refused as
+//!   gives one cell by implicit intersection ([`area`]). An area that is
+//!   exactly a merged range of its sheet ([`Cells::is_merged`]) gives its
+//!   top-left cell there, wherever the formula is. With no own cell known,
+//!   any other area of more than one cell there is refused as
 //!   [`Class::Area`].
 //! - The range operator `:` between two areas of cells on the same sheet:
 //!   the smallest area holding both. An error operand is the result, the
@@ -164,6 +166,22 @@ pub trait Cells {
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
         let _ = (sheet, row);
         RowState::Shown
+    }
+
+    /// Whether the area from `top`, `left` to `bottom`, `right` on a sheet
+    /// (`None` for the formula's own) is exactly one merged range of that
+    /// sheet: where one value is needed it then gives its top-left cell
+    /// (planning's ruling O 2). `false`, the default, when it is not known.
+    fn is_merged(
+        &mut self,
+        sheet: Option<&Sheet>,
+        top: u32,
+        left: u32,
+        bottom: u32,
+        right: u32,
+    ) -> bool {
+        let _ = (sheet, top, left, bottom, right);
+        false
     }
 }
 
@@ -436,11 +454,26 @@ pub(crate) fn scalar<C: Cells + ?Sized>(item: Item, cells: &mut C) -> Result<Val
     match item {
         Item::Value(v) => Ok(v),
         Item::Missing => Ok(Value::Empty),
-        Item::Area(area, at) => match area.locate(cells.own_cell()) {
-            Located::At(row, column) => area.value(row, column, cells).map_err(|_| refuse_cell(at)),
-            Located::None => Ok(Value::Error(ErrorValue::Value)),
-            Located::Unknown => Err(refuse(Class::Area, at)),
-        },
+        Item::Area(area, at) => {
+            let merged = area
+                .corners()
+                .is_some_and(|(sheet, top, left, bottom, right)| {
+                    (top, left) != (bottom, right)
+                        && cells.is_merged(sheet, top, left, bottom, right)
+                });
+            let located = if merged {
+                Located::At(1, 1)
+            } else {
+                area.locate(cells.own_cell())
+            };
+            match located {
+                Located::At(row, column) => {
+                    area.value(row, column, cells).map_err(|_| refuse_cell(at))
+                }
+                Located::None => Ok(Value::Error(ErrorValue::Value)),
+                Located::Unknown => Err(refuse(Class::Area, at)),
+            }
+        }
     }
 }
 

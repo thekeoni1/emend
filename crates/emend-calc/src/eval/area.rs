@@ -18,7 +18,13 @@
 //! - an area of one row gives the cell in the formula's own column, and
 //!   `#VALUE!` when the column is outside it;
 //! - any other area of cells is `#VALUE!`;
-//! - an array in memory gives its first value (the top left).
+//! - an array in memory gives its first value (the top left);
+//! - before all of these, an area of more than one cell that the caller
+//!   says is exactly a merged range of its sheet ([`Cells::is_merged`])
+//!   gives its top-left cell, wherever the formula is and when the own
+//!   cell is not known (planning's ruling O 2). An area one row or column
+//!   larger or smaller than the range is not it. Aggregates and every
+//!   other place that reads an area as an area are unchanged.
 //!
 //! The own row and column are compared with the area's whatever sheet the
 //! area is on, as Excel does.
@@ -83,6 +89,21 @@ enum Source {
 pub struct Refused;
 
 impl Area {
+    /// An area of cells' sheet (`None` for the formula's own) and its top,
+    /// left, bottom and right; `None` for values in memory.
+    pub(crate) fn corners(&self) -> Option<(Option<&Sheet>, u32, u32, u32, u32)> {
+        match &self.source {
+            Source::Cells {
+                sheet,
+                top,
+                left,
+                bottom,
+                right,
+            } => Some((sheet.as_ref(), *top, *left, *bottom, *right)),
+            Source::Values { .. } => None,
+        }
+    }
+
     /// The rectangle between two corners on a sheet (`None` for the
     /// formula's own), in either order; each row and column from 1.
     pub(crate) fn cells(sheet: Option<Sheet>, corner: (u32, u32), other: (u32, u32)) -> Area {
