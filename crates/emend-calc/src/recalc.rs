@@ -1,0 +1,815 @@
+//! Recalculation after an edit (`specs/0065-calc-recalculation.md`,
+//! "Recalculation after an edit (P4)", planning's rulings M 4 to M 9 and
+//! N 2): the one public call, [`recalculate`].
+//!
+//! The caller opens a workbook with emend, gives the cells it edits (each
+//! set to a value or to a new formula, [`Edit`]) and its date or none, and
+//! writes the package afterwards. [`recalculate`] reads the workbook,
+//! records the edits, finds what they feed, evaluates those formulas in
+//! the graph's order ([`crate::graph::run`]), records each computed value
+//! beside its formula (emend's feature `cache`), and reports what it wrote
+//! and what it kept ([`Report`]).
+//!
+//! # What an edit feeds (ruling M 5)
+//!
+//! The formula cells that read an edited cell, by the graph's edges
+//! ([`crate::graph`]), at any distance; an edited formula itself. Since no
+//! edge shows what they read, these are fed by every edit, with what they
+//! feed:
+//!
+//! - a formula that calls `OFFSET` or `TODAY`, or that holds the range
+//!   operator between two operands not both written references;
+//! - a kept formula whose text does not parse;
+//! - a kept formula calling a function that reads outside its arguments or
+//!   is volatile in Excel: `INDIRECT`, `NOW`, `RAND`, `RANDBETWEEN`,
+//!   `RANDARRAY`, `CELL`, `INFO`.
+//!
+//! A kept formula that parses gives the edges of its text, so the graph
+//! tells whether an edit reaches it. A cell not fed is never evaluated and
+//! never written (ruling M 7).
+//!
+//! # Evaluation (choices 2 to 4, ruling J 2)
+//!
+//! A formula fed is evaluated from the values of the cells it reads: an
+//! edited cell's new value, a formula's computed value, any other cell's
+//! value as the workbook caches it (a formula not fed among them). A cell
+//! the graph marks as on a cycle is evaluated by what it reads; those left
+//! are refused as a cycle. A kept formula the edit reaches (an array
+//! formula, a data table, a function outside the set, another workbook, a
+//! text the parser refuses) is stale, and so is everything it feeds. A
+//! cell that reads a cell refused, left on a cycle, kept or stale is
+//! stale; so is a cell with an edge to one of an earlier component, even
+//! when an evaluation would not read it. `TODAY` takes the caller's date;
+//! with none it is refused.
+//!
+//! # What is written (rulings M 6, M 8, M 9 and N 2)
+//!
+//! - Each formula fed and computed gets its value beside its formula
+//!   (`Package::set_cached_value`), its formula element byte for byte, also
+//!   when the value equals the cached one ([`Report::unchanged`]). An empty
+//!   result is written as the number 0, as Excel shows it. A number is
+//!   written as emend writes one: the shortest text that reads back as the
+//!   same double.
+//! - An edit to a value is recorded with `Package::replace_formula`, an
+//!   edit to a formula computed with `Package::set_formula_with_value`: a
+//!   formula they write or remove drops the calculation chain and the
+//!   formula rule does not set `fullCalcOnLoad`. An edited formula that is
+//!   not computed is recorded with `Package::set_cell`, whose formula rule
+//!   sets the flag, which this call sets anyway.
+//! - A cell refused, left on a cycle, kept or stale is not written, is
+//!   reported, and sets `fullCalcOnLoad` (decision 1 A,
+//!   `Package::recalculate_on_open`). When every cell fed is computed the
+//!   flag is left as it was, and with no formula edit among the edits the
+//!   workbook part, its relationships and the content types are not
+//!   touched.
+//!
+//! # Bounds (ruling M 7)
+//!
+//! Nothing recurses. When the graph's build gives up
+//! ([`crate::graph::TooManyEdges`]) the call returns an error and records
+//! nothing.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::fmt;
+use std::io::{Read, Seek};
+
+use emend::DateTime;
+use emend::cache::Cached as Written;
+use emend::cells::{CellRef, FormulaKind, Value as EditValue};
+use emend::package::Package;
+
+use crate::eval::functions::FUNCTIONS;
+use crate::eval::{self, Cell, Cells, Class as Refused, Epoch, RowState, Sheet};
+use crate::graph::{self, Node};
+use crate::parser::{self, Binary, Expr, Formula};
+use crate::value::Value;
+
+mod book;
+
+use book::{Book, Caller};
+
+/// What an edited cell is set to.
+#[derive(Clone, Debug, PartialEq)]
+pub enum To {
+    /// A number.
+    Number(f64),
+    /// A text.
+    Text(String),
+    /// A boolean.
+    Boolean(bool),
+    /// A new normal formula, its text without a leading `=`.
+    Formula(String),
+}
+
+/// One edit: a cell of a worksheet, by the sheet's name, set to a value or
+/// a formula. The last edit given for a cell wins.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Edit {
+    /// The worksheet's name, case ignored.
+    pub sheet: String,
+    /// The cell.
+    pub cell: CellRef,
+    /// What it is set to.
+    pub to: To,
+}
+
+/// Why a formula fed was not written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Class {
+    /// The evaluator refused it, for this class; [`Refused::Cycle`] for a
+    /// cell left on a cycle.
+    Refused(Refused),
+    /// A formula the crate does not evaluate, for this reason (`array`,
+    /// `data_table`, `other_function`, `other_workbook`, `unparsed`,
+    /// `empty_text`, `member_without_master`, `member_out_of_grid`): it is
+    /// stale.
+    Kept(&'static str),
+    /// It reads, or has an edge to, a cell refused, left on a cycle, kept
+    /// or stale.
+    Stale,
+}
+
+/// A cell, by its sheet's name as the workbook writes it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct At {
+    /// The worksheet's name.
+    pub sheet: String,
+    /// The cell.
+    pub cell: CellRef,
+}
+
+/// Whether `fullCalcOnLoad` was set, and why.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flag {
+    /// Not set by this call: every formula fed was computed.
+    Untouched,
+    /// Set, since this many formulas fed were not computed.
+    Set {
+        /// The formulas fed and not written.
+        not_computed: usize,
+    },
+}
+
+/// What [`recalculate`] did.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Report {
+    /// The formula cells fed, the edited formulas among them.
+    pub fed: usize,
+    /// Each formula cell written, with its value.
+    pub written: Vec<(At, Written)>,
+    /// How many of `written` hold the value their cell already cached.
+    pub unchanged: usize,
+    /// Each formula cell fed and not written, with why.
+    pub kept: Vec<(At, Class)>,
+    /// The flag.
+    pub flag: Flag,
+}
+
+/// Why [`recalculate`] recorded nothing.
+#[derive(Debug)]
+pub enum Error {
+    /// emend refused to read the workbook.
+    Read(emend::Error),
+    /// An edit names no worksheet of the workbook.
+    NoSuchSheet(String),
+    /// An edit names a cell of a shared, array or data table formula, which
+    /// emend does not edit.
+    InFormulaGroup(At),
+    /// The graph's build gave up ([`graph::MAX_EDGES`]).
+    TooManyEdges,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Read(e) => write!(f, "the workbook could not be read: {e}"),
+            Error::NoSuchSheet(name) => write!(f, "no worksheet is named {name:?}"),
+            Error::InFormulaGroup(at) => write!(
+                f,
+                "{}!{} is a cell of a shared, array or data table formula",
+                at.sheet,
+                at.cell.a1()
+            ),
+            Error::TooManyEdges => write!(f, "the workbook's graph has too many edges"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<emend::Error> for Error {
+    fn from(e: emend::Error) -> Self {
+        Error::Read(e)
+    }
+}
+
+/// The functions whose call in a kept formula makes it fed by every edit
+/// (ruling M 5).
+const READS_OUTSIDE: [&str; 7] = [
+    "INDIRECT",
+    "NOW",
+    "RAND",
+    "RANDBETWEEN",
+    "RANDARRAY",
+    "CELL",
+    "INFO",
+];
+
+/// The functions whose call in any formula makes it fed by every edit
+/// (ruling M 5).
+const RECALCULATED: [&str; 2] = ["OFFSET", "TODAY"];
+
+/// Reads `package`, records `edits` and the values of the formulas they
+/// feed, and reports what it wrote and kept. `today` is the caller's date,
+/// which `TODAY` takes; with none a formula fed that calls it is refused.
+///
+/// The edits and the values are recorded, not written: the caller writes
+/// the package with `Package::write_to`, which is where emend refuses an
+/// edit it cannot make (a cell inside an array formula's area, a text a
+/// cell cannot hold).
+///
+/// # Errors
+///
+/// [`Error`]: nothing is recorded.
+pub fn recalculate<R: Read + Seek>(
+    package: &mut Package<R>,
+    edits: &[Edit],
+    today: Option<DateTime>,
+) -> Result<Report, Error> {
+    let mut book = Book::read(package)?;
+    // `TODAY` is the date alone.
+    let today = today.and_then(|d| d.serial(book.epoch)).map(f64::floor);
+
+    // The edits, the last for a cell winning, applied to the book.
+    let mut last: HashMap<(usize, u32, u32), &Edit> = HashMap::new();
+    let mut order: Vec<(usize, u32, u32)> = Vec::new();
+    for edit in edits {
+        let sheet = *book
+            .by_name
+            .get(&edit.sheet.to_lowercase())
+            .ok_or_else(|| Error::NoSuchSheet(edit.sheet.clone()))?;
+        let key = (sheet, edit.cell.row, edit.cell.col);
+        if last.insert(key, edit).is_none() {
+            order.push(key);
+        }
+    }
+    let mut slot: HashMap<(usize, u32, u32), usize> = book
+        .formulas
+        .iter()
+        .enumerate()
+        .map(|(i, f)| ((f.sheet, f.at.0, f.at.1), i))
+        .collect();
+    let mut edited_formula: HashSet<(usize, u32, u32)> = HashSet::new();
+    for key in &order {
+        let edit = last[key];
+        if let Some(&i) = slot.get(key)
+            && book.formulas[i].kind != FormulaKind::Normal
+        {
+            return Err(Error::InFormulaGroup(At {
+                sheet: book.sheets[key.0].name.clone(),
+                cell: edit.cell,
+            }));
+        }
+        let cells = &mut book.sheets[key.0].cells;
+        match &edit.to {
+            To::Number(n) => {
+                cells.insert((key.1, key.2), Ok(Value::Number(*n)));
+            }
+            To::Text(t) => {
+                cells.insert((key.1, key.2), Ok(Value::Text(t.clone())));
+            }
+            To::Boolean(b) => {
+                cells.insert((key.1, key.2), Ok(Value::Boolean(*b)));
+            }
+            To::Formula(text) => {
+                edited_formula.insert(*key);
+                cells.insert((key.1, key.2), Ok(Value::Empty));
+                let cell = book::FormulaCell {
+                    sheet: key.0,
+                    at: (key.1, key.2),
+                    text: Ok(text.clone()),
+                    kept: None,
+                    kind: FormulaKind::Normal,
+                };
+                match slot.get(key) {
+                    Some(&i) => book.formulas[i] = cell,
+                    None => {
+                        slot.insert(*key, book.formulas.len());
+                        book.formulas.push(cell);
+                    }
+                }
+            }
+        }
+        let used = &mut book.sheets[key.0].used;
+        *used = (used.0.max(key.1), used.1.max(key.2));
+    }
+
+    // Each node: the formula cells but those an edit set to a value, then
+    // each cell an edit set to a value, with no formula.
+    let mut nodes_at: Vec<(usize, u32, u32)> = Vec::new();
+    let mut formulas: Vec<Option<Formula>> = Vec::new();
+    let mut kept: Vec<Option<&'static str>> = Vec::new();
+    let mut always: Vec<bool> = Vec::new();
+    let mut value_node: Vec<bool> = Vec::new();
+    for f in &book.formulas {
+        let key = (f.sheet, f.at.0, f.at.1);
+        if last
+            .get(&key)
+            .is_some_and(|e| !matches!(e.to, To::Formula(_)))
+        {
+            continue;
+        }
+        let (formula, why, fed) = classify(f);
+        if let Some(parsed) = &formula
+            && calls(parsed).iter().any(|n| n == "SUBTOTAL")
+        {
+            book.subtotals.insert(key);
+        }
+        nodes_at.push(key);
+        formulas.push(formula);
+        kept.push(why);
+        always.push(fed);
+        value_node.push(false);
+    }
+    for key in &order {
+        if !matches!(last[key].to, To::Formula(_)) {
+            nodes_at.push(*key);
+            formulas.push(None);
+            kept.push(None);
+            always.push(false);
+            value_node.push(true);
+        }
+    }
+    let nodes: Vec<Node<'_>> = nodes_at
+        .iter()
+        .zip(&formulas)
+        .map(|(k, f)| Node {
+            sheet: k.0,
+            row: k.1,
+            column: k.2,
+            formula: f.as_ref(),
+        })
+        .collect();
+    let graph = graph::build(&nodes, &mut Lookups { book: &book })
+        .map_err(|graph::TooManyEdges| Error::TooManyEdges)?;
+
+    // What the edits feed: the readers of each edited cell, an edited
+    // formula itself, and the cells fed by every edit, with their readers.
+    let mut readers: Vec<Vec<u32>> = vec![Vec::new(); nodes.len()];
+    for v in 0..nodes.len() {
+        for &p in graph.precedents(v) {
+            readers[p as usize].push(v as u32);
+        }
+    }
+    let node_of: HashMap<(usize, u32, u32), usize> =
+        nodes_at.iter().enumerate().map(|(i, k)| (*k, i)).collect();
+    let mut fed = vec![false; nodes.len()];
+    let mut queue: VecDeque<usize> = VecDeque::new();
+    for key in &order {
+        let v = node_of[key];
+        if value_node[v] {
+            for &r in &readers[v] {
+                queue.push_back(r as usize);
+            }
+        } else {
+            queue.push_back(v);
+        }
+    }
+    if !order.is_empty() {
+        queue.extend((0..nodes.len()).filter(|&v| always[v]));
+    }
+    while let Some(v) = queue.pop_front() {
+        if fed[v] || value_node[v] {
+            continue;
+        }
+        fed[v] = true;
+        for &r in &readers[v] {
+            queue.push_back(r as usize);
+        }
+    }
+
+    // The evaluation.
+    let mut run = Run {
+        book: &book,
+        graph: &graph,
+        nodes: &nodes_at,
+        formulas: &formulas,
+        kept: &kept,
+        fed: &fed,
+        node_of: &node_of,
+        today,
+        states: vec![State::Pending; nodes.len()],
+    };
+    graph::run(&graph, &mut run);
+    let states = run.states;
+
+    // The writes and the report.
+    let at = |key: &(usize, u32, u32)| At {
+        sheet: book.sheets[key.0].name.clone(),
+        cell: CellRef {
+            row: key.1,
+            col: key.2,
+        },
+    };
+    let mut report = Report {
+        fed: fed.iter().filter(|f| **f).count(),
+        written: Vec::new(),
+        unchanged: 0,
+        kept: Vec::new(),
+        flag: Flag::Untouched,
+    };
+    for key in &order {
+        if let To::Formula(_) = last[key].to {
+            continue;
+        }
+        let value = match &last[key].to {
+            To::Number(n) => EditValue::Number(*n),
+            To::Text(t) => EditValue::Text(t.clone()),
+            To::Boolean(b) => EditValue::Boolean(*b),
+            To::Formula(_) => continue,
+        };
+        let part = book.sheets[key.0].part.clone();
+        package.replace_formula(&part, at(key).cell, value);
+    }
+    for (v, key) in nodes_at.iter().enumerate() {
+        if !fed[v] {
+            continue;
+        }
+        let part = book.sheets[key.0].part.clone();
+        let cell = at(key).cell;
+        let new = edited_formula.contains(key);
+        match &states[v] {
+            State::Computed(value) => {
+                let written = written_of(value);
+                if new {
+                    let To::Formula(text) = &last[key].to else {
+                        continue;
+                    };
+                    package.set_formula_with_value(&part, cell, text.clone(), written.clone());
+                } else {
+                    let cached = book.sheets[key.0].cells.get(&(key.1, key.2));
+                    if cached.and_then(|c| c.as_ref().ok()).and_then(as_written)
+                        == Some(written.clone())
+                    {
+                        report.unchanged += 1;
+                    }
+                    package.set_cached_value(&part, cell, written.clone());
+                }
+                report.written.push((at(key), written));
+            }
+            state => {
+                let class = match state {
+                    State::Refused(class) => Class::Refused(*class),
+                    State::Kept(why) => Class::Kept(why),
+                    _ => Class::Stale,
+                };
+                if new && let To::Formula(text) = &last[key].to {
+                    package.set_cell(&part, cell, EditValue::Formula(text.clone()));
+                }
+                report.kept.push((at(key), class));
+            }
+        }
+    }
+    if !report.kept.is_empty() {
+        package.recalculate_on_open();
+        report.flag = Flag::Set {
+            not_computed: report.kept.len(),
+        };
+    }
+    Ok(report)
+}
+
+/// A formula cell's parsed formula (for its edges, kept or not), why it is
+/// kept, and whether every edit feeds it (ruling M 5).
+fn classify(f: &book::FormulaCell) -> (Option<Formula>, Option<&'static str>, bool) {
+    let text = match &f.text {
+        Ok(text) => text,
+        Err(why) => return (None, Some(why), true),
+    };
+    let Ok(formula) = parser::parse(text) else {
+        return (None, Some("unparsed"), true);
+    };
+    let names = calls(&formula);
+    let listed = |n: &str| FUNCTIONS.iter().any(|(name, ..)| *name == n);
+    let why = f.kept.or_else(|| {
+        if other_workbook(&formula) {
+            Some("other_workbook")
+        } else if names.iter().any(|n| !listed(n)) {
+            Some("other_function")
+        } else {
+            None
+        }
+    });
+    let fed = names.iter().any(|n| RECALCULATED.contains(&n.as_str()))
+        || spans_by_range(&formula)
+        || (why.is_some() && names.iter().any(|n| READS_OUTSIDE.contains(&n.as_str())));
+    (Some(formula), why, fed)
+}
+
+/// The names of the functions a formula calls, in upper case, without the
+/// `_xlfn.` and `_xlws.` prefixes; a qualified call's name as written.
+fn calls(formula: &Formula) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut waiting = vec![&formula.expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Call {
+                name, arguments, ..
+            } => {
+                let upper = name.text.to_ascii_uppercase();
+                let bare = upper
+                    .strip_prefix("_XLFN.")
+                    .unwrap_or(&upper)
+                    .trim_start_matches("_XLWS.")
+                    .to_string();
+                out.push(bare);
+                waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+            }
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => waiting.push(operand),
+            Expr::Chain { first, steps } => {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Whether a formula names another workbook.
+fn other_workbook(formula: &Formula) -> bool {
+    let mut waiting = vec![&formula.expr];
+    while let Some(e) = waiting.pop() {
+        let qualifier = match e {
+            Expr::Error { qualifier, .. }
+            | Expr::Reference { qualifier, .. }
+            | Expr::Structured { qualifier, .. }
+            | Expr::Name { qualifier, .. } => qualifier.as_ref(),
+            Expr::Call {
+                qualifier,
+                arguments,
+                ..
+            } => {
+                waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+                qualifier.as_ref()
+            }
+            Expr::Group { inner, .. } => {
+                waiting.push(inner);
+                None
+            }
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => {
+                waiting.push(operand);
+                None
+            }
+            Expr::Chain { first, steps } => {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+                None
+            }
+            _ => None,
+        };
+        if qualifier.is_some_and(|q| q.workbook.is_some()) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether a formula holds the range operator between two operands not
+/// both written references.
+fn spans_by_range(formula: &Formula) -> bool {
+    let mut waiting = vec![&formula.expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Call { arguments, .. } => {
+                waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+            }
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => waiting.push(operand),
+            Expr::Chain { first, steps } => {
+                let mut left: &Expr = first;
+                for step in steps {
+                    if step.kind == Binary::Range
+                        && !(matches!(left, Expr::Reference { .. })
+                            && matches!(step.right, Expr::Reference { .. }))
+                    {
+                        return true;
+                    }
+                    left = &step.right;
+                }
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// A computed value as emend writes it: an empty result as the number 0.
+fn written_of(value: &Value) -> Written {
+    match value {
+        Value::Number(n) => Written::Number(*n),
+        Value::Text(t) => Written::Text(t.clone()),
+        Value::Boolean(b) => Written::Boolean(*b),
+        Value::Error(e) => Written::Error(e.text().to_string()),
+        Value::Empty => Written::Number(0.0),
+    }
+}
+
+/// A cached value as emend would write it; none for an empty cell.
+fn as_written(value: &Value) -> Option<Written> {
+    match value {
+        Value::Empty => None,
+        v => Some(written_of(v)),
+    }
+}
+
+/// What a node has become.
+#[derive(Clone, Debug)]
+enum State {
+    Pending,
+    /// Not fed, or an edited value: its value is the book's.
+    AsRead,
+    Computed(Value),
+    Refused(Refused),
+    Kept(&'static str),
+    Stale,
+}
+
+/// The graph's lookups, from the book.
+struct Lookups<'a> {
+    book: &'a Book,
+}
+
+impl graph::Book for Lookups<'_> {
+    fn sheet(&mut self, calling: usize, sheet: Option<&Sheet>) -> Option<usize> {
+        self.book.sheet_of(calling, sheet).ok()
+    }
+
+    fn name(&mut self, calling: usize, sheet: Option<&Sheet>, name: &str) -> Option<String> {
+        self.book.name(calling, sheet, name)
+    }
+
+    fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<eval::Table> {
+        self.book.table(calling.0, (calling.1, calling.2), name)
+    }
+}
+
+/// The evaluation of the cells fed, through [`graph::run`].
+struct Run<'a> {
+    book: &'a Book,
+    graph: &'a graph::Graph,
+    nodes: &'a [(usize, u32, u32)],
+    formulas: &'a [Option<Formula>],
+    kept: &'a [Option<&'static str>],
+    fed: &'a [bool],
+    node_of: &'a HashMap<(usize, u32, u32), usize>,
+    today: Option<f64>,
+    states: Vec<State>,
+}
+
+impl graph::Evaluate for Run<'_> {
+    fn attempt(&mut self, v: usize) -> graph::Attempt {
+        if !self.fed[v] {
+            self.states[v] = State::AsRead;
+            return graph::Attempt::Done;
+        }
+        if let Some(why) = self.kept[v] {
+            self.states[v] = State::Kept(why);
+            return graph::Attempt::Done;
+        }
+        let own = self.graph.component(v);
+        if self.graph.precedents(v).iter().any(|&p| {
+            self.graph.component(p as usize) != own
+                && matches!(
+                    self.states[p as usize],
+                    State::Refused(_) | State::Kept(_) | State::Stale | State::Pending
+                )
+        }) {
+            self.states[v] = State::Stale;
+            return graph::Attempt::Done;
+        }
+        let (sheet, row, column) = self.nodes[v];
+        let Some(formula) = self.formulas[v].as_ref() else {
+            self.states[v] = State::Kept("unparsed");
+            return graph::Attempt::Done;
+        };
+        let mut cells = Evaluated {
+            inner: Caller {
+                book: self.book,
+                own: sheet,
+                at: (row, column),
+                today: self.today,
+                refused: None,
+            },
+            run: &*self,
+            node: v,
+            waits: None,
+            read_refused: false,
+        };
+        let result = eval::evaluate(formula, &mut cells);
+        if let Some(p) = cells.waits {
+            return graph::Attempt::Waits(p);
+        }
+        let read_refused = cells.read_refused;
+        self.states[v] = match result {
+            _ if read_refused => State::Stale,
+            Err(refusal) => State::Refused(refusal.class),
+            Ok(value) => State::Computed(value),
+        };
+        graph::Attempt::Done
+    }
+
+    fn left(&mut self, v: usize, _capped: bool) {
+        self.states[v] = State::Refused(Refused::Cycle);
+    }
+}
+
+/// The evaluator's cells for one node: a formula cell's value is what was
+/// computed, any other the book's.
+struct Evaluated<'a, 'r> {
+    inner: Caller<'a>,
+    run: &'r Run<'a>,
+    node: usize,
+    /// The first cell of the node's component read before it was done.
+    waits: Option<u32>,
+    /// Whether a cell refused, kept or stale was read.
+    read_refused: bool,
+}
+
+impl Cells for Evaluated<'_, '_> {
+    fn value(&mut self, cell: &Cell) -> Option<Value> {
+        let Ok(sheet) = self
+            .inner
+            .book
+            .sheet_of(self.inner.own, cell.sheet.as_ref())
+        else {
+            return self.inner.value(cell);
+        };
+        let Some(&i) = self.run.node_of.get(&(sheet, cell.row, cell.column)) else {
+            return self.inner.value(cell);
+        };
+        let graph = self.run.graph;
+        match &self.run.states[i] {
+            State::AsRead => self.inner.value(cell),
+            State::Computed(v) => Some(v.clone()),
+            State::Pending if graph.component(i) == graph.component(self.node) => {
+                self.waits.get_or_insert(i as u32);
+                None
+            }
+            State::Pending => self.inner.refuse("order"),
+            State::Refused(_) | State::Kept(_) | State::Stale => {
+                self.read_refused = true;
+                None
+            }
+        }
+    }
+
+    fn own_cell(&self) -> Option<(u32, u32)> {
+        self.inner.own_cell()
+    }
+
+    fn used(&mut self, sheet: Option<&Sheet>) -> Option<(u32, u32)> {
+        self.inner.used(sheet)
+    }
+
+    fn holds_subtotal(&mut self, cell: &Cell) -> bool {
+        self.inner.holds_subtotal(cell)
+    }
+
+    fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
+        self.inner.row_state(sheet, row)
+    }
+
+    fn is_merged(
+        &mut self,
+        sheet: Option<&Sheet>,
+        top: u32,
+        left: u32,
+        bottom: u32,
+        right: u32,
+    ) -> bool {
+        self.inner.is_merged(sheet, top, left, bottom, right)
+    }
+
+    fn date_system(&self) -> Epoch {
+        self.inner.date_system()
+    }
+
+    fn today(&self) -> Option<f64> {
+        self.inner.today()
+    }
+
+    fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
+        self.inner.name(sheet, name)
+    }
+
+    fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {
+        self.inner.table(name)
+    }
+}
+
+#[cfg(test)]
+mod tests;

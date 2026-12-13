@@ -15,4 +15,7 @@ description = "Formula parsing (and, from later parts of Milestone 11, evaluatio
 # emend's `dates` feature, which has no dependency of its own.
 # specs/0064 decision 1 A and ruling F 3: TEXT uses the renderer of emend's
 # `numfmt` feature, which turns on `dates` and has no dependency of its own.
-emend = { path = "../emend", features = ["refs", "dates", "numfmt"] }
+# specs/0065 rulings M 4 and N 2: the recalculation reads the defined names
+# (`metadata`) and the tables (`tables`), and writes cached values and quiet
+# formula edits (`cache`); none has a dependency of its own.
+emend = { path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }

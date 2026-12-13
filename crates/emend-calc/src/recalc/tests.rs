@@ -1,0 +1,525 @@
+//! Tests of [`super::recalculate`] (`specs/0065-calc-recalculation.md`,
+//! planning's rulings M 10 and N 4) over one fictional workbook.
+//!
+//! The fixture is made here, by emend's own calls at this commit
+//! (`Package::new`, `replace_part`, `add_part`, `add_relationship`,
+//! `add_override`, `add_defined_name` and `add_table`): one worksheet,
+//! `Sheet1`, whose cells are written below as XML, a defined name `Rate`
+//! for `Sheet1!$R$1`, a table `Sales` over `F1:G4` (columns `Qty` and
+//! `Price`), and, where a test asks, a calculation chain. No value in it
+//! comes from a real workbook. Each test asserts the values written, the
+//! cells not written, the report and the flag, and that every entry but
+//! the ones the design changes is byte for byte the input's.
+
+use std::collections::BTreeMap;
+use std::io::{Cursor, Read};
+
+use emend::cache::Cached as Written;
+use emend::cells::CellRef;
+use emend::package::{CALC_CHAIN, Package};
+use emend::{Archive, DateTime, Table};
+
+use super::*;
+
+const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+const WORKBOOK: &[u8] = b"xl/workbook.xml";
+const CHAIN: &[u8] = b"xl/calcChain.xml";
+const RELS: &[u8] = b"xl/_rels/workbook.xml.rels";
+const TYPES: &[u8] = b"[Content_Types].xml";
+
+/// The cells every fixture holds: the inputs, the chain, the name, the
+/// table and its column sum, a shared formula and its member, and a
+/// formula no edit here feeds, its cached value wrong on purpose.
+const BASE: &str = "\
+<row r=\"1\">\
+<c r=\"A1\"><v>2</v></c>\
+<c r=\"B1\"><f>A1*3</f><v>6</v></c>\
+<c r=\"C1\"><f>B1+1</f><v>7</v></c>\
+<c r=\"D1\"><f>Rate*A1</f><v>1</v></c>\
+<c r=\"F1\" t=\"inlineStr\"><is><t>Qty</t></is></c>\
+<c r=\"G1\" t=\"inlineStr\"><is><t>Price</t></is></c>\
+<c r=\"R1\"><v>0.5</v></c>\
+<c r=\"Z1\"><f>1+1</f><v>99</v></c>\
+</row>\
+<row r=\"2\">\
+<c r=\"A2\"><v>5</v></c>\
+<c r=\"E2\"><f>SUM(Sales[Qty])</f><v>6</v></c>\
+<c r=\"F2\"><v>1</v></c><c r=\"G2\"><v>10</v></c>\
+<c r=\"H2\"><f t=\"shared\" ref=\"H2:H3\" si=\"0\">A1+10</f><v>12</v></c>\
+</row>\
+<row r=\"3\">\
+<c r=\"F3\"><v>2</v></c><c r=\"G3\"><v>20</v></c>\
+<c r=\"H3\"><f t=\"shared\" si=\"0\"/><v>15</v></c>\
+</row>\
+<row r=\"4\">\
+<c r=\"F4\"><v>3</v></c><c r=\"G4\"><v>30</v></c>\
+</row>";
+
+/// The fixture with `extra` rows after the base's (rows 5 on), and a
+/// calculation chain when `chain`.
+fn fixture(extra: &str, chain: bool) -> Vec<u8> {
+    let mut first = Vec::new();
+    Package::new()
+        .expect("the template")
+        .write_to(&mut first)
+        .expect("the template is written");
+    let mut package = Package::open(Cursor::new(first)).expect("the template opens");
+    let sheet = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" \
+         xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">\
+         <sheetData>{BASE}{extra}</sheetData></worksheet>"
+    );
+    package.replace_part(SHEET, emend::replacement_from_reader(Cursor::new(sheet)));
+    package
+        .add_defined_name("Rate", "Sheet1!$R$1", None)
+        .expect("the name");
+    if chain {
+        package.add_part(
+            CHAIN,
+            emend::replacement_from_reader(Cursor::new(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+                 <calcChain xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+                 <c r=\"B1\" i=\"1\"/><c r=\"C1\"/></calcChain>",
+            )),
+        );
+        package
+            .add_relationship(WORKBOOK, CALC_CHAIN[0], b"calcChain.xml", false)
+            .expect("the chain's relationship");
+        package.add_override(
+            b"/xl/calcChain.xml",
+            b"application/vnd.openxmlformats-officedocument.spreadsheetml.calcChain+xml",
+        );
+    }
+    let mut second = Vec::new();
+    package
+        .write_to(&mut second)
+        .expect("the cells are written");
+    // The name's addition set `fullCalcOnLoad`; the fixture is a workbook
+    // without it, so a test sees whether the call sets it.
+    let unflagged = String::from_utf8(entries(&second)[WORKBOOK].clone())
+        .expect("UTF-8")
+        .replace("<calcPr fullCalcOnLoad=\"1\"/>", "");
+    let mut package = Package::open(Cursor::new(second)).expect("it opens");
+    package.replace_part(
+        WORKBOOK,
+        emend::replacement_from_reader(Cursor::new(unflagged)),
+    );
+    package
+        .add_table(
+            SHEET,
+            emend::Area::parse(b"F1:G4").expect("an area"),
+            Table {
+                name: "Sales",
+                columns: &["Qty", "Price"],
+                style: None,
+            },
+        )
+        .expect("the table");
+    let mut third = Vec::new();
+    package.write_to(&mut third).expect("the table is written");
+    assert!(
+        !full_calc(&third),
+        "the fixture asks for no calculation on load"
+    );
+    third
+}
+
+/// The report and the output of `edits` over `input`.
+fn recalculated(input: &[u8], edits: &[Edit], today: Option<DateTime>) -> (Report, Vec<u8>) {
+    let mut package = Package::open(Cursor::new(input.to_vec())).expect("the input opens");
+    let report = recalculate(&mut package, edits, today).expect("recalculated");
+    let mut out = Vec::new();
+    package.write_to(&mut out).expect("written");
+    (report, out)
+}
+
+/// Every entry of a package by name.
+fn entries(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
+    let mut archive = Archive::open(Cursor::new(bytes.to_vec())).expect("an archive");
+    let names: Vec<Vec<u8>> = archive
+        .entries()
+        .iter()
+        .map(|e| e.name().to_vec())
+        .collect();
+    names
+        .into_iter()
+        .enumerate()
+        .map(|(i, name)| {
+            let mut data = Vec::new();
+            archive
+                .read(i)
+                .expect("the entry reads")
+                .read_to_end(&mut data)
+                .expect("the entry reads whole");
+            (name, data)
+        })
+        .collect()
+}
+
+/// Asserts every entry of `output` but `changed` is the input's, and that
+/// `gone` are gone.
+#[track_caller]
+fn assert_untouched(input: &[u8], output: &[u8], changed: &[&[u8]], gone: &[&[u8]]) {
+    let (a, b) = (entries(input), entries(output));
+    for (name, data) in &a {
+        if gone.contains(&name.as_slice()) {
+            assert!(
+                !b.contains_key(name),
+                "{} is still there",
+                String::from_utf8_lossy(name)
+            );
+        } else if !changed.contains(&name.as_slice()) {
+            assert_eq!(
+                b.get(name),
+                Some(data),
+                "{} changed",
+                String::from_utf8_lossy(name)
+            );
+        }
+    }
+    assert!(
+        b.keys().all(|name| a.contains_key(name)),
+        "an entry was added"
+    );
+}
+
+/// The worksheet part of `output`, as text.
+fn sheet_text(output: &[u8]) -> String {
+    String::from_utf8(entries(output)[SHEET].clone()).expect("UTF-8")
+}
+
+/// The cached value and formula text of each cell of `output`'s sheet.
+fn cells(output: &[u8]) -> BTreeMap<String, (Option<String>, Option<String>)> {
+    let mut package = Package::open(Cursor::new(output.to_vec())).expect("it opens");
+    package
+        .cells(SHEET)
+        .expect("the cells")
+        .map(|c| {
+            let c = c.expect("a cell");
+            (
+                c.reference.a1(),
+                (c.value.clone(), c.formula.map(|f| f.text)),
+            )
+        })
+        .collect()
+}
+
+fn at(a1: &str) -> CellRef {
+    CellRef::parse(a1.as_bytes()).expect("an A1 reference")
+}
+
+fn edit(a1: &str, to: To) -> Edit {
+    Edit {
+        sheet: "sheet1".to_string(),
+        cell: at(a1),
+        to,
+    }
+}
+
+fn written(report: &Report) -> BTreeMap<String, Written> {
+    report
+        .written
+        .iter()
+        .map(|(at, value)| (at.cell.a1(), value.clone()))
+        .collect()
+}
+
+fn kept(report: &Report) -> BTreeMap<String, Class> {
+    report
+        .kept
+        .iter()
+        .map(|(at, class)| (at.cell.a1(), *class))
+        .collect()
+}
+
+fn full_calc(output: &[u8]) -> bool {
+    let mut package = Package::open(Cursor::new(output.to_vec())).expect("it opens");
+    package.workbook().expect("the workbook").full_calc_on_load
+}
+
+#[test]
+fn a_chain_a_name_a_table_column_and_a_shared_member_are_written() {
+    let input = fixture("", true);
+    let edits = [
+        edit("A1", To::Number(4.0)),
+        edit("A2", To::Number(7.0)),
+        edit("F2", To::Number(5.0)),
+    ];
+    let (report, output) = recalculated(&input, &edits, None);
+    let n = |x: f64| Written::Number(x);
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([
+            ("B1".to_string(), n(12.0)),
+            ("C1".to_string(), n(13.0)),
+            ("D1".to_string(), n(2.0)),
+            ("E2".to_string(), n(10.0)),
+            ("H2".to_string(), n(14.0)),
+            ("H3".to_string(), n(17.0)),
+        ])
+    );
+    assert_eq!(report.fed, 6);
+    assert_eq!(report.unchanged, 0);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    // The sheet alone changes: value edits on cells without a formula keep
+    // the chain, and the flag is not set.
+    assert_untouched(&input, &output, &[SHEET], &[]);
+    assert!(!full_calc(&output));
+    let read = cells(&output);
+    assert_eq!(read["A1"].0.as_deref(), Some("4"));
+    // A member reads back with no text of its own, as emend reads one.
+    assert_eq!(read["H3"], (Some("17".to_string()), Some(String::new())));
+    // The formula elements byte for byte; the cell not fed, with its wrong
+    // cached value, never evaluated nor written.
+    let text = sheet_text(&output);
+    assert!(
+        text.contains("<c r=\"H2\"><f t=\"shared\" ref=\"H2:H3\" si=\"0\">A1+10</f><v>14</v></c>")
+    );
+    assert!(text.contains("<c r=\"H3\"><f t=\"shared\" si=\"0\"/><v>17</v></c>"));
+    assert!(text.contains("<c r=\"Z1\"><f>1+1</f><v>99</v></c>"));
+    assert!(text.contains("<c r=\"E2\"><f>SUM(Sales[Qty])</f><v>10</v></c>"));
+}
+
+#[test]
+fn a_value_equal_to_the_cached_one_is_still_written_and_counted() {
+    let input = fixture("", false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(2.0))], None);
+    // B1, C1, D1 and H2 hold what they cached.
+    assert_eq!(report.written.len(), 4);
+    assert_eq!(report.unchanged, 4);
+    assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
+}
+
+#[test]
+fn a_cycle_left_and_a_kept_formula_upstream_set_the_flag() {
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"J5\"><f>K5+A1</f><v>0</v></c>\
+         <c r=\"K5\"><f>J5+1</f><v>0</v></c>\
+         <c r=\"L5\"><f>NOPE(A1)</f><v>9</v></c>\
+         <c r=\"M5\"><f>L5+1</f><v>10</v></c>\
+         <c r=\"N5\"><f>M5+C1</f><v>17</v></c>\
+         </row>",
+        true,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("J5".to_string(), Class::Refused(Refused::Cycle)),
+            ("K5".to_string(), Class::Refused(Refused::Cycle)),
+            ("L5".to_string(), Class::Kept("other_function")),
+            ("M5".to_string(), Class::Stale),
+            ("N5".to_string(), Class::Stale),
+        ])
+    );
+    assert_eq!(report.flag, Flag::Set { not_computed: 5 });
+    // What was computed is written; the cells kept keep their values.
+    assert_eq!(written(&report)["C1"], Written::Number(13.0));
+    let read = cells(&output);
+    for (a1, v) in [
+        ("J5", "0"),
+        ("K5", "0"),
+        ("L5", "9"),
+        ("M5", "10"),
+        ("N5", "17"),
+    ] {
+        assert_eq!(read[a1].0.as_deref(), Some(v), "{a1}");
+    }
+    // The flag set in the workbook part; the chain kept, no formula edit.
+    assert!(full_calc(&output));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+}
+
+#[test]
+fn a_cycle_that_reads_another_cell_is_computed() {
+    // Ruling J 2: the INDEX of its own column picks another cell.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"S5\"><f>INDEX(S5:T5,1,2)+A1</f><v>3</v></c>\
+         <c r=\"T5\"><f>A1*2</f><v>4</v></c>\
+         </row>",
+        false,
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let w = written(&report);
+    assert_eq!(w["T5"], Written::Number(8.0));
+    assert_eq!(w["S5"], Written::Number(12.0));
+    assert_eq!(report.flag, Flag::Untouched);
+}
+
+#[test]
+fn the_formulas_fed_by_every_edit() {
+    // Ruling M 5: OFFSET, TODAY, the range operator between operands not
+    // both written references, a kept text that does not parse and a kept
+    // INDIRECT are fed though no edge leads to them from A1.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"A5\"><f>OFFSET(G2,0,0)*2</f><v>20</v></c>\
+         <c r=\"B5\"><f>TODAY()</f><v>1</v></c>\
+         <c r=\"C5\"><f>SUM(G2:INDEX(G2:G4,2))</f><v>30</v></c>\
+         <c r=\"D5\"><f>1+</f><v>1</v></c>\
+         <c r=\"E5\"><f>INDIRECT(\"G2\")</f><v>10</v></c>\
+         <c r=\"F5\"><f>NOPE(G2)</f><v>10</v></c>\
+         <c r=\"G5\"><f>G2+1</f><v>11</v></c>\
+         </row>",
+        false,
+    );
+    let today = DateTime {
+        year: 2026,
+        month: 12,
+        day: 13,
+        hour: 9,
+        minute: 30,
+        second: 0,
+        millisecond: 0,
+    };
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], Some(today));
+    let w = written(&report);
+    assert_eq!(w["A5"], Written::Number(20.0));
+    // 2026-12-13 in the 1900 system, the time of day dropped.
+    assert_eq!(w["B5"], Written::Number(46369.0));
+    assert_eq!(w["C5"], Written::Number(30.0));
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("D5".to_string(), Class::Kept("unparsed")),
+            ("E5".to_string(), Class::Kept("other_function")),
+        ])
+    );
+    // A kept formula that parses and calls no such function, and a formula
+    // that reads no edited cell, are not fed.
+    assert!(!w.contains_key("F5") && !w.contains_key("G5"));
+    assert_eq!(report.flag, Flag::Set { not_computed: 2 });
+    // With no date, TODAY is refused.
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(kept(&report)["B5"], Class::Refused(Refused::TodayNotGiven));
+}
+
+#[test]
+fn a_new_formula_drops_the_chain_and_not_the_flag() {
+    // Ruling N 4: a new formula among the edits; its value written.
+    let input = fixture("", true);
+    let edits = [
+        edit("A1", To::Number(4.0)),
+        edit("C6", To::Formula("B1*2".to_string())),
+    ];
+    let (report, output) = recalculated(&input, &edits, None);
+    let w = written(&report);
+    assert_eq!(w["C6"], Written::Number(24.0));
+    assert_eq!(w["B1"], Written::Number(12.0));
+    assert_eq!(report.flag, Flag::Untouched);
+    assert!(sheet_text(&output).contains("<c r=\"C6\"><f>B1*2</f><v>24</v></c>"));
+    // The chain's three places change and nothing else.
+    assert_untouched(&input, &output, &[SHEET, RELS, TYPES], &[CHAIN]);
+    assert!(!full_calc(&output));
+}
+
+#[test]
+fn a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag() {
+    let input = fixture("", true);
+    let (report, output) = recalculated(&input, &[edit("B1", To::Number(100.0))], None);
+    let w = written(&report);
+    assert_eq!(
+        w,
+        BTreeMap::from([("C1".to_string(), Written::Number(101.0))])
+    );
+    assert_eq!(report.flag, Flag::Untouched);
+    let read = cells(&output);
+    assert_eq!(read["B1"], (Some("100".to_string()), None));
+    assert_untouched(&input, &output, &[SHEET, RELS, TYPES], &[CHAIN]);
+    assert!(!full_calc(&output));
+}
+
+#[test]
+fn a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag() {
+    let input = fixture("", true);
+    let (report, output) = recalculated(
+        &input,
+        &[edit("C6", To::Formula("NOPE(1)".to_string()))],
+        None,
+    );
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([("C6".to_string(), Class::Kept("other_function"))])
+    );
+    assert_eq!(report.flag, Flag::Set { not_computed: 1 });
+    assert!(sheet_text(&output).contains("<c r=\"C6\"><f>NOPE(1)</f></c>"));
+    assert!(full_calc(&output));
+    assert_untouched(&input, &output, &[SHEET, RELS, TYPES, WORKBOOK], &[CHAIN]);
+}
+
+#[test]
+fn a_number_reads_back_as_the_double_computed() {
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\"><f>A1/10+0.2</f><v>0.4</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(1.0))], None);
+    let w = written(&report);
+    assert_eq!(w["A5"], Written::Number(0.1 + 0.2));
+    let text = cells(&output)["A5"].0.clone().expect("a value");
+    assert_eq!(text, "0.30000000000000004");
+    assert_eq!(text.parse::<f64>().ok(), Some(0.1 + 0.2));
+}
+
+#[test]
+fn an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing() {
+    let input = fixture("", false);
+    let mut package = Package::open(Cursor::new(input.clone())).expect("opens");
+    let error = recalculate(&mut package, &[edit("H3", To::Number(1.0))], None).unwrap_err();
+    assert!(matches!(error, Error::InFormulaGroup(ref cell) if cell.cell == at("H3")));
+    let error = recalculate(
+        &mut package,
+        &[Edit {
+            sheet: "Other".to_string(),
+            cell: at("A1"),
+            to: To::Number(1.0),
+        }],
+        None,
+    )
+    .unwrap_err();
+    assert!(matches!(error, Error::NoSuchSheet(_)));
+    let mut out = Vec::new();
+    package.write_to(&mut out).expect("written");
+    assert_eq!(entries(&out), entries(&input));
+}
+
+#[test]
+fn a_text_value_and_a_text_result() {
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\" t=\"str\"><f>A1&amp;\"!\"</f><v>2!</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Text("a<".to_string()))], None);
+    assert_eq!(written(&report)["A5"], Written::Text("a<!".to_string()));
+    let text = sheet_text(&output);
+    assert!(text.contains("<c r=\"A5\" t=\"str\"><f>A1&amp;\"!\"</f><v>a&lt;!</v></c>"));
+    // B1 reads A1 times 3: a text gives #VALUE!.
+    assert_eq!(
+        written(&report)["B1"],
+        Written::Error("#VALUE!".to_string())
+    );
+}
+
+#[test]
+fn a_formula_replaced_by_a_new_formula() {
+    let input = fixture("", true);
+    let (report, output) =
+        recalculated(&input, &[edit("B1", To::Formula("A1*5".to_string()))], None);
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([
+            ("B1".to_string(), Written::Number(10.0)),
+            ("C1".to_string(), Written::Number(11.0)),
+        ])
+    );
+    assert_eq!(report.fed, 2);
+    assert_eq!(report.flag, Flag::Untouched);
+    assert!(sheet_text(&output).contains("<c r=\"B1\"><f>A1*5</f><v>10</v></c>"));
+    assert_untouched(&input, &output, &[SHEET, RELS, TYPES], &[CHAIN]);
+    assert!(!full_calc(&output));
+}
