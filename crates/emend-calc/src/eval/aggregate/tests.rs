@@ -285,6 +285,32 @@ fn an_argument_read_as_an_array_is_a_reference_or_a_literal() {
         assert_eq!(v("LARGE(\"x\",1)"), V);
         // LARGE's k is one value, not an array: any expression.
         assert_eq!(v("LARGE(C1:C4,1+1)"), "5");
+        // Ruling K 2: no reference, name, table reference or call anywhere.
+        assert_eq!(v("SUMPRODUCT(-1)"), "-1");
+        assert_eq!(v("SUMPRODUCT(2*3,4)"), "24");
+        assert_eq!(v("SUMPRODUCT((1+2)%)"), "0.03");
+        assert_eq!(v("LARGE(2*3,1)"), "6");
+        assert_eq!(v("LARGE(-1,1)"), "-1");
+        // A name, a table reference and an array constant pass the check
+        // and are refused as their own class when reached.
+        for (text, class) in [
+            ("SUMPRODUCT(Rate)", Class::Name),
+            ("SUMPRODUCT((Rate),E1:E2)", Class::Name),
+            ("SUMPRODUCT(D1:D2,Rate:E2)", Class::Name),
+            ("LARGE(T[x],1)", Class::Table),
+            ("SUMPRODUCT({1,2},{3,4})", Class::Array),
+            ("SUMPRODUCT(-{1,2})", Class::Array),
+            // A name, a table reference or a call inside arithmetic: still
+            // array_argument.
+            ("SUMPRODUCT(Rate*2)", Class::ArrayArgument),
+            ("LARGE(T[x]+0,1)", Class::ArrayArgument),
+            ("SUMPRODUCT(ABS(-1))", Class::ArrayArgument),
+            ("SUMPRODUCT(-D1)", Class::ArrayArgument),
+            ("LARGE(-(C1),1)", Class::ArrayArgument),
+        ] {
+            let r = eval_in(&mut grid, text).unwrap_err();
+            assert_eq!(r.class, class, "{text:?} {own:?}");
+        }
     }
     assert_eq!(Class::ArrayArgument.key(), "array_argument");
 }

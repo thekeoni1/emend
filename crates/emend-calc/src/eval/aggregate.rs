@@ -38,11 +38,14 @@
 //!   `COUNT`, `COUNTA`, `MAX`, `MIN`, `PRODUCT`, `STDEV`, `STDEVP`, `SUM`,
 //!   `VAR` and `VARP` over the references, and 101 to 111 the same.
 //! - An argument Excel reads as an array (each of `SUMPRODUCT`'s, the first
-//!   of `LARGE`) must be a reference, references joined by the range
-//!   operator, a literal, or one of those in parentheses; anything else
-//!   (`(A1:A3>0)*B1:B3`) would need array arithmetic the evaluator does not
-//!   have, and the formula is refused as `array_argument` when the call is
-//!   reached (planning's ruling I 1).
+//!   of `LARGE`) must be a reference, a name, a table reference, those
+//!   joined by the range operator, a literal, or one of those in
+//!   parentheses, or must hold no reference, name, table reference or call
+//!   anywhere (`-1`, `2*3`); anything else (`(A1:A3>0)*B1:B3`) would need
+//!   array arithmetic the evaluator does not have, and the formula is
+//!   refused as `array_argument` when the call is reached (planning's
+//!   rulings I 1 and K 2). A name or a table reference there is refused as
+//!   `name` or `table` when reached.
 //! - `SUMPRODUCT(a, ...)`: the sum over the positions of the products of
 //!   the arrays' values there; an entry that is not a number counts as 0
 //!   (as documented); arrays of unequal shape are `#VALUE!` (as documented).
@@ -66,7 +69,10 @@
 //! - A missing argument (`SUM(1,)`) is the number 0 to `SUM`, `AVERAGE`,
 //!   `MIN` and `MAX` (so `AVERAGE(1,)` is 0.5), and a value to `COUNTA`.
 //! - An empty value given by a function as an argument (as `IFERROR` gives
-//!   for an empty cell) is skipped by every aggregate, as an empty cell is.
+//!   for an empty cell) is skipped by `SUM`, `AVERAGE`, `MIN`, `MAX` and
+//!   `COUNTA`, as an empty cell is. `SUBTOTAL` takes areas alone, so such a
+//!   value there is `#VALUE!`; elsewhere a value is read as each function's
+//!   rule below says (planning's ruling K 1).
 //! - `LARGE`: its array written as one value is a list of that one number,
 //!   read as arithmetic reads it; `k` is read as arithmetic reads it and
 //!   rounded up to a whole number (`LARGE(x,1.2)` is the second largest);

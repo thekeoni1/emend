@@ -180,10 +180,12 @@ pub enum Class {
     /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
     UnboundedArea,
     /// An argument read as an array by Excel (each of `SUMPRODUCT`'s, the
-    /// first of `LARGE`) that is not a reference, references joined by the
-    /// range operator, a literal, or one of those in parentheses: the
-    /// evaluator has no array arithmetic ([`Refusal::function`] holds the
-    /// function's name).
+    /// first of `LARGE`) that is not a reference, a name, a table reference,
+    /// those joined by the range operator, a literal, or one of those in
+    /// parentheses, and that holds a reference, a name, a table reference or
+    /// a call somewhere: the evaluator has no array arithmetic
+    /// ([`Refusal::function`] holds the function's name; planning's rulings
+    /// I 1 and K 2).
     ArrayArgument,
 }
 
@@ -576,7 +578,7 @@ fn call<'a>(
     if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
         return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
     }
-    // Arguments Excel reads as arrays (specs/0063 ruling I 1).
+    // Arguments Excel reads as arrays (specs/0063 rulings I 1 and K 2).
     let as_arrays = match f {
         Function::SumProduct => arguments.len(),
         Function::Large => 1,
@@ -584,7 +586,7 @@ fn call<'a>(
     };
     if arguments[..as_arrays]
         .iter()
-        .any(|arg| arg.value.as_ref().is_some_and(|e| !reference_or_literal(e)))
+        .any(|arg| arg.value.as_ref().is_some_and(|e| !read_as_array(e)))
     {
         return Err(functions::refused(Class::ArrayArgument, name.at, &upper));
     }
@@ -609,15 +611,53 @@ fn call<'a>(
     Ok(())
 }
 
-/// Whether an expression is a reference, references joined by the range
-/// operator, a literal, or one of those in parentheses: what an argument
-/// Excel reads as an array may be here. Read with a stack of its own, not
+/// Whether an argument Excel reads as an array may be here (planning's
+/// rulings I 1 and K 2): a reference form ([`reference_or_literal`]), or an
+/// expression that holds no reference, name, table reference or call
+/// anywhere (`-1`, `2*3`), whose value is the same read as an array or as
+/// one value.
+fn read_as_array(expr: &Expr) -> bool {
+    reference_or_literal(expr) || holds_no_reference(expr)
+}
+
+/// Whether an expression holds no reference, name, table reference or call
+/// anywhere. Read with a stack of its own, not recursion.
+fn holds_no_reference(expr: &Expr) -> bool {
+    let mut waiting = vec![expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Reference { .. }
+            | Expr::Name { .. }
+            | Expr::Structured { .. }
+            | Expr::Call { .. } => return false,
+            Expr::Number(_)
+            | Expr::Text(_)
+            | Expr::Boolean(_)
+            | Expr::Error { .. }
+            | Expr::Array(_) => {}
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => waiting.push(operand),
+            Expr::Chain { first, steps } => {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+        }
+    }
+    true
+}
+
+/// Whether an expression is a reference, a name, a table reference, those
+/// joined by the range operator, a literal, or one of those in parentheses.
+/// A name and a table reference pass, to be refused as `name` and `table`
+/// when reached (planning's ruling K 2). Read with a stack of its own, not
 /// recursion.
 fn reference_or_literal(expr: &Expr) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
         match e {
             Expr::Reference { .. }
+            | Expr::Name { .. }
+            | Expr::Structured { .. }
             | Expr::Number(_)
             | Expr::Text(_)
             | Expr::Boolean(_)

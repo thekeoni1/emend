@@ -48,7 +48,8 @@
 //!   `TRUE`), texts compared as `=` compares them, case ignored, with no
 //!   wildcard.
 //! - An error criterion (written, or a cell holding one) matches that
-//!   error; an error cell matches nothing else.
+//!   error; an error cell is matched by no other criterion but a `<>` one,
+//!   which matches every cell its `=` does not (planning's ruling K 1).
 //! - `*` matches every text, the empty text included; a text that reads as
 //!   a number is still a text to a text criterion.
 //! - `""` matches an empty cell and a cell holding the empty text; `=`
@@ -60,6 +61,10 @@
 //!   argument) is `#VALUE!`. A `SUMIF` sum area whose top left and the
 //!   criteria area's shape would leave the sheet is `#VALUE!`.
 //! - The first error in a summed cell, in reading order, is the result.
+//! - Cells past those in use are empty. `COUNTIF` and `COUNTIFS` count
+//!   them when every criterion matches an empty cell, so
+//!   `COUNTIF(A:A,"=")` is 1048576 less the cells of `A` not empty; `SUMIF`,
+//!   `SUMIFS` and `AVERAGEIF` sum nothing there (planning's ruling K 1).
 
 use std::cmp::Ordering;
 
