@@ -193,8 +193,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the survey for part 5; the carried items | not started |
-| P2 | names and table references | not started |
+| P1 | the survey for part 5; the carried items | DONE 2026-12-13 (doc 119eca9, code 1096ec7 + 7a83b11, record ac58676 local; rulings A to C) |
+| P2 | names and table references | briefed 2026-12-13 (ruling D) |
 | P3 | the graph, cycles, the whole-workbook comparison | not started |
 | P4 | recalculation after an edit, cached values written, sizes | not started |
 | Close | the close-out push | not started |
@@ -232,3 +232,129 @@ renamed). The Excel check, the documents and the release (part
 7. One dry run, then the stop report: commits, the driver's and
    the log's sha256, the tallies, the output file's sha256 and
    line count.
+
+## Planning ruling B: P1's dry run and the word (2026-12-13)
+
+Read: commits 119eca9 (the three hashes as briefed), 1096ec7 (one
+code line out, one in, and a test) and 7a83b11 (the tool alone;
+nothing under `crates/`); the driver aeb21a7c; the dry log
+51fb3e66 (2647 lines, 233/0/0, exit 0, nine PASS, no home path);
+graph.txt 83114a68 (542 lines, each of three fields, the seven
+add-up lines yes, each sum checked by planning); `precedents`,
+`name_kind` and `graph_counts` in graph.rs.
+
+1. The word: ONE logged run of driver aeb21a7c at HEAD 7a83b11.
+   Then the independent check and the record commit (local), and
+   stop.
+2. Choices (a) to (f) of the stop report are accepted as counting
+   rules of this survey. None binds the evaluator: P2 and P3 rule
+   on names and edges for `emend-calc`.
+3. The driver is 861 lines by `wc -l`; the report said 859. The
+   README states the count `wc -l` gives.
+4. The README records, as findings for P2 and P3 and with ids
+   and counts alone:
+   - the 234 cells in a cycle and the 4 cycles are in one
+     workbook Excel wrote; 216 of them read themselves, most (the
+     stop report says) through `ROWS` over the cell's own table,
+     whose values `ROWS` does not read;
+   - the 81 cells whose name holds a relative reference are in
+     two workbooks Excel wrote;
+   - the 201 cells that read a kept cell are in two workbooks
+     with no stated producer.
+5. The record commit's message names the check's file and
+   sha256 and quotes no searched pattern.
+
+## Planning verification: P1 (2026-12-13)
+
+Read from primaries, not from the report.
+
+- Record ac58676 (local, parent 7a83b11): 6 files under
+  `records/logs/m11p5-p1`. run.log 6afd35de, 2647 lines,
+  233/0/0, STOP 0, exit 0, ended 19:40:39Z. graph.txt 83114a68,
+  542 lines, the same bytes as the dry run's. The driver
+  aeb21a7c, 861 lines. README 285e9581. The check daf4c363.
+- ASCII; the trailer is the Co-Authored-By line alone. One line
+  of the check quotes the bare home prefix with no name after
+  it; accepted as 0064 ruling J 5.
+- Privacy scan 4776b9b..ac58676: 4 commits, 3575 blobs, 0
+  findings.
+- The check: yes, yes, yes; three README mismatches corrected
+  before the commit.
+- The counts: 168 defined names, 39 used by a formula; 51
+  tables, 3657 table spans, each of a form read; 263528 formula
+  cells, 31448 edges, 1723 cells with a formula precedent, the
+  longest chain 109; 234 cells in a cycle, 82 unfollowed, 277
+  kept, 201 reading a kept cell; of the 70 once-volatile cells
+  69 agree and 1 is refused.
+
+P1 is DONE.
+
+## Planning ruling C: the check's points on P1 (2026-12-13)
+
+1. Points 1 to 4 (the kept count over read cells alone, a stale
+   doc line, an unused parameter, the two lookups that differ
+   when a qualifier does not resolve) are fixed in P2's first
+   code commit, with a test for 1 and one for 4.
+2. Point 5 needs no change.
+
+## Planning ruling D: P2's brief (2026-12-13)
+
+1. Doc commit (rule GN): this spec and ROADMAP. Then ruling C 1
+   as the first code commit.
+2. `Cells` gains two methods, each with a default that gives
+   nothing, so every present caller compiles unchanged:
+   - a defined name, asked by its text as written and the sheet
+     the calling cell is on: the caller applies the scope rule
+     (the sheet's name before the workbook's) and gives the
+     name's text, or nothing;
+   - a table, asked by name, or with no name for the table that
+     holds the calling cell: the caller gives its sheet, its
+     area, whether it has a header row and a totals row, and its
+     columns' names in order.
+3. A name. Its text is parsed and evaluated at the calling cell.
+   - It gives a reference where its text is one, so an area
+     function, `INDEX`, `ROWS` and the range operator read it as
+     they read a written reference.
+   - A relative component is read from cell A1: used at row r
+     and column c it moves by r-1 rows and c-1 columns, wrapping
+     at the grid's edge. [C] for part 6's Excel check; the 81
+     corpus cells are its first proof. With the calling cell not
+     known it is refused (`name`).
+   - A reference in a name's text with no sheet is refused
+     (`name`).
+   - Names nest to 16 deep; deeper, or a name that reaches
+     itself, is refused (`name`).
+   - A name the caller does not give is `#NAME?`.
+   - A text the parser refuses is refused (`name`).
+4. A table reference. The forms: the name alone and the data,
+   the headers, the totals, all, one column, a column range, this
+   row, and an item with a column or a column range.
+   - This row needs the calling cell, on the table's sheet and in
+     a data row; else `#VALUE!`.
+   - The headers of a table with no header row, and the totals of
+     one with no totals row, give `#REF!`.
+   - A column the table does not hold gives `#REF!`.
+   - A table the caller does not give, and a form not listed, are
+     refused (`table`).
+   - The corpus holds five of the forms (the survey's counts).
+     The others are implemented, tested and marked unproven for
+     part 6's Excel check.
+5. Each choice in 3 and 4 not fixed here is the implementer's,
+   listed in the stop report as a numbered rule with [C] where
+   Excel must confirm it.
+6. `calc-survey --compare` gains a third set: the cells whose
+   formula holds a name or a table reference and whose functions
+   are all among the 52. Keys as the second set's with their own
+   prefix; by producer, by class, by function and by workbook
+   id. The tool gives the names and tables through emend
+   (features `metadata` and `tables`).
+7. The earlier sets' lines are the same bytes as part 4 P3's.
+   The third set's expected figures come from the dry run, read
+   by planning. A difference is recorded with its cause found;
+   the phase ends when each is fixed or a stated limit.
+8. No name, table name, column name, sheet name or formula text
+   is printed. No change to emend. `emend-calc` keeps its one
+   dependency and holds no `unsafe`.
+9. Size: the evaluator's section bytes and `emend-calc` over
+   emend with `refs`, beside 186846 and 210898.
+10. One dry run, then the stop report.
