@@ -97,7 +97,7 @@
 //! [`Package::sheet_settings`], and a well-formed worksheet whose cells the
 //! cell reader refuses is the error [`crate::cells::Cells`] gives.
 
-mod format;
+use crate::numfmt::format;
 mod table;
 
 use std::collections::{BTreeMap, HashMap};

@@ -28,8 +28,10 @@
 //! - `charts`: charts read, added, formatted and removed, and chartsheets.
 //! - `refs`: a formula's text split into spans, each reference in it
 //!   reported; with `rowcol`, the reference repair below.
+//! - `numfmt`: the text a number shows under a number format code; it turns
+//!   on `dates`.
 //! - `autofit`: a column's width fitted to what its cells show; it turns on
-//!   `dates` and `read`.
+//!   `numfmt`, `dates` and `read`.
 //!
 //! With `rowcol` and `refs` both on, `Package::set_reference_repair` makes
 //! a row or column insertion or deletion rewrite the references that point
@@ -91,6 +93,8 @@ pub mod autofit;
 pub mod cells;
 #[cfg(feature = "dates")]
 pub mod dates;
+#[cfg(feature = "numfmt")]
+pub mod numfmt;
 pub mod package;
 #[cfg(feature = "refs")]
 pub mod refs;

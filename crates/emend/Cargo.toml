@@ -118,9 +118,16 @@ charts = []
 # and in later parts the repair of references. Off by default, with no
 # dependency of its own, measured beside the core as `rowcol` is.
 refs = []
+# The number format renderer of specs/0064-calc-functions-second-set.md
+# (decision 1 A, ruling F 3): the text a number shows under a format code,
+# the renderer autofit measures, for emend-calc's TEXT. Off by default, with
+# no dependency of its own; it turns on `dates`. Measured beside `dates`.
+numfmt = ["dates"]
 # The column autofit of specs/0057-autofit.md (decision 4 A): a column's width
 # fitted to what its cells show, from a table of advance widths the crate
 # embeds. Off by default, with no dependency outside the crate; it turns on
 # `dates` and `read`, whose one styles reader gives the fonts, alignments and
-# merged areas it measures (ruling E). Measured beside the core as `refs` is.
-autofit = ["dates", "read"]
+# merged areas it measures (ruling E), and `numfmt`, whose renderer gives the
+# text a number shows (specs/0064 ruling F 3). Measured beside the core as
+# `refs` is.
+autofit = ["dates", "read", "numfmt"]
