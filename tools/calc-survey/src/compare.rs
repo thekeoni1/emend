@@ -1418,6 +1418,7 @@ fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
                     at,
                     &formula.text,
                     value.clone(),
+                    digits,
                 ));
                 match step {
                     Step::Text(shape, facts) => {

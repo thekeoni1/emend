@@ -31,8 +31,9 @@
 //! those left at the cap of tries). Nothing is computed from a cached
 //! value of a formula cell, a kept cell's aside.
 //!
-//! Beside its outcome: `whole.reads_kept` for an evaluated cell with a
-//! kept cell among its precedents, `whole.order` for a cell refused
+//! Beside its outcome: `whole.reads_kept` for a cell evaluated to a value
+//! or a refusal (not one made stale) with a kept cell among its precedents
+//! (planning's ruling L 7), `whole.order` for a cell refused
 //! because it read a formula cell of another component not computed (one
 //! `OFFSET` reached, or one the range operator spans), and
 //! `whole.cell_refused.<why>` for the comparison's other reasons.
@@ -41,7 +42,10 @@
 //! cells (`whole.cycle.cells`, and by producer) as `computed`, `other`
 //! (done another way) and `left`; the tries made (`whole.cycle.tries`) and
 //! the most for one component (`whole.cycle.most_tries`, whose total is
-//! the most of any workbook, not a sum).
+//! the most of any workbook, not a sum). A cell of a component the graph
+//! does not mark that is left (one that reads itself through `OFFSET`)
+//! makes its component counted as on a cycle too, so the cycle's sums
+//! agree (planning's ruling L 6).
 //!
 //! # Findings
 //!
@@ -49,11 +53,19 @@
 //!   |no_set>` by its outcome in the comparison's sets (ruling J 4); one
 //!   in no set gets `whole.differ.no_set.precedent.<outcome|none>` as a
 //!   changed cell does.
+//! - Each `differ` also gets `whole.differ.digits.<band|none>.<yes|no
+//!   |no_digits>` (planning's ruling K 5): the band of its cached number's
+//!   stored significant digits (`none` when the cached value is not a
+//!   number with a stored text), and whether the computed number, rounded
+//!   to that many significant digits, prints as the cached number does at
+//!   those digits (`no_digits` when either is not a number or the count
+//!   is 0), the comparison's diagnostic b.
 //! - `whole.changed` (ruling I 9): a cell that agreed in one of the
 //!   comparison's sets (from cached precedents) and differs here, with
 //!   `whole.changed.fn.<NAME>` for each listed function it calls and
 //!   `whole.changed.precedent.<outcome>` for the outcome of its first
-//!   precedent, in the graph's order, whose computed value is not its
+//!   precedent, in node order (the order the cells were read), whose
+//!   computed value is not its
 //!   cached value (an outcome other than the same double, text, boolean
 //!   or error), or `none`.
 //! - `whole.cycle.edge.<reference|table>.<direct|name>.<NAME|none>.<place
@@ -75,7 +87,8 @@ use emend_calc::parser::{self, Expr, Formula};
 use emend_calc::value::Value;
 
 use super::{
-    Book, Cached, Caller, Operands, SETS, choose_today, compare, load, one, outcome, sheet_name,
+    Book, Cached, Caller, DIGIT_BANDS, Operands, SETS, choose_today, compare, digit_band, load,
+    one, outcome, sheet_name,
 };
 use crate::analyse::{Counts, Flags, add};
 use crate::book::{Shape, Step};
@@ -124,6 +137,8 @@ pub(crate) struct Cell {
     /// Why the formula is kept, when its shape or flags say so.
     kept: Option<&'static str>,
     value: Cached,
+    /// The significant digits of a cached number's stored text.
+    digits: Option<u8>,
 }
 
 impl Cell {
@@ -136,6 +151,7 @@ impl Cell {
         at: (u32, u32),
         text: &str,
         value: Cached,
+        digits: Option<u8>,
     ) -> Cell {
         let (text, kept) = match step {
             Step::Text(shape, facts) => (
@@ -161,6 +177,7 @@ impl Cell {
             text,
             kept,
             value,
+            digits,
         }
     }
 
@@ -205,6 +222,11 @@ pub fn keys() -> Vec<String> {
     ];
     for part in ["set_agree", "set_differ", "set_other", "no_set"] {
         keys.push(format!("whole.differ.{part}"));
+    }
+    for band in DIGIT_BANDS.iter().chain(&["none"]) {
+        for b in ["yes", "no", "no_digits"] {
+            keys.push(format!("whole.differ.digits.{band}.{b}"));
+        }
     }
     for part in [
         "components",
@@ -608,6 +630,7 @@ impl Run<'_> {
             let c = &self.cells[v];
             let first = self.first_precedent(v).to_string();
             let counts = &mut *self.counts;
+            add(counts, &differ_digits(&state, c), 1);
             match self.sets.get(&(c.own.clone(), c.at)) {
                 Some(InSet::Agree) => {
                     add(counts, "whole.differ.set_agree", 1);
@@ -628,6 +651,24 @@ impl Run<'_> {
         self.states[v] = state;
         self.outcomes[v] = out;
     }
+}
+
+/// The key of a differ cell's digits (ruling K 5), as the comparison's
+/// diagnostic b decides it.
+fn differ_digits(state: &State, c: &Cell) -> String {
+    let band = c.digits.map_or("none", digit_band);
+    let b = match (state, &c.value, c.digits) {
+        (State::Computed(Value::Number(cv)), Ok(Value::Number(x)), Some(n)) if n > 0 => {
+            let p = usize::from(n - 1);
+            if format!("{cv:.p$e}") == format!("{x:.p$e}") {
+                "yes"
+            } else {
+                "no"
+            }
+        }
+        _ => "no_digits",
+    };
+    format!("whole.differ.digits.{band}.{b}")
 }
 
 impl graph::Evaluate for Run<'_> {
@@ -672,10 +713,13 @@ impl graph::Evaluate for Run<'_> {
         }
         let read_refused = whole.read_refused;
         let inner = whole.inner;
-        if graph
-            .precedents(v)
-            .iter()
-            .any(|&p| matches!(self.states[p as usize], State::Kept))
+        // A cell made stale is not counted as reading a kept cell (ruling
+        // L 7).
+        if !read_refused
+            && graph
+                .precedents(v)
+                .iter()
+                .any(|&p| matches!(self.states[p as usize], State::Kept))
         {
             add(self.counts, "whole.reads_kept", 1);
         }
@@ -721,7 +765,9 @@ impl graph::Evaluate for Run<'_> {
     }
 
     fn component(&mut self, component: &graph::Component) {
-        if !component.cycle {
+        // A component the graph does not mark, with a cell left, is on a
+        // cycle by what it read (ruling L 6).
+        if !component.cycle && component.left == 0 {
             return;
         }
         let producer = self.producer;

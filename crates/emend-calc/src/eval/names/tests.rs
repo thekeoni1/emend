@@ -204,10 +204,15 @@ fn the_name_texts_entered_are_bounded() {
     // 8191 texts: refused at the name's token.
     let r = eval_in(&mut fan(13), "1+Fan_1").unwrap_err();
     assert_eq!((r.class, r.at), (Class::Name, 2));
-    // 16 deep, 65535 texts: refused, and at once.
-    let started = std::time::Instant::now();
-    assert_eq!(class(&mut fan(16), "Fan_1"), Class::Name);
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    // 16 deep, 65535 texts: refused once MAX_READS are entered, each of
+    // the 16 names asked of the caller once. The counts alone bound the
+    // work: no clock is read (planning's rulings J 1 and K 4).
+    let mut g = fan(16);
+    assert_eq!(class(&mut g, "Fan_1"), Class::Name);
+    let mut distinct = g.names_asked.clone();
+    distinct.sort();
+    distinct.dedup();
+    assert_eq!((g.names_asked.len(), distinct.len()), (16, 16));
 }
 
 #[test]

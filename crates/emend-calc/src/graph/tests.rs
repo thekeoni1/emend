@@ -305,9 +305,8 @@ fn a_whole_column_is_not_quadratic_in_the_formula_cells() {
             formula: Some(f),
         })
         .collect();
-    let started = std::time::Instant::now();
+    // The counts alone: no clock is read (planning's ruling L 1).
     let g = build(&n, &mut book()).unwrap();
-    assert!(started.elapsed() < std::time::Duration::from_secs(10));
     // Each of the 100000 reads B1; C1 reads the 100000 and B1.
     assert_eq!(g.edge_count(), 100_000 + 100_000 + 1);
     assert_eq!(g.precedents(0), [100_000]);

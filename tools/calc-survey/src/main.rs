@@ -910,7 +910,13 @@ fn print_whole(
                 .iter()
                 .map(|p| get(&format!("whole.differ.{p}")))
                 .sum::<u64>()
-            && get("whole.changed") == get("whole.differ.set_agree"),
+            && get("whole.changed") == get("whole.differ.set_agree")
+            && get("whole.differ")
+                == totals
+                    .iter()
+                    .filter(|(k, _)| k.starts_with("whole.differ.digits."))
+                    .map(|(_, n)| *n)
+                    .sum::<u64>(),
     ));
     let cycle = |prefix: &str| {
         get(&format!("{prefix}cycle.cells"))

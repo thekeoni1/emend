@@ -191,3 +191,92 @@ fn the_keys_hold_each_outcome_and_function() {
     sorted.dedup();
     assert_eq!(sorted.len(), keys.len());
 }
+
+#[test]
+fn a_cell_of_an_unmarked_component_that_reads_itself_is_left_on_a_cycle() {
+    // Planning's ruling L 6: OFFSET's first argument gives no edge, so the
+    // graph does not mark A1, yet its evaluation reads A1 itself.
+    let home = row(
+        1,
+        &[
+            ("A1", "<f>OFFSET(B1,0,-1)+1</f><v>1</v>"),
+            ("B1", "<v>1</v>"),
+        ],
+    );
+    let counts = book(Cursor::new(workbook("", &home, ""))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.read"), 1, "{counts:?}");
+    assert_eq!(get("whole.refused.cycle"), 1);
+    assert_eq!(get("whole.cycle.components"), 1);
+    assert_eq!(get("whole.cycle.cells"), 1);
+    assert_eq!(get("whole.cycle.left"), 1);
+    assert_eq!(get("by.whole.absent.cycle.cells"), 1);
+    assert_eq!(get("by.whole.absent.cycle.left"), 1);
+    // The two sums `print_whole` checks agree.
+    assert_eq!(
+        get("whole.cycle.cells"),
+        get("whole.cycle.computed") + get("whole.cycle.other") + get("whole.cycle.left")
+    );
+    assert_eq!(get("whole.cycle.left"), get("whole.refused.cycle"));
+}
+
+#[test]
+fn a_stale_cell_is_not_counted_as_reading_a_kept_cell() {
+    // Planning's ruling L 7.
+    let home = [
+        row(
+            1,
+            &[
+                ("A1", "<v>1</v>"),
+                // Refused: the own sheet unnamed beside a named one.
+                ("E1", "<f>SUM(A1:Data!A1)</f><v>1</v>"),
+                // Reads the kept A2 by an edge, and E1 through OFFSET (no
+                // edge): stale, not reads_kept.
+                ("G1", "<f>A2+OFFSET(E1,0,0)</f><v>8</v>"),
+                // Reads the kept A2 and is evaluated: reads_kept.
+                ("H1", "<f>A2+1</f><v>8</v>"),
+            ],
+        ),
+        // Kept: a function outside the 52.
+        row(2, &[("A2", "<f>NOPE(1)</f><v>7</v>")]),
+    ]
+    .join("");
+    let data = row(1, &[("A1", "<v>10</v>")]);
+    let counts = book(Cursor::new(workbook("", &home, &data))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.read"), 4, "{counts:?}");
+    assert_eq!(get("whole.stale"), 1);
+    assert_eq!(get("whole.reads_refused"), 1);
+    assert_eq!(get("whole.agree.same_double"), 1);
+    assert_eq!(get("whole.reads_kept"), 1);
+}
+
+#[test]
+fn each_differ_cell_is_counted_by_its_cached_digits() {
+    // Planning's ruling K 5.
+    let home = row(
+        1,
+        &[
+            ("A1", "<v>1</v>"),
+            // Computed 2, cached 5 at one digit: not equal at that digit.
+            ("B1", "<f>A1+1</f><v>5</v>"),
+            // Computed 1/3, cached to 10 digits: equal at those digits.
+            ("C1", "<f>A1/3</f><v>0.3333333333</v>"),
+            // Computed 1/3, cached to 13 digits, the last wrong.
+            ("D1", "<f>A1/3</f><v>0.3333333333334</v>"),
+        ],
+    );
+    let counts = book(Cursor::new(workbook("", &home, ""))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.differ"), 3, "{counts:?}");
+    assert_eq!(get("whole.differ.digits.1_to_12.no"), 1);
+    assert_eq!(get("whole.differ.digits.1_to_12.yes"), 1);
+    assert_eq!(get("whole.differ.digits.13_to_15.no"), 1);
+    let digits: u64 = counts
+        .iter()
+        .filter(|(k, _)| k.starts_with("whole.differ.digits."))
+        .map(|(_, n)| *n)
+        .sum();
+    assert_eq!(digits, get("whole.differ"));
+    assert!(keys().contains(&"whole.differ.digits.none.no_digits".to_string()));
+}
