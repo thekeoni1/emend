@@ -22,6 +22,8 @@ pub(crate) struct Grid {
     pub(crate) unbounded: bool,
     /// The cells (sheet name, row, column) said to hold a `SUBTOTAL`.
     pub(crate) subtotals: Vec<(String, u32, u32)>,
+    /// The rows (sheet name, row) not shown, with their state.
+    pub(crate) rows: Vec<(String, u32, RowState)>,
 }
 
 impl Grid {
@@ -65,6 +67,14 @@ impl Cells for Grid {
             .as_ref()
             .map_or(String::new(), |s| s.name.clone());
         self.subtotals.contains(&(sheet, cell.row, cell.column))
+    }
+
+    fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
+        let name = sheet.map_or(String::new(), |s| s.name.clone());
+        self.rows
+            .iter()
+            .find(|(s, r, _)| *s == name && *r == row)
+            .map_or(RowState::Shown, |(.., state)| *state)
     }
 
     fn value(&mut self, cell: &Cell) -> Option<Value> {

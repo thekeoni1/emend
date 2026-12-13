@@ -52,11 +52,12 @@
 //!
 //! # Limits stated
 //!
-//! - `SUBTOTAL` in Excel skips the rows a filter hides, with every function
-//!   number, and with 101 to 111 the rows hidden by hand too; the evaluator
-//!   does not know which rows are hidden or filtered, so every function
-//!   number reads every row and 101 to 111 behave as 1 to 11 (the spec's
-//!   limit).
+//! - `SUBTOTAL` skips the rows a filter hides, with every function number,
+//!   and with 101 to 111 the rows hidden by hand too (as documented). The
+//!   evaluator asks the caller each row's state ([`Cells::row_state`]) and
+//!   reads a skipped row's cells as empty; with the default (every row
+//!   shown) every row is read and 101 to 111 behave as 1 to 11 (planning's
+//!   ruling N 4).
 //! - `SUBTOTAL` in Excel skips a cell that itself holds a `SUBTOTAL`, so a
 //!   grand total over subtotals does not count them twice. The evaluator
 //!   sees a cell's value, not its formula, so it asks the caller
@@ -96,7 +97,7 @@
 
 use super::area::Area;
 use super::functions::Function;
-use super::{Cell, Cells, Item, Refusal, each, extent_of, scalar};
+use super::{Cell, Cells, Item, Refusal, RowState, each, extent_of, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// An aggregate applied to its arguments.
@@ -329,11 +330,8 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
         Ok(n) => n.trunc(),
         Err(e) => return Ok(Value::Error(e)),
     };
-    let plain = if (101.0..=111.0).contains(&n) {
-        n - 100.0
-    } else {
-        n
-    };
+    let by_hand = (101.0..=111.0).contains(&n);
+    let plain = if by_hand { n - 100.0 } else { n };
     let kind = match plain as i64 {
         _ if !(1.0..=11.0).contains(&plain) => return Ok(Value::Error(ErrorValue::Value)),
         1 => Kind::Average,
@@ -342,7 +340,7 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
             if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
                 return Ok(Value::Error(ErrorValue::Value));
             }
-            return counta(&args[1..], &mut SkipSubtotals(cells));
+            return counta(&args[1..], &mut SkipSubtotals(cells, by_hand));
         }
         4 => Kind::Max,
         5 => Kind::Min,
@@ -356,16 +354,22 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Re
     if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
         return Ok(Value::Error(ErrorValue::Value));
     }
-    over(&args[1..], &mut SkipSubtotals(cells), kind)
+    over(&args[1..], &mut SkipSubtotals(cells, by_hand), kind)
 }
 
 /// The caller's cells as `SUBTOTAL` reads them: a cell the caller says
-/// holds a `SUBTOTAL` is empty.
-struct SkipSubtotals<'c, C: ?Sized>(&'c mut C);
+/// holds a `SUBTOTAL`, and a cell of a row a filter hides, are empty; with
+/// 101 to 111 (the `bool`), so is a cell of a row hidden by hand.
+struct SkipSubtotals<'c, C: ?Sized>(&'c mut C, bool);
 
 impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
     fn value(&mut self, cell: &Cell) -> Option<Value> {
-        if self.0.holds_subtotal(cell) {
+        let skipped = match self.0.row_state(cell.sheet.as_ref(), cell.row) {
+            RowState::Filtered => true,
+            RowState::HiddenByHand => self.1,
+            _ => false,
+        };
+        if skipped || self.0.holds_subtotal(cell) {
             Some(Value::Empty)
         } else {
             self.0.value(cell)
@@ -382,6 +386,10 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
 
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
         self.0.holds_subtotal(cell)
+    }
+
+    fn row_state(&mut self, sheet: Option<&super::Sheet>, row: u32) -> RowState {
+        self.0.row_state(sheet, row)
     }
 }
 

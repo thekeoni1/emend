@@ -4,7 +4,7 @@
 //! boundary (ruling H). No corpus is read.
 
 use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
-use crate::eval::{Class, Value};
+use crate::eval::{Class, RowState, Value};
 use crate::value::ErrorValue;
 
 /// A1:A6 = 1, "x", TRUE, empty, 4, "2"; B1:B3 = 10, #N/A, 30;
@@ -337,4 +337,51 @@ fn subtotal_skips_the_cells_the_caller_says_hold_one() {
     let mut default = base();
     assert_eq!(v(&mut default, "SUBTOTAL(9,A1:A4)"), "10");
     assert_eq!(v(&mut default, "SUBTOTAL(3,A1:A4)"), "4");
+}
+
+#[test]
+fn subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand() {
+    // A1:A4 = 1, 2, 3, 4; one row in a state at a time (ruling N 4).
+    let with = |row: u32, state: RowState| Grid {
+        rows: vec![(String::new(), row, state)],
+        ..(1..=4u32).fold(Grid::default(), |g, i| {
+            g.with("", i, 1, Value::Number(f64::from(i)))
+        })
+    };
+    let v = |grid: &mut Grid, t: &str| show(&eval_in(grid, t).unwrap());
+    // (row, state, SUBTOTAL 9, SUBTOTAL 109, SUBTOTAL 3, SUBTOTAL 103)
+    let cases = [
+        (1, RowState::Shown, "10", "10", "4", "4"),
+        (1, RowState::Filtered, "9", "9", "3", "3"),
+        (1, RowState::HiddenByHand, "10", "9", "4", "3"),
+        (4, RowState::Shown, "10", "10", "4", "4"),
+        (4, RowState::Filtered, "6", "6", "3", "3"),
+        (4, RowState::HiddenByHand, "10", "6", "4", "3"),
+        // Rows just outside the area change nothing.
+        (5, RowState::Filtered, "10", "10", "4", "4"),
+        (5, RowState::HiddenByHand, "10", "10", "4", "4"),
+    ];
+    for (row, state, s9, s109, s3, s103) in cases {
+        let mut g = with(row, state);
+        assert_eq!(v(&mut g, "SUBTOTAL(9,A1:A4)"), s9, "{row} {state:?} 9");
+        assert_eq!(
+            v(&mut g, "SUBTOTAL(109,A1:A4)"),
+            s109,
+            "{row} {state:?} 109"
+        );
+        assert_eq!(v(&mut g, "SUBTOTAL(3,A1:A4)"), s3, "{row} {state:?} 3");
+        assert_eq!(
+            v(&mut g, "SUBTOTAL(103,A1:A4)"),
+            s103,
+            "{row} {state:?} 103"
+        );
+        // Other aggregates read every row.
+        assert_eq!(v(&mut g, "SUM(A1:A4)"), "10");
+    }
+    // A filtered row on another sheet is that sheet's alone.
+    let mut g = Grid {
+        rows: vec![("Data".to_string(), 1, RowState::Filtered)],
+        ..with(2, RowState::Shown)
+    };
+    assert_eq!(v(&mut g, "SUBTOTAL(9,A1:A4)"), "10");
 }

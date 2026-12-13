@@ -156,6 +156,28 @@ pub trait Cells {
         let _ = cell;
         false
     }
+
+    /// Whether a row of a sheet (`None` for the formula's own) is shown,
+    /// hidden by a filter or hidden by hand, which `SUBTOTAL` reads
+    /// (planning's ruling N 4). [`RowState::Shown`], the default, when it
+    /// is not known: then every row is read ([`aggregate`]).
+    fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
+        let _ = (sheet, row);
+        RowState::Shown
+    }
+}
+
+/// A row's state, as [`Cells::row_state`] gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RowState {
+    /// Shown.
+    #[default]
+    Shown,
+    /// Hidden by a filter: `SUBTOTAL` skips it with every function number.
+    Filtered,
+    /// Hidden by hand: `SUBTOTAL` skips it with 101 to 111 alone.
+    HiddenByHand,
 }
 
 /// Why a formula was not evaluated.
