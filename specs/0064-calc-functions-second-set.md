@@ -168,8 +168,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the ten date functions | DONE 2026-12-13 (doc c8f6d12, code 99dbea1 + c9e170b + 2e3ba10 + b89f4c3, record 9813bee local; rulings A to E) |
-| P2 | text, `PMT`, `SLOPE` | briefed 2026-12-13 (ruling F) |
-| P3 | the comparison, the size | not started |
+| P2 | text, `PMT`, `SLOPE` | DONE 2026-12-13 (doc cef8410, code 4a1a758 + 7868301 + 371623c + 58cbe2b + d476e49 + 3bfccd6 + 2ef3b92, record d415a59 local; rulings F to J) |
+| P3 | the comparison, the size | briefed 2026-12-13 (ruling K) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -384,3 +384,171 @@ Read from primaries, not from the report.
     comment corrected (ruling E 2), the base 30b779d and the
     range from 9813bee. ONE dry run, then the stop report.
 
+
+## Planning ruling G: P2 dry run 1, word withheld (2026-12-13)
+
+Read from primaries: the five commits cef8410, 4a1a758, 7868301,
+371623c, 58cbe2b; text.rs and numeric.rs whole; the F 7 diff; the
+renderer's render, render_number, render_date, is_minute and
+date_parts; the dry log 010553cb (2616 lines, 224/0/0, exit 0, no
+home path, ASCII); the two driver copies (2 lines differ, labels).
+The doc commit holds the two briefed hashes. The renderer's file is
+the same blob d54a7995 at its new path.
+
+The word for the logged run is withheld. Planning's reading found
+places where TEXT writes a text Excel does not, against F 4.
+
+1. FINDING, percent and thousands scaling. render_number multiplies
+   by 100 per percent sign (and divides by 1000 per scaling comma)
+   in binary and rounds the shortest digits of the product. 0.285
+   under a whole percent code gives 28 where Excel gives 29 (the
+   product is 28.499999999999996). Fix in crates/emend, one commit
+   there alone: the scaled magnitude is rounded to 15 significant
+   digits before it is rounded to the code's places. Tests: 0.285,
+   0.575 and 1.005 under percent codes. The autofit tests pass, the
+   budget stays 456360.
+2. FINDING, the date field test. text.rs takes an m beside an h or
+   an s anywhere in the code as minutes. The renderer takes an m as
+   minutes only when it follows an hour field or is followed by a
+   seconds field, literals aside. A code of months then hours with a
+   serial below 61 in the 1900 system is therefore written, as a
+   calendar month or as General at 60. Fix: text.rs uses the
+   renderer's rule. Tests: such a code at 0, 5 and 60 is refused; an
+   hours and minutes code at 0.5 is still written.
+3. FINDING, the last half second. A serial within half a second of
+   the end of the last day rounds past it and the renderer writes
+   General. Fix: the guard compares the serial rounded to the second.
+   Test at 2958465.9999999, refused; 2958465.5 written.
+4. A code with a date or time letter and more than one section is
+   refused: the number section of such a code skips the 15-digit
+   rule.
+5. Not changed in P2. Criteria texts that are dates still compare as
+   text. P3 counts the corpus's criteria operands by the reader's
+   outcome (number, serial, not read, no date), by producer, counts
+   only; the rule is decided from those counts. A currency sign or
+   parentheses round a number in a text stays #VALUE! (part 2's
+   documented rule) and joins P3's list of limits for the close.
+6. Accepted: the calc-survey test changed in the functions commit;
+   the two-digit-group text now refused; the driver's two labels; the
+   [C] lists. Added to part 6's Excel list: TEXT General at 11
+   characters, TEXT with an empty code, a date code within half a
+   second of midnight, PMT and SLOPE choices.
+7. Order: the crates/emend commit (1), then one emend-calc commit (2
+   to 4). The driver changes by constants and counts alone. ONE
+   second dry run, the fixes named in its head comment, then a stop
+   report with the sizes. No logged run before planning's word.
+
+## Planning ruling H: P2 dry run 2, word withheld again (2026-12-13)
+
+Read: d476e49 (format.rs alone, 14 lines in), 3bfccd6 (text.rs and
+its tests), dry log 693d3bae (2654 lines, 230/0/0, exit 0, no home
+path, ASCII), driver 55d8bc38 (70 diff lines from the word-1 copy).
+G 1, G 2 and G 4 are as ruled.
+
+1. FINDING, planning's own rule G 3 was wrong for a code with a
+   seconds fraction. The renderer rounds to the fraction's places,
+   finer than the second. 60.9999999 under a code with a day and a
+   three-place fraction passes the guard (61 to the second) and the
+   renderer keeps day 60 and writes General. -0.000001 under such a
+   code passes likewise. Fix: the two lower tests refuse when the
+   serial or the serial to the second is below the line; the upper
+   test refuses when either reaches the day after the last. The test
+   that wrote a time for -0.000001 now asserts the refusal.
+2. The scaling comma after the decimal point (impl's finding): option
+   (a). TEXT refuses a number code with a comma after the point
+   outside quotes. The renderer is not changed in part 4; that it
+   writes such a comma is a note for autofit, kept in P3's list.
+3. One emend-calc commit holds 1 and 2 with tests at each line. The
+   driver's stale label is corrected. ONE third dry run, then a stop
+   report. No logged run before planning's word.
+
+## Planning ruling I: P2 dry run 3 and the word (2026-12-13)
+
+Read: 2ef3b92 (text.rs and its tests, parent 3bfccd6), dry log
+f1efc83f (2677 lines, 233/0/0, exit 0, no home path, ASCII), driver
+2781a185 (912 lines). The guard was tried at each line: just under 0,
+just under 61 and just under the day after the last, with and
+without a seconds fraction; each is refused. compare.txt is fb4c74ad
+in all three dry runs.
+
+1. The word: ONE logged run of driver 2781a185 at HEAD 2ef3b92, then
+   the independent check, the record commit (local), and stop.
+2. The message of 2ef3b92 has a body line that begins with a word
+   and a colon. It is not in the last paragraph, so git reads no
+   trailer from it; the message ends with the Co-Authored-By line
+   alone. Left as recorded, no new commit.
+3. Three dry runs: each after the first followed a named fix to a
+   defect planning's reading found (rulings G, H), the pattern of P1.
+4. For P3's first code commit: one doc comment line in text.rs runs
+   past the file's width; wrap it. The record's README lists the [C]
+   choices and the notes for P3 (G 5, H 2).
+
+## Planning verification: P2 (2026-12-13)
+
+From primaries, after the record commit d415a59 (local, parent
+2ef3b92).
+
+- Commits on 9813bee: doc cef8410 (this spec eb6f57bc, ROADMAP
+  babbf56d, as briefed), 4a1a758, 7868301, 371623c, 58cbe2b,
+  d476e49, 3bfccd6, 2ef3b92, record d415a59. Each message ends
+  with the Co-Authored-By line alone.
+- 7868301: the renderer's file is blob d54a7995 at both paths;
+  `numfmt.rs` holds one public function; `autofit.rs` changes by
+  one line.
+- Read whole: `text.rs`, `numeric.rs`, the F 7 diff, the three
+  fix commits. Rulings G and H name what the reading found.
+- Logged run: run.log 9b2262b9, 2677 lines, 16:15:15Z to
+  16:26:48Z, 233 as expected, 0 not, 0 FINDING, STOP 0, exit 0,
+  nine PASS; equal to the run directory's copy. Budget 456360.
+- Tests per target: lexer 27, repair 31, autofit with numfmt 40,
+  emend-calc 159, calc-survey 66, ref-survey 31.
+- compare.txt fb4c74ad, 1120 lines, the same bytes in the three
+  dry runs and the logged run. proof.txt fba4668d.
+- Sizes (i686): evaluator 186334, emend-calc over emend with
+  `refs` 210386, parser 24052, `numfmt` over `dates` 52528.
+- Record: 11 files, each blob's sha256 equal to the report's
+  (README 1b73ca9b, independent-check-1.md 694b2af5). No home
+  path with a name, ASCII, no office file name in the two texts.
+- Privacy scan of 9813bee..d415a59: 9 commits, 3566 blobs, 0
+  findings, PASS.
+
+P2 is DONE. 52 functions, 15 refusal classes.
+
+## Planning ruling J: the check's points on P2 (2026-12-13)
+
+1. The two width lines (`eval.rs`, `text.rs`) and the short line
+   in `functions.rs` go in P3's first code commit, comments only.
+2. The driver's head comment and its non-ASCII scan: P3's driver
+   names its true chain, and scans every file its range changes,
+   with no file exempt.
+3. The `PMT` test's last digit joins part 6's Excel list.
+4. The message of d476e49 says "scaled"; the code rounds every
+   magnitude, which is Excel's 15 digits. Left as recorded.
+5. The check's file quotes the bare home prefix with no name
+   after it. A file may; a commit message may not (0063 W 4).
+
+## Planning ruling K: P3's brief (2026-12-13)
+
+1. Doc commit: this spec and ROADMAP, named with their sha256.
+2. First code commit: ruling J 1 alone.
+3. Tool: `calc-survey --compare` widened as "The comparison and
+   the size (P3)" says, by producer and by function. The lines
+   the P2 output already holds stay byte-equal to fb4c74ad's;
+   the check extracts them and compares, with a control.
+4. Tool, counts only: the corpus's criteria operands that are
+   texts, by the reader's outcome (number, serial, not read, no
+   date) and by producer. Its own output file.
+5. Each difference by class, function and workbook id, with its
+   cause, in the stop report. No fix before planning rules. A
+   difference in a workbook Excel wrote goes to the maintainer
+   through planning.
+6. The record's README lists the 52 as proven (an Excel-written
+   cell calls it and every such cell agrees) or unproven, from
+   the tool's output, and part 4's limits: texts with a currency
+   sign or parentheses, the two date-text outcomes, the codes
+   `TEXT` refuses, the criteria rule as it stands, the autofit
+   note of H 2.
+7. Sizes: evaluator, emend-calc over `refs` beside 140014 and
+   161910, `numfmt` over `dates`, budget 456360.
+8. Driver: P2's with constants changed and J 2 applied; base
+   30b779d, range from d415a59. ONE dry run, then a stop report.
