@@ -848,6 +848,14 @@ fn print_whole(
             merge(&mut totals, key, *n);
         }
     }
+    // The most tries of one component is the most of any workbook.
+    let most = books
+        .iter()
+        .filter_map(|(_, r)| r.as_ref().ok())
+        .filter_map(|c| c.get("whole.cycle.most_tries").copied())
+        .max()
+        .unwrap_or(0);
+    totals.insert("whole.cycle.most_tries".to_string(), most);
     let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
     keys.extend(compare::whole::keys());
     for p in byfunction::PRODUCERS {
@@ -893,6 +901,35 @@ fn print_whole(
         ));
     }
     checks.push(("producers_are_the_cells".to_string(), producers == read));
+    // Every differ is accounted for, and every cell of a component on a
+    // cycle is done or left (ruling J 4).
+    checks.push((
+        "differ_is_the_sets".to_string(),
+        get("whole.differ")
+            == ["set_agree", "set_differ", "set_other", "no_set"]
+                .iter()
+                .map(|p| get(&format!("whole.differ.{p}")))
+                .sum::<u64>()
+            && get("whole.changed") == get("whole.differ.set_agree"),
+    ));
+    let cycle = |prefix: &str| {
+        get(&format!("{prefix}cycle.cells"))
+            == ["computed", "other", "left"]
+                .iter()
+                .map(|p| get(&format!("{prefix}cycle.{p}")))
+                .sum::<u64>()
+    };
+    checks.push(("cycle_cells_are_done_or_left".to_string(), cycle("whole.")));
+    for p in byfunction::PRODUCERS {
+        checks.push((
+            format!("{p}_cycle_cells_are_done_or_left"),
+            cycle(&format!("by.whole.{p}.")),
+        ));
+    }
+    checks.push((
+        "cycle_left_is_refused_cycle".to_string(),
+        get("whole.cycle.left") == get("whole.refused.cycle"),
+    ));
     checks.push((
         "kept_are_the_reasons".to_string(),
         get("whole.kept")

@@ -87,6 +87,54 @@ fn each_formula_cell_gets_one_outcome_from_computed_precedents() {
     assert_eq!(get("whole.cycle.edge.reference.direct.none.none"), 3);
     assert_eq!(get("whole.fn.ROW.read"), 1);
     assert_eq!(get("whole.fn.ROW.agree"), 1);
+    // The two components on a cycle: three cells, every one left.
+    assert_eq!(get("whole.cycle.components"), 2);
+    assert_eq!(get("whole.cycle.cells"), 3);
+    assert_eq!(get("whole.cycle.left"), 3);
+    assert_eq!(get("whole.cycle.computed"), 0);
+    // Each differ accounted for by its sets.
+    assert_eq!(
+        get("whole.differ"),
+        get("whole.differ.set_agree")
+            + get("whole.differ.set_differ")
+            + get("whole.differ.set_other")
+            + get("whole.differ.no_set")
+    );
+}
+
+#[test]
+fn a_component_on_a_cycle_is_evaluated_by_what_its_cells_read() {
+    // Planning's ruling J 2 and J 4.
+    let home = [row(
+        1,
+        &[
+            // Each INDEX names its own column: the graph marks A1 and
+            // A2 as one component, yet each reads another cell.
+            ("A1", "<f>INDEX(A1:A3,3)</f><v>7</v>"),
+            ("A2", "<f>INDEX(A1:A3,1)+1</f><v>8</v>"),
+            ("A3", "<v>7</v>"),
+            // Refused: the own sheet unnamed beside a named one.
+            ("C1", "<f>SUM(A3:Data!A3)</f><v>1</v>"),
+            // OFFSET reaches C1, done and refused: stale, not order.
+            ("D1", "<f>OFFSET(C1,0,0)+1</f><v>2</v>"),
+        ],
+    )]
+    .join("");
+    let data = row(1, &[("A1", "<v>10</v>")]);
+    let counts = book(Cursor::new(workbook("", &home, &data))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.read"), 4, "{counts:?}");
+    assert_eq!(get("whole.agree.same_double"), 2);
+    assert_eq!(get("whole.refused.cycle"), 0);
+    assert_eq!(get("whole.cycle.components"), 1);
+    assert_eq!(get("whole.cycle.cells"), 2);
+    assert_eq!(get("whole.cycle.computed"), 2);
+    assert_eq!(get("whole.cycle.left"), 0);
+    assert!(get("whole.cycle.tries") >= 2);
+    assert_eq!(get("whole.refused.range_operator"), 1);
+    assert_eq!(get("whole.stale"), 1);
+    assert_eq!(get("whole.reads_refused"), 1);
+    assert_eq!(get("whole.order"), 0);
 }
 
 #[test]

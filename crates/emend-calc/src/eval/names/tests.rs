@@ -213,7 +213,7 @@ fn the_name_texts_entered_are_bounded() {
 #[test]
 fn resolving_is_not_quadratic_in_the_names() {
     // specs/0065 ruling H 3: past MAX_NAMES names, each naming the next 32,
-    // the names are found by a map and asked once each; it ends at once.
+    // the names are found by a map and asked once each.
     let count = super::MAX_NAMES + 904;
     let mut g = Grid::default();
     for i in 1..=count {
@@ -228,13 +228,16 @@ fn resolving_is_not_quadratic_in_the_names() {
         };
         g = g.name("", &format!("W_{i}"), &text);
     }
-    let started = std::time::Instant::now();
     let formula = crate::parser::parse("W_1").expect("parse");
     let names = super::Names::resolve(&formula, &mut g);
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
     // Each name reached is held once; MAX_NAMES are asked of the caller,
-    // each once, and the rest refused without being asked.
+    // each once, and the rest refused without being asked. The counts
+    // alone bound the work: no clock is read (planning's ruling J 1).
     assert_eq!(g.names_asked.len(), super::MAX_NAMES);
+    let mut distinct = g.names_asked.clone();
+    distinct.sort();
+    distinct.dedup();
+    assert_eq!(distinct.len(), super::MAX_NAMES);
     let states: Vec<_> = (1..=count)
         .filter_map(|i| names.get(None, &format!("w_{i}")))
         .collect();
@@ -244,8 +247,10 @@ fn resolving_is_not_quadratic_in_the_names() {
         .count();
     assert!(states.len() > super::MAX_NAMES);
     assert!(refused >= states.len() - super::MAX_NAMES);
+    // Evaluated, the formula asks each name once more at most.
+    g.names_asked.clear();
     assert_eq!(class(&mut g, "W_1"), Class::Name);
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+    assert!(g.names_asked.len() <= super::MAX_NAMES);
 }
 
 #[test]

@@ -38,6 +38,26 @@
 //! they are found. A cell is on a cycle when its component holds two or
 //! more cells, or when it reads itself.
 //!
+//! # Evaluating a cycle (planning's ruling J 2)
+//!
+//! [`run`] gives the caller each cell to evaluate, component by component
+//! in the order ([`Evaluate`]). A cell outside every cycle is tried once.
+//! A component on a cycle is not refused for its text: Excel finds a cycle
+//! by what an evaluation reads. Its cells are tried in the order; a try
+//! that reads a formula cell of the same component not yet computed is
+//! put back ([`Attempt::Waits`]) and tried again once that cell is done.
+//! When no cell left can be done, those left are the cycle
+//! ([`Evaluate::left`]). Nothing is ever given a cached value of a cell
+//! the component holds: the caller computes from what was computed.
+//!
+//! The tries of one component are capped at [`MAX_TRIES_PER_CELL`] times
+//! its cells; past that the cells left are given to [`Evaluate::left`] as
+//! capped. A cell is tried once, then once more each time a cell it waits
+//! on is done, so a column whose cells each read the one above takes at
+//! most two tries a cell, in any order of the nodes given: the tries grow
+//! with the cells and with the waits, never with their square unless a
+//! cell waits on every other in turn, which the cap ends.
+//!
 //! # Bounds (ruling I 6)
 //!
 //! Nothing recurses: the walk of a formula's text, of a name's and the
@@ -53,7 +73,7 @@
 //! by a search in the map, never the cells of the sheet or of the area: a
 //! whole column over a column of formula cells costs the cells found.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use emend::refs::Sheets;
 
@@ -66,6 +86,10 @@ use crate::value::Value;
 
 /// The most edges found for one workbook (ruling I 6).
 pub const MAX_EDGES: usize = 1 << 22;
+
+/// The tries of one component, by its cells (ruling J 2): a component of
+/// `n` cells is tried at most `MAX_TRIES_PER_CELL * n` times.
+pub const MAX_TRIES_PER_CELL: usize = 8;
 
 /// One formula cell: its sheet (the caller's index), row and column, each
 /// from 1, and its parsed formula; `None` for a formula whose precedents
@@ -135,6 +159,10 @@ pub struct Graph {
     vias: Vec<Via>,
     order: Vec<u32>,
     cycle: Vec<bool>,
+    /// Each component's first place in `order`, and one more for the end.
+    bounds: Vec<usize>,
+    /// Each node's component, an index of `bounds`.
+    component: Vec<u32>,
 }
 
 impl Graph {
@@ -168,6 +196,133 @@ impl Graph {
     #[must_use]
     pub fn edge_count(&self) -> usize {
         self.edges.len()
+    }
+
+    /// A node's component: the same number for the nodes of one cycle.
+    #[must_use]
+    pub fn component(&self, node: usize) -> usize {
+        self.component[node] as usize
+    }
+
+    /// The nodes of a component, in the order.
+    #[must_use]
+    pub fn members(&self, component: usize) -> &[u32] {
+        &self.order[self.bounds[component]..self.bounds[component + 1]]
+    }
+
+    /// The components, numbered in the order.
+    #[must_use]
+    pub fn component_count(&self) -> usize {
+        self.bounds.len() - 1
+    }
+}
+
+/// How a try of one cell ended ([`Evaluate::attempt`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Attempt {
+    /// The cell is done: computed, refused, kept or stale, as the caller
+    /// decided.
+    Done,
+    /// The cell read this node, a formula cell of its own component not
+    /// yet done: try it again once that node is done.
+    Waits(u32),
+}
+
+/// One component as [`run`] left it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Component {
+    /// Its number ([`Graph::component`]).
+    pub index: usize,
+    /// Its cells.
+    pub cells: usize,
+    /// Whether it is on a cycle ([`Graph::on_cycle`]).
+    pub cycle: bool,
+    /// The tries made.
+    pub tries: usize,
+    /// The cells left, given to [`Evaluate::left`].
+    pub left: usize,
+    /// Whether the tries reached the cap.
+    pub capped: bool,
+}
+
+/// The caller's side of [`run`].
+pub trait Evaluate {
+    /// Tries one node: decides it and says [`Attempt::Done`], or says what
+    /// it waits on.
+    fn attempt(&mut self, node: usize) -> Attempt;
+
+    /// A node of a component that could not be done: on a cycle, or left
+    /// when the tries were capped.
+    fn left(&mut self, node: usize, capped: bool);
+
+    /// A component, once each of its nodes is done or left.
+    fn component(&mut self, _component: &Component) {}
+}
+
+/// Tries every node, component by component in the order, as the module's
+/// documentation says.
+pub fn run<E: Evaluate + ?Sized>(graph: &Graph, caller: &mut E) {
+    run_capped(graph, caller, |cells| {
+        cells.saturating_mul(MAX_TRIES_PER_CELL)
+    });
+}
+
+/// [`run`] with the cap of a component of so many cells given, for the
+/// tests at each side of it.
+pub(crate) fn run_capped<E: Evaluate + ?Sized>(
+    graph: &Graph,
+    caller: &mut E,
+    cap: impl Fn(usize) -> usize,
+) {
+    let mut done = vec![false; graph.cycle.len()];
+    let mut waiting: HashMap<u32, Vec<u32>> = HashMap::new();
+    let mut queue: VecDeque<u32> = VecDeque::new();
+    for index in 0..graph.component_count() {
+        let members = graph.members(index);
+        let cap = cap(members.len());
+        queue.clear();
+        waiting.clear();
+        queue.extend(members.iter().copied());
+        let mut tries = 0;
+        let mut capped = false;
+        while let Some(v) = queue.pop_front() {
+            if tries == cap {
+                capped = true;
+                break;
+            }
+            tries += 1;
+            match caller.attempt(v as usize) {
+                Attempt::Done => {
+                    done[v as usize] = true;
+                    if let Some(w) = waiting.remove(&v) {
+                        queue.extend(w);
+                    }
+                }
+                Attempt::Waits(p)
+                    if graph.component.get(p as usize) == Some(&(index as u32))
+                        && !done[p as usize] =>
+                {
+                    waiting.entry(p).or_default().push(v);
+                }
+                // A node of another component, or one done: try again.
+                Attempt::Waits(_) => queue.push_back(v),
+            }
+        }
+        let mut left = 0;
+        for &v in members {
+            if !done[v as usize] {
+                left += 1;
+                caller.left(v as usize, capped);
+            }
+        }
+        caller.component(&Component {
+            index,
+            cells: members.len(),
+            cycle: members.first().is_some_and(|&v| graph.cycle[v as usize]),
+            tries,
+            left,
+            capped,
+        });
     }
 }
 
@@ -227,6 +382,8 @@ pub(crate) fn build_capped<B: Book + ?Sized>(
         vias,
         order: Vec::with_capacity(nodes.len()),
         cycle: vec![false; nodes.len()],
+        bounds: vec![0],
+        component: vec![0; nodes.len()],
     };
     components(&mut graph);
     Ok(graph)
@@ -591,10 +748,13 @@ fn components(graph: &mut Graph) {
                 }
                 let on_cycle =
                     component.len() > 1 || graph.precedents(v).binary_search(&(v as u32)).is_ok();
+                let number = (graph.bounds.len() - 1) as u32;
                 for &w in component.iter().rev() {
                     graph.cycle[w] = on_cycle;
+                    graph.component[w] = number;
                     graph.order.push(w as u32);
                 }
+                graph.bounds.push(graph.order.len());
             }
         }
     }

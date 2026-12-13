@@ -369,3 +369,270 @@ fn each_edge_says_how_it_was_found() {
     );
     assert_eq!(via(3).call, None);
 }
+
+/// What a node of [`Sheet1`] became.
+#[derive(Clone, Debug, PartialEq)]
+enum Got {
+    Pending,
+    Value(Value),
+    Refused,
+    Stale,
+    Cycle,
+}
+
+/// One sheet of formula cells and numbers, evaluated through [`run`] as a
+/// caller would (planning's ruling J 2): a formula cell's value is what was
+/// computed, a number cell's its number, any other cell empty.
+struct Sheet1<'g> {
+    graph: &'g Graph,
+    formulas: Vec<Formula>,
+    at: HashMap<(u32, u32), usize>,
+    numbers: HashMap<(u32, u32), f64>,
+    got: Vec<Got>,
+    components: Vec<Component>,
+}
+
+/// The cells [`Sheet1`]'s evaluation reads: `waits` takes the first node of
+/// the same component not yet done; `read_refused` whether a refused,
+/// stale or cycle cell was read.
+struct Reads<'s, 'g> {
+    sheet: &'s Sheet1<'g>,
+    node: usize,
+    waits: Option<u32>,
+    read_refused: bool,
+}
+
+impl Cells for Reads<'_, '_> {
+    fn value(&mut self, cell: &Cell) -> Option<Value> {
+        let key = (cell.row, cell.column);
+        if let Some(&p) = self.sheet.at.get(&key) {
+            return match &self.sheet.got[p] {
+                Got::Value(v) => Some(v.clone()),
+                Got::Pending => {
+                    if self.sheet.graph.component(p) == self.sheet.graph.component(self.node) {
+                        self.waits.get_or_insert(p as u32);
+                    }
+                    None
+                }
+                _ => {
+                    self.read_refused = true;
+                    None
+                }
+            };
+        }
+        Some(
+            self.sheet
+                .numbers
+                .get(&key)
+                .map_or(Value::Empty, |&n| Value::Number(n)),
+        )
+    }
+}
+
+impl Evaluate for Sheet1<'_> {
+    fn attempt(&mut self, node: usize) -> Attempt {
+        let graph = self.graph;
+        let stale = graph.precedents(node).iter().any(|&p| {
+            graph.component(p as usize) != graph.component(node)
+                && matches!(self.got[p as usize], Got::Refused | Got::Stale | Got::Cycle)
+        });
+        if stale {
+            self.got[node] = Got::Stale;
+            return Attempt::Done;
+        }
+        let mut reads = Reads {
+            sheet: self,
+            node,
+            waits: None,
+            read_refused: false,
+        };
+        let result = crate::eval::evaluate(&self.formulas[node], &mut reads);
+        let (waits, read_refused) = (reads.waits, reads.read_refused);
+        if let Some(p) = waits {
+            return Attempt::Waits(p);
+        }
+        self.got[node] = match result {
+            _ if read_refused => Got::Stale,
+            Ok(v) => Got::Value(v),
+            Err(_) => Got::Refused,
+        };
+        Attempt::Done
+    }
+
+    fn left(&mut self, node: usize, _capped: bool) {
+        self.got[node] = Got::Cycle;
+    }
+
+    fn component(&mut self, component: &Component) {
+        self.components.push(*component);
+    }
+}
+
+/// Builds the graph of `cells` ((row, column, text): a text that begins
+/// with `=` a formula, any other a number), runs it with the cap given
+/// (`None`: [`run`]'s), and gives each formula cell's outcome by (row,
+/// column), and the components.
+fn evaluated(
+    cells: &[(u32, u32, &str)],
+    cap: Option<usize>,
+) -> (HashMap<(u32, u32), Got>, Vec<Component>) {
+    let formula_cells: Vec<(u32, u32, &str)> = cells
+        .iter()
+        .filter_map(|&(r, c, t)| t.strip_prefix('=').map(|t| (r, c, t)))
+        .collect();
+    let formulas: Vec<Formula> = formula_cells
+        .iter()
+        .map(|(_, _, t)| parse(t).unwrap_or_else(|_| panic!("{t}")))
+        .collect();
+    let nodes: Vec<Node<'_>> = formula_cells
+        .iter()
+        .zip(&formulas)
+        .map(|(&(row, column, _), f)| Node {
+            sheet: 0,
+            row,
+            column,
+            formula: Some(f),
+        })
+        .collect();
+    let graph = build(&nodes, &mut book()).expect("under the cap");
+    let mut sheet = Sheet1 {
+        graph: &graph,
+        formulas: formulas.clone(),
+        at: formula_cells
+            .iter()
+            .enumerate()
+            .map(|(i, &(r, c, _))| ((r, c), i))
+            .collect(),
+        numbers: cells
+            .iter()
+            .filter(|(_, _, t)| !t.starts_with('='))
+            .map(|&(r, c, t)| ((r, c), t.parse().expect("a number")))
+            .collect(),
+        got: vec![Got::Pending; formulas.len()],
+        components: Vec::new(),
+    };
+    match cap {
+        None => run(&graph, &mut sheet),
+        Some(cap) => run_capped(&graph, &mut sheet, |_| cap),
+    }
+    let got = formula_cells
+        .iter()
+        .zip(&sheet.got)
+        .map(|(&(r, c, _), g)| ((r, c), g.clone()))
+        .collect();
+    (got, sheet.components)
+}
+
+fn number(n: f64) -> Got {
+    Got::Value(Value::Number(n))
+}
+
+#[test]
+fn an_index_of_its_own_column_that_picks_another_cell_is_computed() {
+    let (got, components) = evaluated(&[(1, 2, "=INDEX(B1:B3,3)"), (3, 2, "7")], None);
+    assert_eq!(got[&(1, 2)], number(7.0));
+    // The graph marks it: it reads its own column.
+    assert!(components[0].cycle);
+    assert_eq!((components[0].tries, components[0].left), (1, 0));
+}
+
+#[test]
+fn a_column_each_reading_the_one_above_is_computed_in_any_order_of_the_nodes() {
+    let n: u32 = 1000;
+    let last = n + 1;
+    let mut cells: Vec<(u32, u32, String)> = vec![(1, 2, format!("=INDEX(B1:B{last},{last})"))];
+    for row in 2..=n {
+        cells.push((row, 2, format!("=INDEX(B1:B{last},{})+1", row - 1)));
+    }
+    cells.push((last, 2, "1".to_string()));
+    for reversed in [false, true] {
+        let mut given = cells.clone();
+        if reversed {
+            given.reverse();
+        }
+        let given: Vec<(u32, u32, &str)> =
+            given.iter().map(|(r, c, t)| (*r, *c, t.as_str())).collect();
+        let (got, components) = evaluated(&given, None);
+        for row in 1..=n {
+            assert_eq!(got[&(row, 2)], number(f64::from(row)), "row {row}");
+        }
+        assert_eq!(components.len(), 1);
+        let c = components[0];
+        assert!(c.cycle && !c.capped);
+        assert_eq!((c.cells, c.left), (n as usize, 0));
+        // At most two tries a cell: not quadratic.
+        assert!(c.tries <= 2 * n as usize, "{}", c.tries);
+    }
+}
+
+#[test]
+fn a_cell_that_sums_its_own_column_is_a_cycle() {
+    let (got, components) = evaluated(&[(1, 2, "=SUM(B1:B3)"), (2, 2, "4")], None);
+    assert_eq!(got[&(1, 2)], Got::Cycle);
+    assert_eq!((components[0].cells, components[0].left), (1, 1));
+}
+
+#[test]
+fn two_cells_that_read_each_other_are_a_cycle() {
+    let (got, components) = evaluated(&[(1, 1, "=A2+1"), (2, 1, "=A1+1")], None);
+    assert_eq!(got[&(1, 1)], Got::Cycle);
+    assert_eq!(got[&(2, 1)], Got::Cycle);
+    assert_eq!(components.len(), 1);
+    assert!(components[0].cycle && !components[0].capped);
+}
+
+#[test]
+fn a_branch_not_taken_that_names_the_cell_itself_is_computed() {
+    let (got, components) = evaluated(&[(1, 1, "=IF(TRUE,5,A1)")], None);
+    assert_eq!(got[&(1, 1)], number(5.0));
+    assert!(components[0].cycle);
+}
+
+#[test]
+fn a_component_with_a_true_cycle_left_computes_the_rest_and_its_readers_are_stale() {
+    let (got, components) = evaluated(
+        &[
+            (1, 2, "=INDEX(B1:B4,4)"),
+            (2, 2, "=B3+B1"),
+            (3, 2, "=B2+1"),
+            (4, 2, "7"),
+            (1, 3, "=B2*2"),
+            (2, 3, "=B1*2"),
+        ],
+        None,
+    );
+    assert_eq!(got[&(1, 2)], number(7.0));
+    assert_eq!(got[&(2, 2)], Got::Cycle);
+    assert_eq!(got[&(3, 2)], Got::Cycle);
+    assert_eq!(got[&(1, 3)], Got::Stale);
+    // C2 reads B1 alone, which is computed.
+    assert_eq!(got[&(2, 3)], number(14.0));
+    let cycle: Vec<&Component> = components.iter().filter(|c| c.cycle).collect();
+    assert_eq!(cycle.len(), 1);
+    assert_eq!((cycle[0].cells, cycle[0].left), (3, 2));
+}
+
+#[test]
+fn the_tries_of_a_component_are_capped() {
+    let cells = [
+        (5, 2, "=INDEX(B1:B6,4)+1"),
+        (4, 2, "=INDEX(B1:B6,3)+1"),
+        (3, 2, "=INDEX(B1:B6,2)+1"),
+        (2, 2, "=INDEX(B1:B6,1)+1"),
+        (1, 2, "=INDEX(B1:B6,6)"),
+        (6, 2, "1"),
+    ];
+    let (_, components) = evaluated(&cells, None);
+    let tries = components[0].tries;
+    assert!(tries > 5 && tries <= 5 * MAX_TRIES_PER_CELL);
+    // At the cap: every cell computed.
+    let (got, components) = evaluated(&cells, Some(tries));
+    assert_eq!(got[&(5, 2)], number(5.0));
+    assert!(!components[0].capped);
+    assert_eq!(components[0].left, 0);
+    // One under: the cells not done are left, as capped.
+    let (got, components) = evaluated(&cells, Some(tries - 1));
+    assert!(components[0].capped);
+    assert!(components[0].left >= 1);
+    assert_eq!(got[&(5, 2)], Got::Cycle);
+}

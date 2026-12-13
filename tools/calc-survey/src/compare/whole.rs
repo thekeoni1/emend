@@ -16,21 +16,39 @@
 //! add up to the cells read (`whole.read`):
 //! - `agree.<same_double|digits_15|text|boolean|error>` and `differ`, as
 //!   the comparison decides them against the cell's cached value;
-//! - `refused.<class>`, `cycle` among them for a cell on a cycle;
+//! - `refused.<class>`, `cycle` among them for a cell left on a cycle;
 //! - `kept`: a formula the evaluator is not given, its cached value
 //!   standing for its value, by reason (`whole.kept.<reason>`, the first
 //!   that holds of [`KEPT`]);
-//! - `stale`: a formula that reads, at any distance, a cell refused, on a
-//!   cycle or stale; it is not evaluated.
+//! - `stale`: a formula with a precedent of an earlier component refused,
+//!   stale or left on a cycle (it is not evaluated), or whose evaluation
+//!   read a cell refused or stale (`whole.reads_refused`).
+//!
+//! The cells are tried by `emend_calc::graph::run` (planning's ruling
+//! J 2): a component the graph marks as a cycle is evaluated by what its
+//! cells read, a try that reads a cell of the component not yet done put
+//! back; the cells left are `refused.cycle` (`whole.cycle.capped` for
+//! those left at the cap of tries). Nothing is computed from a cached
+//! value of a formula cell, a kept cell's aside.
 //!
 //! Beside its outcome: `whole.reads_kept` for an evaluated cell with a
 //! kept cell among its precedents, `whole.order` for a cell refused
-//! because it read a formula cell not computed (one `OFFSET` reached, or
-//! one the range operator spans), and `whole.cell_refused.<why>` for the
-//! comparison's other reasons.
+//! because it read a formula cell of another component not computed (one
+//! `OFFSET` reached, or one the range operator spans), and
+//! `whole.cell_refused.<why>` for the comparison's other reasons.
+//!
+//! The components on a cycle (ruling J 4): `whole.cycle.components`, their
+//! cells (`whole.cycle.cells`, and by producer) as `computed`, `other`
+//! (done another way) and `left`; the tries made (`whole.cycle.tries`) and
+//! the most for one component (`whole.cycle.most_tries`, whose total is
+//! the most of any workbook, not a sum).
 //!
 //! # Findings
 //!
+//! - Each `differ` is one of `whole.differ.<set_agree|set_differ|set_other
+//!   |no_set>` by its outcome in the comparison's sets (ruling J 4); one
+//!   in no set gets `whole.differ.no_set.precedent.<outcome|none>` as a
+//!   changed cell does.
 //! - `whole.changed` (ruling I 9): a cell that agreed in one of the
 //!   comparison's sets (from cached precedents) and differs here, with
 //!   `whole.changed.fn.<NAME>` for each listed function it calls and
@@ -39,15 +57,15 @@
 //!   cached value (an outcome other than the same double, text, boolean
 //!   or error), or `none`.
 //! - `whole.cycle.edge.<reference|table>.<direct|name>.<NAME|none>.<place
-//!   |none>` (ruling I 10): each edge between two cells on a cycle, by its
-//!   leaf, whether a name's text holds it, and the innermost listed call
+//!   |none>` (ruling I 10): each edge between two cells left on a cycle,
+//!   by its leaf, whether a name's text holds it, and the innermost listed call
 //!   and the argument's place from 0.
 //! - `whole.fn.<NAME>.<read|agree|differ|refused|stale>` for each of the
 //!   52 a cell calls, and `whole.fn.<NAME>.excel_agree` for an agreeing
 //!   cell of an Excel-written workbook (ruling I 11): the function is
 //!   proven when that count is above 0.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
 
 use emend_calc::eval::functions::FUNCTIONS;
@@ -177,12 +195,34 @@ pub fn keys() -> Vec<String> {
     let mut keys = vec![
         "whole.read".to_string(),
         "whole.reads_kept".to_string(),
+        "whole.reads_refused".to_string(),
         "whole.order".to_string(),
         "whole.changed".to_string(),
         "whole.changed.precedent.none".to_string(),
+        "whole.differ.no_set.precedent.none".to_string(),
         "whole.graph.edges".to_string(),
         "whole.graph.too_many_edges".to_string(),
     ];
+    for part in ["set_agree", "set_differ", "set_other", "no_set"] {
+        keys.push(format!("whole.differ.{part}"));
+    }
+    for part in [
+        "components",
+        "cells",
+        "computed",
+        "other",
+        "left",
+        "capped",
+        "tries",
+        "most_tries",
+    ] {
+        keys.push(format!("whole.cycle.{part}"));
+    }
+    for p in PRODUCERS {
+        for part in ["cells", "computed", "other", "left"] {
+            keys.push(format!("by.whole.{p}.cycle.{part}"));
+        }
+    }
     let mut outcomes: Vec<String> = OUTCOMES.iter().map(|o| (*o).to_string()).collect();
     outcomes.extend(Class::ALL.iter().map(|c| format!("refused.{}", c.key())));
     for o in &outcomes {
@@ -192,6 +232,7 @@ pub fn keys() -> Vec<String> {
         }
         if o != "kept" && o != "stale" {
             keys.push(format!("whole.changed.precedent.{o}"));
+            keys.push(format!("whole.differ.no_set.precedent.{o}"));
         }
     }
     for p in PRODUCERS {
@@ -297,6 +338,14 @@ struct Whole<'a> {
     inner: Caller<'a>,
     at: &'a HashMap<(String, u32, u32), usize>,
     states: &'a [State],
+    graph: &'a graph::Graph,
+    /// The node evaluated.
+    node: usize,
+    /// The first formula cell of the node's component read before it was
+    /// done (planning's ruling J 2).
+    waits: Option<u32>,
+    /// Whether a cell refused or stale was read (ruling J 4).
+    read_refused: bool,
 }
 
 impl Cells for Whole<'_> {
@@ -308,7 +357,15 @@ impl Cells for Whole<'_> {
             Some(&i) => match &self.states[i] {
                 State::Kept => self.inner.value(cell),
                 State::Computed(v) => Some(v.clone()),
-                _ => self.inner.refuse("order"),
+                State::Pending if self.graph.component(i) == self.graph.component(self.node) => {
+                    self.waits.get_or_insert(i as u32);
+                    None
+                }
+                State::Pending => self.inner.refuse("order"),
+                State::Refused | State::Stale => {
+                    self.read_refused = true;
+                    None
+                }
             },
             None => self.inner.value(cell),
         }
@@ -369,17 +426,23 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         .strip_prefix("producer.")
         .unwrap_or(producer_key);
     choose_today(&mut loaded);
-    // The cells that agreed in one of the comparison's sets.
-    let mut agreed: HashSet<(String, (u32, u32))> = HashSet::new();
+    // Each cell's outcome in the comparison's sets.
+    let mut sets_of: HashMap<(String, (u32, u32)), InSet> = HashMap::new();
     let sets = [&loaded.part2, &loaded.first, &loaded.second, &loaded.third];
     for (set, cells) in SETS.iter().zip(sets) {
         for c in cells {
             let mut local = Counts::new();
             let mut diag = Counts::new();
             one(c, *set != "part2", &loaded.values, &mut local, &mut diag);
-            if outcome(&local).starts_with("agree.") {
-                agreed.insert((c.own.clone(), c.at));
-            }
+            let o = outcome(&local);
+            let in_set = if o.starts_with("agree.") {
+                InSet::Agree
+            } else if o == "differ" {
+                InSet::Differ
+            } else {
+                InSet::Other
+            };
+            sets_of.entry((c.own.clone(), c.at)).or_insert(in_set);
         }
     }
     let values = &loaded.values;
@@ -447,64 +510,86 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         .enumerate()
         .map(|(i, c)| ((c.own.clone(), c.at.0, c.at.1), i))
         .collect();
-    let mut states: Vec<State> = (0..cells.len()).map(|_| State::Pending).collect();
-    let mut outcomes: Vec<String> = vec![String::new(); cells.len()];
-    for &v in graph.order() {
-        let v = v as usize;
-        let c = &cells[v];
-        let precedents = graph.precedents(v);
-        let (state, out) = if let Some(why) = kept[v] {
-            add(&mut counts, &format!("whole.kept.{why}"), 1);
-            (State::Kept, "kept".to_string())
-        } else if graph.on_cycle(v) {
-            (State::Refused, format!("refused.{}", Class::Cycle.key()))
-        } else if precedents.iter().any(|&p| {
-            matches!(
-                states[p as usize],
-                State::Refused | State::Stale | State::Pending
-            )
-        }) {
-            (State::Stale, "stale".to_string())
+    let mut run = Run {
+        cells,
+        formulas: &formulas,
+        kept: &kept,
+        functions_of: &functions_of,
+        values,
+        at: &at,
+        graph: &graph,
+        producer,
+        sets: &sets_of,
+        states: (0..cells.len()).map(|_| State::Pending).collect(),
+        outcomes: vec![String::new(); cells.len()],
+        counts: &mut counts,
+    };
+    graph::run(&graph, &mut run);
+    Ok(counts)
+}
+
+/// A cell's outcome in the comparison's sets.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum InSet {
+    Agree,
+    Differ,
+    Other,
+}
+
+/// `--whole`'s side of [`graph::run`] for one workbook.
+struct Run<'a> {
+    cells: &'a [Cell],
+    formulas: &'a [Option<Formula>],
+    kept: &'a [Option<&'static str>],
+    functions_of: &'a [BTreeSet<&'static str>],
+    values: &'a Book,
+    at: &'a HashMap<(String, u32, u32), usize>,
+    graph: &'a graph::Graph,
+    producer: &'a str,
+    sets: &'a HashMap<(String, (u32, u32)), InSet>,
+    states: Vec<State>,
+    outcomes: Vec<String>,
+    counts: &'a mut Counts,
+}
+
+impl Run<'_> {
+    /// Counts a cell of a component on a cycle that was done: computed, or
+    /// done another way (kept, refused, stale).
+    fn done_on_cycle(&mut self, v: usize, state: &State) {
+        if !self.graph.on_cycle(v) {
+            return;
+        }
+        let part = if matches!(state, State::Computed(_)) {
+            "computed"
         } else {
-            let formula = formulas[v].as_ref().expect("a formula not kept is parsed");
-            if precedents
-                .iter()
-                .any(|&p| matches!(states[p as usize], State::Kept))
-            {
-                add(&mut counts, "whole.reads_kept", 1);
-            }
-            let mut whole = Whole {
-                inner: caller(values, &c.own, c.at),
-                at: &at,
-                states: &states,
-            };
-            match eval::evaluate(formula, &mut whole) {
-                Err(refusal) => {
-                    match whole.inner.refused {
-                        Some("order") => add(&mut counts, "whole.order", 1),
-                        Some(why) => add(&mut counts, &format!("whole.cell_refused.{why}"), 1),
-                        None => {}
-                    }
-                    (State::Refused, format!("refused.{}", refusal.class.key()))
-                }
-                Ok(value) => {
-                    let inner = &whole.inner;
-                    let operands = Operands {
-                        magnitude: inner.magnitude,
-                        formula_precedent: inner.formula_precedent,
-                        fewest: inner.fewest,
-                        most: inner.most,
-                        cached_digits: None,
-                    };
-                    let mut local = Counts::new();
-                    compare(&value, &c.value, formula, &operands, &mut local);
-                    (State::Computed(value), outcome(&local))
-                }
-            }
+            "other"
         };
-        read(&mut counts, &out);
-        for f in &functions_of[v] {
-            add(&mut counts, &format!("whole.fn.{f}.read"), 1);
+        add(self.counts, &format!("whole.cycle.{part}"), 1);
+        let producer = self.producer;
+        add(self.counts, &format!("by.whole.{producer}.cycle.{part}"), 1);
+    }
+
+    /// The outcome of the first precedent done whose computed value is
+    /// not its cached value (kept aside), or `none`.
+    fn first_precedent(&self, v: usize) -> &str {
+        self.graph
+            .precedents(v)
+            .iter()
+            .map(|&p| self.outcomes[p as usize].as_str())
+            .find(|o| !o.is_empty() && *o != "kept" && !SAME.contains(o))
+            .unwrap_or("none")
+    }
+
+    /// Counts a node's outcome and sets its state.
+    fn record(&mut self, v: usize, state: State, out: String) {
+        let counts = &mut *self.counts;
+        let producer = self.producer;
+        add(counts, "whole.read", 1);
+        add(counts, &format!("whole.{out}"), 1);
+        add(counts, &format!("by.whole.{producer}.read"), 1);
+        add(counts, &format!("by.whole.{producer}.{out}"), 1);
+        for f in &self.functions_of[v] {
+            add(counts, &format!("whole.fn.{f}.read"), 1);
             let part = match out.as_str() {
                 o if o.starts_with("agree.") => "agree",
                 "differ" => "differ",
@@ -513,27 +598,156 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                 _ => "",
             };
             if !part.is_empty() {
-                add(&mut counts, &format!("whole.fn.{f}.{part}"), 1);
+                add(counts, &format!("whole.fn.{f}.{part}"), 1);
             }
             if part == "agree" && producer == "excel" {
-                add(&mut counts, &format!("whole.fn.{f}.excel_agree"), 1);
+                add(counts, &format!("whole.fn.{f}.excel_agree"), 1);
             }
         }
-        if out == "differ" && agreed.contains(&(c.own.clone(), c.at)) {
-            add(&mut counts, "whole.changed", 1);
-            for f in &functions_of[v] {
-                add(&mut counts, &format!("whole.changed.fn.{f}"), 1);
+        if out == "differ" {
+            let c = &self.cells[v];
+            let first = self.first_precedent(v).to_string();
+            let counts = &mut *self.counts;
+            match self.sets.get(&(c.own.clone(), c.at)) {
+                Some(InSet::Agree) => {
+                    add(counts, "whole.differ.set_agree", 1);
+                    add(counts, "whole.changed", 1);
+                    for f in &self.functions_of[v] {
+                        add(counts, &format!("whole.changed.fn.{f}"), 1);
+                    }
+                    add(counts, &format!("whole.changed.precedent.{first}"), 1);
+                }
+                Some(InSet::Differ) => add(counts, "whole.differ.set_differ", 1),
+                Some(InSet::Other) => add(counts, "whole.differ.set_other", 1),
+                None => {
+                    add(counts, "whole.differ.no_set", 1);
+                    add(counts, &format!("whole.differ.no_set.precedent.{first}"), 1);
+                }
             }
-            let first = precedents
-                .iter()
-                .map(|&p| outcomes[p as usize].as_str())
-                .find(|o| *o != "kept" && !SAME.contains(o))
-                .unwrap_or("none");
-            add(&mut counts, &format!("whole.changed.precedent.{first}"), 1);
         }
-        if graph.on_cycle(v) {
-            for (&p, via) in precedents.iter().zip(graph.vias(v)) {
-                if !graph.on_cycle(p as usize) {
+        self.states[v] = state;
+        self.outcomes[v] = out;
+    }
+}
+
+impl graph::Evaluate for Run<'_> {
+    fn attempt(&mut self, v: usize) -> graph::Attempt {
+        let graph = self.graph;
+        let own = graph.component(v);
+        if let Some(why) = self.kept[v] {
+            add(self.counts, &format!("whole.kept.{why}"), 1);
+            self.done_on_cycle(v, &State::Kept);
+            self.record(v, State::Kept, "kept".to_string());
+            return graph::Attempt::Done;
+        }
+        // A precedent of an earlier component refused, stale or on a cycle
+        // makes the cell stale (rule 6).
+        if graph.precedents(v).iter().any(|&p| {
+            graph.component(p as usize) != own
+                && matches!(
+                    self.states[p as usize],
+                    State::Refused | State::Stale | State::Pending
+                )
+        }) {
+            self.done_on_cycle(v, &State::Stale);
+            self.record(v, State::Stale, "stale".to_string());
+            return graph::Attempt::Done;
+        }
+        let c = &self.cells[v];
+        let formula = self.formulas[v]
+            .as_ref()
+            .expect("a formula not kept is parsed");
+        let mut whole = Whole {
+            inner: caller(self.values, &c.own, c.at),
+            at: self.at,
+            states: &self.states,
+            graph,
+            node: v,
+            waits: None,
+            read_refused: false,
+        };
+        let result = eval::evaluate(formula, &mut whole);
+        if let Some(p) = whole.waits {
+            return graph::Attempt::Waits(p);
+        }
+        let read_refused = whole.read_refused;
+        let inner = whole.inner;
+        if graph
+            .precedents(v)
+            .iter()
+            .any(|&p| matches!(self.states[p as usize], State::Kept))
+        {
+            add(self.counts, "whole.reads_kept", 1);
+        }
+        let (state, out) = match result {
+            _ if read_refused => {
+                add(self.counts, "whole.reads_refused", 1);
+                (State::Stale, "stale".to_string())
+            }
+            Err(refusal) => {
+                match inner.refused {
+                    Some("order") => add(self.counts, "whole.order", 1),
+                    Some(why) => add(self.counts, &format!("whole.cell_refused.{why}"), 1),
+                    None => {}
+                }
+                (State::Refused, format!("refused.{}", refusal.class.key()))
+            }
+            Ok(value) => {
+                let operands = Operands {
+                    magnitude: inner.magnitude,
+                    formula_precedent: inner.formula_precedent,
+                    fewest: inner.fewest,
+                    most: inner.most,
+                    cached_digits: None,
+                };
+                let mut local = Counts::new();
+                compare(&value, &c.value, formula, &operands, &mut local);
+                (State::Computed(value), outcome(&local))
+            }
+        };
+        self.done_on_cycle(v, &state);
+        self.record(v, state, out);
+        graph::Attempt::Done
+    }
+
+    fn left(&mut self, v: usize, capped: bool) {
+        add(self.counts, "whole.cycle.left", 1);
+        if capped {
+            add(self.counts, "whole.cycle.capped", 1);
+        }
+        let producer = self.producer;
+        add(self.counts, &format!("by.whole.{producer}.cycle.left"), 1);
+        self.record(v, State::Refused, format!("refused.{}", Class::Cycle.key()));
+    }
+
+    fn component(&mut self, component: &graph::Component) {
+        if !component.cycle {
+            return;
+        }
+        let producer = self.producer;
+        let counts = &mut *self.counts;
+        add(counts, "whole.cycle.components", 1);
+        add(counts, "whole.cycle.cells", component.cells as u64);
+        add(
+            counts,
+            &format!("by.whole.{producer}.cycle.cells"),
+            component.cells as u64,
+        );
+        add(counts, "whole.cycle.tries", component.tries as u64);
+        let most = counts
+            .entry("whole.cycle.most_tries".to_string())
+            .or_insert(0);
+        *most = (*most).max(component.tries as u64);
+        // The edges between two cells left on the cycle, by form (ruling
+        // I 10).
+        let graph = self.graph;
+        for &v in graph.members(component.index) {
+            let v = v as usize;
+            if self.outcomes[v] != format!("refused.{}", Class::Cycle.key()) {
+                continue;
+            }
+            for (&p, via) in graph.precedents(v).iter().zip(graph.vias(v)) {
+                if self.outcomes[p as usize] != format!("refused.{}", Class::Cycle.key()) {
                     continue;
                 }
                 let leaf = match via.through {
@@ -546,16 +760,13 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                     None => ("none".to_string(), "none".to_string()),
                 };
                 add(
-                    &mut counts,
+                    counts,
                     &format!("whole.cycle.edge.{leaf}.{held}.{function}.{place}"),
                     1,
                 );
             }
         }
-        states[v] = state;
-        outcomes[v] = out;
     }
-    Ok(counts)
 }
 
 #[cfg(test)]
