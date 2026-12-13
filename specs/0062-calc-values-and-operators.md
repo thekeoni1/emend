@@ -3,6 +3,7 @@
 Status: APPROVED 2026-12-12 (the maintainer, in the planning
 session: decisions 1 to 3 A). Follows
 `specs/0061-calc-survey-and-parser.md`.
+DONE and PUSHED 2026-12-13 (main at 3c6dc15, no tag).
 
 Part 2 makes `emend-calc` evaluate a formula that calls no
 function, and compares the result with the value Excel cached
@@ -163,7 +164,7 @@ record commit local, STOP. The close-out pushes main with no tag.
 | P1 | the lexer's error-literal rule | DONE 2026-12-12 (doc 6cb7230, code de52e66 + 9cda41d, records 9c084c6 + ca350c8 local; rulings A to F) |
 | P2 | values, coercion, errors, operators | DONE 2026-12-12 (doc ca8e1a1, code 599d5e4, record 5d0161d local; rulings G to J) |
 | P3 | the corpus comparison and the size probe | DONE 2026-12-13 (doc 64a76ff, code 657d88a + af2a4af + 36c091b, record 4bd81d9 local; rulings K to O; two stated limits) |
-| Close | the close-out push | briefed 2026-12-13 (ruling P) |
+| Close | the close-out push | DONE and PUSHED 2026-12-13 (main at 3c6dc15, no tag; record 09fc4d8 local; rulings P to S) |
 
 ## Out of scope
 
@@ -647,3 +648,90 @@ refused areas left to part 3.
    driver, planning's word, the logged pre, the maintainer's typed
    authorisation in the implementing session, the push, the post,
    the independent check, the record commit local, STOP.
+
+## Planning ruling Q: the close-out's pre dry run and one more sentence (2026-12-13)
+
+Planning read: the doc commit 2a4cbf5 (its two blobs equal the
+briefed hashes); the text commit a4e0d7f (three files, 8 lines
+added and 4 removed, as ruling P 2 states); the range, sixteen
+commits in the briefed order; origin by its own `ls-remote` (main
+0228977, the four tags); the driver 88d470f2... as a diff against
+`specs/0061`'s; the dry log 4f01539a... (1515 lines; 173
+as-expected, 0 not, 0 FINDING, exit 0, privacy 16 commits, 3473
+blobs, 0 findings, 0 home paths, ASCII alone).
+
+1. Planning's brief missed a sentence. `docs/measurements.md`,
+   under "Size", says one run measured every size probe at one
+   commit and that every cost below is that run's. With the `refs`
+   row now from a later record, that sentence is no longer true.
+2. One more text commit amends it and nothing else: every cost is
+   that run's except the `refs` row, which was measured again
+   after the lexer's fix and cites its own record.
+3. The released 0.2.0 entry of the CHANGELOG keeps 58332. It
+   states what 0.2.0 measured.
+4. The range becomes seventeen commits. The driver changes for
+   that commit alone, a second pre dry run follows, then the stop
+   report. The first dry log and driver are kept for the record.
+
+## Planning ruling R: the second pre dry run and the word (2026-12-13)
+
+Planning read: the commit 3c6dc15 (parent a4e0d7f;
+`docs/measurements.md` alone, 4 lines added and 3 removed; the
+paragraph now excepts the `refs` row and limits the 128-byte
+sentence to that run's costs); the range, seventeen commits; origin
+by its own `ls-remote` (main 0228977); the driver 07baae77... as a
+diff against the first; the dry log 84c8184d... (1605 lines; 188
+as-expected, 0 not, 0 FINDING, exit 0, privacy 17 commits, 3474
+blobs, 0 findings, 0 home paths, ASCII alone).
+
+1. The word: the logged pre with the driver unchanged. Planning's
+   word for the push of main (seventeen commits, no tag) is given
+   on a logged pre that ends as the second dry run did.
+2. The push itself needs the maintainer's typed authorisation in
+   the implementing session. This ruling is not that
+   authorisation.
+
+## Planning verification: the close-out (2026-12-13)
+
+The implementing session reported that the maintainer typed the
+authorisation there after the logged pre. Planning read the
+primaries.
+
+- Origin by planning's own `ls-remote`: main at 3c6dc15cb7da, the
+  four tags v0.1.0 to v0.2.0 unchanged, no new tag.
+- The record commit 09fc4d8 (parent 3c6dc15) adds nine files under
+  records/logs/m11p2-close/ and nothing else. Each blob's sha256
+  equals the reported one.
+- pre.log a2d0550c...: 1605 lines, 188 as-expected, 0 not, 0
+  FINDING, exit 0, privacy 17 commits, 3474 blobs, 0 findings.
+- push-output.txt 6b07ddaf...: the pre-push privacy scan passes
+  and one line moves main from 0228977 to 3c6dc15.
+- post.log b13c33c3...: 1393 lines, 160 as-expected, 0 not, 0
+  FINDING, exit 0. Three clock samples (GitHub 50.0, 49.7 and 50.4
+  s ahead) come before the workflow runs are read. ci run
+  49053520799 and msrv run 49053520786 ended in success. Planning's
+  own `gh run list` for the pushed head shows the same two runs.
+- The nine files hold no home path and no non-ASCII byte. The
+  commit message is ASCII and ends with the Co-Authored-By line
+  alone. Planning's privacy scan of 3c6dc15..HEAD: 1 commit, 3453
+  blobs, 0 findings.
+
+The independent check answered yes, yes and partly, with no privacy
+concern. Its one point on a published text is ruled below.
+
+Part 2 is DONE and PUSHED. Next is part 3, functions, first set.
+
+## Planning ruling S: the CHANGELOG's sentence about one run (2026-12-13)
+
+The unreleased bullet of `specs/0060` still says the feature costs
+are one run's and that the largest difference from an earlier
+reading is 128 bytes. The `refs` row no longer fits either
+sentence. The bullet under Fixed, three paragraphs below it, gives
+the new `refs` figures and their record, so the reader is not left
+with a wrong figure.
+
+1. The bullet gains one sentence that points at the `refs` bullet
+   under Fixed. It goes with part 3's first text or doc change,
+   before any release reads the CHANGELOG.
+2. The README has no such sentence; planning read the lines above
+   its table.

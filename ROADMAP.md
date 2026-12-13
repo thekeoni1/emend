@@ -1597,13 +1597,15 @@ value Excel stored beside each corpus formula.
 The input, from Milestone 10 part 1's survey
 (`records/logs/m10p1-p2/survey.txt`): 262987 cell formulas over
 the 39 workbooks; 6568 function calls, of which 207 name
-something outside the standard's function list; 53 listed
+something outside the standard's function list; 52 listed
 functions in use; 4434 table references; 501 defined-name uses; 5
 array formulas.
 
 Decisions taken 2026-12-12, each the recommended option:
 
-1. The function set is all 53 listed functions the corpus uses.
+1. The function set is all 52 listed functions the corpus uses
+   (written as 53 until 2026-12-13: the survey names 52, and
+   `specs/0063-calc-functions-first-set.md` corrects the count).
 2. 0.3.0 recalculates after an edit: a parser, the functions, a
    dependency graph, and a call that recalculates the formulas an
    edit affects and writes their cached values. Defined names and
@@ -1619,9 +1621,9 @@ keeps its cached value and is reported.
 | Part | Scope | Status |
 |---|---|---|
 | 1 | the calculation survey (per formula: what it needs, whether a cached value is there) and the expression parser on the reference lexer, proven by parsing every corpus formula | `specs/0061-calc-survey-and-parser.md` APPROVED 2026-12-12 (decisions 1 to 3 A); P1 DONE 2026-12-12 (record ae1ba27 local; 263528 formula cells, 260730 without a function); P2 DONE 2026-12-12 (record 53cafde local; 262987 formula texts parsed and printed back equal, 0 refused; parser 24164 section bytes); DONE and PUSHED 2026-12-12 (main at 0228977, no tag; record 73c9552 local) |
-| 2 | values, operators, coercion and errors; function-free formulas evaluated from their precedents' cached values and compared with their own | `specs/0062-calc-values-and-operators.md` APPROVED 2026-12-12 (decisions 1 to 3 A: same double or 15 digits; the lexer's error-literal fix as P1; a difference is fixed or a stated limit); P1 DONE 2026-12-12 (records 9c084c6 and ca350c8 local; the lexer ends an error value where the value ends; `refs` now 58780 over a `rowcol` build, the lexer alone 7236; the budget 456360); P2 DONE 2026-12-12 (record 5d0161d local; values, coercion and every operator, 50 tests on each target; evaluator 60882 section bytes, parser 24052); P3 DONE 2026-12-13 (record 4bd81d9 local; 260730 formulas read, 260709 agree, 18 differ, 3 refused; in the 17 workbooks Excel wrote 148 read, 145 agree, 0 differ, 3 refused; the 18 differences are stated limits by the maintainer's decision; comparisons are reported by producer from here on; `emend-calc` 84934 section bytes over emend with `refs`); close-out next |
-| 3 | functions, first set: lookup, logic, arithmetic and aggregates | not started |
-| 4 | functions, second set: dates, text and the rest of the 53 | not started |
+| 2 | values, operators, coercion and errors; function-free formulas evaluated from their precedents' cached values and compared with their own | `specs/0062-calc-values-and-operators.md` APPROVED 2026-12-12 (decisions 1 to 3 A: same double or 15 digits; the lexer's error-literal fix as P1; a difference is fixed or a stated limit); P1 DONE 2026-12-12 (records 9c084c6 and ca350c8 local; the lexer ends an error value where the value ends; `refs` now 58780 over a `rowcol` build, the lexer alone 7236; the budget 456360); P2 DONE 2026-12-12 (record 5d0161d local; values, coercion and every operator, 50 tests on each target; evaluator 60882 section bytes, parser 24052); P3 DONE 2026-12-13 (record 4bd81d9 local; 260730 formulas read, 260709 agree, 18 differ, 3 refused; in the 17 workbooks Excel wrote 148 read, 145 agree, 0 differ, 3 refused; the 18 differences are stated limits by the maintainer's decision; comparisons are reported by producer from here on; `emend-calc` 84934 section bytes over emend with `refs`); DONE and PUSHED 2026-12-13 (main at 3c6dc15, no tag; record 09fc4d8 local) |
+| 3 | functions, first set: lookup, logic, arithmetic and aggregates (33 functions), areas and calls, the comparison by producer | `specs/0063-calc-functions-first-set.md` APPROVED 2026-12-13 (decisions 1 and 2 A: the split 33 and 19; a function no Excel-written workbook calls is implemented, marked unproven, and given a case in part 6's Excel check); P1 briefed |
+| 4 | functions, second set: dates, text and the rest of the 52 (19 functions) | not started |
 | 5 | recalculation: the dependency graph, names, table references, shared formulas, cycles, cached values written; a whole-workbook recalculation compared with the cached values | not started |
 | 6 | the Excel check, the documents, the release of 0.3.0 | not started |
 
