@@ -1,0 +1,2357 @@
+# specs/0064 close-out, pre log (specs/0064-calc-functions-second-set.md, Close, ruling P; built from specs/0063's close-out driver)
+# run started 2026-12-13T18:09:01Z
+# root: <target-root> stands for <run>/target, this run's build directory (specs/0060 ruling E 3)
+# root: <run> stands for <phase>/dry1, this run's directory
+# root: <phase> stands for <home>/.cache/emend-build/m11p4-close, the phase's directory
+# root: <corpus> stands for <home>/emend-testing/corpus, the private corpus
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: bash <phase>/scripts/close.sh pre dry1
+# run directory: <phase>/dry1
+# tool guard: command -v found every tool this mode calls (30): git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head xargs date cmp basename awk gh python3 cp env bash cargo rustc df du rm find size
+# script sha256: 91cc0533d7775539fee95c0851c0074fbcd72639e63f7d9c7ccb90e02a4722bb
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # specs/0064 close-out push (Milestone 11 part 4; planning's ruling P of
+#     # 2026-12-13), built from specs/0063's close script
+#     # (records/logs/m11p3-close/close.sh, sha256 b92f2320) with its constants
+#     # and range texts changed and specs/0063 ruling W 6 applied:
+#     # - the home-path checks read the range's messages AND this whole log: the
+#     #   log is read twice, once so far (before the summary) and once whole
+#     #   after its last line is written, its last lines included; a home path
+#     #   found in the whole log makes the exit status 1;
+#     # - the lexer's tests skip refs::repair::, so the repair tests run once,
+#     #   and a check says so.
+#     # The range now quotes no home path in any message, so the first pattern
+#     # finds 0 lines (specs/0063 ruling U 1's one quoted line is before the base).
+#     # The comparison is against records/logs/m11p4-p3/compare.txt byte for
+#     # byte. No tag and no version change; no README, CHANGELOG or docs text
+#     # change (specs/0063 ruling P 2). Pre and post modes. It pushes nothing, tags nothing and changes nothing in the
+#     # repository: it reads <repo>, <corpus> and the remote, and writes only
+#     # under <phase>. The push is not in this script.
+#     #
+#     # Usage: bash <phase>/scripts/close.sh pre [<run dir name>]
+#     #        bash <phase>/scripts/close.sh post <pushed head> [<run dir name>]
+#     #
+#     # Where it runs: from any current directory. It changes to <repo>
+#     # (<home>/emend) itself and writes its log, named for the mode, into <run>,
+#     # the run directory under <phase> whose name is given: for pre, "pre" (the
+#     # logged run) or "dry" and a number (a dry run); for post, "post" or "post"
+#     # and a number. <run> must not exist (each directory is written once). The
+#     # pre mode builds into <run>/target (specs/0060 ruling E 3): it prints the
+#     # free space and stops under 40 GiB before building, and removes
+#     # <run>/target last, printing its size first.
+#     #
+#     # Before it creates <run> it checks with command -v that every external
+#     # tool the mode calls exists, and refuses to start if one is missing or the
+#     # list is empty (specs/0051 ruling L 2). JSON is read by python3 -I -B from
+#     # the saved files; a reader that exits non-zero is a check not as expected.
+#     # No command's stderr is thrown away. A summary is always printed.
+#     #
+#     # The pre mode covers ruling P and the brief: ANTHROPIC_API_KEY unset; the
+#     # tree clean; HEAD the close-out doc commit, by rule GN with its two files;
+#     # origin's main 30b779d and an ancestor of HEAD; the range 30b779d..HEAD as
+#     # an exact list of 23 commits in order; each message (non-ASCII; its last
+#     # paragraph holds one trailer, the Co-Authored-By line; no Claude-Session
+#     # line anywhere; U+2014) and tree (U+2014); no home path in any message of
+#     # the range nor in this log (specs/0063 ruling W 6); each commit's author
+#     # and committer identity equal to 30b779d's,
+#     # the repository's public one, by hash; the privacy scan over the range;
+#     # the gate at HEAD; the tests of the lexer, the repair (once), emend-calc,
+#     # calc-survey and ref-survey on both targets; calc-survey --compare over
+#     # the corpus, byte for byte against records/logs/m11p4-p3/compare.txt; the
+#     # core's budget 456360; the remote's tags unchanged; the local tags
+#     # unchanged; the repository's visibility; the tree clean at the end.
+#     #
+#     # The post mode: the pushed head is HEAD; the remote's main is it, and the
+#     # remote's tags are unchanged; the range and its messages again; the
+#     # range's privacy scan; the ci and msrv runs of the pushed head read by gh
+#     # run view --json, after the clock offset; no home path in this log.
+#     #
+#     # Every check whose shell text is run with eval runs it in a subshell
+#     # (sub, ruling P 2): an exit in it ends the subshell alone, the check
+#     # counts one "no" and the run goes on to its summary.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output (stdout and stderr) and nothing else; every line the
+#     # script itself prints begins "# ". A check prints "# <what>: as-expected" or
+#     # "# <what>: no"; a control "# control: <what>: ..."; a result that is not a
+#     # failure of the run prints "# FINDING: ...". The roots <target-root>, <run>,
+#     # <phase>, <repo>, <corpus> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GH_PAGER= GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: close.sh pre [<run dir name>] | close.sh post <pushed head> [<run dir name>]"
+#     MODE=${1:-}
+#     ARG=${2:-}
+#     case "$MODE" in
+#       pre)
+#         { [ "$#" -eq 1 ] || [ "$#" -eq 2 ]; } || { echo "$USAGE" >&2; exit 2; }
+#         DIR=${2:-pre}
+#         [[ "$DIR" =~ ^(pre|dry[0-9]+)$ ]] || { echo "the pre run dir name must be pre or dry<n>" >&2; exit 2; } ;;
+#       post)
+#         { [ "$#" -eq 2 ] || [ "$#" -eq 3 ]; } || { echo "$USAGE" >&2; exit 2; }
+#         DIR=${3:-post}
+#         [[ "$DIR" =~ ^post[0-9]*$ ]] || { echo "the run dir name must be post or post<n>" >&2; exit 2; } ;;
+#       *) echo "$USAGE" >&2; exit 2 ;;
+#     esac
+#     # The external tools each mode calls (bash builtins aside).
+#     TOOLS_COMMON="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head xargs date cmp basename awk gh python3"
+#     TOOLS_PRE="$TOOLS_COMMON cp env bash cargo rustc df du rm find size"
+#     TOOLS_POST="$TOOLS_COMMON"
+#     # tools_missing <tool...>: prints each name command -v does not find; exit 0
+#     # only when none is missing.
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     if [ "$MODE" = pre ]; then TOOLS=$TOOLS_PRE; else TOOLS=$TOOLS_POST; fi
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p4-close
+#     readonly CORPUS=$HOME/emend-testing/corpus
+#     readonly RUN=$PHASE/$DIR
+#     readonly TR=$RUN/target
+#     [ ! -e "$RUN" ] || { echo "the run directory $DIR exists; each run directory is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE_FULL=30b779df727e1024610d58c0d280cfe245ab2368
+#     readonly AT='@'
+#     # The home-path pattern, assembled so that this script's own text holds none
+#     # of the paths it looks for.
+#     readonly SL=/
+#     readonly HOMEPAT="${SL}home${SL}|${SL}root${SL}|${SL}Users${SL}"
+#     # A real path: the root followed by a name character (specs/0063 ruling U 1).
+#     readonly HOMEPAT2="${SL}(home|root|Users)${SL}[A-Za-z0-9._-]"
+#     # A quoted pattern with no name after it, as specs/0063 ruling U 1 met in
+#     # 20a1a94 (before this range): a control's fixture alone now, assembled so
+#     # that this script's own text does not hold it.
+#     readonly HOME_LINE="- No file holds a non-ASCII byte. The logs, draft and awk script hold no \`${SL}home${SL}\` path."
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     # The remote's tags before and after: no tag is made by this close-out.
+#     readonly TAGS_NOW="refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 "
+#     readonly SUBJ_DOC="M11 part 4 close-out: commit planning docs (0064 rulings L to P; ROADMAP) and the P3 README (ruling O 4)"
+#     # The range, from git rev-list (ruling P 3: twenty-three commits).
+#     readonly WANT_LIST="7808221 c8f6d12 99dbea1 c9e170b 2e3ba10 b89f4c3 9813bee cef8410 4a1a758 7868301 371623c 58cbe2b d476e49 3bfccd6 2ef3b92 d415a59 6e0b296 3c9df6a 8362322 e064240 5713851 6d86569 8bd8b75 "
+#     readonly WANT_COUNT=23
+#     # The doc commit's three files and their sha256 (ruling P 1; the README's
+#     # is the one computed after ruling O 4's corrections).
+#     readonly GN_FILES="ROADMAP.md records/logs/m11p4-p3/README.md specs/0064-calc-functions-second-set.md "
+#     readonly GN_HASHES="e4aa5a12629e2584853500ee4dda7c1c4c6e511ce5eb0db2f392b9095b3704f5 a9117935a7a4da35bd3f0456d3c8cebeaaf9db7c243fcf72af61d2a94e2f3cfa 6d2c13d2d40716b39bd99f9ef483b85ee8459ccef0f8d9697e94beb032e7241f "
+#     # The comparison's record (specs/0064 P3) and its sha256.
+#     readonly REC_COMPARE=records/logs/m11p4-p3/compare.txt
+#     readonly REC_COMPARE_SHA=7fc932cf3627d90fbc76af770d3c09241ad4112af7fbd4c624382c179a9b622f
+#     readonly WANT_BOOKS=39
+#     readonly BUDGET_WANT=456360
+#     readonly LEXER_TESTS=27
+#     readonly REPAIR_TESTS=31
+#     readonly CALC_TESTS=160
+#     readonly TOOL_TESTS=72
+#     readonly SURVEY_TESTS=31
+#     readonly I686=i686-unknown-linux-musl
+#     readonly MIN_FREE=$((40 * 1024 * 1024 * 1024))
+#     # The email pattern of scripts/privacy.sh.
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     # The identity control's planted address.
+#     readonly CTL_EMAIL="control${AT}example.invalid"
+#     EMDASH=$(printf '\342\200\224')
+#     readonly EMDASH_SHOWN="\$'\\xe2\\x80\\x94'"
+#     # bash's warning when a command substitution drops a NUL byte, assembled
+#     # from two parts so that this script's own text, which the log prints, does
+#     # not hold it whole.
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     
+#     FAILS=0
+#     OKS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; OKS=$((OKS + 1)); }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     # A check's shell text, run in a subshell: an exit in it ends the
+#     # subshell alone (specs/0063 ruling P 2).
+#     sub() { ( eval "$1" ); }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     # run <file> <command...>: print "$ <command>" (or SHOW), run it with stdout
+#     # and stderr into <file>, print the file; sets RC.
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     
+#     # The JSON reader: python3 -I -B over a saved file, never jq.
+#     # jread <selector> <file>: sets JV to what it prints and checks it exited 0;
+#     # its stderr is not thrown away (it goes to the log).
+#     JSONPY='import json, sys
+#     sel, path = sys.argv[1], sys.argv[2]
+#     with open(path, encoding="utf-8") as f:
+#         d = json.load(f)
+#     def bad(j):
+#         return j["status"] != "completed" or j["conclusion"] != "success"
+#     if sel == "len":
+#         print(len(d))
+#     elif sel == "id":
+#         if len(d) != 1:
+#             sys.exit("expected one run, found %d" % len(d))
+#         print(d[0]["databaseId"])
+#     elif sel == "fields":
+#         print(" ".join(str(d[k]) for k in ("name", "event", "headSha", "status")))
+#     elif sel == "conclusion":
+#         print(d["conclusion"])
+#     elif sel == "njobs":
+#         print(len(d["jobs"]))
+#     elif sel == "jobs":
+#         print("; ".join("%s: %s %s" % (j["name"], j["status"], j["conclusion"]) for j in d["jobs"]))
+#     elif sel == "visibility":
+#         print(d["visibility"])
+#     elif sel == "badjobs":
+#         print(sum(1 for j in d["jobs"] if bad(j)))
+#     else:
+#         sys.exit("unknown selector " + sel)'
+#     jread() {
+#       local sel=$1 f=$2 rc
+#       JV=$(python3 -I -B -c "$JSONPY" "$sel" "$f")
+#       rc=$?
+#       check "the reader $sel over $(basename "$f") exits 0" same "$rc" 0
+#     }
+#     
+#     # tag_names <file>: the ref names of a git ls-remote --tags output, peeled
+#     # suffix removed, sorted, each followed by one space.
+#     tag_names() { cut -f2 "$1" | sed 's/\^{}$//' | sort -u | tr '\n' ' '; }
+#     # names <file>: the file's lines sorted, each followed by one space; a
+#     # missing file prints "missing".
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     
+#     # The message tests, each over a file holding one commit message.
+#     # nonascii_bytes <file>: the count of bytes outside printable ASCII, tab and
+#     # newline (tr, not grep -P). An empty or missing file prints "empty or
+#     # missing", never a count.
+#     nonascii_bytes() {
+#       [ -s "$1" ] || { echo "empty or missing"; return; }
+#       tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '
+#     }
+#     # message_ok <message>: ASCII alone; its last paragraph (after the last
+#     # blank line) holds one line of the form "Name: value", and it is the
+#     # Co-Authored-By line, the message's last; no line anywhere is a
+#     # Claude-Session line (specs/0063 ruling P 1).
+#     message_ok() {
+#       local m=$1 last
+#       [ -z "$(printf "%s" "$m" | LC_ALL=C tr -d "\n -~")" ] || return 1
+#       last=$(printf "%s\n" "$m" | awk 'BEGIN { RS = ""} { p = $0 } END { print p }')
+#       [ "$(printf "%s\n" "$last" | grep -c -E "^[A-Za-z-]+: ")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$last" | grep -c -x -F "$COAUTH")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$m" | sed "/^$/d" | tail -n 1)" = "$COAUTH" ] || return 1
+#       ! printf "%s\n" "$m" | grep -q -i -E "^Claude-Session:"
+#     }
+#     # trailers_ok <file>: message_ok over the file's text (an empty or missing
+#     # file fails).
+#     trailers_ok() { [ -s "$1" ] && message_ok "$(cat "$1")"; }
+#     # dash_in_file <file>: the file holds U+2014 (fixed bytes).
+#     dash_in_file() { grep -q -F "$EMDASH" "$1"; }
+#     # no_dash <file>: the file is not empty and grep finds no U+2014 in it (exit
+#     # 1 exactly; a missing file is grep's exit 2 and fails).
+#     no_dash() {
+#       [ -s "$1" ] || return 1
+#       local rc=0
+#       grep -q -F "$EMDASH" "$1" || rc=$?
+#       [ "$rc" -eq 1 ]
+#     }
+#     # bytes_of <file>: the file's byte count, or "missing".
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     # fixture <file> <printf format> [args]: write a control's fixture and check
+#     # it was written as meant: the file is not empty and its bytes equal the
+#     # format's. printf takes "--" first, so a format that begins with "-" is
+#     # not read as an option.
+#     fixture() {
+#       local f=$1; shift
+#       local -a fx_args=("$@")
+#       # shellcheck disable=SC2059
+#       printf -- "$@" >"$f"
+#       # shellcheck disable=SC2059
+#       check "the fixture $(basename "$f") was written as meant (not empty, bytes equal the format's)" sub '[ -s "$f" ] && cmp -s "$f" <(printf -- "${fx_args[@]}")'
+#     }
+#     # ident_of <git arguments>: the sha256 of the bytes git prints (a commit's
+#     # author name, author email, committer name and committer email,
+#     # NUL-separated), git's stdout piped straight into sha256sum so that no
+#     # command substitution holds the NULs (specs/0054 ruling F 1); only the hash
+#     # passes through a substitution. Nothing of the identity is printed. If git
+#     # fails it prints "error"; git's stderr is appended to <run>/ident.err,
+#     # which the log prints.
+#     ident_of() {
+#       local h
+#       h=$(
+#         git "$@" 2>>"$RUN/ident.err" | sha256sum | cut -d' ' -f1
+#         exit "${PIPESTATUS[0]}"
+#       ) || { echo error; return; }
+#       printf '%s' "$h"
+#     }
+#     # numstat_of <numstat file> <path>: "<added> <removed>" of the path's line.
+#     numstat_of() { awk -F '\t' -v p="$2" '$3 == p { print $1 " " $2 }' "$1"; }
+#     # comment_lines_not <diff -U0 output>: the count of changed lines (a "+" or
+#     # "-" line that is not a file header) whose text is not a // comment.
+#     comment_lines_not() { grep -E '^[-+]' "$1" | grep -v -E '^(\+\+\+|---) ' | grep -c -v -E '^[-+][[:space:]]*//'; }
+#     # gn_ok <commit> <path>: the commit's message, its line breaks folded,
+#     # holds "<path> sha256 <the sha256 of the path's blob at the commit>".
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     
+#     # remote_check <expected main> <expected tag names, each followed by a space>
+#     remote_check() {
+#       local want=$1 want_tags=$2
+#       note "## the remote"
+#       run "$RUN/rmain" git ls-remote origin refs/heads/main
+#       check "git ls-remote for main exits 0" same "$RC" 0
+#       local m
+#       m=$(cut -f1 "$RUN/rmain")
+#       check "origin's main is $1" same "$m" "$1"
+#       fixture "$RUN/ctl-rmain" '0000000000000000000000000000000000000000\trefs/heads/main\n'
+#       accept "the same reading of a planted all-zero main gives exactly the zero id, and the check refuses it" \
+#         sub 'same "$(cut -f1 "$RUN/ctl-rmain")" 0000000000000000000000000000000000000000 && not same "$(cut -f1 "$RUN/ctl-rmain")" "$want"'
+#       run "$RUN/rtags" git ls-remote --tags origin
+#       check "git ls-remote --tags exits 0" same "$RC" 0
+#       local tn
+#       tn=$(tag_names "$RUN/rtags")
+#       check "the remote's tags are exactly: $want_tags" same "$tn" "$want_tags"
+#       fixture "$RUN/ctl-rtags" 'a\trefs/tags/v0.1.0\nb\trefs/tags/v0.1.1\nc\trefs/tags/v0.1.2\nd\trefs/tags/v0.2.0\nd\trefs/tags/v0.2.0^{}\ne\trefs/tags/v0.2.1\n'
+#       accept "a planted list with a fifth tag, v0.2.1, reads exactly the five names (the peeled line once), and the check refuses it" \
+#         sub 'same "$(tag_names "$RUN/ctl-rtags")" "refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 refs/tags/v0.2.1 " && not same "$(tag_names "$RUN/ctl-rtags")" "$want_tags"'
+#       accept "the same reading of an empty list gives nothing, and the check refuses it" \
+#         sub 'same "$(tag_names /dev/null)" "" && not same "$(tag_names /dev/null)" "$want_tags"'
+#     }
+#     
+#     # range_check <tip>: the list, the count (printed and checked against
+#     # WANT_COUNT, specs/0054 ruling F 3), the exact list, the straight line.
+#     range_check() {
+#       note "## the range 30b779d..$(git rev-parse --short=7 "$1")"
+#       run "$RUN/rcount" git rev-list --count "$BASE_FULL..$1"
+#       RCOUNT=$(cat "$RUN/rcount")
+#       check "the commit count was read (digits)" digits "$RCOUNT"
+#       note "the range's commit count: $RCOUNT"
+#       check "the range holds exactly $WANT_COUNT commits" same "$RCOUNT" "$WANT_COUNT"
+#       run "$RUN/rlist" git log --reverse --format='%h %p %s' "$BASE_FULL..$1"
+#       check "the range is exactly, in order: $WANT_LIST" same "$(git rev-list --reverse --abbrev-commit --abbrev=7 "$BASE_FULL..$1" | tr '\n' ' ')" "$WANT_LIST"
+#       accept "the same list check refuses the list with its last commit left out" not same "$(git rev-list --reverse --abbrev-commit --abbrev=7 "$BASE_FULL..$1^" | tr '\n' ' ')" "$WANT_LIST"
+#       check "the range is a straight line (no commit with two parents)" same "$(git rev-list --min-parents=2 "$BASE_FULL..$1" | wc -l | tr -d ' ')" 0
+#       check "its first commit's parent is 30b779d" same "$(git rev-list --reverse "$BASE_FULL..$1" | head -n 1 | xargs -I{} git rev-parse {}^1)" "$BASE_FULL"
+#     }
+#     
+#     # messages_check <tip>: per commit, its message printed, then non-ASCII,
+#     # trailers and U+2014 over the message, and U+2014 over its tree.
+#     messages_check() {
+#       note "## each commit of the range: message (non-ASCII, trailers, U+2014) and tree (U+2014)"
+#       local c s
+#       for c in $(git rev-list --reverse "$BASE_FULL..$1"); do
+#         s=$(git rev-parse --short=7 "$c")
+#         run "$RUN/msg-$s" git log -1 --format=%B "$c"
+#         check "$s message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg-$s")" 0
+#         check "$s message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1)" trailers_ok "$RUN/msg-$s"
+#         check "$s message: no U+2014" no_dash "$RUN/msg-$s"
+#         SHOW="git grep -c -F $EMDASH_SHOWN $c"
+#         run "$RUN/tree-$s" git grep -c -F "$EMDASH" "$c"
+#         check "$s tree: git grep finds no U+2014 (exit 1, no output)" same "$RC:$(wc -c <"$RUN/tree-$s" | tr -d ' ')" "1:0"
+#       done
+#     
+#       note "## controls for the message and tree tests, over planted fixtures"
+#       fixture "$RUN/ctl-nonascii" 'x\n\nna\303\257ve\n\n%s\n' "$COAUTH"
+#       accept "the non-ASCII test counts 2 bytes in a planted message" same "$(nonascii_bytes "$RUN/ctl-nonascii")" 2
+#       fixture "$RUN/ctl-session" 'x\n\n%s\nClaude-Session: x\n' "$COAUTH"
+#       accept "the trailer test refuses a planted message with exactly one Co-Authored-By and one Claude-Session line" \
+#         sub '[ -s "$RUN/ctl-session" ] && same "$(grep -c "^Co-Authored-By:" "$RUN/ctl-session"):$(grep -c "^Claude-Session:" "$RUN/ctl-session")" 1:1 && not trailers_ok "$RUN/ctl-session"'
+#       fixture "$RUN/ctl-twoco" 'x\n\n%s\n%s\n' "$COAUTH" "$COAUTH"
+#       accept "the trailer test refuses a planted message with exactly two Co-Authored-By lines" \
+#         sub '[ -s "$RUN/ctl-twoco" ] && same "$(grep -c "^Co-Authored-By:" "$RUN/ctl-twoco")" 2 && not trailers_ok "$RUN/ctl-twoco"'
+#       fixture "$RUN/ctl-clean" 'x\n\nno dash here\n\n%s\n' "$COAUTH"
+#       : >"$RUN/ctl-emptymsg"
+#       accept "the message tests pass a planted clean message and refuse an empty and a missing file" \
+#         sub 'same "$(nonascii_bytes "$RUN/ctl-clean")" 0 && no_dash "$RUN/ctl-clean" && same "$(nonascii_bytes "$RUN/ctl-emptymsg")" "empty or missing" && not no_dash "$RUN/ctl-emptymsg" && same "$(nonascii_bytes "$RUN/ctl-nosuch")" "empty or missing" && not no_dash "$RUN/ctl-nosuch"'
+#       fixture "$RUN/ctl-good" 'x\n\n%s\n' "$COAUTH"
+#       accept "a message ending with the one Co-Authored-By line passes the trailer test" trailers_ok "$RUN/ctl-good"
+#       accept "a planted message with a body line that begins \"word: \" passes (specs/0063 ruling P 1)" message_ok "$(printf "Subject\n\nA body that wraps so a line\noutcome: begins with a word.\n\n%s\n" "$COAUTH")"
+#       accept "a planted message with two trailers in its last paragraph fails (specs/0063 ruling P 1)" not message_ok "$(printf "Subject\n\nBody.\n\nReviewed-by: someone\n%s\n" "$COAUTH")"
+#       accept "a planted message with a Claude-Session line in its body fails (specs/0063 ruling P 1)" not message_ok "$(printf "Subject\n\nBody.\nClaude-Session: x\n\n%s\n" "$COAUTH")"
+#       accept "a failing check in a subshell counts one no and leaves the script running (specs/0063 ruling P 2)" not sub 'exit 1'
+#       fixture "$RUN/ctl-dashmsg" 'x %s y\n\n%s\n' "$EMDASH" "$COAUTH"
+#       accept "the message test finds U+2014 in a planted message" dash_in_file "$RUN/ctl-dashmsg"
+#       accept "the no-U+2014 check refuses the same planted message (not empty)" sub '[ -s "$RUN/ctl-dashmsg" ] && not no_dash "$RUN/ctl-dashmsg"'
+#       # A scratch repository with one commit whose tree holds U+2014.
+#       local ctl=$RUN/ctl-repo
+#       run "$RUN/ctl-init" git init -q "$ctl"
+#       fixture "$RUN/ctl-dashfile" 'a %s b\n' "$EMDASH"
+#       cp "$RUN/ctl-dashfile" "$ctl/f.txt"
+#       run "$RUN/ctl-add" git -C "$ctl" add f.txt
+#       SHOW="git -C <run>/ctl-repo -c user.name=control -c user.email=<CTL_EMAIL> commit -q -m control"
+#       run "$RUN/ctl-commit" git -C "$ctl" -c user.name=control -c user.email="$CTL_EMAIL" commit -q -m control
+#       run "$RUN/ctl-show" git -C "$ctl" rev-parse HEAD
+#       check "the planted commit's file is the fixture" cmp -s "$RUN/ctl-dashfile" <(git -C "$ctl" show HEAD:f.txt)
+#       SHOW="git -C <run>/ctl-repo grep -c -F $EMDASH_SHOWN HEAD"
+#       run "$RUN/ctl-grep" git -C "$ctl" grep -c -F "$EMDASH" HEAD
+#       accept "the same tree test finds U+2014 in the planted commit (exit 0, one file)" same "$RC:$(cat "$RUN/ctl-grep")" "0:HEAD:f.txt:1"
+#     }
+#     
+#     # identity_check <tip>: each commit's author and committer identity equals
+#     # 30b779d's, the last commit on origin's main, the repository's public one;
+#     # compared by hash, never printed (the privacy scan checks the identities themselves).
+#     identity_check() {
+#       note "## each commit's author and committer identity, against 30b779d's (the repository's public one, on origin's main) (compared by sha256 of git's bytes, not printed; specs/0054 ruling F 1)"
+#       local fmt='%an%x00%ae%x00%cn%x00%ce' base_id c n=0 differ=0
+#       base_id=$(ident_of log -1 --format="$fmt" "$BASE_FULL")
+#       check "30b779d's identity was read (a sha256)" sub '[[ "$base_id" =~ ^[0-9a-f]{64}$ ]]'
+#       for c in $(git rev-list --reverse "$BASE_FULL..$1"); do
+#         n=$((n + 1))
+#         if same "$(ident_of log -1 --format="$fmt" "$c")" "$base_id"; then :; else
+#           differ=$((differ + 1))
+#           note "identity differs from 30b779d's at $(git rev-parse --short=7 "$c")"
+#         fi
+#       done
+#       note "identity: $n commits compared, $differ differ"
+#       check "every commit of the range ($RCOUNT) was compared, and exactly 0 differ" same "$n:$differ" "$RCOUNT:0"
+#       check "git wrote nothing to stderr for the real reads (<run>/ident.err is 0 bytes)" same "$(bytes_of "$RUN/ident.err")" 0
+#       accept "the planted control commit's identity hashes exactly the bytes control NUL <CTL_EMAIL> NUL control NUL <CTL_EMAIL> and git's closing newline (the NULs kept)" \
+#         same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$(printf 'control\0%s\0control\0%s\n' "$CTL_EMAIL" "$CTL_EMAIL" | sha256sum | cut -d' ' -f1)"
+#       accept "and that hash differs from the hash of the same fields run together (the NULs dropped)" \
+#         not same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$(printf 'control%scontrol%s\n' "$CTL_EMAIL" "$CTL_EMAIL" | sha256sum | cut -d' ' -f1)"
+#       accept "and from 30b779d's" not same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$base_id"
+#       accept "an unknown commit reads as exactly 'error', never as a hash" same "$(ident_of log -1 --format="$fmt" 0000000000000000000000000000000000000001)" error
+#       accept "and git's stderr for it went to <run>/ident.err (not empty)" sub '[ -s "$RUN/ident.err" ]'
+#       note "<run>/ident.err, as written:"
+#       sed 's/^/#   /' "$RUN/ident.err"
+#     }
+#     privacy_check() {
+#       note "## the privacy scan over the range (identities, messages, paths and blobs)"
+#       SHOW="scripts/privacy.sh --range 30b779d..$(git rev-parse --short=7 "$1")"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE_FULL..$1"
+#       check "the privacy scan exits 0" same "$RC" 0
+#       check "it prints PASS privacy" same "$(tail -n 1 "$RUN/privacy")" "PASS privacy"
+#       check "it scanned the range's $WANT_COUNT commits with 0 findings" grep -q -E "^privacy: $WANT_COUNT commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$" "$RUN/privacy"
+#     }
+#     # email_self: the email pattern of scripts/privacy.sh finds nothing in this
+#     # script's own text, with a control that it finds a planted address.
+#     email_self() {
+#       note "## the email pattern of scripts/privacy.sh over this script's own text"
+#       SHOW="grep -n -E '<EMAIL_RE>' <phase>/scripts/close.sh"
+#       run "$RUN/email-self" grep -n -E "$EMAIL_RE" "$SELF"
+#       check "this script's text holds no string the pattern matches (grep exit 1, no line)" same "$RC:$(bytes_of "$RUN/email-self")" "1:0"
+#       fixture "$RUN/ctl-email" 'identity %s\n' "$CTL_EMAIL"
+#       accept "the same pattern finds the identity control's assembled address in a planted file" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#     }
+#     
+#     # null_scan: no output file of the run, this log so far included, holds
+#     # bash's warning that a command substitution dropped a NUL byte (specs/0054
+#     # ruling F 1). The control's fixture is written after the scan, outside the
+#     # scanned files' reach.
+#     null_scan() {
+#       note "## the run's outputs hold no warning that a command substitution dropped a NUL byte (specs/0054 ruling F 1)"
+#       SHOW="grep -r -l -F '<the warning: \"ignored null\" and \" byte\", joined>' <run> --exclude-dir=arch (the extracted archive holds the repository's records, which quote it)"
+#       run "$PHASE/null-scan-$DIR" grep -r -l -F "$NULWARN" "$RUN" --exclude-dir=arch
+#       check "no output file of the run holds the warning, this log so far included (grep exit 1, no line)" same "$RC:$(bytes_of "$PHASE/null-scan-$DIR")" "1:0"
+#       mkdir -p "$RUN/ctl-null"
+#       fixture "$RUN/ctl-null/warn.txt" 'bash: warning: command substitution: %s in input\n' "$NULWARN"
+#       accept "the same grep over a planted directory finds the planted warning" grep -r -q -F "$NULWARN" "$RUN/ctl-null"
+#     }
+#     
+#     # The tool guard's controls, in both modes.
+#     guard_controls() {
+#       note "## the tool guard"
+#       accept "the tool guard refuses a tool name that does not exist, and names it" \
+#         sub 'same "$(tools_missing git emend-no-such-tool-m11c)" emend-no-such-tool-m11c && not tools_missing emend-no-such-tool-m11c >/dev/null'
+#       accept "the tool guard refuses an empty tool list, and says so" \
+#         sub 'same "$(tools_missing)" "(no tool named)" && not tools_missing >/dev/null'
+#       # shellcheck disable=SC2086
+#       accept "this mode's tool list is not empty ($(echo $TOOLS | wc -w | tr -d ' ') tools) and the guard passes it" \
+#         sub '[ "$(echo $TOOLS | wc -w)" -gt 0 ] && tools_missing $TOOLS'
+#     }
+#     # gh_run_check <workflow name> <head>
+#     gh_run_check() {
+#       local name=$1 head=$2 id
+#       SHOW="gh run list --commit $head --workflow $name --json databaseId,name,event,headSha,status,conclusion"
+#       run "$RUN/list-$name" gh run list --commit "$head" --workflow "$name" --json databaseId,name,event,headSha,status,conclusion
+#       check "gh run list for $name exits 0" same "$RC" 0
+#       jread len "$RUN/list-$name"
+#       check "it lists one run" same "$JV" 1
+#       jread id "$RUN/list-$name"
+#       id=$JV
+#       [ -n "$id" ] || { bad "a $name run id was read"; return; }
+#       run "$RUN/view-$name" gh run view "$id" --json name,event,headSha,status,conclusion,jobs
+#       check "gh run view $id exits 0" same "$RC" 0
+#       jread fields "$RUN/view-$name"
+#       check "$name run $id: name $name, event push, headSha the pushed head, status completed" same "$JV" "$name push $head completed"
+#       jread conclusion "$RUN/view-$name"
+#       if [ "$JV" = success ]; then ok "$name run $id: conclusion success"; else finding "$name run $id: conclusion '$JV', not success; STOP, no rerun"; fi
+#       jread jobs "$RUN/view-$name"
+#       note "$name run $id jobs (name: status conclusion): $JV"
+#       jread njobs "$RUN/view-$name"
+#       check "$name run $id: it has at least one job" sub '[[ "$JV" =~ ^[1-9][0-9]*$ ]]'
+#       jread badjobs "$RUN/view-$name"
+#       check "$name run $id: every job completed with success (count of others exactly 0)" same "$JV" 0
+#     }
+#     
+#     header() {
+#       note "specs/0064 close-out, $MODE log (specs/0064-calc-functions-second-set.md, Close, ruling P; built from specs/0063's close-out driver)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <target-root> stands for <run>/target, this run's build directory (specs/0060 ruling E 3)"
+#       note "root: <run> stands for <phase>/$DIR, this run's directory"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m11p4-close, the phase's directory"
+#       note "root: <corpus> stands for <home>/emend-testing/corpus, the private corpus"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       if [ "$MODE" = pre ]; then
+#         note "invocation: bash <phase>/scripts/close.sh pre${2:+ $2}"
+#       else
+#         note "invocation: bash <phase>/scripts/close.sh post $ARG${3:+ $3}"
+#       fi
+#       note "run directory: <phase>/$DIR"
+#       # shellcheck disable=SC2086
+#       note "tool guard: command -v found every tool this mode calls ($(echo $TOOLS | wc -w | tr -d ' ')): $TOOLS"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#     }
+#     
+#     env_check() {
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       local v
+#       for v in CARGO_REGISTRY_TOKEN CARGO_REGISTRIES_CRATES_IO_TOKEN; do
+#         if [ -n "${!v+set}" ]; then note "$v: present"; bad "$v is absent"; else note "$v: absent"; ok "$v is absent"; fi
+#       done
+#     }
+#     
+#     # free_check: specs/0060 ruling E 3's stop before building; returns 1 under 40 GiB.
+#     free_check() {
+#       note "## the free space before building (specs/0060 ruling E 3)"
+#       SHOW="df -B1 --output=avail <phase>"
+#       run "$RUN/free" df -B1 --output=avail "$PHASE"
+#       local free
+#       free=$(tail -n 1 "$RUN/free" | tr -d ' ')
+#       digits "$free" || { bad "the free space is a number"; return 1; }
+#       note "free space of the file system holding <phase>: $free bytes ($((free / 1024 / 1024 / 1024)) GiB); the stop is under $MIN_FREE bytes (40 GiB)"
+#       if [ "$free" -lt "$MIN_FREE" ]; then bad "at least 40 GiB free before building"; return 1; fi
+#       ok "at least 40 GiB free before building"
+#     }
+#     
+#     # gn_check <tip>: the doc commit holds exactly GN_FILES, each blob with its
+#     # brief sha256, and each "<path> sha256 <hash>" line in the message.
+#     gn_check() {
+#       local tip=$1 f h i=0
+#       note "## the close-out doc commit by rule GN"
+#       run "$RUN/gn-files" git diff --name-only "$tip^" "$tip"
+#       check "the doc commit holds exactly: $GN_FILES" same "$(names "$RUN/gn-files")" "$GN_FILES"
+#       for f in $GN_FILES; do
+#         i=$((i + 1))
+#         h=$(git show "$tip:$f" | sha256sum | cut -d' ' -f1)
+#         note "$f at the doc commit: sha256 $h"
+#         check "$f has the brief's sha256" same "$h" "$(echo $GN_HASHES | cut -d' ' -f$i)"
+#         check "the message names $f with that sha256 (rule GN)" gn_ok "$tip" "$f"
+#       done
+#       accept "the GN test refuses a path the commit's message does not name" not gn_ok "$tip" README.md
+#     }
+#     # home_check <tip>: neither pattern finds a line of the range's messages
+#     # (specs/0063 rulings U 1 and W 6; the one quoted line of 20a1a94 is before
+#     # the base).
+#     home_check() {
+#       note "## no home path in any message of the range (specs/0063 ruling U 1)"
+#       SHOW="git log --format=%B 30b779d..$(git rev-parse --short=7 "$1") | grep -c -E '<HOMEPAT: the home, root and Users directories>'"
+#       run "$RUN/home-msgs" bash -c 'git log --format=%B "$1..$2" | grep -c -E "$3"' _ "$BASE_FULL" "$1" "$HOMEPAT"
+#       check "the first pattern finds 0 lines of the range's messages (grep -c 0, exit 1)" same "$RC:$(cat "$RUN/home-msgs")" "1:0"
+#       SHOW="git log --format=%B 30b779d..$(git rev-parse --short=7 "$1") | grep -c -E '<HOMEPAT2: the home, root and Users directories followed by a name character>'"
+#       run "$RUN/home-msgs2" bash -c 'git log --format=%B "$1..$2" | grep -c -E "$3"' _ "$BASE_FULL" "$1" "$HOMEPAT2"
+#       check "the second pattern (a real path) finds 0 lines of the range's messages (grep -c 0, exit 1)" same "$RC:$(cat "$RUN/home-msgs2")" "1:0"
+#       fixture "$RUN/ctl-home" 'x\n\nsee %shome%ssomeone%sx\n' "$SL" "$SL" "$SL"
+#       accept "a planted real path counts exactly 1 line under each pattern" same "$(grep -c -E "$HOMEPAT" "$RUN/ctl-home"):$(grep -c -E "$HOMEPAT2" "$RUN/ctl-home")" "1:1"
+#       fixture "$RUN/ctl-home-quoted" 'x\n\n%s\n' "$HOME_LINE"
+#       accept "the planted quoted line counts 1 under the first pattern and 0 under the second" same "$(grep -c -E "$HOMEPAT" "$RUN/ctl-home-quoted"):$(grep -c -E "$HOMEPAT2" "$RUN/ctl-home-quoted")" "1:0"
+#     }
+#     # log_home_check: this log so far, under the same two patterns (specs/0063
+#     # ruling U 2): neither finds a line. The whole log, its last lines included,
+#     # is read again after the summary (specs/0063 ruling W 6), below main.
+#     log_home_check() {
+#       note "## this log so far, under the two home-path patterns (specs/0063 rulings U 2 and W 6)"
+#       local f=$RUN/$MODE.log
+#       grep -E "$HOMEPAT" "$f" >"$RUN/log-home" 2>&1
+#       note "the first pattern finds $(wc -l <"$RUN/log-home" | tr -d ' ') line(s) of this log so far"
+#       check "the first pattern finds 0 lines of this log so far" same "$(bytes_of "$RUN/log-home")" 0
+#       grep -E "$HOMEPAT2" "$f" >"$RUN/log-home2" 2>&1
+#       check "the second pattern (a real path) finds 0 lines of this log so far" same "$(bytes_of "$RUN/log-home2")" 0
+#     }
+#     # ancestor_check <tip>: origin's main (as fetched) is 30b779d and an ancestor.
+#     ancestor_check() {
+#       note "## origin's main is 30b779d and an ancestor of HEAD"
+#       run "$RUN/anc" git merge-base --is-ancestor "$BASE_FULL" "$1"
+#       check "30b779d is an ancestor of HEAD (exit 0)" same "$RC" 0
+#       run "$RUN/anc-ctl" git merge-base --is-ancestor "$1" "$BASE_FULL"
+#       accept "the same test refuses HEAD as an ancestor of 30b779d (exit 1)" same "$RC" 1
+#     }
+#     # ltags_check: the local tags are exactly the four.
+#     ltags_check() {
+#       note "## the local tags unchanged (this close-out makes none)"
+#       run "$RUN/ltags" git tag -l
+#       check "the local tags are exactly: $TAGS_NOW" same "$(sed 's#^#refs/tags/#' "$RUN/ltags" | sort | tr '\n' ' ')" "$TAGS_NOW"
+#       fixture "$RUN/ctl-ltags" 'v0.1.0\nv0.1.1\nv0.1.2\nv0.2.0\nv0.2.1\n'
+#       accept "the same reading of a planted list with a fifth tag is refused" not same "$(sed 's#^#refs/tags/#' "$RUN/ctl-ltags" | sort | tr '\n' ' ')" "$TAGS_NOW"
+#     }
+#     
+#     gate_run() {
+#       note "## the gate at HEAD, both targets (scripts/check.sh)"
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main scripts/check.sh"
+#       run "$RUN/gate" env CARGO_TARGET_DIR="$TR/main" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$RUN/gate")" 9
+#       fixture "$RUN/ctl-gate" 'PASS host\nPASS i686\nPASS fmt\nFAIL clippy: x\n'
+#       accept "the same count over a planted output that stopped at clippy is exactly 3" same "$(grep -c -E "$PASS_RE" "$RUN/ctl-gate")" 3
+#     }
+#     
+#     visibility_check() {
+#       note "## the repository's visibility"
+#       run "$RUN/repo.json" gh repo view --json visibility
+#       check "gh repo view exits 0" same "$RC" 0
+#       jread visibility "$RUN/repo.json"
+#       check "the repository is PUBLIC" same "$JV" PUBLIC
+#       fixture "$RUN/ctl-repo.json" '{"visibility":"PRIVATE"}\n'
+#       jread visibility "$RUN/ctl-repo.json"
+#       accept "the reader reads a planted PRIVATE exactly, and the check refuses it" sub 'same "$JV" PRIVATE && not same "$JV" PUBLIC'
+#     }
+#     
+#     remove_target() {
+#       note "## the run's target removed (specs/0060 ruling E 3)"
+#       if [ -d "$TR" ]; then
+#         SHOW="du -s -B1 <target-root>"
+#         run "$RUN/target-size" du -s -B1 "$TR"
+#         SHOW='rm -r "${TR:?}"'
+#         run "$RUN/target-rm" rm -r "${TR:?}"
+#       fi
+#       if [ -e "$TR" ]; then note "the run's target is removed: no"; else note "the run's target is removed: yes"; fi
+#     }
+#     
+#     # tests_run: each set on the host and on i686; "<label>|<want>|<cargo args>".
+#     tests_run() {
+#       note "## the tests on both targets"
+#       local spec label want args tgt f
+#       for spec in \
+#         "lexer|$LEXER_TESTS|-p emend --features refs,rowcol --lib refs:: -- --skip refs::repair::" \
+#         "repair|$REPAIR_TESTS|-p emend --features refs,rowcol --lib refs::repair::" \
+#         "emend-calc|$CALC_TESTS|-p emend-calc --lib" \
+#         "calc-survey|$TOOL_TESTS|-p calc-survey" \
+#         "ref-survey|$SURVEY_TESTS|-p ref-survey"; do
+#         label=${spec%%|*}; want=${spec#*|}; want=${want%%|*}; args=${spec##*|}
+#         for tgt in host "$I686"; do
+#           f="$RUN/test-$label-$tgt"
+#           if [ "$tgt" = host ]; then
+#             SHOW="CARGO_TARGET_DIR=<target-root>/main cargo test --locked $args"
+#             # shellcheck disable=SC2086
+#             run "$f" env CARGO_TARGET_DIR="$TR/main" cargo test --locked $args
+#           else
+#             SHOW="CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target $I686 $args"
+#             # shellcheck disable=SC2086
+#             run "$f" env CARGO_TARGET_DIR="$TR/main" cargo test --locked --target "$I686" $args
+#           fi
+#           check "$label tests on $tgt: exit 0, 'test result: ok. $want passed; 0 failed'" sub 'same "$RC" 0 && grep -q -E "^test result: ok\. $want passed; 0 failed" "$f"'
+#         done
+#       done
+#       check "the lexer's set ran no repair test on either target (the repair tests run once, specs/0063 ruling W 6)" same "$(grep -c -E '^test refs::repair::' "$RUN/test-lexer-host"):$(grep -c -E '^test refs::repair::' "$RUN/test-lexer-$I686")" "0:0"
+#       check "the repair set ran $REPAIR_TESTS repair tests on each target" sub 'same "$(grep -c -E "^test refs::repair::.* ok$" "$RUN/test-repair-host"):$(grep -c -E "^test refs::repair::.* ok$" "$RUN/test-repair-$I686")" "$REPAIR_TESTS:$REPAIR_TESTS"'
+#       fixture "$RUN/ctl-tests" 'test result: FAILED. 159 passed; 1 failed; 0 ignored\n'
+#       accept "the same test-result reading refuses a planted output with one failed" not grep -q -E "^test result: ok\. $CALC_TESTS passed; 0 failed" "$RUN/ctl-tests"
+#     }
+#     
+#     # comparison_run: calc-survey --compare over the corpus, byte for byte
+#     # against specs/0064 P3's record.
+#     comparison_run() {
+#       note "## the comparison against $REC_COMPARE, byte for byte"
+#       SHOW="find <corpus> -maxdepth 1 -type f | wc -l"
+#       run "$RUN/corpus-files" bash -c 'find "$1" -maxdepth 1 -type f | wc -l' _ "$CORPUS"
+#       SHOW="find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)' | wc -l"
+#       run "$RUN/corpus-books" bash -c 'find "$1" -maxdepth 1 -type f -regextype posix-extended -regex ".*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)" | wc -l' _ "$CORPUS"
+#       check "the corpus directory directly holds $WANT_BOOKS files, each named as a corpus workbook" same "$(tr -d ' ' <"$RUN/corpus-files"):$(tr -d ' ' <"$RUN/corpus-books")" "$WANT_BOOKS:$WANT_BOOKS"
+#       check "the record $REC_COMPARE at HEAD has the sha256 $REC_COMPARE_SHA" same "$(git show "HEAD:$REC_COMPARE" | sha256sum | cut -d' ' -f1)" "$REC_COMPARE_SHA"
+#       SHOW="CARGO_TARGET_DIR=<target-root>/main cargo build --locked --release -p calc-survey"
+#       run "$RUN/build-compare" env CARGO_TARGET_DIR="$TR/main" cargo build --locked --release -p calc-survey
+#       check "the calc-survey release build exits 0" same "$RC" 0
+#       echo "\$ <target-root>/main/release/calc-survey --compare <corpus> (stdout to <run>/compare.txt, not printed here; stderr below)"
+#       "$TR/main/release/calc-survey" --compare "$CORPUS" >"$RUN/compare.txt" 2>"$RUN/compare.err"
+#       local rc=$?
+#       cat "$RUN/compare.err"
+#       note "comparison exit status: $rc; compare.txt: $(wc -l <"$RUN/compare.txt" | tr -d ' ') lines; sha256 $(sha256sum <"$RUN/compare.txt" | cut -d' ' -f1)"
+#       check "the comparison exits 0 with nothing on stderr" same "$rc:$(bytes_of "$RUN/compare.err")" "0:0"
+#       check "compare.txt is byte for byte the record's (cmp exit 0)" cmp -s "$RUN/compare.txt" "$REC_COMPARE"
+#       sed '1s/[0-9]$/X/' "$RUN/compare.txt" >"$RUN/ctl-compare.txt"
+#       accept "the same cmp refuses a planted copy with its first line changed (and the copy is not empty)" sub '[ -s "$RUN/ctl-compare.txt" ] && not cmp -s "$RUN/ctl-compare.txt" "$REC_COMPARE"'
+#     }
+#     
+#     # The readers of a `size -A` output: the Total line's figure and the count
+#     # of symbol or debug sections (0 when stripped).
+#     total_of() { awk '$1 == "Total" { print $2 }' "$1"; }
+#     unstripped_of() { grep -c -E '^\.(symtab|strtab|debug_[a-z_]+)[[:space:]]' "$1"; }
+#     # budget_run: the core's budget probe as specs/0060 measured it, for i686.
+#     budget_run() {
+#       note "## the core's budget probe (as specs/0060 measured it) for $I686"
+#       local b label bin feat f zip=x fmt=x
+#       for b in "zipxml probe-zip-xml xml" "format probe-emend-format-write-xml emend,xml"; do
+#         set -- $b; label=$1; bin=$2; feat=$3
+#         SHOW="CARGO_TARGET_DIR=<target-root>/size cargo build --locked -p size-probe --bin $bin --features $feat --profile size --target $I686"
+#         run "$RUN/build-$label" env CARGO_TARGET_DIR="$TR/size" cargo build --locked -p size-probe --bin "$bin" --features "$feat" --profile size --target "$I686"
+#         check "the $label build exits 0 with no warning" sub 'same "$RC" 0 && same "$(grep -c -E "^warning" "$RUN/build-$label")" 0'
+#         SHOW="size -A <target-root>/size/$I686/size/$bin"
+#         run "$RUN/size-$label" size -A "$TR/size/$I686/size/$bin"
+#         f="$RUN/size-$label"
+#         check "the $label figure was read (digits) and the binary is stripped" sub 'digits "$(total_of "$f")" && same "$(unstripped_of "$f")" 0'
+#         if [ "$label" = zipxml ]; then zip=$(total_of "$f"); else fmt=$(total_of "$f"); fi
+#       done
+#       fixture "$RUN/ctl-size" 'x  :\nsection   size   addr\n.text   10   0\n.symtab   5   0\nTotal   12345\n'
+#       accept "the readers take exactly 12345 and one symbol section from a planted size output" same "$(total_of "$RUN/ctl-size") $(unstripped_of "$RUN/ctl-size")" "12345 1"
+#       if digits "$zip" && digits "$fmt"; then
+#         note "the budget: probe-emend-format-write-xml $fmt - probe-zip-xml $zip = $((fmt - zip))"
+#         check "the core's budget is $BUDGET_WANT" same "$((fmt - zip))" "$BUDGET_WANT"
+#       else
+#         bad "the core's budget was read"
+#       fi
+#     }
+#     
+#     pre() {
+#       env_check
+#       local head
+#       head=$(git rev-parse HEAD)
+#       note "## HEAD and the tree at the start"
+#       run "$RUN/head" git log -1 --format='%H %s' HEAD
+#       check "HEAD is the close-out doc commit" same "$(git log -1 --format=%s HEAD)" "$SUBJ_DOC"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       remote_check "$BASE_FULL" "$TAGS_NOW"
+#       ancestor_check "$head"
+#       range_check "$head"
+#       gn_check "$head"
+#       messages_check "$head"
+#       home_check "$head"
+#       identity_check "$head"
+#       privacy_check "$head"
+#       if free_check; then
+#         gate_run
+#         tests_run
+#         comparison_run
+#         budget_run
+#       else
+#         note "stopped before building: the gate did not run"
+#       fi
+#       visibility_check
+#       ltags_check
+#       email_self
+#       note "## the tree at the end"
+#       run "$RUN/status" git status --porcelain
+#       check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status")" 0
+#       fixture "$RUN/ctl-status" ' M ROADMAP.md\n'
+#       accept "the same reading of a planted status line gives exactly 14 bytes, and of a missing file 'missing'" \
+#         sub 'same "$(bytes_of "$RUN/ctl-status")" 14 && same "$(bytes_of "$RUN/ctl-nosuch")" missing'
+#       check "HEAD did not move during the run" same "$(git rev-parse HEAD)" "$head"
+#       guard_controls
+#       null_scan
+#       log_home_check
+#     }
+#     
+#     post() {
+#       env_check
+#       local head
+#       head=$(git rev-parse --verify "$ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       run "$RUN/head" git log -1 --format='%H %s' "$head"
+#       check "the pushed head is the local HEAD" same "$head" "$(git rev-parse HEAD)"
+#       check "the pushed head is the close-out doc commit" same "$(git log -1 --format=%s "$head")" "$SUBJ_DOC"
+#       remote_check "$head" "$TAGS_NOW"
+#       ltags_check
+#       range_check "$head"
+#       messages_check "$head"
+#       home_check "$head"
+#       privacy_check "$head"
+#       clock_offset
+#       note "## the two workflow runs of the pushed head"
+#       gh_run_check ci "$head"
+#       gh_run_check msrv "$head"
+#       fixture "$RUN/ctl-view.json" '{"conclusion":"failure","event":"push","headSha":"%s","jobs":[{"conclusion":"failure","name":"x","status":"completed"}],"name":"ci","status":"completed"}\n' "$head"
+#       jread conclusion "$RUN/ctl-view.json"
+#       accept "the conclusion reader reads the planted failure as exactly failure" same "$JV" failure
+#       jread badjobs "$RUN/ctl-view.json"
+#       accept "the job reader counts exactly 1 job of the planted fixture not completed with success" same "$JV" 1
+#       printf '[]\n' >"$RUN/ctl-list-empty.json"
+#       check "the fixture ctl-list-empty.json was written as meant" cmp -s "$RUN/ctl-list-empty.json" <(printf '[]\n')
+#       python3 -I -B -c "$JSONPY" id "$RUN/ctl-list-empty.json" >"$RUN/ctl-id-out" 2>"$RUN/ctl-id-err"
+#       local idrc=$?
+#       accept "the id reader exits non-zero on a planted empty run list, prints nothing, and says why on stderr" \
+#         sub 'not same "$idrc" 0 && same "$(wc -c <"$RUN/ctl-id-out" | tr -d " ")" 0 && same "$(cat "$RUN/ctl-id-err")" "expected one run, found 0"'
+#       guard_controls
+#       null_scan
+#       log_home_check
+#     }
+#     
+#     # clock_offset: the local clock against the Date header of GitHub's API,
+#     # three samples, each between two local readings (specs/0059 ruling E). The
+#     # response itself is saved, not printed.
+#     clock_offset() {
+#       note "## the local clock against GitHub's (specs/0059 ruling E), before the workflow runs are read"
+#       local i lb la d gs
+#       for i in 1 2 3; do
+#         lb=$(date -u +%s.%N)
+#         gh api -i /rate_limit >"$RUN/rate-limit-$i" 2>&1
+#         RC=$?
+#         la=$(date -u +%s.%N)
+#         check "gh api -i /rate_limit, sample $i, exits 0" same "$RC" 0
+#         d=$(grep -i -m 1 '^date:' "$RUN/rate-limit-$i" | cut -d' ' -f2- | tr -d '\r')
+#         gs=$(date -u -d "$d" +%s 2>/dev/null)
+#         check "sample $i's Date header was read (digits)" digits "${gs:-x}"
+#         note "sample $i: local_before=$lb local_after=$la github=${gs:-none} ($d) github_minus_local_after=$(awk -v g="${gs:-0}" -v l="$la" 'BEGIN { printf "%.1f", g - l }')"
+#       done
+#     }
+#     
+#     main() {
+#       header "$@"
+#       "$MODE"
+#       note "## summary"
+#       note "checks and controls as expected: $OKS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "FINDING lines: $FINDINGS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "$MODE log checks all as expected: yes"; else note "$MODE log checks all as expected: no"; fi
+#       local rc=0
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ] || rc=1
+#       [ "$MODE" = pre ] && remove_target
+#       return "$rc"
+#     }
+#     
+#     scrub() { sed -u -e "s#$TR#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main "$@"; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/$MODE.log"
+#     rc=${PIPESTATUS[0]}
+#     # The whole log, its last lines included (specs/0063 ruling W 6): the home
+#     # directory followed by /, and each of the two patterns.
+#     homes=$(grep -c -F "$HOME/" "$RUN/$MODE.log")
+#     homes1=$(grep -c -E "$HOMEPAT" "$RUN/$MODE.log")
+#     homes2=$(grep -c -E "$HOMEPAT2" "$RUN/$MODE.log")
+#     echo "# home paths in the whole log above (the home directory followed by /; the first pattern; the second): $homes; $homes1; $homes2" >>"$RUN/$MODE.log"
+#     [ "$homes:$homes1:$homes2" = "0:0:0" ] || rc=1
+#     exit "$rc"
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN: absent
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+# ## HEAD and the tree at the start
+$ git log -1 --format=%H %s HEAD
+8bd8b759ccdc218d19653b318d3edd05684d3fcc M11 part 4 close-out: commit planning docs (0064 rulings L to P; ROADMAP) and the P3 README (ruling O 4)
+# HEAD is the close-out doc commit: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+# ## the remote
+$ git ls-remote origin refs/heads/main
+30b779df727e1024610d58c0d280cfe245ab2368	refs/heads/main
+# git ls-remote for main exits 0: as-expected
+# origin's main is 30b779df727e1024610d58c0d280cfe245ab2368: as-expected
+# the fixture ctl-rmain was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same reading of a planted all-zero main gives exactly the zero id, and the check refuses it: as-expected
+$ git ls-remote --tags origin
+cf727f700f3ddae476f2a83243f0cb296f1e239b	refs/tags/v0.1.0
+635aabad55bba14f9412a335c92da7b52d2679dc	refs/tags/v0.1.1
+8bc601f0e7baae8a724d662fe8379999ea9696bb	refs/tags/v0.1.2
+fcc731049df46c89a9ac2e4334943e4c80559bad	refs/tags/v0.2.0
+# git ls-remote --tags exits 0: as-expected
+# the remote's tags are exactly: refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 : as-expected
+# the fixture ctl-rtags was written as meant (not empty, bytes equal the format's): as-expected
+# control: a planted list with a fifth tag, v0.2.1, reads exactly the five names (the peeled line once), and the check refuses it: as-expected
+# control: the same reading of an empty list gives nothing, and the check refuses it: as-expected
+# ## origin's main is 30b779d and an ancestor of HEAD
+$ git merge-base --is-ancestor 30b779df727e1024610d58c0d280cfe245ab2368 8bd8b759ccdc218d19653b318d3edd05684d3fcc
+# 30b779d is an ancestor of HEAD (exit 0): as-expected
+$ git merge-base --is-ancestor 8bd8b759ccdc218d19653b318d3edd05684d3fcc 30b779df727e1024610d58c0d280cfe245ab2368
+# control: the same test refuses HEAD as an ancestor of 30b779d (exit 1): as-expected
+# ## the range 30b779d..8bd8b75
+$ git rev-list --count 30b779df727e1024610d58c0d280cfe245ab2368..8bd8b759ccdc218d19653b318d3edd05684d3fcc
+23
+# the commit count was read (digits): as-expected
+# the range's commit count: 23
+# the range holds exactly 23 commits: as-expected
+$ git log --reverse --format=%h %p %s 30b779df727e1024610d58c0d280cfe245ab2368..8bd8b759ccdc218d19653b318d3edd05684d3fcc
+7808221 30b779d M11 part 3 close-out record: pre, post, push output, scripts, two dry runs, check
+c8f6d12 7808221 M11 part 4 P1: commit planning docs (0064 approved, ruling A; 0063 rulings U to W, close-out verification; ROADMAP)
+99dbea1 c8f6d12 M11 part 4: what 0063 ruling S 1 owes (two merged-range sides, tool comment)
+c9e170b 99dbea1 M11 part 4 P1: the ten date functions and two refusal classes
+2e3ba10 c9e170b M11 part 4 P1: the tool gives each workbook its date system and today
+b89f4c3 2e3ba10 M11 part 4 P1: a date text not read is refused, not #VALUE! (ruling C)
+9813bee b89f4c3 M11 part 4 P1 record: run log, outputs, two dry runs and drivers, check
+cef8410 9813bee M11 part 4 P2: commit planning docs (0064 rulings B to F, P1 verification; ROADMAP)
+4a1a758 cef8410 M11 part 4 P2: what rulings E 1 and D 3 owe (boolean tests, comment, rename)
+7868301 4a1a758 M11 part 4 P2: emend feature numfmt, the autofit renderer as one call
+371623c 7868301 M11 part 4 P2: a date text read as a number (ruling F 7)
+58cbe2b 371623c M11 part 4 P2: LEFT, LEN, LOWER, UPPER, TRIM, VALUE, TEXT, PMT, SLOPE
+d476e49 58cbe2b M11 part 4 P2: a scaled number to 15 digits before its places (ruling G 1)
+3bfccd6 d476e49 M11 part 4 P2: TEXT's date guard as the renderer reads a code (ruling G 2 to 4)
+2ef3b92 3bfccd6 M11 part 4 P2: TEXT's lines by the serial as well, a comma after the point (ruling H)
+d415a59 2ef3b92 M11 part 4 P2 record: run log, outputs, three dry runs and drivers, check
+6e0b296 d415a59 M11 part 4 P3: commit planning docs (0064 rulings G to K, P2 verification; ROADMAP)
+3c9df6a 6e0b296 M11 part 4 P3: three doc comments rewrapped (ruling J 1 with I 5)
+8362322 3c9df6a M11 part 4 P3: the comparison takes the second set; a count of criteria operands
+e064240 8362322 M11 part 4 P3: a criterion's date text (ruling L 3)
+5713851 e064240 M11 part 4 P3: the comparison takes today from the saved day (ruling L 1)
+6d86569 5713851 M11 part 4 P3 record: run log, outputs, three dry runs and drivers, check
+8bd8b75 6d86569 M11 part 4 close-out: commit planning docs (0064 rulings L to P; ROADMAP) and the P3 README (ruling O 4)
+# the range is exactly, in order: 7808221 c8f6d12 99dbea1 c9e170b 2e3ba10 b89f4c3 9813bee cef8410 4a1a758 7868301 371623c 58cbe2b d476e49 3bfccd6 2ef3b92 d415a59 6e0b296 3c9df6a 8362322 e064240 5713851 6d86569 8bd8b75 : as-expected
+# control: the same list check refuses the list with its last commit left out: as-expected
+# the range is a straight line (no commit with two parents): as-expected
+# its first commit's parent is 30b779d: as-expected
+# ## the close-out doc commit by rule GN
+$ git diff --name-only 8bd8b759ccdc218d19653b318d3edd05684d3fcc^ 8bd8b759ccdc218d19653b318d3edd05684d3fcc
+ROADMAP.md
+records/logs/m11p4-p3/README.md
+specs/0064-calc-functions-second-set.md
+# the doc commit holds exactly: ROADMAP.md records/logs/m11p4-p3/README.md specs/0064-calc-functions-second-set.md : as-expected
+# ROADMAP.md at the doc commit: sha256 e4aa5a12629e2584853500ee4dda7c1c4c6e511ce5eb0db2f392b9095b3704f5
+# ROADMAP.md has the brief's sha256: as-expected
+# the message names ROADMAP.md with that sha256 (rule GN): as-expected
+# records/logs/m11p4-p3/README.md at the doc commit: sha256 a9117935a7a4da35bd3f0456d3c8cebeaaf9db7c243fcf72af61d2a94e2f3cfa
+# records/logs/m11p4-p3/README.md has the brief's sha256: as-expected
+# the message names records/logs/m11p4-p3/README.md with that sha256 (rule GN): as-expected
+# specs/0064-calc-functions-second-set.md at the doc commit: sha256 6d2c13d2d40716b39bd99f9ef483b85ee8459ccef0f8d9697e94beb032e7241f
+# specs/0064-calc-functions-second-set.md has the brief's sha256: as-expected
+# the message names specs/0064-calc-functions-second-set.md with that sha256 (rule GN): as-expected
+# control: the GN test refuses a path the commit's message does not name: as-expected
+# ## each commit of the range: message (non-ASCII, trailers, U+2014) and tree (U+2014)
+$ git log -1 --format=%B 780822105213f0b03db924663f01be8a4c205e7b
+M11 part 3 close-out record: pre, post, push output, scripts, two dry runs, check
+
+specs/0063 rulings T and U. Logged pre 213/0/0 with close.sh
+b92f2320; push of main 3c6dc15..30b779d, 23 commits, no tag, on
+planning's word and the maintainer's typed authorisation; post 195/0/0,
+ci run 49112136422 and msrv run 49112136337 success. Two pre dry runs:
+dry1 (close-dry1.sh e06135ae) 205/1/0, the home-path pattern matching
+20a1a94's quoted line; dry2 after ruling U 213/0/0.
+
+Independent check: independent-check-1.md, sha256
+e4f2fb740abc813f81c846d577444ea90c55eafb5dc36f6c8cf7022003d72498,
+verbatim. Verdicts Q1 yes with discrepancies, Q2 yes, Q3 yes with
+small discrepancies; no privacy concern. It is not repeated in this
+message because it quotes the home-path pattern, which the next
+close-out's message check would find (ruling U). Its points 3 (m), (n)
+and (o) are corrected in README.md.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 7808221 message: no non-ASCII byte: as-expected
+# 7808221 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 7808221 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 780822105213f0b03db924663f01be8a4c205e7b
+# 7808221 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B c8f6d1278be90f121e7a6e8ea9a56a82912d1c6b
+M11 part 4 P1: commit planning docs (0064 approved, ruling A; 0063 rulings U to W, close-out verification; ROADMAP)
+
+specs/0064-calc-functions-second-set.md sha256 dd971ef9f54b43d83563e39c53de0f37325d00c5f176080f3313e239762ba720
+specs/0063-calc-functions-first-set.md sha256 62bb9a59e85b96040a4c9592a88ac7c19b7ec43f7c3b5658765cf716a165aed0
+ROADMAP.md sha256 87c598eaaec09d478b40702c86ec0dce3eac090204a84c11560e536da05f87fc
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# c8f6d12 message: no non-ASCII byte: as-expected
+# c8f6d12 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# c8f6d12 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' c8f6d1278be90f121e7a6e8ea9a56a82912d1c6b
+# c8f6d12 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 99dbea11fad7f1afba8f6331eac6f9a2a7c5ce83
+M11 part 4: what 0063 ruling S 1 owes (two merged-range sides, tool comment)
+
+Two tests try the merged range B2:C3 less its top row (B3:C3) and
+less its left column (C2:C3): each is one row or one column and
+takes the usual implicit intersection. The calc-survey comment on
+the raw sheet part now says it serves the caller's row states and
+merged ranges as well as the diagnosis.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 99dbea1 message: no non-ASCII byte: as-expected
+# 99dbea1 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 99dbea1 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 99dbea11fad7f1afba8f6331eac6f9a2a7c5ce83
+# 99dbea1 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B c9e170b664234879c4d8e7ba457c46198a27afae
+M11 part 4 P1: the ten date functions and two refusal classes
+
+DATE, DAY, MONTH, YEAR, WEEKDAY, EDATE, EOMONTH, NETWORKDAYS, TODAY
+and DATEVALUE in emend_calc::eval::dates, on the serial conversion of
+emend's dates feature, which emend-calc now turns on (ruling A 2). The
+caller's trait gains the date system (default 1900) and today's
+serial (default none), each with a default (ruling A 3). Two classes
+join the one list: today_not_given and date_order_regional (ruling A
+4, ruling B 1). The one text-to-date reader is text_to_date, used by
+DATEVALUE alone in P1 (ruling A 5). The rules chosen where Excel's
+behaviour is not certain are numbered in the module document.
+
+A calc-survey test that took DATE as a function outside the set now
+takes LEFT, so each commit's tests pass.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# c9e170b message: no non-ASCII byte: as-expected
+# c9e170b message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# c9e170b message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' c9e170b664234879c4d8e7ba457c46198a27afae
+# c9e170b tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 2e3ba1004852bdf2dd8c327eefcdd365d45a17d9
+M11 part 4 P1: the tool gives each workbook its date system and today
+
+calc-survey's caller gives the workbook part's date system and, by
+decision 2 A, the date its own TODAY() cells hold when there is at
+least one and every one holds the same number (ruling A 6). The
+comparison is not widened: no compared cell calls a date function.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 2e3ba10 message: no non-ASCII byte: as-expected
+# 2e3ba10 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 2e3ba10 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 2e3ba1004852bdf2dd8c327eefcdd365d45a17d9
+# 2e3ba10 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b89f4c375872427c2e20244092b9907faf0bee7b
+M11 part 4 P1: a date text not read is refused, not #VALUE! (ruling C)
+
+A text outside the forms text_to_date reads is refused when it holds
+an ASCII digit and a month word (full, three letters or sept), a
+colon, a word am, pm, a or p, or two or more runs of digits; any other
+text is #VALUE!, as is a text in a form read that names no day. The
+class is renamed to match: DateTextNotRead, key date_text_not_read
+(ruling C 2). The tests try each case on both sides of its line, in
+the two DATEVALUE tests of P1, so the test count is unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b89f4c3 message: no non-ASCII byte: as-expected
+# b89f4c3 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b89f4c3 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b89f4c375872427c2e20244092b9907faf0bee7b
+# b89f4c3 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 9813bee8a1b2eeb2d97b9d58349dc6453c07eb00
+M11 part 4 P1 record: run log, outputs, two dry runs and drivers, check
+
+Planning's rulings A to D (specs/0064, "Dates (P1)"). The logged run at
+b89f4c3 with driver f5feb414: 180 checks and controls as expected, 0
+not, 0 FINDING, exit 0. compare.txt 1b00a4e9 is part 3 P4's output with
+the 16 lines of the two new classes' keys, each 0; proof.txt is
+part 1 P2's. The README lists the eight rules marked [C] for part 6's
+Excel check and the sizes (evaluator 137858, emend-calc over refs
+161910). The README points the independent check found were fixed
+before this commit; its answer is independent-check-1.md, sha256
+a4f1dfaf8287572091a3c8b68c3960d6377f754aff06ed090d62a5065fd4b261.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 9813bee message: no non-ASCII byte: as-expected
+# 9813bee message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 9813bee message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 9813bee8a1b2eeb2d97b9d58349dc6453c07eb00
+# 9813bee tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B cef84108fda26376c319871919aea0b9e5e8ac78
+M11 part 4 P2: commit planning docs (0064 rulings B to F, P1 verification; ROADMAP)
+
+specs/0064-calc-functions-second-set.md sha256 eb6f57bcc8d01f004a8e0fe50173f98a0f44c7db0bb61f107ef309486e213b2d
+ROADMAP.md sha256 babbf56dd004081fa5315a6bf6326da9bb42c59396a65401bb7cc2ebd121b6c4
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# cef8410 message: no non-ASCII byte: as-expected
+# cef8410 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# cef8410 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' cef84108fda26376c319871919aea0b9e5e8ac78
+# cef8410 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 4a1a75811c34f0c5edb561262880bd06c1f5778d
+M11 part 4 P2: what rulings E 1 and D 3 owe (boolean tests, comment, rename)
+
+Three tests read a boolean as a number in EDATE, EOMONTH and
+NETWORKDAYS's start and end (dates.rs choice 5). The NETWORKDAYS
+comment above the union case now says what the assertions below it
+test. The refusal test of ruling C is renamed
+datevalue_refuses_a_text_excel_may_read_as_a_date.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 4a1a758 message: no non-ASCII byte: as-expected
+# 4a1a758 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 4a1a758 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 4a1a75811c34f0c5edb561262880bd06c1f5778d
+# 4a1a758 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 7868301765b06452bc526822e26cb87cb8b6b164
+M11 part 4 P2: emend feature numfmt, the autofit renderer as one call
+
+Decision 1 A of specs/0064, ruling F 3. The renderer's file moves from
+src/autofit/format.rs to src/numfmt/format.rs unchanged (git sees a
+100 percent rename). The new module numfmt holds it and one public
+function, emend::numfmt::render(code, value, epoch), which gives the
+text autofit's renderer gives for a custom code, or none where autofit
+estimates. The feature numfmt is off by default and turns on dates;
+autofit turns it on and takes the module by its new path. The autofit
+tests pass unchanged and the core budget is 456360.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 7868301 message: no non-ASCII byte: as-expected
+# 7868301 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 7868301 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 7868301765b06452bc526822e26cb87cb8b6b164
+# 7868301 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 371623cdf54a14b67843661fb5935f123232f137
+M11 part 4 P2: a date text read as a number (ruling F 7)
+
+One reader, eval::number, for every place the evaluator reads a text as
+a number: the prefix minus, the percent, the arithmetic operators,
+CHOOSE's index, ABS, MOD and ROUND, a text written as an argument of
+SUM, AVERAGE, MIN and MAX, LARGE, RANK and SUBTOTAL's number
+arguments, INDEX, VLOOKUP, MATCH and OFFSET's number arguments, and
+the date functions' arguments. A number is read first; a text that is
+no number is asked of dates::text_to_date in the caller's date system.
+A serial is the number, a text not read is refused as
+date_text_not_read at the operator or the function's name, anything
+else is #VALUE!. An aggregate over an area still skips texts. The
+operator and CHOOSE tasks carry their byte offset for the refusal.
+
+A text of two groups of digits such as 1,000 in arithmetic was
+#VALUE! in part 2 and is now refused; the test says so.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 371623c message: no non-ASCII byte: as-expected
+# 371623c message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 371623c message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 371623cdf54a14b67843661fb5935f123232f137
+# 371623c tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 58cbe2b129d39b1f97691753b84e3a9962987e1b
+M11 part 4 P2: LEFT, LEN, LOWER, UPPER, TRIM, VALUE, TEXT, PMT, SLOPE
+
+The nine functions of specs/0064 "Text and the rest (P2)" under ruling
+F, 52 functions in all. The seven of text are eval/text.rs, PMT and
+SLOPE eval/numeric.rs. emend-calc turns on emend's numfmt feature for
+TEXT.
+
+TEXT refuses, under the new class format_code_not_read in the one
+list, each place the renderer's text is not the text Excel's TEXT gives
+(ruling F 4): a code holding _, * or a bracket outside quotes, a code
+the renderer does not render, a date or time code with a serial below
+0, past the last day, or before 1 March 1900 with a date field, a
+number written with more than 15 significant digits, and a text that is
+no number under a code with @ or four sections. A number is rounded to
+15 significant digits before a number code writes it.
+
+LEFT and LEN count UTF-16 code units; a count ending inside a pair
+gives the text before it. VALUE reads a number first and a date second.
+SLOPE joins the array-argument rule for both arguments. The choices
+marked [C] are in each module's documentation.
+
+The calc-survey test that used LEFT(1) as a function of the 52 not yet
+implemented now uses LEFT(1,2,3), refused by its count.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 58cbe2b message: no non-ASCII byte: as-expected
+# 58cbe2b message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 58cbe2b message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 58cbe2b129d39b1f97691753b84e3a9962987e1b
+# 58cbe2b tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d476e49b093e050525310ec71f05b55d262e4bf2
+M11 part 4 P2: a scaled number to 15 digits before its places (ruling G 1)
+
+render_number multiplied by 100 for each percent sign and divided by
+1000 for each scaling comma in binary, then rounded the product's
+shortest digits, so 0.285 under 0% wrote 28 (the product is
+28.499999999999996) where Excel writes 29. The scaled magnitude is now
+rounded to 15 significant digits first. One test: 0.285, 0.575 and
+1.005 under 0%, 0.0285 under 0.0%, a scaling comma. Autofit's tests pass
+unchanged; the core budget is 456360.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d476e49 message: no non-ASCII byte: as-expected
+# d476e49 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d476e49 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d476e49b093e050525310ec71f05b55d262e4bf2
+# d476e49 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 3bfccd6ef75a9315dfe495147bb47a60f7b77f04
+M11 part 4 P2: TEXT's date guard as the renderer reads a code (ruling G 2 to 4)
+
+G 2: the date-field test is the renderer's own rule. A run of m is
+minutes when the part before it, literals aside, is an hour field or the
+part after it is a seconds field; it was minutes whenever the code held
+an h or an s anywhere, so a month before an hour below serial 61 was
+written. G 3: the guard takes the serial to the second, as the renderer
+rounds it, so a serial within half a second of the last day's end is
+refused. G 4: a date or time code of more than one section is refused.
+Tests on each side of each line.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 3bfccd6 message: no non-ASCII byte: as-expected
+# 3bfccd6 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 3bfccd6 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 3bfccd6ef75a9315dfe495147bb47a60f7b77f04
+# 3bfccd6 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 2ef3b9225a42dad0b928be0e723e1cd655675161
+M11 part 4 P2: TEXT's lines by the serial as well, a comma after the point (ruling H)
+
+H 1: the renderer rounds a serial to the code's fraction of a second,
+which may be finer than the second, so each line of TEXT's date guard
+now refuses when the serial itself or the serial to the second is past
+it: below 0, below 61 with a date field in the 1900 system, and from the
+day after the last. -0.000001 under h:mm is now refused.
+H 2: a number code with a comma after the decimal point outside quotes
+is refused; Excel scales by it and the renderer writes it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 2ef3b92 message: no non-ASCII byte: as-expected
+# 2ef3b92 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 2ef3b92 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 2ef3b9225a42dad0b928be0e723e1cd655675161
+# 2ef3b92 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d415a5917a5c28e96f194698a3f6b740a688ee9c
+M11 part 4 P2 record: run log, outputs, three dry runs and drivers, check
+
+Planning's rulings E to I (specs/0064, "Text and the rest (P2)"). The
+logged run at 2ef3b92 with driver 2781a185 gave 233 checks and controls
+as expected, 0 not, 0 FINDING, exit 0. compare.txt fb4c74ad is part 3
+P4's output with the 24 lines of the three new classes' keys, each 0;
+proof.txt is part 1 P2's. The README lists the rules marked [C] for part
+6's Excel check, the F 4 list as the code stands, the F 7 places, the
+notes P3 carries and the sizes (evaluator 186334, emend-calc over refs
+210386, numfmt over dates 52528). The README points the independent
+check found were fixed before this commit; its answer is
+independent-check-1.md, sha256
+694b2af5e90ac09a72a602620914d074911124c9a53f584152b436f254623898.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d415a59 message: no non-ASCII byte: as-expected
+# d415a59 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d415a59 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d415a5917a5c28e96f194698a3f6b740a688ee9c
+# d415a59 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 6e0b296a7d0d3f5f58f2bfcf3ef2d35ee0004630
+M11 part 4 P3: commit planning docs (0064 rulings G to K, P2 verification; ROADMAP)
+
+The two files as planning gave them (ruling K 1):
+
+specs/0064-calc-functions-second-set.md sha256 26e34a688eb7b7f3f23b7bc7a9acf3377e2a8497cd7165dbea61e09f3e08bd28
+ROADMAP.md sha256 8e3e3630a84d0a962eca477f2e5407b4a1480f130c33e313959b0685261d7417
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 6e0b296 message: no non-ASCII byte: as-expected
+# 6e0b296 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 6e0b296 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 6e0b296a7d0d3f5f58f2bfcf3ef2d35ee0004630
+# 6e0b296 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 3c9df6a2655d5e84ef64ad5f65b660f4ba4fbccc
+M11 part 4 P3: three doc comments rewrapped (ruling J 1 with I 5)
+
+Comments only. The ArrayArgument doc in eval.rs and the G 3 and H 1
+sentence in text.rs ran past the files' width; the module doc of
+functions.rs had a short line. Each paragraph is rewrapped with its
+words unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 3c9df6a message: no non-ASCII byte: as-expected
+# 3c9df6a message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 3c9df6a message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 3c9df6a2655d5e84ef64ad5f65b660f4ba4fbccc
+# 3c9df6a tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 8362322e031064ffe95e4d83b15e58d3febfc346
+M11 part 4 P3: the comparison takes the second set; a count of criteria operands
+
+Ruling K 3: calc-survey --compare takes, beside part 2's cells and the
+first set's, the cells whose functions are all among the 52, one of
+them of part 4, holding no name and no table reference, a shared
+formula's member included. Their keys are part 2's prefixed second.,
+by.second.<producer>. and second.fn.<NAME>. for each of the 52, and
+the summary gains second_ lines; every other line is unchanged.
+Ruling K 4: calc-survey --criteria counts each criterion argument of a
+call of SUMIF, SUMIFS, COUNTIF, COUNTIFS or AVERAGEIF, evaluated from
+cached values, by the workbook's producer and its value's kind; a text
+by what its operand reads as (number, serial, not read, no date,
+empty). Counts alone.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 8362322 message: no non-ASCII byte: as-expected
+# 8362322 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 8362322 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 8362322e031064ffe95e4d83b15e58d3febfc346
+# 8362322 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B e0642404c6f0968483b16b53b2904e1a2fa04a19
+M11 part 4 P3: a criterion's date text (ruling L 3)
+
+A criterion's text, its operator taken off, that reads as no number is
+asked of the date reader in the caller's date system. A serial is a
+number criterion, as a number text is; a text the reader does not read
+but Excel may read as a date is refused as date_text_not_read at the
+function's name; any other text stays a text. The rule is one of the
+module's choices. The criteria functions now take the offset of their
+name. Tests on each outcome, with and without an operator, and in the
+1904 system.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# e064240 message: no non-ASCII byte: as-expected
+# e064240 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# e064240 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' e0642404c6f0968483b16b53b2904e1a2fa04a19
+# e064240 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 571385118403bde0d75a646eb472e22b862b87c3
+M11 part 4 P3: the comparison takes today from the saved day (ruling L 1)
+
+The maintainer's decision of 2026-12-13, as ruling L 1 gives it. When no
+cell's formula is TODAY() alone, the comparison tool, not the evaluator,
+takes today from the workbook's last-modified day in docProps/core.xml.
+It tries that day, the day before and the day after, one value for the
+whole workbook: the first under which every second-set cell that calls
+TODAY agrees, else the saved day itself, its differences counted as
+differences. A workbook with no saved day stays refused as
+today_not_given. Each workbook counts its source once under
+second.today.<cell|saved_day|day_before|day_after|none>; no date is
+printed. Tests for each source and for reading the saved day.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 5713851 message: no non-ASCII byte: as-expected
+# 5713851 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 5713851 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 571385118403bde0d75a646eb472e22b862b87c3
+# 5713851 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 6d8656948942f219231dabe0f03e01bee69b651f
+M11 part 4 P3 record: run log, outputs, three dry runs and drivers, check
+
+The logged run of planning's ruling N at 5713851, driver
+m11p4-p3-run.sh (sha256 16862d42dca53615ef9de13d5d9429cedbcc186193a3df96e33a772eb4a9c29f):
+241 checks and controls as expected, 0 not, 0 FINDING, exit 0. The
+second set reads 297 cells, 296 agree, 0 differ, 1 refused
+(today_not_given, no saved day); 14 of the 52 functions are proven.
+
+The independent check's answer is records/logs/m11p4-p3/independent-check-1.md,
+sha256 0b77000b63e291852077e56c62ebbe3d56c811262f622e2b3c392cc781806fc3.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 6d86569 message: no non-ASCII byte: as-expected
+# 6d86569 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 6d86569 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 6d8656948942f219231dabe0f03e01bee69b651f
+# 6d86569 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 8bd8b759ccdc218d19653b318d3edd05684d3fcc
+M11 part 4 close-out: commit planning docs (0064 rulings L to P; ROADMAP) and the P3 README (ruling O 4)
+
+specs/0064-calc-functions-second-set.md sha256 6d2c13d2d40716b39bd99f9ef483b85ee8459ccef0f8d9697e94beb032e7241f
+ROADMAP.md sha256 e4aa5a12629e2584853500ee4dda7c1c4c6e511ce5eb0db2f392b9095b3704f5
+records/logs/m11p4-p3/README.md sha256 a9117935a7a4da35bd3f0456d3c8cebeaaf9db7c243fcf72af61d2a94e2f3cfa
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 8bd8b75 message: no non-ASCII byte: as-expected
+# 8bd8b75 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 8bd8b75 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 8bd8b759ccdc218d19653b318d3edd05684d3fcc
+# 8bd8b75 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+# ## controls for the message and tree tests, over planted fixtures
+# the fixture ctl-nonascii was written as meant (not empty, bytes equal the format's): as-expected
+# control: the non-ASCII test counts 2 bytes in a planted message: as-expected
+# the fixture ctl-session was written as meant (not empty, bytes equal the format's): as-expected
+# control: the trailer test refuses a planted message with exactly one Co-Authored-By and one Claude-Session line: as-expected
+# the fixture ctl-twoco was written as meant (not empty, bytes equal the format's): as-expected
+# control: the trailer test refuses a planted message with exactly two Co-Authored-By lines: as-expected
+# the fixture ctl-clean was written as meant (not empty, bytes equal the format's): as-expected
+# control: the message tests pass a planted clean message and refuse an empty and a missing file: as-expected
+# the fixture ctl-good was written as meant (not empty, bytes equal the format's): as-expected
+# control: a message ending with the one Co-Authored-By line passes the trailer test: as-expected
+# control: a planted message with a body line that begins "word: " passes (specs/0063 ruling P 1): as-expected
+# control: a planted message with two trailers in its last paragraph fails (specs/0063 ruling P 1): as-expected
+# control: a planted message with a Claude-Session line in its body fails (specs/0063 ruling P 1): as-expected
+# control: a failing check in a subshell counts one no and leaves the script running (specs/0063 ruling P 2): as-expected
+# the fixture ctl-dashmsg was written as meant (not empty, bytes equal the format's): as-expected
+# control: the message test finds U+2014 in a planted message: as-expected
+# control: the no-U+2014 check refuses the same planted message (not empty): as-expected
+$ git init -q <run>/ctl-repo
+# the fixture ctl-dashfile was written as meant (not empty, bytes equal the format's): as-expected
+$ git -C <run>/ctl-repo add f.txt
+$ git -C <run>/ctl-repo -c user.name=control -c user.email=<CTL_EMAIL> commit -q -m control
+$ git -C <run>/ctl-repo rev-parse HEAD
+29274f1daa859d04f415a827040412254ed8fb58
+# the planted commit's file is the fixture: as-expected
+$ git -C <run>/ctl-repo grep -c -F $'\xe2\x80\x94' HEAD
+HEAD:f.txt:1
+# control: the same tree test finds U+2014 in the planted commit (exit 0, one file): as-expected
+# ## no home path in any message of the range (specs/0063 ruling U 1)
+$ git log --format=%B 30b779d..8bd8b75 | grep -c -E '<HOMEPAT: the home, root and Users directories>'
+0
+# the first pattern finds 0 lines of the range's messages (grep -c 0, exit 1): as-expected
+$ git log --format=%B 30b779d..8bd8b75 | grep -c -E '<HOMEPAT2: the home, root and Users directories followed by a name character>'
+0
+# the second pattern (a real path) finds 0 lines of the range's messages (grep -c 0, exit 1): as-expected
+# the fixture ctl-home was written as meant (not empty, bytes equal the format's): as-expected
+# control: a planted real path counts exactly 1 line under each pattern: as-expected
+# the fixture ctl-home-quoted was written as meant (not empty, bytes equal the format's): as-expected
+# control: the planted quoted line counts 1 under the first pattern and 0 under the second: as-expected
+# ## each commit's author and committer identity, against 30b779d's (the repository's public one, on origin's main) (compared by sha256 of git's bytes, not printed; specs/0054 ruling F 1)
+# 30b779d's identity was read (a sha256): as-expected
+# identity: 23 commits compared, 0 differ
+# every commit of the range (23) was compared, and exactly 0 differ: as-expected
+# git wrote nothing to stderr for the real reads (<run>/ident.err is 0 bytes): as-expected
+# control: the planted control commit's identity hashes exactly the bytes control NUL <CTL_EMAIL> NUL control NUL <CTL_EMAIL> and git's closing newline (the NULs kept): as-expected
+# control: and that hash differs from the hash of the same fields run together (the NULs dropped): as-expected
+# control: and from 30b779d's: as-expected
+# control: an unknown commit reads as exactly 'error', never as a hash: as-expected
+# control: and git's stderr for it went to <run>/ident.err (not empty): as-expected
+# <run>/ident.err, as written:
+#   fatal: bad object 0000000000000000000000000000000000000001
+# ## the privacy scan over the range (identities, messages, paths and blobs)
+$ scripts/privacy.sh --range 30b779d..8bd8b75
+privacy: 23 commit(s), 3614 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0: as-expected
+# it prints PASS privacy: as-expected
+# it scanned the range's 23 commits with 0 findings: as-expected
+# ## the free space before building (specs/0060 ruling E 3)
+$ df -B1 --output=avail <phase>
+       Avail
+202113937408
+# free space of the file system holding <phase>: 202113937408 bytes (188 GiB); the stop is under 42949672960 bytes (40 GiB)
+# at least 40 GiB free before building: as-expected
+# ## the gate at HEAD, both targets (scripts/check.sh)
+$ CARGO_TARGET_DIR=<target-root>/main scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# the fixture ctl-gate was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same count over a planted output that stopped at clippy is exactly 3: as-expected
+# ## the tests on both targets
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p emend --features refs,rowcol --lib refs:: -- --skip refs::repair::
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.11s
+     Running unittests src/lib.rs (<target-root>/main/debug/deps/emend-7f784f6c7f3c8ccb)
+
+running 27 tests
+test refs::tests::a_deleted_sheet_and_a_qualified_error ... ok
+test refs::tests::a_cell_relative_and_absolute ... ok
+test refs::tests::a_deleted_sheet_qualifier_is_still_read_as_one ... ok
+test refs::tests::a_digit_after_an_open_error_value_starts_no_row_range ... ok
+test refs::tests::a_qualified_error_value_ends_where_the_value_ends ... ok
+test refs::tests::a_qualified_name ... ok
+test refs::tests::a_quoted_sheet ... ok
+test refs::tests::a_quoted_sheet_with_an_escaped_quote ... ok
+test refs::tests::a_quoted_workbook_index_alone_names_no_sheet ... ok
+test refs::tests::a_sheet_range_unquoted_and_quoted ... ok
+test refs::tests::a_workbook_index_with_no_bang_after_it_stays_a_structured_reference ... ok
+test refs::tests::an_area_in_a_function_case_as_written ... ok
+test refs::tests::an_external_workbook_unquoted_quoted_and_without_a_sheet ... ok
+test refs::tests::an_unquoted_sheet ... ok
+test refs::tests::an_open_error_value_needs_a_boundary ... ok
+test refs::tests::each_unreadable_input_is_refused_with_the_one_message ... ok
+test refs::tests::every_kind_and_every_qualifier_kind_appears_in_the_fixtures ... ok
+test refs::tests::names_and_function_names ... ok
+test refs::tests::other_text_after_a_hash_is_read_as_before ... ok
+test refs::tests::joined_spans_are_the_input_for_every_formula_here ... ok
+test refs::tests::sheets_named_past_ascii ... ok
+test refs::tests::structured_references_kept_whole ... ok
+test refs::tests::text_holds_strings_errors_numbers_and_booleans ... ok
+test refs::tests::the_grid_rule_at_its_last_column_and_row ... ok
+test refs::tests::the_grid_rule_one_past_each_edge_gives_a_name ... ok
+test refs::tests::whole_columns_and_whole_rows ... ok
+test refs::tests::each_error_value_ends_where_the_value_ends ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 726 filtered out; finished in 0.01s
+
+# lexer tests on host: exit 0, 'test result: ok. 27 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target i686-unknown-linux-musl -p emend --features refs,rowcol --lib refs:: -- --skip refs::repair::
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.82s
+     Running unittests src/lib.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/emend-528fe4e0616a5646)
+
+running 27 tests
+test refs::tests::a_cell_relative_and_absolute ... ok
+test refs::tests::a_deleted_sheet_and_a_qualified_error ... ok
+test refs::tests::a_deleted_sheet_qualifier_is_still_read_as_one ... ok
+test refs::tests::a_digit_after_an_open_error_value_starts_no_row_range ... ok
+test refs::tests::a_qualified_error_value_ends_where_the_value_ends ... ok
+test refs::tests::a_qualified_name ... ok
+test refs::tests::a_quoted_sheet ... ok
+test refs::tests::a_quoted_sheet_with_an_escaped_quote ... ok
+test refs::tests::a_quoted_workbook_index_alone_names_no_sheet ... ok
+test refs::tests::a_sheet_range_unquoted_and_quoted ... ok
+test refs::tests::a_workbook_index_with_no_bang_after_it_stays_a_structured_reference ... ok
+test refs::tests::an_area_in_a_function_case_as_written ... ok
+test refs::tests::an_external_workbook_unquoted_quoted_and_without_a_sheet ... ok
+test refs::tests::an_unquoted_sheet ... ok
+test refs::tests::each_unreadable_input_is_refused_with_the_one_message ... ok
+test refs::tests::an_open_error_value_needs_a_boundary ... ok
+test refs::tests::names_and_function_names ... ok
+test refs::tests::other_text_after_a_hash_is_read_as_before ... ok
+test refs::tests::every_kind_and_every_qualifier_kind_appears_in_the_fixtures ... ok
+test refs::tests::sheets_named_past_ascii ... ok
+test refs::tests::structured_references_kept_whole ... ok
+test refs::tests::the_grid_rule_at_its_last_column_and_row ... ok
+test refs::tests::text_holds_strings_errors_numbers_and_booleans ... ok
+test refs::tests::the_grid_rule_one_past_each_edge_gives_a_name ... ok
+test refs::tests::joined_spans_are_the_input_for_every_formula_here ... ok
+test refs::tests::whole_columns_and_whole_rows ... ok
+test refs::tests::each_error_value_ends_where_the_value_ends ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 726 filtered out; finished in 0.01s
+
+# lexer tests on i686-unknown-linux-musl: exit 0, 'test result: ok. 27 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p emend --features refs,rowcol --lib refs::repair::
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (<target-root>/main/debug/deps/emend-7f784f6c7f3c8ccb)
+
+running 31 tests
+test refs::repair::tests::a_formula_naming_the_sheet_twice ... ok
+test refs::repair::tests::a_location_is_read_as_one_reference_or_left ... ok
+test refs::repair::tests::a_name_that_reads_as_a_cell_reference_or_a_boolean_is_quoted ... ok
+test refs::repair::tests::a_name_that_starts_with_a_digit_is_quoted ... ok
+test refs::repair::tests::a_name_with_an_apostrophe ... ok
+test refs::repair::tests::a_removal_moves_a_sheet_range_end_or_writes_ref_whole ... ok
+test refs::repair::tests::a_removal_writes_ref_whole_in_the_spans_place ... ok
+test refs::repair::tests::a_removed_span_reads_back_with_no_qualifier_naming_the_sheet ... ok
+test refs::repair::tests::a_rename_and_back_gives_the_input_where_its_quoting_is_the_rules ... ok
+test refs::repair::tests::a_rename_from_bare_to_bare ... ok
+test refs::repair::tests::a_rename_from_bare_to_quoted_and_from_quoted_to_bare ... ok
+test refs::repair::tests::an_interval_over_the_whole_axis_is_left_as_written ... ok
+test refs::repair::tests::an_unreadable_formula_is_refused_by_both_rules ... ok
+test refs::repair::tests::ascii_case_and_only_ascii_case ... ok
+test refs::repair::tests::column_deletion ... ok
+test refs::repair::tests::column_insertion ... ok
+test refs::repair::tests::deletion_from_the_first_index ... ok
+test refs::repair::tests::every_qualified_span_is_renamed_and_each_kind_left_as_written ... ok
+test refs::repair::tests::insertion_changes_what_the_round_trip_restores ... ok
+test refs::repair::tests::qualifiers_in_another_sheet_or_a_defined_name ... ok
+test refs::repair::tests::qualifiers_in_the_shifted_sheet ... ok
+test refs::repair::tests::quoted_names ... ok
+test refs::repair::tests::every_text_either_rule_changes_is_read_by_the_lexer ... ok
+test refs::repair::tests::kinds_left_as_written ... ok
+test refs::repair::tests::the_counting_siblings_count_every_sheet_range_reference ... ok
+test refs::repair::tests::row_deletion ... ok
+test refs::repair::tests::row_insertion ... ok
+test refs::repair::tests::unreadable ... ok
+test refs::repair::tests::the_quoting_rule_name_by_name ... ok
+test refs::repair::tests::whole_formulas ... ok
+test refs::repair::tests::insertion_then_deletion_gives_the_formula_back ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 722 filtered out; finished in 0.01s
+
+# repair tests on host: exit 0, 'test result: ok. 31 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target i686-unknown-linux-musl -p emend --features refs,rowcol --lib refs::repair::
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/emend-528fe4e0616a5646)
+
+running 31 tests
+test refs::repair::tests::a_formula_naming_the_sheet_twice ... ok
+test refs::repair::tests::a_location_is_read_as_one_reference_or_left ... ok
+test refs::repair::tests::a_name_that_reads_as_a_cell_reference_or_a_boolean_is_quoted ... ok
+test refs::repair::tests::a_name_that_starts_with_a_digit_is_quoted ... ok
+test refs::repair::tests::a_name_with_an_apostrophe ... ok
+test refs::repair::tests::a_removal_writes_ref_whole_in_the_spans_place ... ok
+test refs::repair::tests::a_removed_span_reads_back_with_no_qualifier_naming_the_sheet ... ok
+test refs::repair::tests::a_rename_from_bare_to_bare ... ok
+test refs::repair::tests::a_removal_moves_a_sheet_range_end_or_writes_ref_whole ... ok
+test refs::repair::tests::a_rename_from_bare_to_quoted_and_from_quoted_to_bare ... ok
+test refs::repair::tests::a_rename_and_back_gives_the_input_where_its_quoting_is_the_rules ... ok
+test refs::repair::tests::ascii_case_and_only_ascii_case ... ok
+test refs::repair::tests::an_unreadable_formula_is_refused_by_both_rules ... ok
+test refs::repair::tests::an_interval_over_the_whole_axis_is_left_as_written ... ok
+test refs::repair::tests::column_deletion ... ok
+test refs::repair::tests::column_insertion ... ok
+test refs::repair::tests::deletion_from_the_first_index ... ok
+test refs::repair::tests::every_qualified_span_is_renamed_and_each_kind_left_as_written ... ok
+test refs::repair::tests::insertion_changes_what_the_round_trip_restores ... ok
+test refs::repair::tests::qualifiers_in_another_sheet_or_a_defined_name ... ok
+test refs::repair::tests::qualifiers_in_the_shifted_sheet ... ok
+test refs::repair::tests::quoted_names ... ok
+test refs::repair::tests::every_text_either_rule_changes_is_read_by_the_lexer ... ok
+test refs::repair::tests::the_counting_siblings_count_every_sheet_range_reference ... ok
+test refs::repair::tests::row_deletion ... ok
+test refs::repair::tests::row_insertion ... ok
+test refs::repair::tests::unreadable ... ok
+test refs::repair::tests::whole_formulas ... ok
+test refs::repair::tests::kinds_left_as_written ... ok
+test refs::repair::tests::the_quoting_rule_name_by_name ... ok
+test refs::repair::tests::insertion_then_deletion_gives_the_formula_back ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 722 filtered out; finished in 0.01s
+
+# repair tests on i686-unknown-linux-musl: exit 0, 'test result: ok. 31 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p emend-calc --lib
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.33s
+     Running unittests src/lib.rs (<target-root>/main/debug/deps/emend_calc-9b8ae1c69c0fa6b9)
+
+running 160 tests
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::aggregate::tests::counta ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::edate_reads_a_boolean_as_a_number ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::eomonth_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::dates::tests::networkdays_reads_a_boolean_start_or_end_as_a_number ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::functions::tests::abs ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::tests::a_merged_range_less_its_left_column_is_one_column ... ok
+test eval::tests::a_merged_range_less_its_top_row_is_one_row ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::tests::a_merged_range_gives_its_top_left_cell_where_one_value_is_needed ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::literals ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_value ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test parser::tests::each_literal_kind ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test parser::tests::each_refusal_class ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+
+test result: ok. 160 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+# emend-calc tests on host: exit 0, 'test result: ok. 160 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target i686-unknown-linux-musl -p emend-calc --lib
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.82s
+     Running unittests src/lib.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/emend_calc-53f79667fb104274)
+
+running 160 tests
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::aggregate::tests::counta ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::edate_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::networkdays_reads_a_boolean_start_or_end_as_a_number ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::eomonth_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::functions::tests::abs ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::tests::a_merged_range_less_its_left_column_is_one_column ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::tests::a_merged_range_less_its_top_row_is_one_row ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_value ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::tests::a_merged_range_gives_its_top_left_cell_where_one_value_is_needed ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::tests::literals ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test parser::tests::each_literal_kind ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test parser::tests::each_refusal_class ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+
+test result: ok. 160 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+# emend-calc tests on i686-unknown-linux-musl: exit 0, 'test result: ok. 160 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p calc-survey
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.83s
+     Running unittests src/main.rs (<target-root>/main/debug/deps/calc_survey-35bf895378ebc40a)
+
+running 72 tests
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test compare::criteria::tests::an_operator_is_taken_off_and_the_rest_read_by_kind ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test compare::tests::a_gap_falls_in_one_band_each ... ok
+test compare::criteria::tests::the_criterion_arguments_of_each_function ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test byfunction::tests::a_name_a_table_or_a_function_outside_the_set_is_not_first_set ... ok
+test byfunction::tests::a_shared_member_calls_its_masters_functions ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test byfunction::tests::a_kept_plan_key_is_written_with_underscores_and_the_name_is_last ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test byfunction::tests::each_function_is_counted_once_per_cell_by_plan_and_producer ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test compare::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test compare::tests::a_shared_formula_is_moved_by_its_members_place ... ok
+test compare::tests::a_refused_call_is_named_only_when_it_is_one_of_the_52 ... ok
+test compare::tests::a_today_cell_is_a_formula_whose_whole_text_is_today ... ok
+test compare::tests::the_application_element_is_matched_by_its_exact_local_name ... ok
+test compare::tests::the_caller_gives_the_date_system_and_today ... ok
+test compare::tests::the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row ... ok
+test compare::tests::the_keys_are_fixed_and_name_every_class ... ok
+test compare::tests::a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted ... ok
+test compare::tests::differences_of_text_boolean_error_kind_and_error_against_value ... ok
+test compare::tests::the_producer_reader_skips_comments ... ok
+test compare::tests::the_raw_part_gives_hidden_rows_the_autofilter_and_cm ... ok
+test compare::tests::refusals_by_class_and_the_callers_reasons ... ok
+test compare::tests::precedents_are_read_from_each_kind_of_cached_value_and_another_sheet ... ok
+test compare::tests::the_stored_digits_of_a_numbers_text ... ok
+test compare::tests::only_the_plans_part2_cells_are_read ... ok
+test compare::tests::the_gap_against_the_operands_shows_cancellation ... ok
+test compare::tests::the_diagnosis_answers_a_for_an_error_against_a_text ... ok
+test compare::tests::the_digit_bands_by_outcome_and_of_the_precedents ... ok
+test byfunction::tests::the_printout_holds_ids_keys_counts_and_function_names_alone ... ok
+test compare::tests::the_criteria_operands_are_counted_by_kind ... ok
+test compare::tests::todays_date_is_the_number_every_today_cell_holds ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test compare::tests::the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test proof::tests::a_text_is_parsed_and_printed_back_equal_and_a_refusal_counted_by_class ... ok
+test proof::tests::the_keys_are_fixed_and_name_every_class ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_proof_prints_every_key_and_is_whole_only_with_no_unequal ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test compare::tests::the_printout_holds_ids_keys_and_counts_alone ... ok
+test compare::tests::agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds ... ok
+test compare::tests::the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals ... ok
+test compare::tests::the_second_set_cells_are_read_beside_the_others_members_included ... ok
+test compare::tests::the_survey_and_the_comparison_count_the_same_part2_cells ... ok
+test compare::tests::the_first_set_cells_are_read_beside_part_twos_members_included ... ok
+test compare::tests::the_producer_is_read_from_the_extended_properties ... ok
+test compare::tests::the_saved_day_is_read_from_the_modified_element ... ok
+test compare::tests::todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+# calc-survey tests on host: exit 0, 'test result: ok. 72 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target i686-unknown-linux-musl -p calc-survey
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.45s
+     Running unittests src/main.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/calc_survey-c068a0948c50f506)
+
+running 72 tests
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test compare::criteria::tests::an_operator_is_taken_off_and_the_rest_read_by_kind ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test compare::tests::a_gap_falls_in_one_band_each ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test compare::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test compare::tests::a_shared_formula_is_moved_by_its_members_place ... ok
+test compare::tests::a_today_cell_is_a_formula_whose_whole_text_is_today ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test compare::tests::a_refused_call_is_named_only_when_it_is_one_of_the_52 ... ok
+test compare::criteria::tests::the_criterion_arguments_of_each_function ... ok
+test byfunction::tests::a_kept_plan_key_is_written_with_underscores_and_the_name_is_last ... ok
+test compare::tests::the_application_element_is_matched_by_its_exact_local_name ... ok
+test compare::tests::the_caller_gives_the_date_system_and_today ... ok
+test byfunction::tests::a_shared_member_calls_its_masters_functions ... ok
+test byfunction::tests::a_name_a_table_or_a_function_outside_the_set_is_not_first_set ... ok
+test byfunction::tests::each_function_is_counted_once_per_cell_by_plan_and_producer ... ok
+test compare::tests::the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row ... ok
+test compare::tests::a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted ... ok
+test compare::tests::refusals_by_class_and_the_callers_reasons ... ok
+test compare::tests::agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds ... ok
+test compare::tests::the_producer_reader_skips_comments ... ok
+test compare::tests::the_gap_against_the_operands_shows_cancellation ... ok
+test compare::tests::only_the_plans_part2_cells_are_read ... ok
+test compare::tests::the_raw_part_gives_hidden_rows_the_autofilter_and_cm ... ok
+test compare::tests::precedents_are_read_from_each_kind_of_cached_value_and_another_sheet ... ok
+test compare::tests::the_stored_digits_of_a_numbers_text ... ok
+test compare::tests::differences_of_text_boolean_error_kind_and_error_against_value ... ok
+test compare::tests::the_diagnosis_answers_a_for_an_error_against_a_text ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test compare::tests::todays_date_is_the_number_every_today_cell_holds ... ok
+test compare::tests::the_digit_bands_by_outcome_and_of_the_precedents ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test compare::tests::the_keys_are_fixed_and_name_every_class ... ok
+test proof::tests::the_keys_are_fixed_and_name_every_class ... ok
+test proof::tests::a_text_is_parsed_and_printed_back_equal_and_a_refusal_counted_by_class ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test compare::tests::the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_proof_prints_every_key_and_is_whole_only_with_no_unequal ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test compare::tests::the_criteria_operands_are_counted_by_kind ... ok
+test byfunction::tests::the_printout_holds_ids_keys_counts_and_function_names_alone ... ok
+test compare::tests::the_printout_holds_ids_keys_and_counts_alone ... ok
+test compare::tests::the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals ... ok
+test compare::tests::the_survey_and_the_comparison_count_the_same_part2_cells ... ok
+test compare::tests::the_second_set_cells_are_read_beside_the_others_members_included ... ok
+test compare::tests::the_first_set_cells_are_read_beside_part_twos_members_included ... ok
+test compare::tests::the_producer_is_read_from_the_extended_properties ... ok
+test compare::tests::the_saved_day_is_read_from_the_modified_element ... ok
+test compare::tests::todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+# calc-survey tests on i686-unknown-linux-musl: exit 0, 'test result: ok. 72 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked -p ref-survey
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling ref-survey v0.1.0 (<repo>/tools/ref-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.31s
+     Running unittests src/main.rs (<target-root>/main/debug/deps/ref_survey-502e466b5fd5af0a)
+
+running 31 tests
+test autofit::tests::column_of_reads_the_letters ... ok
+test autofit::tests::a1_writes_the_reference_and_one_cell_keeps_that_cell_alone ... ok
+test autofit::tests::best_fit_cols_reads_the_flagged_cols_with_a_width ... ok
+test autofit::tests::cut_cols_takes_the_roots_one_cols_child_alone ... ok
+test autofit::tests::one_column_keeps_that_columns_cells_and_everything_else ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test lo::tests::a_list_folds_the_sheet_name_and_the_reference_and_keeps_dollars ... ok
+test lo::tests::a_differing_list_is_counted_by_kind_and_a_one_sided_text_apart ... ok
+test lo::tests::a_whole_axis_area_equals_its_short_form_in_the_comparison ... ok
+test lo::tests::a_text_on_one_side_only_is_counted_by_its_cause ... ok
+test lo::tests::an_area_over_a_whole_axis_reads_as_the_short_form ... ok
+test lo::tests::the_rule_cause_emend_rule_has_formula ... ok
+test lo::tests::the_rule_cause_emend_rule_no_formula ... ok
+test lo::tests::the_rule_cause_neither ... ok
+test lo::tests::the_rule_cause_second_no_ref ... ok
+test lo::tests::the_rule_cause_sqref_absent ... ok
+test lo_sheets::tests::a_link_on_one_side_only_has_its_cause ... ok
+test lo_sheets::tests::a_difference_in_a_qualifier_alone_has_its_kind ... ok
+test sheet_runs::tests::a_difference_in_quoting_alone_is_counted_apart ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test tests::an_unreadable_text_is_counted_and_not_equal ... ok
+test tests::a_fictional_worksheet_is_counted_by_place_and_form ... ok
+test sheet_runs::tests::a_qualifier_naming_the_removed_sheet_is_found ... ok
+test sheet_runs::tests::name_rule_keys_each_message_and_nothing_else ... ok
+test lo_sheets::tests::series_lists_are_compared_as_multisets ... ok
+test lo_sheets::tests::the_sheet_book_reads_its_links_and_series ... ok
+test lo_sheets::tests::series_naming_the_new_name_are_counted_on_a_rename ... ok
+test lo::tests::a_shared_member_reads_as_the_crate_writes_it_alone ... ok
+test lo::tests::the_generated_workbooks_open_and_each_has_a_sample_sheet ... ok
+test lo_sheets::tests::the_sheet_book_renames_and_removes_with_the_repair_on ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+# ref-survey tests on host: exit 0, 'test result: ok. 31 passed; 0 failed': as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo test --locked --target i686-unknown-linux-musl -p ref-survey
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling ref-survey v0.1.0 (<repo>/tools/ref-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.96s
+     Running unittests src/main.rs (<target-root>/main/i686-unknown-linux-musl/debug/deps/ref_survey-f6da60339045b4d3)
+
+running 31 tests
+test autofit::tests::column_of_reads_the_letters ... ok
+test autofit::tests::a1_writes_the_reference_and_one_cell_keeps_that_cell_alone ... ok
+test autofit::tests::cut_cols_takes_the_roots_one_cols_child_alone ... ok
+test autofit::tests::best_fit_cols_reads_the_flagged_cols_with_a_width ... ok
+test autofit::tests::one_column_keeps_that_columns_cells_and_everything_else ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test lo::tests::a_differing_list_is_counted_by_kind_and_a_one_sided_text_apart ... ok
+test lo::tests::a_list_folds_the_sheet_name_and_the_reference_and_keeps_dollars ... ok
+test lo::tests::a_whole_axis_area_equals_its_short_form_in_the_comparison ... ok
+test lo::tests::a_text_on_one_side_only_is_counted_by_its_cause ... ok
+test lo::tests::an_area_over_a_whole_axis_reads_as_the_short_form ... ok
+test lo::tests::the_rule_cause_emend_rule_has_formula ... ok
+test lo::tests::the_rule_cause_emend_rule_no_formula ... ok
+test lo::tests::the_rule_cause_neither ... ok
+test lo::tests::the_rule_cause_second_no_ref ... ok
+test lo::tests::the_rule_cause_sqref_absent ... ok
+test lo_sheets::tests::a_link_on_one_side_only_has_its_cause ... ok
+test lo_sheets::tests::series_lists_are_compared_as_multisets ... ok
+test lo_sheets::tests::a_difference_in_a_qualifier_alone_has_its_kind ... ok
+test sheet_runs::tests::a_qualifier_naming_the_removed_sheet_is_found ... ok
+test sheet_runs::tests::name_rule_keys_each_message_and_nothing_else ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test sheet_runs::tests::a_difference_in_quoting_alone_is_counted_apart ... ok
+test tests::an_unreadable_text_is_counted_and_not_equal ... ok
+test tests::a_fictional_worksheet_is_counted_by_place_and_form ... ok
+test lo_sheets::tests::the_sheet_book_reads_its_links_and_series ... ok
+test lo::tests::a_shared_member_reads_as_the_crate_writes_it_alone ... ok
+test lo_sheets::tests::series_naming_the_new_name_are_counted_on_a_rename ... ok
+test lo::tests::the_generated_workbooks_open_and_each_has_a_sample_sheet ... ok
+test lo_sheets::tests::the_sheet_book_renames_and_removes_with_the_repair_on ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+# ref-survey tests on i686-unknown-linux-musl: exit 0, 'test result: ok. 31 passed; 0 failed': as-expected
+# the lexer's set ran no repair test on either target (the repair tests run once, specs/0063 ruling W 6): as-expected
+# the repair set ran 31 repair tests on each target: as-expected
+# the fixture ctl-tests was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same test-result reading refuses a planted output with one failed: as-expected
+# ## the comparison against records/logs/m11p4-p3/compare.txt, byte for byte
+$ find <corpus> -maxdepth 1 -type f | wc -l
+39
+$ find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\.(xlsx|xlsm|xltx)' | wc -l
+39
+# the corpus directory directly holds 39 files, each named as a corpus workbook: as-expected
+# the record records/logs/m11p4-p3/compare.txt at HEAD has the sha256 7fc932cf3627d90fbc76af770d3c09241ad4112af7fbd4c624382c179a9b622f: as-expected
+$ CARGO_TARGET_DIR=<target-root>/main cargo build --locked --release -p calc-survey
+   Compiling crc32fast v1.5.2
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling cfg-if v1.0.4
+   Compiling zlib-rs v0.6.8
+   Compiling equivalent v1.0.2
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 14.77s
+# the calc-survey release build exits 0: as-expected
+$ <target-root>/main/release/calc-survey --compare <corpus> (stdout to <run>/compare.txt, not printed here; stderr below)
+# comparison exit status: 0; compare.txt: 1609 lines; sha256 7fc932cf3627d90fbc76af770d3c09241ad4112af7fbd4c624382c179a9b622f
+# the comparison exits 0 with nothing on stderr: as-expected
+# compare.txt is byte for byte the record's (cmp exit 0): as-expected
+# control: the same cmp refuses a planted copy with its first line changed (and the copy is not empty): as-expected
+# ## the core's budget probe (as specs/0060 measured it) for i686-unknown-linux-musl
+$ CARGO_TARGET_DIR=<target-root>/size cargo build --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl
+   Compiling crc32fast v1.5.2
+   Compiling cfg-if v1.0.4
+   Compiling memchr v2.8.3
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling zlib-rs v0.6.8
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 6.93s
+# the zipxml build exits 0 with no warning: as-expected
+$ size -A <target-root>/size/i686-unknown-linux-musl/size/probe-zip-xml
+<target-root>/size/i686-unknown-linux-musl/size/probe-zip-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+# the zipxml figure was read (digits) and the binary is stripped: as-expected
+$ CARGO_TARGET_DIR=<target-root>/size cargo build --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.46s
+# the format build exits 0 with no warning: as-expected
+$ size -A <target-root>/size/i686-unknown-linux-musl/size/probe-emend-format-write-xml
+<target-root>/size/i686-unknown-linux-musl/size/probe-emend-format-write-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771795   134516752
+.fini                     7   135288547
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989576
+
+
+# the format figure was read (digits) and the binary is stripped: as-expected
+# the fixture ctl-size was written as meant (not empty, bytes equal the format's): as-expected
+# control: the readers take exactly 12345 and one symbol section from a planted size output: as-expected
+# the budget: probe-emend-format-write-xml 989576 - probe-zip-xml 533216 = 456360
+# the core's budget is 456360: as-expected
+# ## the repository's visibility
+$ gh repo view --json visibility
+{"visibility":"PUBLIC"}
+# gh repo view exits 0: as-expected
+# the reader visibility over repo.json exits 0: as-expected
+# the repository is PUBLIC: as-expected
+# the fixture ctl-repo.json was written as meant (not empty, bytes equal the format's): as-expected
+# the reader visibility over ctl-repo.json exits 0: as-expected
+# control: the reader reads a planted PRIVATE exactly, and the check refuses it: as-expected
+# ## the local tags unchanged (this close-out makes none)
+$ git tag -l
+v0.1.0
+v0.1.1
+v0.1.2
+v0.2.0
+# the local tags are exactly: refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 : as-expected
+# the fixture ctl-ltags was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same reading of a planted list with a fifth tag is refused: as-expected
+# ## the email pattern of scripts/privacy.sh over this script's own text
+$ grep -n -E '<EMAIL_RE>' <phase>/scripts/close.sh
+# this script's text holds no string the pattern matches (grep exit 1, no line): as-expected
+# the fixture ctl-email was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same pattern finds the identity control's assembled address in a planted file: as-expected
+# ## the tree at the end
+$ git status --porcelain
+# the tree is clean at the end (no status line): as-expected
+# the fixture ctl-status was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same reading of a planted status line gives exactly 14 bytes, and of a missing file 'missing': as-expected
+# HEAD did not move during the run: as-expected
+# ## the tool guard
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# control: this mode's tool list is not empty (30 tools) and the guard passes it: as-expected
+# ## the run's outputs hold no warning that a command substitution dropped a NUL byte (specs/0054 ruling F 1)
+$ grep -r -l -F '<the warning: "ignored null" and " byte", joined>' <run> --exclude-dir=arch (the extracted archive holds the repository's records, which quote it)
+# no output file of the run holds the warning, this log so far included (grep exit 1, no line): as-expected
+# the fixture warn.txt was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same grep over a planted directory finds the planted warning: as-expected
+# ## this log so far, under the two home-path patterns (specs/0063 rulings U 2 and W 6)
+# the first pattern finds 0 line(s) of this log so far
+# the first pattern finds 0 lines of this log so far: as-expected
+# the second pattern (a real path) finds 0 lines of this log so far: as-expected
+# ## summary
+# checks and controls as expected: 215
+# checks and controls not as expected: 0
+# FINDING lines: 0
+# run ended 2026-12-13T18:21:31Z
+# pre log checks all as expected: yes
+# ## the run's target removed (specs/0060 ruling E 3)
+$ du -s -B1 <target-root>
+5365121024	<target-root>
+$ rm -r "${TR:?}"
+# the run's target is removed: yes
+# script exit status: 0
+# home paths in the whole log above (the home directory followed by /; the first pattern; the second): 0; 0; 0
