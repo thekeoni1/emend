@@ -36,7 +36,8 @@
 //! - `IF(x, then, else)`: the logical of `x` takes `then` or `else`; the
 //!   one taken is the result as it is, a reference included.
 //! - `IFERROR(x, alternative)`: `x`'s value, or `alternative` when it is
-//!   an error.
+//!   an error. The kept value is one value; the alternative is given as it
+//!   is, an area included, as `IF`'s branch is.
 //! - `CHOOSE(i, v1, ...)`: `i` read as a number and truncated toward 0
 //!   picks one of the values; outside 1 to their count it is `#VALUE!`.
 //! - `ISNUMBER(x)`: whether `x`'s value is a number; never an error.
@@ -51,9 +52,10 @@
 //!   to 15 significant digits, as Excel shows it, and that decimal is then
 //!   rounded half away from 0, so `ROUND(2.675,2)` is 2.68 though the
 //!   double is below 2.675. Negative digits round to tens, hundreds and so
-//!   on (`ROUND(1250,-2)` is 1300); a rounding to more digits than 15
-//!   significant gives the number unchanged; one to fewer than the first
-//!   gives 0.
+//!   on (`ROUND(1250,-2)` is 1300); a rounding to exactly 15 significant
+//!   digits gives that 15-digit decimal (`ROUND(0.1+0.2,15)` is 0.3); one
+//!   to more than 15 gives the number unchanged; one to fewer than the
+//!   first gives 0. A result past the largest double is `#NUM!`.
 //! - `MOD`: the result has the divisor's sign: the remainder of the
 //!   division, exact as the doubles give it, plus the divisor when the
 //!   signs differ, so `MOD(-1E-20,1)` is 1. A divisor of 0 is `#DIV/0!`.
@@ -287,8 +289,13 @@ fn round(n: f64, digits: f64) -> Value {
     // The number is 0.f1 f2 ... f15 times 10 to (exponent + 1); keep is
     // how many of the figures stay.
     let keep = exponent + 1 + digits;
-    if keep >= figures.len() as i64 {
+    if keep > figures.len() as i64 {
         return Value::number(n);
+    }
+    if keep == figures.len() as i64 {
+        // Exactly the 15 figures: the 15-digit decimal itself.
+        let decimal: f64 = printed.parse().unwrap_or(f64::INFINITY);
+        return Value::number(decimal.copysign(n));
     }
     if keep < 0 {
         return Value::Number(0.0);

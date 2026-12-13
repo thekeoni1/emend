@@ -216,7 +216,8 @@ impl Area {
     /// The area of cells `rows` by `columns` whose top left is at `row`
     /// and `column` of this one (each from 1, and may be outside it), as a
     /// function that gives a reference makes one; `None` when this is not
-    /// an area of cells or the result leaves the sheet.
+    /// an area of cells, `rows` or `columns` is 0, or the result leaves the
+    /// sheet.
     pub fn sub_area(&self, row: i64, column: i64, rows: u32, columns: u32) -> Option<Area> {
         let Source::Cells {
             sheet, top, left, ..

@@ -259,6 +259,19 @@ fn round_half_away_from_zero_at_fifteen_digits() {
     assert_eq!(ev("ROUND(\"x\",2)"), V);
     assert_eq!(ev("ROUND(#N/A,#DIV/0!)"), NA);
     assert_eq!(ev("ROUND(1.5,)"), "2");
+    // Specs/0063 ruling G 1: exactly 15 significant digits kept gives the
+    // 15-digit decimal; 14 rounds at the 15th; 16 leaves the double.
+    let raw = |text: &str| match eval_in(&mut Grid::default(), text) {
+        Ok(Value::Number(n)) => n,
+        other => panic!("{text:?}: {other:?}"),
+    };
+    let above = 0.1 + 0.2;
+    assert!(above > 0.3);
+    assert_eq!(raw("ROUND(0.1+0.2,14)"), 0.3);
+    assert_eq!(raw("ROUND(0.1+0.2,15)"), 0.3);
+    assert_eq!(raw("ROUND(0.1+0.2,16)"), above);
+    assert_eq!(raw("ROUND(-(0.1+0.2),15)"), -0.3);
+    assert_eq!(raw("ROUND(12345678901234.56,1)"), 12_345_678_901_234.6);
     // A rounding past the largest double is #NUM!.
     assert_eq!(ev("ROUND(1.7976931348623157E308,-308)"), "#NUM!");
 }
