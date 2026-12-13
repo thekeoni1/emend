@@ -30,6 +30,15 @@ pub(crate) struct Grid {
     pub(crate) epoch: Option<Epoch>,
     /// Today's serial, when given.
     pub(crate) today: Option<f64>,
+    /// Defined names by (sheet name, "" for the workbook's; name in upper
+    /// case) to their text. Besides these, the name `Bad` always gives
+    /// `1+`, a text the parser refuses.
+    pub(crate) names: HashMap<(String, String), String>,
+    /// Tables by name in upper case; the one under "" is the table that
+    /// holds the calling cell.
+    pub(crate) tables: HashMap<String, Table>,
+    /// Every name asked, as (sheet name or "", the name as written).
+    pub(crate) names_asked: Vec<(String, String)>,
 }
 
 impl Grid {
@@ -40,6 +49,19 @@ impl Grid {
 
     pub(crate) fn at(mut self, row: u32, column: u32) -> Grid {
         self.own = Some((row, column));
+        self
+    }
+
+    /// A defined name of a sheet ("" for the workbook's).
+    pub(crate) fn name(mut self, sheet: &str, name: &str, text: &str) -> Grid {
+        self.names
+            .insert((sheet.to_string(), name.to_uppercase()), text.to_string());
+        self
+    }
+
+    /// A table, by its name ("" for the one that holds the calling cell).
+    pub(crate) fn table(mut self, name: &str, table: Table) -> Grid {
+        self.tables.insert(name.to_uppercase(), table);
         self
     }
 }
@@ -93,6 +115,25 @@ impl Cells for Grid {
 
     fn today(&self) -> Option<f64> {
         self.today
+    }
+
+    fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
+        let sheet = sheet.map_or(String::new(), |s| s.name.clone());
+        self.names_asked.push((sheet.clone(), name.to_string()));
+        if name.eq_ignore_ascii_case("Bad") {
+            return Some("1+".to_string());
+        }
+        let upper = name.to_uppercase();
+        self.names
+            .get(&(sheet, upper.clone()))
+            .or_else(|| self.names.get(&(String::new(), upper)))
+            .cloned()
+    }
+
+    fn table(&mut self, name: Option<&str>) -> Option<Table> {
+        self.tables
+            .get(&name.map_or(String::new(), str::to_uppercase))
+            .cloned()
     }
 
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
@@ -587,7 +628,7 @@ fn a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked() {
 #[test]
 fn each_refusal_class() {
     let cases: &[(&str, Class, usize)] = &[
-        ("1+Rate", Class::Name, 2),
+        ("1+Bad", Class::Name, 2),
         ("Table1[Amount]*2", Class::Table, 0),
         ("{1,2}", Class::Array, 0),
         ("A1:B2", Class::Area, 0),
@@ -675,7 +716,7 @@ fn each_refusal_class() {
 
 #[test]
 fn the_first_refusal_in_evaluation_order_is_returned() {
-    assert_eq!(refused("Rate+NOPE(1)").class, Class::Name);
+    assert_eq!(refused("Bad+NOPE(1)").class, Class::Name);
     assert_eq!(refused("1/0+NOPE(1)").class, Class::Function);
 }
 
@@ -843,8 +884,8 @@ fn if_iferror_and_choose_take_only_their_branch() {
     assert_eq!(ev("IF(FALSE,NOPE(1),2)"), "2");
     assert_eq!(ev("IFERROR(5,Table1[x])"), "5");
     assert_eq!(ev("CHOOSE(2,Rate,3,NOPE(1))"), "3");
-    assert_eq!(refused("IF(TRUE,Rate,1)").class, Class::Name);
-    assert_eq!(refused("IFERROR(1/0,Rate)").class, Class::Name);
+    assert_eq!(refused("IF(TRUE,Bad,1)").class, Class::Name);
+    assert_eq!(refused("IFERROR(1/0,Bad)").class, Class::Name);
     assert_eq!(refused("CHOOSE(1,NOPE(1),3)").class, Class::Function);
     // A cell in a branch not taken is not asked.
     let mut grid = Grid::default();

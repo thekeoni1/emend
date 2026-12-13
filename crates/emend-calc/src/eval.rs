@@ -30,6 +30,12 @@
 //!   the smallest area holding both. An error operand is the result, the
 //!   left first; any other operand, or two sheets, is `#VALUE!`. The
 //!   formula's own sheet unnamed and the same sheet named are taken as two.
+//! - A defined name ([`names`]): its text, asked of the caller
+//!   ([`Cells::name`]), is read at the calling cell as if written there; a
+//!   reference in it gives its area, as a written reference does, and a
+//!   relative one is read from cell A1 (`specs/0065` ruling D 3).
+//! - A table reference ([`table`]): the area of the table the caller gives
+//!   ([`Cells::table`]) that its form names (ruling D 4).
 //! - A call of one of the functions of [`functions`].
 //! - Parentheses; the prefix `+` and `-`; the percent `%`; `^`, `*`, `/`,
 //!   `+`, `-`; `&`; `=`, `<>`, `<`, `<=`, `>`, `>=`. Coercion is
@@ -96,12 +102,16 @@ pub mod criteria;
 pub mod dates;
 pub mod functions;
 pub mod lookup;
+pub mod names;
 pub mod numeric;
+pub mod table;
 pub mod text;
 
 pub use area::Area;
 use area::{Located, MAX_COLUMN, MAX_ROW};
 use functions::Function;
+use names::{Names, State};
+pub use table::Table;
 
 /// The sheet a reference names, as written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,6 +125,19 @@ pub struct Sheet {
     pub name: String,
     /// One sheet, a sheet range, or no sheet.
     pub sheets: Sheets,
+}
+
+impl Sheet {
+    /// One sheet of the formula's own workbook, by its name as the
+    /// workbook writes it, for a caller that gives a [`Table`] on another
+    /// sheet.
+    pub fn named(name: &str) -> Sheet {
+        Sheet {
+            workbook: None,
+            name: name.to_string(),
+            sheets: Sheets::One,
+        }
+    }
 }
 
 /// A cell a formula reads.
@@ -202,6 +225,27 @@ pub trait Cells {
     fn today(&self) -> Option<f64> {
         None
     }
+
+    /// The text of a defined name, as the workbook stores it with no
+    /// leading `=` (`specs/0065` ruling D 2): asked by the name as written
+    /// (`name`, its qualifier not included) and the sheet its qualifier
+    /// names (`sheet`), `None` when it has none, for the calling cell's
+    /// sheet. The caller applies the scope rule, the sheet's name before
+    /// the workbook's. `None`, the default, when it gives nothing: then
+    /// the name is `#NAME?`, or a table's name alone ([`names`]).
+    fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
+        let _ = (sheet, name);
+        None
+    }
+
+    /// A table (`specs/0065` ruling D 2): asked by its name as written, or
+    /// with `None` for the table that holds the calling cell. `None`, the
+    /// default, when it gives nothing: then the reference is refused as
+    /// [`Class::Table`] ([`table`]).
+    fn table(&mut self, name: Option<&str>) -> Option<Table> {
+        let _ = name;
+        None
+    }
 }
 
 /// A row's state, as [`Cells::row_state`] gives it.
@@ -224,9 +268,13 @@ pub enum Class {
     /// A call of a function outside the set ([`Refusal::function`] holds
     /// its name).
     Function,
-    /// A defined name.
+    /// A defined name not read: its text refused by the parser, a reference
+    /// in it with no sheet, a relative one with the calling cell not known,
+    /// a chain of names too deep or one that reaches itself, or a qualifier
+    /// the caller is not asked about ([`names`]).
     Name,
-    /// A structured (table) reference.
+    /// A structured (table) reference not read: a table the caller does
+    /// not give or a form not read ([`table`]).
     Table,
     /// An array constant.
     Array,
@@ -356,14 +404,20 @@ pub(crate) enum Item {
     Missing,
 }
 
+/// Where an expression is read: in the formula's own text (`None`), or in
+/// a defined name's, with the byte offset of the formula's name token
+/// that reached it. Every refusal and area found in a name's text is
+/// placed at that token.
+type Ctx = Option<usize>;
+
 /// What waits to be done.
 enum Task<'a> {
     /// Evaluate an expression and push its item.
-    Eval(&'a Expr),
+    Eval(&'a Expr, Ctx),
     /// Push an empty argument.
     Missing,
     /// Apply prefix operators, the last written first, to the top value.
-    Prefix(&'a [(Token, Prefix)]),
+    Prefix(&'a [(Token, Prefix)], Ctx),
     /// Divide the top value by 100 this many times; the byte offset of the
     /// first `%`.
     Percent(usize, usize),
@@ -374,12 +428,12 @@ enum Task<'a> {
     /// of its name.
     Apply(Function, usize, usize),
     /// `IF`'s condition is on top: take a branch.
-    If(&'a [Argument]),
+    If(&'a [Argument], Ctx),
     /// `IFERROR`'s value is on top: keep it, or take the alternative.
-    IfError(&'a [Argument]),
+    IfError(&'a [Argument], Ctx),
     /// `CHOOSE`'s index is on top: take a value; the byte offset of its
     /// name.
-    Choose(&'a [Argument], usize),
+    Choose(&'a [Argument], usize, Ctx),
 }
 
 /// A formula's value, its cells read through `cells`.
@@ -389,16 +443,25 @@ enum Task<'a> {
 /// A [`Refusal`] for what this part does not evaluate, or a cell the
 /// caller refused.
 pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<Value, Refusal> {
-    let mut tasks = vec![Task::Eval(&formula.expr)];
+    let names = Names::resolve(formula, cells);
+    let own = cells.own_cell();
+    let mut tasks = vec![Task::Eval(&formula.expr, None)];
     let mut items: Vec<Item> = Vec::new();
     while let Some(task) = tasks.pop() {
         match task {
-            Task::Eval(expr) => eval_one(expr, &mut tasks, &mut items)?,
+            Task::Eval(expr, ctx) => {
+                let read = Read {
+                    names: &names,
+                    own,
+                    ctx,
+                };
+                eval_one(expr, &read, cells, &mut tasks, &mut items)?;
+            }
             Task::Missing => items.push(Item::Missing),
-            Task::Prefix(ops) => {
+            Task::Prefix(ops, ctx) => {
                 let mut v = scalar(pop(&mut items), cells)?;
                 for (token, op) in ops.iter().rev() {
-                    v = prefix(*op, v, token.at, cells)?;
+                    v = prefix(*op, v, ctx.unwrap_or(token.at), cells)?;
                 }
                 items.push(Item::Value(v));
             }
@@ -428,30 +491,30 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 let args = items.split_off(items.len().saturating_sub(count));
                 items.push(functions::apply(f, args, at, cells)?);
             }
-            Task::If(args) => {
+            Task::If(args, ctx) => {
                 let condition = scalar(pop(&mut items), cells)?;
                 match functions::logical(&condition) {
                     Err(e) => items.push(Item::Value(Value::Error(e))),
                     Ok(b) => {
                         let taken = if b { 1 } else { 2 };
                         match args.get(taken) {
-                            Some(arg) => branch(arg, &mut tasks, &mut items),
+                            Some(arg) => branch(arg, ctx, &mut tasks, &mut items),
                             None => items.push(Item::Value(Value::Boolean(false))),
                         }
                     }
                 }
             }
-            Task::IfError(args) => {
+            Task::IfError(args, ctx) => {
                 let v = match pop(&mut items) {
                     Item::Missing => Value::Number(0.0),
                     item => scalar(item, cells)?,
                 };
                 match (&v, args.get(1)) {
-                    (Value::Error(_), Some(arg)) => branch(arg, &mut tasks, &mut items),
+                    (Value::Error(_), Some(arg)) => branch(arg, ctx, &mut tasks, &mut items),
                     _ => items.push(Item::Value(v)),
                 }
             }
-            Task::Choose(args, at) => {
+            Task::Choose(args, at, ctx) => {
                 let index = scalar(pop(&mut items), cells)?;
                 match number(&index, at, cells)? {
                     Err(e) => items.push(Item::Value(Value::Error(e))),
@@ -459,7 +522,7 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                         let n = n.trunc();
                         let count = args.len() - 1;
                         if n >= 1.0 && n <= count as f64 {
-                            branch(&args[n as usize], &mut tasks, &mut items);
+                            branch(&args[n as usize], ctx, &mut tasks, &mut items);
                         } else {
                             items.push(Item::Value(Value::Error(ErrorValue::Value)));
                         }
@@ -481,9 +544,9 @@ fn pop(items: &mut Vec<Item>) -> Item {
 
 /// A branch of `IF`, `IFERROR` or `CHOOSE` is taken: its expression is
 /// evaluated, or one written empty is 0.
-fn branch<'a>(arg: &'a Argument, tasks: &mut Vec<Task<'a>>, items: &mut Vec<Item>) {
+fn branch<'a>(arg: &'a Argument, ctx: Ctx, tasks: &mut Vec<Task<'a>>, items: &mut Vec<Item>) {
     match &arg.value {
-        Some(expr) => tasks.push(Task::Eval(expr)),
+        Some(expr) => tasks.push(Task::Eval(expr, ctx)),
         None => items.push(Item::Value(Value::Number(0.0))),
     }
 }
@@ -578,13 +641,31 @@ pub(crate) fn extent_of<C: Cells + ?Sized>(
         .map_err(|_| refuse(Class::UnboundedArea, at))
 }
 
+/// What an expression is read with: the names the formula reaches, its own
+/// cell, and where it is read ([`Ctx`]).
+struct Read<'n> {
+    names: &'n Names,
+    own: Option<(u32, u32)>,
+    ctx: Ctx,
+}
+
+impl Read<'_> {
+    /// The byte offset a refusal or an area found at a token is placed at.
+    fn at(&self, token_at: usize) -> usize {
+        self.ctx.unwrap_or(token_at)
+    }
+}
+
 /// One expression: a leaf's item is pushed; an operator's or a call's work
 /// is pushed on the task stack.
-fn eval_one<'a>(
+fn eval_one<'a, C: Cells + ?Sized>(
     expr: &'a Expr,
+    read: &Read<'a>,
+    cells: &mut C,
     tasks: &mut Vec<Task<'a>>,
     items: &mut Vec<Item>,
 ) -> Result<(), Refusal> {
+    let ctx = read.ctx;
     match expr {
         Expr::Number(t) => items.push(Item::Value(
             t.text
@@ -606,6 +687,7 @@ fn eval_one<'a>(
             reference,
             qualifier,
         } => {
+            let at = read.at(token.at);
             if qualifier
                 .as_ref()
                 .is_some_and(|q| q.sheets == Sheets::Deleted)
@@ -613,26 +695,83 @@ fn eval_one<'a>(
                 items.push(Item::Value(Value::Error(ErrorValue::Ref)));
                 return Ok(());
             }
+            let mut shift = None;
+            if ctx.is_some() {
+                // In a name's text (ruling D 3): a reference names its sheet,
+                // and a relative one is read from A1 at the calling cell.
+                if qualifier.is_none() {
+                    return Err(refuse(Class::Name, at));
+                }
+                if reference.components.iter().any(|c| !c.absolute) {
+                    match read.own {
+                        Some((row, column)) => shift = Some((row - 1, column - 1)),
+                        None => return Err(refuse(Class::Name, at)),
+                    }
+                }
+            }
             let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
-            items.push(Item::Area(area_of(sheet, reference), token.at));
+            items.push(Item::Area(area_of(sheet, reference, shift), at));
         }
-        Expr::Structured { token, .. } => return Err(refuse(Class::Table, token.at)),
-        Expr::Name { token, .. } => return Err(refuse(Class::Name, token.at)),
+        Expr::Structured { token, qualifier } => {
+            let at = read.at(token.at);
+            let found = if qualifier.is_some() {
+                None
+            } else {
+                table::split(&token.text)
+                    .and_then(|(name, spec)| cells.table(name).map(|t| (t, spec)))
+            };
+            let Some((t, spec)) = found else {
+                return Err(refuse(Class::Table, at));
+            };
+            push_table(&t, &spec, read.own, at, items)?;
+        }
+        Expr::Name { token, qualifier } => {
+            let at = read.at(token.at);
+            let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
+            if sheet.as_ref().is_some_and(|s| s.sheets == Sheets::Deleted) {
+                items.push(Item::Value(Value::Error(ErrorValue::Ref)));
+                return Ok(());
+            }
+            if !names::asked(sheet.as_ref()) {
+                return Err(refuse(Class::Name, at));
+            }
+            let written = own_text(token, qualifier.as_ref());
+            match read.names.get(sheet.as_ref(), written) {
+                Some(State::Body { formula, relative }) => {
+                    if *relative && read.own.is_none() {
+                        return Err(refuse(Class::Name, at));
+                    }
+                    tasks.push(Task::Eval(&formula.expr, Some(at)));
+                }
+                Some(State::Missing) => {
+                    // A table's name alone gives its data.
+                    match sheet
+                        .is_none()
+                        .then(|| cells.table(Some(written)))
+                        .flatten()
+                    {
+                        Some(t) => push_table(&t, &table::Spec::data(), read.own, at, items)?,
+                        None => items.push(Item::Value(Value::Error(ErrorValue::Name))),
+                    }
+                }
+                Some(State::Refused) | None => return Err(refuse(Class::Name, at)),
+            }
+        }
         Expr::Call {
             name,
             qualifier,
             arguments,
             ..
-        } => call(name, qualifier.is_some(), arguments, tasks)?,
-        Expr::Array(array) => return Err(refuse(Class::Array, array.open.at)),
-        Expr::Group { inner, .. } => tasks.push(Task::Eval(inner)),
+        } => call(name, qualifier.is_some(), arguments, tasks, ctx)?,
+        Expr::Array(array) => return Err(refuse(Class::Array, read.at(array.open.at))),
+        Expr::Group { inner, .. } => tasks.push(Task::Eval(inner, ctx)),
         Expr::Prefix { ops, operand } => {
-            tasks.push(Task::Prefix(ops));
-            tasks.push(Task::Eval(operand));
+            tasks.push(Task::Prefix(ops, ctx));
+            tasks.push(Task::Eval(operand, ctx));
         }
         Expr::Percent { operand, ops } => {
-            tasks.push(Task::Percent(ops.len(), ops[0].at));
-            tasks.push(Task::Eval(operand));
+            tasks.push(Task::Percent(ops.len(), read.at(ops[0].at)));
+            tasks.push(Task::Eval(operand, ctx));
         }
         Expr::Chain { first, steps } => {
             for step in steps {
@@ -642,15 +781,31 @@ fn eval_one<'a>(
                     _ => None,
                 };
                 if let Some(class) = class {
-                    return Err(refuse(class, step.op.at));
+                    return Err(refuse(class, read.at(step.op.at)));
                 }
             }
             for step in steps.iter().rev() {
-                tasks.push(Task::Binary(step.kind, step.op.at));
-                tasks.push(Task::Eval(&step.right));
+                tasks.push(Task::Binary(step.kind, read.at(step.op.at)));
+                tasks.push(Task::Eval(&step.right, ctx));
             }
-            tasks.push(Task::Eval(first));
+            tasks.push(Task::Eval(first, ctx));
         }
+    }
+    Ok(())
+}
+
+/// A table reference's item pushed: its area, or the error it gives.
+fn push_table(
+    t: &Table,
+    spec: &table::Spec,
+    own: Option<(u32, u32)>,
+    at: usize,
+    items: &mut Vec<Item>,
+) -> Result<(), Refusal> {
+    match table::area(t, spec, own) {
+        table::Got::Area(area) => items.push(Item::Area(area, at)),
+        table::Got::Error(e) => items.push(Item::Value(Value::Error(e))),
+        table::Got::Refused => return Err(refuse(Class::Table, at)),
     }
     Ok(())
 }
@@ -661,7 +816,9 @@ fn call<'a>(
     qualified: bool,
     arguments: &'a [Argument],
     tasks: &mut Vec<Task<'a>>,
+    ctx: Ctx,
 ) -> Result<(), Refusal> {
+    let at = ctx.unwrap_or(name.at);
     let upper = name.text.to_ascii_uppercase();
     let found = if qualified {
         None
@@ -669,10 +826,10 @@ fn call<'a>(
         functions::find(&upper)
     };
     let Some((f, fewest, most)) = found else {
-        return Err(functions::refused(Class::Function, name.at, &upper));
+        return Err(functions::refused(Class::Function, at, &upper));
     };
     if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
-        return Err(functions::refused(Class::ArgumentCount, name.at, &upper));
+        return Err(functions::refused(Class::ArgumentCount, at, &upper));
     }
     // Arguments Excel reads as arrays (specs/0063 rulings I 1, K 2 and
     // L 3).
@@ -688,18 +845,18 @@ fn call<'a>(
         .enumerate()
         .any(|(i, arg)| as_array(i) && arg.value.as_ref().is_some_and(|e| !read_as_array(e)))
     {
-        return Err(functions::refused(Class::ArrayArgument, name.at, &upper));
+        return Err(functions::refused(Class::ArrayArgument, at, &upper));
     }
     let push = |arg: &'a Argument, tasks: &mut Vec<Task<'a>>| match &arg.value {
-        Some(expr) => tasks.push(Task::Eval(expr)),
+        Some(expr) => tasks.push(Task::Eval(expr, ctx)),
         None => tasks.push(Task::Missing),
     };
     match f {
-        Function::If => tasks.push(Task::If(arguments)),
-        Function::IfError => tasks.push(Task::IfError(arguments)),
-        Function::Choose => tasks.push(Task::Choose(arguments, name.at)),
+        Function::If => tasks.push(Task::If(arguments, ctx)),
+        Function::IfError => tasks.push(Task::IfError(arguments, ctx)),
+        Function::Choose => tasks.push(Task::Choose(arguments, at, ctx)),
         _ => {
-            tasks.push(Task::Apply(f, arguments.len(), name.at));
+            tasks.push(Task::Apply(f, arguments.len(), at));
             for arg in arguments.iter().rev() {
                 push(arg, tasks);
             }
@@ -748,9 +905,9 @@ fn holds_no_reference(expr: &Expr) -> bool {
 
 /// Whether an expression is a reference, a name, a table reference, those
 /// joined by the range operator, a literal, or one of those in parentheses.
-/// A name and a table reference pass, to be refused as `name` and `table`
-/// when reached (planning's ruling K 2). Read with a stack of its own, not
-/// recursion.
+/// A name and a table reference pass (planning's ruling K 2): each gives
+/// the area or the value it names when reached. Read with a stack of its
+/// own, not recursion.
 fn reference_or_literal(expr: &Expr) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
@@ -773,14 +930,31 @@ fn reference_or_literal(expr: &Expr) -> bool {
     true
 }
 
-/// The area a reference names.
-fn area_of(sheet: Option<Sheet>, reference: &emend::refs::Reference) -> Area {
+/// The area a reference names; in a name's text, `shift` moves each
+/// component not held by `$` by (rows, columns), wrapping at the sheet's
+/// edge (ruling D 3).
+fn area_of(
+    sheet: Option<Sheet>,
+    reference: &emend::refs::Reference,
+    shift: Option<(u32, u32)>,
+) -> Area {
     let of = |axis| {
         reference
             .components
             .iter()
             .filter(move |c| c.axis == axis)
-            .map(|c| c.index)
+            .map(move |c| match shift {
+                Some((rows, columns)) if !c.absolute => {
+                    let (by, max) = if axis == Axis::Row {
+                        (rows, MAX_ROW)
+                    } else {
+                        (columns, MAX_COLUMN)
+                    };
+                    let moved = (u64::from(c.index) - 1 + u64::from(by)) % u64::from(max) + 1;
+                    u32::try_from(moved).unwrap_or(c.index)
+                }
+                _ => c.index,
+            })
     };
     let mut rows = of(Axis::Row);
     let mut columns = of(Axis::Column);

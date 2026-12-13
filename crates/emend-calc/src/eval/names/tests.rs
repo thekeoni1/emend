@@ -1,0 +1,182 @@
+//! Tests of defined names (`specs/0065` ruling D 3). No corpus is read.
+
+use crate::eval::tests::{Grid, eval_in, show};
+use crate::eval::{Class, Table};
+use crate::value::Value;
+
+fn ev(grid: &mut Grid, text: &str) -> String {
+    show(&eval_in(grid, text).unwrap_or_else(|r| panic!("{text:?}: {r:?}")))
+}
+
+fn class(grid: &mut Grid, text: &str) -> Class {
+    match eval_in(grid, text) {
+        Ok(v) => panic!("{text:?} evaluated to {}", show(&v)),
+        Err(r) => r.class,
+    }
+}
+
+/// Data!A1:A3 hold 1, 2, 3; Data!B1:B3 hold 10, 20, 30.
+fn data() -> Grid {
+    let mut g = Grid::default();
+    for row in 1..=3 {
+        g = g.with("Data", row, 1, Value::Number(f64::from(row))).with(
+            "Data",
+            row,
+            2,
+            Value::Number(f64::from(row * 10)),
+        );
+    }
+    g
+}
+
+#[test]
+fn a_name_whose_text_is_a_reference_is_read_as_one() {
+    let mut g = data().name("", "Amounts", "Data!$A$1:$A$3").at(2, 5);
+    assert_eq!(ev(&mut g, "SUM(Amounts)"), "6");
+    assert_eq!(ev(&mut g, "ROWS(Amounts)"), "3");
+    assert_eq!(ev(&mut g, "INDEX(Amounts,3)"), "3");
+    assert_eq!(ev(&mut g, "SUM(Data!$B$1:Amounts)"), "66");
+    // Implicit intersection on the calling cell's row.
+    assert_eq!(ev(&mut g, "Amounts*10"), "20");
+    let mut g = data().name("", "One", "Data!$B$2");
+    assert_eq!(ev(&mut g, "One+1"), "21");
+}
+
+#[test]
+fn a_name_whose_text_is_a_value_or_a_formula() {
+    let mut g = data()
+        .name("", "Rate", "0.5")
+        .name("", "Twice", "Rate*2")
+        .name("", "Gone", "#REF!")
+        .name("", "Label", "\"a\"&\"b\"")
+        .name("", "Total", "SUM(Data!$A$1:$A$3)");
+    assert_eq!(ev(&mut g, "Twice*10"), "10");
+    assert_eq!(ev(&mut g, "Gone"), "#REF!");
+    assert_eq!(ev(&mut g, "Label"), "\"ab\"");
+    assert_eq!(ev(&mut g, "Total+rate"), "6.5");
+}
+
+#[test]
+fn a_name_is_asked_with_its_qualifiers_sheet_and_once() {
+    let mut g = data()
+        .name("Data", "Local", "Data!$A$2")
+        .name("", "Rate", "2");
+    assert_eq!(ev(&mut g, "Data!Local+Rate+Rate"), "6");
+    // Each asked once, in no stated order.
+    g.names_asked.sort();
+    assert_eq!(
+        g.names_asked,
+        vec![
+            (String::new(), "Rate".to_string()),
+            ("Data".to_string(), "Local".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_name_the_caller_does_not_give_is_name_error() {
+    let mut g = Grid::default();
+    assert_eq!(ev(&mut g, "Nowhere"), "#NAME?");
+    assert_eq!(ev(&mut g, "ISNUMBER(Nowhere)"), "FALSE");
+}
+
+#[test]
+fn a_relative_reference_in_a_name_is_read_from_a1_at_the_calling_cell() {
+    // Used at row 3, column 2: one column right and two rows down.
+    let mut g = data().name("", "Here", "Data!A1").at(3, 2);
+    assert_eq!(ev(&mut g, "Here"), "30");
+    // Mixed: the column held.
+    let mut g = data().name("", "Left", "Data!$A1").at(2, 9);
+    assert_eq!(ev(&mut g, "Left"), "2");
+    // Wrapping at the grid's edge: the last row moves to row 2, the last
+    // column to column A.
+    let mut g = data().name("", "Up", "Data!A1048576").at(3, 1);
+    assert_eq!(ev(&mut g, "Up"), "2");
+    let mut g = data().name("", "Back", "Data!XFD1").at(1, 2);
+    assert_eq!(ev(&mut g, "Back"), "1");
+    // An area's corners both move.
+    let mut g = data().name("", "Pair", "Data!A1:B1").at(2, 1);
+    assert_eq!(ev(&mut g, "SUM(Pair)"), "22");
+    // The calling cell not known: refused.
+    let mut g = data().name("", "Here", "Data!A1");
+    assert_eq!(class(&mut g, "Here"), Class::Name);
+    // An absolute reference needs no calling cell.
+    let mut g = data().name("", "Fixed", "Data!$A$1");
+    assert_eq!(ev(&mut g, "Fixed"), "1");
+}
+
+#[test]
+fn what_a_name_refuses_and_where() {
+    // A reference with no sheet.
+    let mut g = data().name("", "NoSheet", "$A$1").at(1, 1);
+    assert_eq!(class(&mut g, "NoSheet"), Class::Name);
+    // A text the parser refuses, found when reached: at the name's token.
+    let mut g = Grid::default();
+    let r = eval_in(&mut g, "1+Bad").unwrap_err();
+    assert_eq!((r.class, r.at), (Class::Name, 2));
+    assert_eq!(ev(&mut g, "IF(TRUE,1,Bad)"), "1");
+    // A refusal inside a name's text is placed at the name's token.
+    let mut g = Grid::default().name("", "Call", "1+NOPE(1)");
+    let r = eval_in(&mut g, "10+Call").unwrap_err();
+    assert_eq!((r.class, r.at), (Class::Function, 3));
+    assert_eq!(r.function.as_deref(), Some("NOPE"));
+    let mut g = Grid::default().name("", "Arr", "{1,2}");
+    let r = eval_in(&mut g, "1+Arr").unwrap_err();
+    assert_eq!((r.class, r.at), (Class::Array, 2));
+}
+
+/// A chain of names `Nest_1` to `Nest_<n>`, each naming the next, the last
+/// `1`.
+fn chain(n: usize) -> Grid {
+    let mut g = Grid::default();
+    for i in 1..n {
+        g = g.name("", &format!("Nest_{i}"), &format!("Nest_{}+0", i + 1));
+    }
+    g.name("", &format!("Nest_{n}"), "1")
+}
+
+#[test]
+fn names_nest_to_16_deep() {
+    assert_eq!(super::MAX_DEPTH, 16);
+    assert_eq!(ev(&mut chain(16), "Nest_1"), "1");
+    assert_eq!(class(&mut chain(17), "Nest_1"), Class::Name);
+    // The 17th from the end is refused; one nearer it is not.
+    assert_eq!(ev(&mut chain(17), "Nest_2"), "1");
+}
+
+#[test]
+fn a_name_that_reaches_itself_is_refused() {
+    let mut g = Grid::default()
+        .name("", "Loop", "Loop+1")
+        .name("", "A", "B*2")
+        .name("", "B", "A*2")
+        .name("", "Safe", "IF(TRUE,1,Loop)");
+    assert_eq!(class(&mut g, "Loop"), Class::Name);
+    assert_eq!(class(&mut g, "A"), Class::Name);
+    assert_eq!(class(&mut g, "B"), Class::Name);
+    // A name that names one that reaches itself is refused only when that
+    // one is reached.
+    assert_eq!(ev(&mut g, "Safe"), "1");
+}
+
+#[test]
+fn a_tables_name_alone_gives_its_data() {
+    let mut g = Grid::default()
+        .with("", 2, 1, Value::Number(5.0))
+        .with("", 3, 1, Value::Number(7.0))
+        .table(
+            "Sales",
+            Table::new(
+                None,
+                (1, 1),
+                (4, 2),
+                true,
+                true,
+                vec!["Qty".to_string(), "Price".to_string()],
+            ),
+        );
+    assert_eq!(ev(&mut g, "SUM(Sales)"), "12");
+    assert_eq!(ev(&mut g, "ROWS(Sales)"), "2");
+    // A name the caller gives comes first; with neither, #NAME?.
+    assert_eq!(ev(&mut g, "Other"), "#NAME?");
+}

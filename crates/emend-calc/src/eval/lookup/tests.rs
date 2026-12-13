@@ -284,7 +284,7 @@ fn the_array_places_of_the_lookup_functions() {
             assert_eq!(class(&mut grid, text), Class::ArrayArgument, "{text}");
         }
         // References, names, literals pass; the other places take any.
-        assert_eq!(class(&mut grid, "MATCH(10,Rate,0)"), Class::Name);
+        assert_eq!(class(&mut grid, "MATCH(10,Bad,0)"), Class::Name);
         assert_eq!(class(&mut grid, "INDEX(T[x],1)"), Class::Table);
         let mut v = |t: &str| show(&eval_in(&mut grid, t).unwrap());
         assert_eq!(v("MATCH(5*2,(A1:A5),0)"), "1");

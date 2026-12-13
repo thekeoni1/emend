@@ -502,7 +502,10 @@ fn the_criteria_operands_are_counted_by_kind() {
     assert_eq!(k("number"), 2);
     assert_eq!(k("text.not_read"), 1);
     assert_eq!(k("missing"), 1);
-    assert_eq!(k("refused.name"), 1);
+    // G1's name, which the workbook does not define, is #NAME? since
+    // specs/0065 ruling D 3.
+    assert_eq!(k("refused.name"), 0);
+    assert_eq!(k("error"), 1);
     assert_eq!(k("text.empty"), 1);
     assert_eq!(k("text.number"), 1);
     assert_eq!(k("empty"), 0);

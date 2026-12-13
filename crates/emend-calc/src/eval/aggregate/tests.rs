@@ -294,9 +294,9 @@ fn an_argument_read_as_an_array_is_a_reference_or_a_literal() {
         // A name, a table reference and an array constant pass the check
         // and are refused as their own class when reached.
         for (text, class) in [
-            ("SUMPRODUCT(Rate)", Class::Name),
-            ("SUMPRODUCT((Rate),E1:E2)", Class::Name),
-            ("SUMPRODUCT(D1:D2,Rate:E2)", Class::Name),
+            ("SUMPRODUCT(Bad)", Class::Name),
+            ("SUMPRODUCT((Bad),E1:E2)", Class::Name),
+            ("SUMPRODUCT(D1:D2,Bad:E2)", Class::Name),
             ("LARGE(T[x],1)", Class::Table),
             ("SUMPRODUCT({1,2},{3,4})", Class::Array),
             ("SUMPRODUCT(-{1,2})", Class::Array),
