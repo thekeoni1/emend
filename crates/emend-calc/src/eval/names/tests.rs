@@ -180,3 +180,79 @@ fn a_tables_name_alone_gives_its_data() {
     // A name the caller gives comes first; with neither, #NAME?.
     assert_eq!(ev(&mut g, "Other"), "#NAME?");
 }
+
+/// Names `Fan_1` to `Fan_<n>`, each the sum of the next twice, the last
+/// `1`: `Fan_1` enters 2^n - 1 texts and gives 2^(n-1).
+fn fan(n: usize) -> Grid {
+    let mut g = Grid::default();
+    for i in 1..n {
+        g = g.name("", &format!("Fan_{i}"), &format!("Fan_{0}+Fan_{0}", i + 1));
+    }
+    g.name("", &format!("Fan_{n}"), "1")
+}
+
+#[test]
+fn the_name_texts_entered_are_bounded() {
+    assert_eq!(super::MAX_READS, 4096);
+    // 4095 texts entered: within the limit.
+    assert_eq!(ev(&mut fan(12), "Fan_1"), "2048");
+    // 8191 texts: refused at the name's token.
+    let r = eval_in(&mut fan(13), "1+Fan_1").unwrap_err();
+    assert_eq!((r.class, r.at), (Class::Name, 2));
+    // 16 deep, 65535 texts: refused, and at once.
+    let started = std::time::Instant::now();
+    assert_eq!(class(&mut fan(16), "Fan_1"), Class::Name);
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
+fn a_calling_cell_at_row_or_column_0_refuses_a_relative_name() {
+    for (row, column) in [(0, 2), (2, 0), (0, 0)] {
+        let mut g = data().name("", "Here", "Data!A1").at(row, column);
+        assert_eq!(class(&mut g, "Here"), Class::Name, "{row} {column}");
+    }
+    // An absolute one is still read.
+    let mut g = data().name("", "Fixed", "Data!$A$1").at(0, 0);
+    assert_eq!(ev(&mut g, "Fixed"), "1");
+}
+
+#[test]
+fn every_name_on_a_cycle_is_refused_however_the_cycle_is_met() {
+    // A names B and C, B and C name D, D names A: each is on a cycle.
+    let mut g = Grid::default()
+        .name("", "Cy_A", "Cy_B+Cy_C")
+        .name("", "Cy_B", "Cy_D")
+        .name("", "Cy_C", "Cy_D")
+        .name("", "Cy_D", "Cy_A")
+        .name("", "Cy_E", "Cy_C*0+1")
+        .name("", "Cy_F", "2");
+    // From Cy_A alone, a depth-first walk meets the cycle at one back edge
+    // and one of Cy_B and Cy_C by a cross edge.
+    let formula = crate::parser::parse("Cy_A").expect("parse");
+    let names = super::Names::resolve(&formula, &mut g);
+    for n in ["Cy_A", "Cy_B", "Cy_C", "Cy_D"] {
+        assert!(
+            matches!(names.get(None, n), Some(super::State::Refused)),
+            "{n}"
+        );
+    }
+    let formula = crate::parser::parse("Cy_A+Cy_E+Cy_F").expect("parse");
+    let names = super::Names::resolve(&formula, &mut g);
+    for n in ["Cy_A", "Cy_B", "Cy_C", "Cy_D"] {
+        assert!(
+            matches!(names.get(None, n), Some(super::State::Refused)),
+            "{n}"
+        );
+    }
+    // Cy_E names a name on the cycle but is not on it: it is refused only
+    // when that name is reached.
+    for n in ["Cy_E", "Cy_F"] {
+        assert!(
+            matches!(names.get(None, n), Some(super::State::Body { .. })),
+            "{n}"
+        );
+    }
+    assert_eq!(class(&mut g, "Cy_C"), Class::Name);
+    assert_eq!(class(&mut g, "Cy_E"), Class::Name);
+    assert_eq!(ev(&mut g, "Cy_F"), "2");
+}

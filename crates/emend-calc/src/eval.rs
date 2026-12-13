@@ -445,6 +445,7 @@ enum Task<'a> {
 pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<Value, Refusal> {
     let names = Names::resolve(formula, cells);
     let own = cells.own_cell();
+    let entered = std::cell::Cell::new(0);
     let mut tasks = vec![Task::Eval(&formula.expr, None)];
     let mut items: Vec<Item> = Vec::new();
     while let Some(task) = tasks.pop() {
@@ -454,6 +455,7 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                     names: &names,
                     own,
                     ctx,
+                    entered: &entered,
                 };
                 eval_one(expr, &read, cells, &mut tasks, &mut items)?;
             }
@@ -647,6 +649,9 @@ struct Read<'n> {
     names: &'n Names,
     own: Option<(u32, u32)>,
     ctx: Ctx,
+    /// The name texts entered so far in this evaluation (planning's ruling
+    /// E 2).
+    entered: &'n std::cell::Cell<usize>,
 }
 
 impl Read<'_> {
@@ -703,8 +708,12 @@ fn eval_one<'a, C: Cells + ?Sized>(
                     return Err(refuse(Class::Name, at));
                 }
                 if reference.components.iter().any(|c| !c.absolute) {
-                    match read.own {
-                        Some((row, column)) => shift = Some((row - 1, column - 1)),
+                    // A calling cell given as row or column 0 is not a cell
+                    // (ruling E 4).
+                    match read.own.and_then(|(row, column)| {
+                        Some((row.checked_sub(1)?, column.checked_sub(1)?))
+                    }) {
+                        Some(by) => shift = Some(by),
                         None => return Err(refuse(Class::Name, at)),
                     }
                 }
@@ -741,6 +750,13 @@ fn eval_one<'a, C: Cells + ?Sized>(
                     if *relative && read.own.is_none() {
                         return Err(refuse(Class::Name, at));
                     }
+                    // Each text entered is counted; past the limit the
+                    // formula is refused (ruling E 2).
+                    let entered = read.entered.get() + 1;
+                    if entered > names::MAX_READS {
+                        return Err(refuse(Class::Name, at));
+                    }
+                    read.entered.set(entered);
                     tasks.push(Task::Eval(&formula.expr, Some(at)));
                 }
                 Some(State::Missing) => {

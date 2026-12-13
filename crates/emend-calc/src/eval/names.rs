@@ -20,11 +20,16 @@
 //! - A text the parser refuses is refused as [`Class::Name`] when the name
 //!   is reached.
 //! - Names nest to [`MAX_DEPTH`] deep: a name is refused when a chain of
-//!   names from it, itself counted, is longer, or when it reaches itself.
+//!   names from it, itself counted, is longer, or when it reaches itself:
+//!   when it is on a cycle of names, however the cycle is first met
+//!   (ruling E 4).
 //!   A name whose text names a refused name is not refused for it until
 //!   that name is reached.
 //! - At most [`MAX_NAMES`] names are asked for one formula; past that each
-//!   is refused.
+//!   is refused. At most [`MAX_READS`] name texts are entered while one
+//!   formula is evaluated; past that the formula is refused as
+//!   [`Class::Name`] at the token that reached the name (planning's ruling
+//!   E 2).
 //!
 //! [`Class::Name`]: super::Class::Name
 
@@ -38,6 +43,11 @@ pub const MAX_DEPTH: usize = 16;
 
 /// The most names asked of the caller for one formula.
 pub const MAX_NAMES: usize = 4096;
+
+/// The most name texts entered while one formula is evaluated (planning's
+/// ruling E 2): a name met k times in each of 16 nested texts is otherwise
+/// read k^16 times.
+pub const MAX_READS: usize = 4096;
 
 /// A name's key: its sheet (workbook index and name in lower case) and its
 /// name in upper case.
@@ -166,8 +176,11 @@ impl Names {
         names
     }
 
-    /// Refuses each name that reaches itself or heads a chain longer than
-    /// [`MAX_DEPTH`]. Read with a stack of its own, not recursion.
+    /// Refuses each name on a cycle of names or heading a chain longer than
+    /// [`MAX_DEPTH`]. The cycles are the strongly connected components
+    /// (Tarjan's method), read with a stack of its own, not recursion; a
+    /// component is found after every component it reaches, so heights are
+    /// found in that order.
     fn bound(&mut self) {
         let n = self.entries.len();
         let children: Vec<Vec<usize>> = self
@@ -181,51 +194,78 @@ impl Names {
                 _ => Vec::new(),
             })
             .collect();
-        // 0 not seen, 1 on the stack, 2 done.
-        let mut seen = vec![0u8; n];
+        let mut order: Vec<usize> = Vec::with_capacity(n);
         let mut cycle = vec![false; n];
-        let mut height = vec![0usize; n];
+        let mut index: Vec<Option<usize>> = vec![None; n];
+        let mut low = vec![0usize; n];
+        let mut on = vec![false; n];
+        let mut held: Vec<usize> = Vec::new();
+        let mut counter = 0;
         for start in 0..n {
-            if seen[start] != 0 {
+            if index[start].is_some() {
                 continue;
             }
-            seen[start] = 1;
+            index[start] = Some(counter);
+            low[start] = counter;
+            counter += 1;
+            held.push(start);
+            on[start] = true;
             let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
             while let Some(top) = stack.last_mut() {
                 let (v, next) = *top;
                 if let Some(&w) = children[v].get(next) {
                     top.1 += 1;
-                    match seen[w] {
-                        0 => {
-                            seen[w] = 1;
+                    match index[w] {
+                        None => {
+                            index[w] = Some(counter);
+                            low[w] = counter;
+                            counter += 1;
+                            held.push(w);
+                            on[w] = true;
                             stack.push((w, 0));
                         }
-                        1 => {
-                            // Each name on the stack from w on reaches
-                            // itself.
-                            if let Some(from) = stack.iter().position(|(u, _)| *u == w) {
-                                for (u, _) in &stack[from..] {
-                                    cycle[*u] = true;
-                                }
-                            }
-                        }
-                        _ => {}
+                        Some(i) if on[w] => low[v] = low[v].min(i),
+                        Some(_) => {}
                     }
                     continue;
                 }
                 stack.pop();
-                seen[v] = 2;
-                let below = children[v]
-                    .iter()
-                    .filter(|&&w| !cycle[w] && height[w] <= MAX_DEPTH)
-                    .map(|&w| height[w])
-                    .max()
-                    .unwrap_or(0);
-                height[v] = match self.entries[v].1 {
-                    State::Body { .. } => below + 1,
-                    _ => 0,
-                };
+                if let Some(&(u, _)) = stack.last() {
+                    low[u] = low[u].min(low[v]);
+                }
+                if Some(low[v]) == index[v] {
+                    let mut component = Vec::new();
+                    while let Some(w) = held.pop() {
+                        on[w] = false;
+                        component.push(w);
+                        if w == v {
+                            break;
+                        }
+                    }
+                    let on_cycle = component.len() > 1 || children[v].contains(&v);
+                    for &w in &component {
+                        cycle[w] = on_cycle;
+                        order.push(w);
+                    }
+                }
             }
+        }
+        // Heights, each name after the names it reaches.
+        let mut height = vec![0usize; n];
+        for &v in &order {
+            if cycle[v] {
+                continue;
+            }
+            let below = children[v]
+                .iter()
+                .filter(|&&w| !cycle[w] && height[w] <= MAX_DEPTH)
+                .map(|&w| height[w])
+                .max()
+                .unwrap_or(0);
+            height[v] = match self.entries[v].1 {
+                State::Body { .. } => below + 1,
+                _ => 0,
+            };
         }
         for (v, (_, state)) in self.entries.iter_mut().enumerate() {
             if cycle[v] || height[v] > MAX_DEPTH {
