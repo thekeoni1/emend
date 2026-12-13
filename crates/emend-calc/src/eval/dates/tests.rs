@@ -410,16 +410,17 @@ fn refused_as_not_read(text: &str) -> bool {
 #[test]
 fn datevalue_refuses_a_text_excel_may_read_as_a_date() {
     for (refused, not) in [
-        // An ASCII digit.
-        ("Jan 5", "Jan"),
+        // An ASCII digit. A day and a month name alone are a form read
+        // since planning's ruling F; these hold a word more.
+        ("Jan 5 x", "Jan x"),
         ("5 pm", "pm"),
         (":5", ":"),
-        ("1 Jan", "one Jan"),
+        ("1 Jan x", "one Jan x"),
         // A month word: full, three letters, or sept.
-        ("15 Jan", "15 Jab"),
-        ("15 sep", "15 se"),
+        ("15 Jan x", "15 Jab x"),
+        ("15 sep x", "15 se x"),
         ("15 Sept", "15 Septe"),
-        ("15 September", "15 Septembe"),
+        ("15 September x", "15 Septembe x"),
         // A colon.
         ("10:", "10"),
         ("1:", "1;"),
@@ -461,7 +462,7 @@ fn datevalue_refuses_a_text_excel_may_read_as_a_date() {
         "15 Jan 202",
         "15 Jan 02020",
         "Jan 2020",
-        "15 Jan",
+        "15 Jan x",
         "Jan-15-2020",
         "January 15 2020",
         "15 January, 2020",
@@ -471,8 +472,11 @@ fn datevalue_refuses_a_text_excel_may_read_as_a_date() {
     ] {
         assert!(refused_as_not_read(text), "{text:?}");
     }
-    assert_eq!(text_to_date("1/2/2020", Epoch::Y1900), DateText::NotRead);
-    assert_eq!(text_to_date("x", Epoch::Y1900), DateText::NotADate);
+    assert_eq!(
+        text_to_date("1/2/2020", Epoch::Y1900, None),
+        DateText::NotRead
+    );
+    assert_eq!(text_to_date("x", Epoch::Y1900, None), DateText::NotADate);
 }
 
 #[test]
@@ -543,4 +547,124 @@ fn the_date_functions_run_on_a_small_stack() {
         .unwrap()
         .join()
         .unwrap();
+}
+
+/// A grid whose caller gives `today`.
+fn on(today: f64) -> Grid {
+    Grid {
+        today: Some(today),
+        ..Grid::default()
+    }
+}
+
+/// Planning's ruling F: a day and a month name, in either order, with no
+/// year, take today's year.
+#[test]
+fn a_day_and_a_month_name_take_todays_year() {
+    // 15 January 2020 (a leap year) and 15 January 2021.
+    let (y2020, y2021) = (43845.0, 44211.0);
+    let at = |today: f64, text: &str| show(&eval_in(&mut on(today), text).unwrap());
+    for text in [
+        "1 Jan",
+        "1Jan",
+        "1  Jan",
+        "1-Jan",
+        "Jan 1",
+        "Jan1",
+        "Jan   1",
+        "Jan-1",
+        "1 January",
+        "January 1",
+        "jan 1",
+        "01 JAN",
+        "January-01",
+    ] {
+        assert_eq!(
+            at(y2020, &format!("DATEVALUE(\"{text}\")")),
+            "43831",
+            "{text}"
+        );
+        assert_eq!(
+            text_to_date(text, Epoch::Y1900, Some(y2020)),
+            DateText::Serial(43831.0),
+            "{text}"
+        );
+    }
+    assert_eq!(
+        at(y2021, "DATEVALUE(\"1 Jan\")"),
+        at(y2021, "DATE(2021,1,1)")
+    );
+    assert_eq!(at(y2020, "\"Dec 31\"+0"), at(y2020, "DATE(2020,12,31)"));
+    // 29 February in a leap year, and not in another.
+    assert_eq!(
+        at(y2020, "DATEVALUE(\"29 Feb\")"),
+        at(y2020, "DATE(2020,2,29)")
+    );
+    assert_eq!(
+        at(y2020, "DATEVALUE(\"Feb-29\")"),
+        at(y2020, "DATE(2020,2,29)")
+    );
+    assert_eq!(
+        text_to_date("29 Feb", Epoch::Y1900, Some(y2021)),
+        DateText::NotRead
+    );
+    // A day not of the month, a day of three digits, a year, a space
+    // beside a -, two -: not read, refused.
+    for text in [
+        "0 Jan", "32 Jan", "Feb 30", "Apr 31", "001 Jan", "Jan 2020", "1 - Jan", "1 -Jan",
+        "Jan- 1", "1--Jan", "1 Jan x",
+    ] {
+        assert_eq!(
+            text_to_date(text, Epoch::Y1900, Some(y2020)),
+            DateText::NotRead,
+            "{text}"
+        );
+        let r = eval_in(&mut on(y2020), &format!("DATEVALUE(\"{text}\")")).unwrap_err();
+        assert_eq!(r.class, Class::DateTextNotRead, "{text}");
+    }
+    // In the 1904 system.
+    assert_eq!(
+        text_to_date("1 Jan", Epoch::Y1904, Some(42383.0)),
+        DateText::Serial(42369.0)
+    );
+}
+
+/// Planning's ruling F 2: with no today, a text in those forms is refused
+/// as today_not_given by every reader.
+#[test]
+fn a_day_and_a_month_name_with_no_today_are_refused() {
+    assert_eq!(
+        text_to_date("1 Jan", Epoch::Y1900, None),
+        DateText::TodayNotGiven
+    );
+    // A day no month holds is not read whatever today is.
+    assert_eq!(
+        text_to_date("32 Jan", Epoch::Y1900, None),
+        DateText::NotRead
+    );
+    let mut grid = Grid::default().with("", 1, 1, Value::Number(43831.0)).with(
+        "",
+        2,
+        1,
+        Value::Number(43832.0),
+    );
+    for text in [
+        "DATEVALUE(\"1 Jan\")",
+        "\"Jan 1\"+0",
+        "COUNTIF(A1:A2,\"<=1Jan\")",
+        "SUMIF(A1:A2,\">Jan-1\")",
+    ] {
+        let r = eval_in(&mut grid, text).unwrap_err();
+        assert_eq!(r.class, Class::TodayNotGiven, "{text}");
+    }
+    // With today given the criterion is a number criterion.
+    grid.today = Some(43845.0);
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(A1:A2,\"<=1Jan\")").unwrap()),
+        "1"
+    );
+    assert_eq!(
+        show(&eval_in(&mut grid, "COUNTIF(A1:A2,\">Jan-1\")").unwrap()),
+        "1"
+    );
 }

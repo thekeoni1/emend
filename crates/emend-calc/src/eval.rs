@@ -1113,9 +1113,10 @@ pub(crate) fn number<C: Cells + ?Sized>(
 ) -> Result<Result<f64, ErrorValue>, Refusal> {
     match v {
         Value::Text(t) if crate::value::text_to_number(t).is_none() => {
-            match dates::text_to_date(t, cells.date_system()) {
+            match dates::text_to_date(t, cells.date_system(), cells.today()) {
                 dates::DateText::Serial(serial) => Ok(Ok(serial)),
                 dates::DateText::NotRead => Err(refuse(Class::DateTextNotRead, at)),
+                dates::DateText::TodayNotGiven => Err(refuse(Class::TodayNotGiven, at)),
                 dates::DateText::NotADate => Ok(Err(ErrorValue::Value)),
             }
         }

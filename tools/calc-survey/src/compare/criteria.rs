@@ -14,6 +14,9 @@
 //!   the workbook's date system gives a serial);
 //! - `text.not_read`: else the date reader refuses it as a text Excel may
 //!   read as a date (`date_text_not_read`);
+//! - `text.no_today`: else it is a day and a month name with no year and
+//!   the workbook has no today (`today_not_given`; `specs/0065` ruling F,
+//!   whose forms take today's year from the comparison's today);
 //! - `text.no_date`: else.
 //!
 //! An operand that is not a text is `number`, `boolean`, `error` or
@@ -40,11 +43,12 @@ use crate::byfunction::PRODUCERS;
 const FUNCTIONS: [&str; 5] = ["SUMIF", "SUMIFS", "COUNTIF", "COUNTIFS", "AVERAGEIF"];
 
 /// The kinds an operand is counted under, beside `refused.<class>`.
-pub(crate) const KINDS: [&str; 12] = [
+pub(crate) const KINDS: [&str; 13] = [
     "text.empty",
     "text.number",
     "text.serial",
     "text.not_read",
+    "text.no_today",
     "text.no_date",
     "number",
     "boolean",
@@ -101,7 +105,7 @@ fn operand(text: &str) -> &str {
 }
 
 /// The kind of a criterion text's operand.
-fn text_kind(text: &str, epoch: eval::Epoch) -> &'static str {
+fn text_kind(text: &str, epoch: eval::Epoch, today: Option<f64>) -> &'static str {
     let rest = operand(text);
     if rest.is_empty() {
         return "text.empty";
@@ -109,9 +113,10 @@ fn text_kind(text: &str, epoch: eval::Epoch) -> &'static str {
     if text_to_number(rest).is_some() {
         return "text.number";
     }
-    match dates::text_to_date(rest, epoch) {
+    match dates::text_to_date(rest, epoch, today) {
         dates::DateText::Serial(_) => "text.serial",
         dates::DateText::NotRead => "text.not_read",
+        dates::DateText::TodayNotGiven => "text.no_today",
         _ => "text.no_date",
     }
 }
@@ -193,7 +198,7 @@ pub(super) fn cell(c: &Candidate, producer: &str, values: &Book, counts: &mut Co
         };
         let kind = match eval::evaluate(&argument, &mut caller) {
             Err(refusal) => format!("refused.{}", refusal.class.key()),
-            Ok(Value::Text(t)) => text_kind(&t, values.epoch).to_string(),
+            Ok(Value::Text(t)) => text_kind(&t, values.epoch, values.today).to_string(),
             Ok(Value::Number(_)) => "number".to_string(),
             Ok(Value::Boolean(_)) => "boolean".to_string(),
             Ok(Value::Error(_)) => "error".to_string(),
@@ -210,15 +215,19 @@ mod tests {
     #[test]
     fn an_operator_is_taken_off_and_the_rest_read_by_kind() {
         let e = eval::Epoch::Y1900;
-        assert_eq!(text_kind("", e), "text.empty");
-        assert_eq!(text_kind("<>", e), "text.empty");
-        assert_eq!(text_kind(">=5", e), "text.number");
-        assert_eq!(text_kind("1.5", e), "text.number");
-        assert_eq!(text_kind("<2020-01-15", e), "text.serial");
-        assert_eq!(text_kind("15 Jan 2020", e), "text.serial");
-        assert_eq!(text_kind("=1/2/2020", e), "text.not_read");
-        assert_eq!(text_kind("ab*", e), "text.no_date");
-        assert_eq!(text_kind("<>x", e), "text.no_date");
+        assert_eq!(text_kind("", e, None), "text.empty");
+        assert_eq!(text_kind("<>", e, None), "text.empty");
+        assert_eq!(text_kind(">=5", e, None), "text.number");
+        assert_eq!(text_kind("1.5", e, None), "text.number");
+        assert_eq!(text_kind("<2020-01-15", e, None), "text.serial");
+        assert_eq!(text_kind("15 Jan 2020", e, None), "text.serial");
+        assert_eq!(text_kind("=1/2/2020", e, None), "text.not_read");
+        assert_eq!(text_kind("ab*", e, None), "text.no_date");
+        assert_eq!(text_kind("<>x", e, None), "text.no_date");
+        // A day and a month name: today's year, or no today.
+        assert_eq!(text_kind("<=1Jan", e, None), "text.no_today");
+        assert_eq!(text_kind("<=1Jan", e, Some(43845.0)), "text.serial");
+        assert_eq!(text_kind("Feb 30", e, Some(43845.0)), "text.not_read");
     }
 
     #[test]

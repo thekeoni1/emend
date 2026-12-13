@@ -1165,7 +1165,7 @@ fn saved_day<R: Read + Seek>(package: &mut Package<R>, epoch: eval::Epoch) -> Op
     if b[4] != b'-' || b[7] != b'-' {
         return None;
     }
-    match eval::dates::text_to_date(day, epoch) {
+    match eval::dates::text_to_date(day, epoch, None) {
         eval::dates::DateText::Serial(n) => Some(n),
         _ => None,
     }

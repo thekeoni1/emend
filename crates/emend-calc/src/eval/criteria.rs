@@ -37,7 +37,9 @@
 //!   in the caller's date system), a serial being a number criterion as a
 //!   number text is and a text Excel may read as a date that the reader
 //!   does not being refused as [`super::Class::DateTextNotRead`] at the
-//!   function's name (planning's ruling L 3); as a boolean when it is
+//!   function's name (planning's ruling L 3), and a day and a month name
+//!   with no today given as [`super::Class::TodayNotGiven`] there
+//!   (`specs/0065` ruling F 2); as a boolean when it is
 //!   `TRUE` or `FALSE` in any case; as an error when it is one of the
 //!   error values; else as a text.
 //! - A number criterion compared by `=` matches a number cell equal to it
@@ -130,19 +132,21 @@ enum Criterion {
 }
 
 impl Criterion {
-    /// The criterion a value gives in the date system `epoch`; `None` for
-    /// a text the date reader does not read but Excel may read as a date.
-    fn from_value(v: &Value, epoch: Epoch) -> Option<Criterion> {
-        Some(match v {
+    /// The criterion a value gives in the date system `epoch` with
+    /// `today`; the refusal's class for a text the date reader does not
+    /// read but Excel may read as a date, or one that needs today when none
+    /// is given (planning's ruling F 2).
+    fn from_value(v: &Value, epoch: Epoch, today: Option<f64>) -> Result<Criterion, Class> {
+        Ok(match v {
             Value::Number(n) => Criterion::Number(Op::Equal, *n),
             Value::Empty => Criterion::Number(Op::Equal, 0.0),
             Value::Boolean(b) => Criterion::Boolean(Op::Equal, *b),
             Value::Error(e) => Criterion::Error(Op::Equal, *e),
-            Value::Text(t) => return Criterion::from_text(t, epoch),
+            Value::Text(t) => return Criterion::from_text(t, epoch, today),
         })
     }
 
-    fn from_text(t: &str, epoch: Epoch) -> Option<Criterion> {
+    fn from_text(t: &str, epoch: Epoch, today: Option<f64>) -> Result<Criterion, Class> {
         let ops = [
             ("<=", Op::LessOrEqual),
             (">=", Op::GreaterOrEqual),
@@ -156,7 +160,7 @@ impl Criterion {
             .find_map(|(p, op)| t.strip_prefix(p).map(|rest| (*op, rest, true)))
             .unwrap_or((Op::Equal, t, false));
         if rest.is_empty() {
-            return Some(match (op, written) {
+            return Ok(match (op, written) {
                 (Op::Equal, false) => Criterion::Blank,
                 (Op::Equal, true) => Criterion::Empty,
                 (Op::NotEqual, _) => Criterion::NotEmpty,
@@ -165,25 +169,26 @@ impl Criterion {
             });
         }
         if let Some(n) = text_to_number(rest) {
-            return Some(Criterion::Number(op, n));
+            return Ok(Criterion::Number(op, n));
         }
         // Ruling L 3: a date is a number criterion; a text the reader does
         // not read but Excel may read as a date is refused.
-        match text_to_date(rest, epoch) {
-            DateText::Serial(n) => return Some(Criterion::Number(op, n)),
-            DateText::NotRead => return None,
+        match text_to_date(rest, epoch, today) {
+            DateText::Serial(n) => return Ok(Criterion::Number(op, n)),
+            DateText::NotRead => return Err(Class::DateTextNotRead),
+            DateText::TodayNotGiven => return Err(Class::TodayNotGiven),
             _ => {}
         }
         if rest.eq_ignore_ascii_case("TRUE") {
-            return Some(Criterion::Boolean(op, true));
+            return Ok(Criterion::Boolean(op, true));
         }
         if rest.eq_ignore_ascii_case("FALSE") {
-            return Some(Criterion::Boolean(op, false));
+            return Ok(Criterion::Boolean(op, false));
         }
         if let Some(e) = ErrorValue::from_text(rest) {
-            return Some(Criterion::Error(op, e));
+            return Ok(Criterion::Error(op, e));
         }
-        Some(Criterion::Text(op, pattern(rest), rest.to_string()))
+        Ok(Criterion::Text(op, pattern(rest), rest.to_string()))
     }
 
     /// Whether a cell's value matches.
@@ -314,8 +319,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             return Ok(Value::Error(ErrorValue::Value));
         };
         let criterion = scalar(args.get(i + 1).cloned().unwrap_or(Item::Missing), cells)?;
-        let Some(criterion) = Criterion::from_value(&criterion, epoch) else {
-            return Err(refuse(Class::DateTextNotRead, name_at));
+        let criterion = match Criterion::from_value(&criterion, epoch, cells.today()) {
+            Ok(c) => c,
+            Err(class) => return Err(refuse(class, name_at)),
         };
         pairs.push((a, *at, criterion));
     }

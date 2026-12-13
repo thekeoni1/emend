@@ -79,7 +79,14 @@
 //!    reads is refused when it may be a date or a time to Excel, by the
 //!    test written there, and is `#VALUE!` otherwise; a text in a form it
 //!    reads that names no day is `#VALUE!`. A word there is a run of ASCII
-//!    letters, so `5PM` holds the word `pm`.
+//!    letters, so `5PM` holds the word `pm`. The forms are listed on
+//!    [`text_to_date`]; a day and a month name with no year, in either
+//!    order (planning's ruling F), take the year of the date the caller
+//!    gives as today ([`Cells::today`]), and with none are refused as
+//!    [`Class::TodayNotGiven`]. In those two forms a day that is not one of
+//!    the month's in that year is refused as [`Class::DateTextNotRead`],
+//!    not `#VALUE!`. The year that is today's, the forms with no space and
+//!    with `-`, and the refusal of a day not in the month are `[C]`.
 
 use emend::dates::{DateTime, Epoch};
 
@@ -208,6 +215,9 @@ pub enum DateText {
     /// Not a date: `#VALUE!`. A text in a form read that names no day of
     /// the system's, or a text that cannot be a date.
     NotADate,
+    /// A day and a month name with no year, and no today given: refused,
+    /// [`Class::TodayNotGiven`] (planning's ruling F 2).
+    TodayNotGiven,
 }
 
 /// The English months, full names.
@@ -250,25 +260,92 @@ fn digits(word: &str) -> bool {
 /// - day, month name and year, the day of one or two digits and the year
 ///   of four, separated by spaces or `-`: `15 January 2020`,
 ///   `15-Jan-2020`;
-/// - month name, day, a comma and year: `January 15, 2020`, `Jan 15,2020`.
+/// - month name, day, a comma and year: `January 15, 2020`, `Jan 15,2020`;
+/// - day and month name, or month name and day, the day of one or two
+///   digits, with any number of spaces between, none included, or one `-`:
+///   `1 Jan`, `1Jan`, `1-January`, `Jan 1`, `Jan  1`, `Jan-1` (planning's
+///   ruling F). The year is that of `today`, the date the caller gives as
+///   today; with none the text is [`DateText::TodayNotGiven`]. A day that is
+///   not one of the month's in that year (0, 30 February) is
+///   [`DateText::NotRead`].
 ///
 /// A month name there is English, full or its first three letters, case
-/// ignored. A text in one of these forms gives its date's serial, or
-/// [`DateText::NotADate`] when it names no day of the system's (30
-/// February, month 13, a date before the first day).
+/// ignored. A text in one of the first three forms gives its date's
+/// serial, or [`DateText::NotADate`] when it names no day of the system's
+/// (30 February, month 13, a date before the first day).
 ///
 /// Any other text is [`DateText::NotRead`] when it holds an ASCII digit
 /// and one of: a word that is a month's English name (full, its first
 /// three letters, or `sept`), a `:`, a word `am`, `pm`, `a` or `p`, or two
 /// or more runs of digits; else
 /// [`DateText::NotADate`]. A word is a run of ASCII letters, case ignored.
-pub fn text_to_date(text: &str, epoch: Epoch) -> DateText {
+pub fn text_to_date(text: &str, epoch: Epoch, today: Option<f64>) -> DateText {
     let text = text.trim_matches(' ');
-    match read_form(text) {
-        Some((year, month, day)) => day_of(year, month, day, epoch),
-        None if may_be_a_date(text) => DateText::NotRead,
-        None => DateText::NotADate,
+    if let Some((year, month, day)) = read_form(text) {
+        return day_of(year, month, day, epoch);
     }
+    if let Some((month, day)) = day_and_month(text) {
+        // The longest the month is in any year.
+        if !(1..=i64::from(LONGEST[month as usize - 1])).contains(&day) {
+            return DateText::NotRead;
+        }
+        let Some(today) = today else {
+            return DateText::TodayNotGiven;
+        };
+        let year = whole_day(today, epoch).and_then(|d| civil(d, epoch));
+        return match year {
+            Some((year, _, _)) => match day_of(year, month, day, epoch) {
+                DateText::Serial(s) => DateText::Serial(s),
+                _ => DateText::NotRead,
+            },
+            None => DateText::NotRead,
+        };
+    }
+    if may_be_a_date(text) {
+        DateText::NotRead
+    } else {
+        DateText::NotADate
+    }
+}
+
+/// The most days of each month in any year.
+const LONGEST: [u32; 12] = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/// The month and day of a text that is a day and a month name, or a month
+/// name and a day, with no year (planning's ruling F 1): the day of one or
+/// two ASCII digits; between the two any number of spaces, none included,
+/// or one `-`.
+fn day_and_month(text: &str) -> Option<(u32, i64)> {
+    let digits_end = text
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(text.len());
+    let letters_end = text
+        .find(|c: char| !c.is_ascii_alphabetic())
+        .unwrap_or(text.len());
+    let (first, rest, day_first) = if digits_end > 0 {
+        (&text[..digits_end], &text[digits_end..], true)
+    } else if letters_end > 0 {
+        (&text[..letters_end], &text[letters_end..], false)
+    } else {
+        return None;
+    };
+    let second = match rest.strip_prefix('-') {
+        Some(after) => after,
+        None => rest.trim_start_matches(' '),
+    };
+    let (day, month) = if day_first {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    let well_formed = day.len() <= 2
+        && digits(day)
+        && !month.is_empty()
+        && month.bytes().all(|b| b.is_ascii_alphabetic());
+    if !well_formed {
+        return None;
+    }
+    Some((month_name(month)?, day.parse().ok()?))
 }
 
 /// The year, month and day of a text in one of the forms
@@ -379,9 +456,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     if f == Function::DateValue {
         return Ok(match arg(0) {
             Value::Error(e) => Value::Error(e),
-            Value::Text(t) => match text_to_date(&t, epoch) {
+            Value::Text(t) => match text_to_date(&t, epoch, cells.today()) {
                 DateText::Serial(s) => Value::Number(s),
                 DateText::NotRead => return Err(refuse(Class::DateTextNotRead, at)),
+                DateText::TodayNotGiven => return Err(refuse(Class::TodayNotGiven, at)),
                 DateText::NotADate => Value::Error(ErrorValue::Value),
             },
             _ => Value::Error(ErrorValue::Value),
