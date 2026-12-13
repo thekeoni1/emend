@@ -43,10 +43,11 @@ manifest measured 456264 [7].
 
 Each feature's cost is in section bytes over the core probe, unless
 its row says otherwise. One run measured every size probe at one
-commit, and every cost below is that run's [21]. It measured the
+commit, and every cost below is that run's [21], except the `refs`
+row, measured again after the lexer's fix [22]. It measured the
 same budget figure, 456360. Two earlier size records read the
-costs at earlier commits [18] [19]. No cost differs from its
-newest earlier reading by more than 128 section bytes.
+costs at earlier commits [18] [19]. No cost of that run differs from
+its newest earlier reading by more than 128 section bytes.
 
 | Feature | Cost | Spec | Record |
 |---|---|---|---|
