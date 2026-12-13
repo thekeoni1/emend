@@ -110,11 +110,15 @@ pub fn corpus_functions() -> impl Iterator<Item = &'static str> {
 pub const PRODUCERS: [&str; 3] = ["excel", "other", "absent"];
 
 /// What a formula text holds for this count: its listed functions and
-/// whether it is a first-set cell's text.
+/// whether it is a first-set cell's text or a second-set cell's text.
 #[derive(Clone, Default)]
 pub(crate) struct Holds {
     pub(crate) functions: BTreeSet<String>,
     pub(crate) first_set: bool,
+    /// At least one function, all among the 52, one of them in [`PART_4`],
+    /// no other function, no name and no table reference (`specs/0064`,
+    /// "The comparison and the size (P3)"); never with `first_set`.
+    pub(crate) second_set: bool,
 }
 
 /// The listed functions of a text's counts, and whether it is a first-set
@@ -127,15 +131,19 @@ pub(crate) fn holds(counts: &Counts, flags: &Flags) -> Holds {
         .filter(|name| *name != "other" && *name != "prefixed")
         .map(str::to_string)
         .collect();
-    let first_set = !flags.unlexed
+    let plain = !flags.unlexed
         && !functions.is_empty()
         && !flags.other_function
         && !flags.name
-        && !flags.table
-        && functions.iter().all(|f| FIRST_SET.contains(&f.as_str()));
+        && !flags.table;
+    let first_set = plain && functions.iter().all(|f| FIRST_SET.contains(&f.as_str()));
+    let second_set = plain
+        && functions.iter().all(|f| corpus_functions().any(|g| g == f))
+        && functions.iter().any(|f| PART_4.contains(&f.as_str()));
     Holds {
         functions,
         first_set,
+        second_set,
     }
 }
 

@@ -59,6 +59,21 @@
 //! read, each has one producer and every function a cell calls is one of
 //! the 52; 1 when not; 2 on a usage or directory error. The plain
 //! survey's output does not change.
+//!
+//! From `specs/0064` P3 (planning's ruling K 3), `--compare` also takes the
+//! second-set cells (`second.` keys and `second_` summary lines;
+//! `compare`): a cell whose functions are all among the 52, one of them of
+//! part 4's, holding no name and no table reference. Its other lines are
+//! unchanged.
+//!
+//! With `--criteria <corpus directory>` (ruling K 4), the criteria
+//! operands' count (`compare::criteria`): each criterion argument of a call
+//! of a function by criteria, by the workbook's producer and the kind of
+//! its value; a text by what its operand reads as. It prints, under the
+//! same rule, one line per count of a workbook that is not 0, then `total`
+//! for every fixed key, 0 included, then the summary lines. Exit status 0
+//! when every workbook was read; 1 when not; 2 on a usage or directory
+//! error.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -77,7 +92,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -302,6 +317,7 @@ enum Mode {
     Proof,
     Compare,
     Functions,
+    Criteria,
 }
 
 fn main() -> ExitCode {
@@ -323,7 +339,13 @@ fn main() -> ExitCode {
         [flag, dir] if flag == "--proof" => (Mode::Proof, dir),
         [flag, dir] if flag == "--compare" => (Mode::Compare, dir),
         [flag, dir] if flag == "--functions" => (Mode::Functions, dir),
-        [dir] if dir != "--proof" && dir != "--compare" && dir != "--functions" => {
+        [flag, dir] if flag == "--criteria" => (Mode::Criteria, dir),
+        [dir]
+            if dir != "--proof"
+                && dir != "--compare"
+                && dir != "--functions"
+                && dir != "--criteria" =>
+        {
             (Mode::Survey, dir)
         }
         _ => {
@@ -367,6 +389,17 @@ fn main() -> ExitCode {
             })
             .collect();
         print_functions(&books, other_files, &mut out)
+    } else if mode == Mode::Criteria {
+        let books: Vec<_> = paths
+            .into_iter()
+            .map(|(id, path)| {
+                let result = File::open(&path)
+                    .map_err(|_| ())
+                    .and_then(|f| compare::criteria_book(BufReader::new(f)));
+                (id, result)
+            })
+            .collect();
+        print_criteria(&books, other_files, &mut out)
     } else {
         let books: Vec<_> = paths
             .into_iter()
@@ -515,10 +548,12 @@ fn print_compare(
     let yes = |b: bool| if b { "yes" } else { "no" };
     let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
-    // Part 2's set, then the first set (`first_` lines).
+    // Part 2's set, then the first set (`first_` lines), then the second
+    // set (`second_` lines).
     let mut both = true;
-    for prefix in ["", "first."] {
-        let line = if prefix.is_empty() { "" } else { "first_" };
+    for prefix in ["", "first.", "second."] {
+        let line = prefix.replace('.', "_");
+        let line = line.as_str();
         let agree: u64 = totals
             .iter()
             .filter(|(k, _)| {
@@ -562,6 +597,58 @@ fn print_compare(
     }
     let whole = both && get("workbook.unreadable") == 0 && !books.is_empty();
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
+    whole
+}
+
+/// Prints the criteria operands' count: one line per count of a workbook
+/// that is not 0, then `total` for every fixed key, 0 included, then the
+/// summary. Whether it is whole: every workbook read.
+fn print_criteria(
+    books: &[(String, Result<Counts, ()>)],
+    other_files: u64,
+    out: &mut impl Write,
+) -> bool {
+    let mut totals = Counts::new();
+    for (id, result) in books {
+        let mut counts = match result {
+            Ok(counts) => counts.clone(),
+            Err(()) => Counts::new(),
+        };
+        let key = if result.is_ok() {
+            "workbook.read"
+        } else {
+            "workbook.unreadable"
+        };
+        *counts.entry(key.to_string()).or_insert(0) += 1;
+        for (key, n) in &counts {
+            if *n != 0 {
+                let _ = writeln!(out, "{id}\t{key}\t{n}");
+            }
+            merge(&mut totals, key, *n);
+        }
+    }
+    let mut keys: BTreeSet<String> = totals.keys().cloned().collect();
+    keys.extend(compare::criteria_keys());
+    keys.insert("workbook.read".to_string());
+    keys.insert("workbook.unreadable".to_string());
+    for key in &keys {
+        let _ = writeln!(
+            out,
+            "total\t{key}\t{}",
+            totals.get(key).copied().unwrap_or(0)
+        );
+    }
+    let get = |key: &str| totals.get(key).copied().unwrap_or(0);
+    let operands: u64 = totals
+        .iter()
+        .filter(|(k, _)| k.starts_with("criteria.operand."))
+        .map(|(_, n)| *n)
+        .sum();
+    let whole = get("workbook.unreadable") == 0 && !books.is_empty();
+    let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
+    let _ = writeln!(out, "summary\tother_files\t{other_files}");
+    let _ = writeln!(out, "summary\toperands\t{operands}");
+    let _ = writeln!(out, "summary\twhole\t{}", if whole { "yes" } else { "no" });
     whole
 }
 

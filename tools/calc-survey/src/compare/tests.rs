@@ -198,22 +198,40 @@ fn refusals_by_class_and_the_callers_reasons() {
 #[test]
 fn the_keys_are_fixed_and_name_every_class() {
     let keys = keys();
-    // A listed function's name, upper case, is the part after `first.fn.`.
+    // A listed function's name, upper case, is the part after `first.fn.`
+    // (one of the first set) or `second.fn.` (one of the 52).
     assert!(keys.iter().all(|k| {
-        let (fixed, name) = match k.strip_prefix("first.fn.") {
-            Some(rest) => rest
-                .split_once('.')
-                .map_or((k.as_str(), ""), |(f, w)| (w, f)),
-            None => (k.as_str(), ""),
-        };
-        crate::byfunction::FIRST_SET.contains(&name) == !name.is_empty()
+        let (fixed, name, of_set) =
+            match (k.strip_prefix("first.fn."), k.strip_prefix("second.fn.")) {
+                (Some(rest), _) => rest
+                    .split_once('.')
+                    .map_or((k.as_str(), "", true), |(f, w)| {
+                        (w, f, crate::byfunction::FIRST_SET.contains(&f))
+                    }),
+                (_, Some(rest)) => rest
+                    .split_once('.')
+                    .map_or((k.as_str(), "", true), |(f, w)| {
+                        (w, f, crate::byfunction::corpus_functions().any(|g| g == f))
+                    }),
+                _ => (k.as_str(), "", false),
+            };
+        of_set == !name.is_empty()
             && fixed.bytes().all(|b| {
                 b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b'-')
             })
     }));
     for class in eval::Class::ALL {
-        assert!(keys.contains(&format!("refused.{}", class.key())));
+        for set in ["", "first.", "second."] {
+            assert!(keys.contains(&format!("{set}refused.{}", class.key())));
+            let by = if set.is_empty() { "part2." } else { set };
+            assert!(keys.contains(&format!("by.{by}excel.refused.{}", class.key())));
+        }
     }
+    assert!(keys.contains(&"second.compare.member_out_of_grid".to_string()));
+    assert_eq!(
+        keys.iter().filter(|k| k.starts_with("second.fn.")).count(),
+        52 * 3
+    );
     let mut sorted = keys.clone();
     sorted.sort();
     sorted.dedup();
@@ -434,6 +452,66 @@ fn the_first_set_cells_are_read_beside_part_twos_members_included() {
 }
 
 #[test]
+fn the_second_set_cells_are_read_beside_the_others_members_included() {
+    // specs/0064 P3: C1, D1 and the shared G1:H1 call a part 4 function,
+    // all their functions among the 52; E1 is the first set's; F1 holds a
+    // name. H1 is G1's member, LEN(B1) there.
+    let c = run(
+        r#"<c r="A1"><v>2</v></c><c r="B1"><v>12345</v></c><c r="C1"><f>LEN(A1)</f><v>1</v></c><c r="D1"><f>SUM(A1)+LEN(A1)</f><v>3</v></c><c r="E1"><f>SUM(A1)</f><v>2</v></c><c r="F1"><f>LEN(A1)+Rate</f><v>3</v></c><c r="G1"><f t="shared" ref="G1:H1" si="0">LEN(A1)</f><v>1</v></c><c r="H1"><f t="shared" si="0"/><v>5</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "compare.read"), 0);
+    assert_eq!(n(&c, "first.compare.read"), 1);
+    assert_eq!(n(&c, "second.compare.read"), 4);
+    assert_eq!(n(&c, "second.agree.same_double"), 4);
+    assert_eq!(n(&c, "by.second.absent.read"), 4);
+    assert_eq!(n(&c, "by.second.absent.evaluated"), 4);
+    assert_eq!(n(&c, "second.fn.LEN.read"), 4);
+    assert_eq!(n(&c, "second.fn.SUM.read"), 1);
+    // A difference and a refusal, by function.
+    let c = run(
+        r#"<c r="A1"><f>LEN("ab")</f><v>3</v></c><c r="B1"><f>TEXT(1,"[Red]0")</f><v>0</v></c>"#,
+        "",
+    );
+    assert_eq!(n(&c, "second.differ.number"), 1);
+    assert_eq!(n(&c, "second.fn.LEN.differ"), 1);
+    assert_eq!(n(&c, "second.refused.format_code_not_read"), 1);
+    assert_eq!(n(&c, "second.fn.TEXT.refused"), 1);
+    assert_eq!(n(&c, "by.second.absent.refused.format_code_not_read"), 1);
+}
+
+#[test]
+fn the_criteria_operands_are_counted_by_kind() {
+    // Shared string 0 is "ab". Each criterion argument once.
+    let c = criteria_book(book_of(
+        r#"<c r="A1"><v>1</v></c><c r="B1" t="s"><v>0</v></c><c r="C1"><f>COUNTIF(A:A,"&gt;=2020-01-15")</f><v>0</v></c><c r="D1"><f>SUMIF(A:A,B1)</f><v>0</v></c><c r="E1"><f>COUNTIFS(A:A,1,A:A,"=1/2/2020")</f><v>0</v></c><c r="F1"><f>COUNTIF(A:A,)</f><v>0</v></c><c r="G1"><f>AVERAGEIF(A:A,Rate)</f><v>0</v></c><c r="H1"><f>COUNTIF(A:A,"&lt;&gt;")</f><v>0</v></c><c r="I1"><f>COUNTIF(A:A,"5")</f><v>0</v></c><c r="J1"><f>COUNTIF(A:A,Z1)</f><v>0</v></c><c r="K1"><f>SUM(A1)</f><v>1</v></c>"#,
+        "",
+    ))
+    .expect("read");
+    let k = |kind: &str| n(&c, &format!("criteria.operand.absent.{kind}"));
+    assert_eq!(n(&c, "criteria.cells.absent"), 8);
+    assert_eq!(k("text.serial"), 1);
+    assert_eq!(k("text.no_date"), 1);
+    // E1's 1, and J1's empty Z1, which the evaluator gives as 0.
+    assert_eq!(k("number"), 2);
+    assert_eq!(k("text.not_read"), 1);
+    assert_eq!(k("missing"), 1);
+    assert_eq!(k("refused.name"), 1);
+    assert_eq!(k("text.empty"), 1);
+    assert_eq!(k("text.number"), 1);
+    assert_eq!(k("empty"), 0);
+    let all: u64 = c
+        .iter()
+        .filter(|(key, _)| key.starts_with("criteria.operand."))
+        .map(|(_, v)| *v)
+        .sum();
+    assert_eq!(all, 9);
+    for key in c.keys() {
+        assert!(criteria_keys().contains(key), "{key}");
+    }
+}
+
+#[test]
 fn the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals() {
     let c = run_rows(
         r#"<c r="A1"><v>1</v></c><c r="B1"><f>SUBTOTAL(9,A1)</f><v>1</v></c><c r="C1"><f>SUBTOTAL(9,A1:B2)</f><v>4</v></c><c r="D1"><f>ROW()+COLUMN()</f><v>5</v></c><c r="E1"><f>COUNTIF(Z:Z,"")</f><v>1048576</v></c><c r="F1"><f>COUNTIF(A:A,"")</f><v>1048574</v></c>"#,
@@ -472,11 +550,11 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
         array: false,
     };
     let mut c = Counts::new();
-    count_one(&cell("ROUND(1)"), true, "excel", &values, &mut c);
-    count_one(&cell("NOPE(1)"), true, "excel", &values, &mut c);
+    count_one(&cell("ROUND(1)"), "first", "excel", &values, &mut c);
+    count_one(&cell("NOPE(1)"), "first", "excel", &values, &mut c);
     // LEFT with three arguments: one of the 52, refused by its count (each
     // of the 52 is implemented from part 4 P2).
-    count_one(&cell("LEFT(1,2,3)"), false, "other", &values, &mut c);
+    count_one(&cell("LEFT(1,2,3)"), "part2", "other", &values, &mut c);
     assert_eq!(n(&c, "first.refused_function.ROUND"), 1);
     assert_eq!(n(&c, "first.refused_function.other"), 1);
     assert_eq!(n(&c, "refused_function.LEFT"), 1);
@@ -681,19 +759,19 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
     // 1 + 2 + 3 + 5 with 9; 1 + 3 with 109; A1:B2 merged gives A1.
     count_one(
         &cell("SUBTOTAL(9,A1:A5)", 11.0),
-        true,
+        "first",
         "other",
         &values,
         &mut c,
     );
     count_one(
         &cell("SUBTOTAL(109,A1:A5)", 4.0),
-        true,
+        "first",
         "other",
         &values,
         &mut c,
     );
-    count_one(&cell("A1:B2*7", 7.0), false, "other", &values, &mut c);
+    count_one(&cell("A1:B2*7", 7.0), "part2", "other", &values, &mut c);
     assert_eq!(n(&c, "first.agree.same_double"), 2);
     assert_eq!(n(&c, "agree.same_double"), 1);
     // The filter keys, whatever the outcome: one SUBTOTAL call each.

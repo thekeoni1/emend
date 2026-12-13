@@ -106,6 +106,22 @@
 //! one such cell and every one holds the same number; else none. Part 4 P1
 //! does not widen the comparison, so no compared cell calls a date
 //! function yet.
+//!
+//! # The second set (`specs/0064`, "The comparison and the size (P3)",
+//! planning's ruling K 3)
+//!
+//! Beside part 2's cells and the first set's, the comparison takes the
+//! second-set cells: a cell whose functions are all among the 52, at least
+//! one of them of part 4 (`byfunction::PART_4`), holding no name and no
+//! table reference, whatever its plan key; a shared formula's member as
+//! for the first set. A cell is in one of the two listed sets at most. Its
+//! keys are part 2's with the prefix `second.`, `by.second.<producer>.`
+//! as for the others, and `second.fn.<NAME>.<read|differ|refused>` for
+//! each of the 52; the summary adds `second_` lines. Every other line of
+//! the output is as before.
+//!
+//! The criteria operands' count (ruling K 4) reads the workbook the same
+//! way and is printed alone ([`criteria`], `--criteria`).
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::{Read, Seek};
@@ -121,6 +137,7 @@ use crate::analyse::{Context, Counts, add};
 use crate::book::{self, Step};
 use crate::byfunction::{self, PRODUCERS};
 
+mod criteria;
 mod diag;
 
 /// A cell's cached value as read, or why it does not read.
@@ -243,6 +260,10 @@ fn application(xml: &str) -> Option<&str> {
     None
 }
 
+/// The sets of cells compared, in the order they are counted and printed:
+/// part 2's, the first set's and the second set's.
+pub const SETS: [&str; 3] = ["part2", "first", "second"];
+
 /// The keys every comparison prints, 0 included.
 pub fn keys() -> Vec<String> {
     let mut keys: Vec<String> = [
@@ -326,7 +347,21 @@ pub fn keys() -> Vec<String> {
             keys.push(format!("first.fn.{f}.{what}"));
         }
     }
-    for set in ["part2", "first"] {
+    // The second set (`specs/0064` P3): part 2's keys prefixed `second.`,
+    // and its own by each of the 52 functions.
+    let second: Vec<String> = keys
+        .iter()
+        .filter(|k| !k.starts_with("first."))
+        .map(|k| format!("second.{k}"))
+        .collect();
+    keys.extend(second);
+    keys.push("second.compare.member_out_of_grid".to_string());
+    for f in byfunction::corpus_functions() {
+        for what in ["read", "differ", "refused"] {
+            keys.push(format!("second.fn.{f}.{what}"));
+        }
+    }
+    for set in SETS {
         for p in PRODUCERS {
             let mut outcomes: Vec<String> = [
                 "read",
@@ -787,6 +822,11 @@ fn key(e: ErrorValue) -> String {
         .to_ascii_lowercase()
 }
 
+/// A shared formula's master: its text, its row and column, what it holds
+/// for the sets, whether it calls `SUBTOTAL`, and whether it calls a
+/// function by criteria.
+type Master = (String, (u32, u32), byfunction::Holds, bool, bool);
+
 /// A shared formula's member: its master's `si`, its row and column, its
 /// cached value and the cached number's stored digits.
 type Member = (u32, (u32, u32), Cached, Option<u8>);
@@ -795,6 +835,7 @@ type Member = (u32, (u32, u32), Cached, Option<u8>);
 /// (`None` for a member moved off the sheet), its own row and column, its
 /// cached value and the cached number's stored digits, and the listed
 /// functions it calls.
+#[derive(Clone)]
 struct Candidate {
     own: String,
     text: Option<String>,
@@ -808,10 +849,12 @@ struct Candidate {
 
 /// Evaluates one formula cell against the book's cached values and counts
 /// the outcome under part 2's keys, its diagnosis under `diag`'s (ruling
-/// M), and the name of the function a refusal names.
+/// M), and the name of the function a refusal names. `listed` is true for
+/// a first-set or second-set cell, which the diagnosis reads by its
+/// functions.
 fn one(
     c: &Candidate,
-    first: bool,
+    listed: bool,
     values: &Book,
     counts: &mut Counts,
     diag: &mut Counts,
@@ -854,7 +897,7 @@ fn one(
                 cached_digits: c.digits,
             };
             compare(&value, &c.value, &formula, &operands, counts);
-            diag::cell(c, text, &value, values, first, diag);
+            diag::cell(c, text, &value, values, listed, diag);
             None
         }
     }
@@ -878,18 +921,20 @@ fn outcome(local: &Counts) -> String {
     "differ".to_string()
 }
 
-/// Compares one cell of a set and counts it: its keys (prefixed for the
-/// first set), its outcome by producer, the function a refusal names, and
-/// for the first set its outcome by each listed function it calls.
-fn count_one(c: &Candidate, first: bool, producer: &str, values: &Book, counts: &mut Counts) {
-    let (prefix, set) = if first {
-        ("first.", "first")
+/// Compares one cell of a set (one of [`SETS`]) and counts it: its keys
+/// (prefixed for the first and second sets), its outcome by producer, the
+/// function a refusal names, and for the first and second sets its outcome
+/// by each listed function it calls.
+fn count_one(c: &Candidate, set: &str, producer: &str, values: &Book, counts: &mut Counts) {
+    let listed = set != "part2";
+    let prefix = if listed {
+        format!("{set}.")
     } else {
-        ("", "part2")
+        String::new()
     };
     let mut local = Counts::new();
     let mut diag = Counts::new();
-    let function = one(c, first, values, &mut local, &mut diag);
+    let function = one(c, listed, values, &mut local, &mut diag);
     for (k, n) in &local {
         add(counts, &format!("{prefix}{k}"), *n);
     }
@@ -910,13 +955,13 @@ fn count_one(c: &Candidate, first: bool, producer: &str, values: &Book, counts: 
         };
         add(counts, &format!("{prefix}refused_function.{name}"), 1);
     }
-    if first {
+    if listed {
         for f in &c.functions {
-            add(counts, &format!("first.fn.{f}.read"), 1);
+            add(counts, &format!("{set}.fn.{f}.read"), 1);
             if outcome == "differ" {
-                add(counts, &format!("first.fn.{f}.differ"), 1);
+                add(counts, &format!("{set}.fn.{f}.differ"), 1);
             } else if outcome.starts_with("refused.") {
-                add(counts, &format!("first.fn.{f}.refused"), 1);
+                add(counts, &format!("{set}.fn.{f}.refused"), 1);
             }
         }
     }
@@ -991,9 +1036,60 @@ fn letters(mut n: i64) -> String {
     String::from_utf8(out).unwrap_or_default()
 }
 
+/// The criteria count's fixed keys ([`criteria::keys`]).
+pub fn criteria_keys() -> Vec<String> {
+    criteria::keys()
+}
+
+/// A workbook as the comparison reads it: its cached values, the cells of
+/// each set, the cells that call a function by criteria, and its producer's
+/// key.
+struct Loaded {
+    values: Book,
+    part2: Vec<Candidate>,
+    first: Vec<Candidate>,
+    second: Vec<Candidate>,
+    criteria: Vec<Candidate>,
+    producer_key: &'static str,
+}
+
 /// The comparison's counts of one workbook. Any refusal of emend's reader
 /// makes the whole workbook unreadable; nothing of the refusal is kept.
 pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
+    let loaded = load(reader)?;
+    let mut counts = Counts::new();
+    let producer_key = loaded.producer_key;
+    add(&mut counts, producer_key, 1);
+    let producer = producer_key
+        .strip_prefix("producer.")
+        .unwrap_or(producer_key);
+    let sets = [&loaded.part2, &loaded.first, &loaded.second];
+    for (set, cells) in SETS.iter().zip(sets) {
+        for c in cells {
+            count_one(c, set, producer, &loaded.values, &mut counts);
+        }
+    }
+    Ok(counts)
+}
+
+/// The criteria operands' counts of one workbook ([`criteria`]). Any
+/// refusal of emend's reader makes the whole workbook unreadable.
+pub fn criteria_book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
+    let loaded = load(reader)?;
+    let mut counts = Counts::new();
+    let producer_key = loaded.producer_key;
+    add(&mut counts, producer_key, 1);
+    let producer = producer_key
+        .strip_prefix("producer.")
+        .unwrap_or(producer_key);
+    for c in &loaded.criteria {
+        criteria::cell(c, producer, &loaded.values, &mut counts);
+    }
+    Ok(counts)
+}
+
+/// Reads one workbook for the comparison and the criteria count.
+fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
     let mut package = Package::open(reader).map_err(|_| ())?;
     let workbook = package.workbook().map_err(|_| ())?.clone();
     let sst = package.shared_strings().map_err(|_| ())?;
@@ -1017,6 +1113,8 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
     let mut todays: Vec<Cached> = Vec::new();
     let mut part2: Vec<Candidate> = Vec::new();
     let mut first: Vec<Candidate> = Vec::new();
+    let mut second: Vec<Candidate> = Vec::new();
+    let mut by_criteria: Vec<Candidate> = Vec::new();
     for sheet in workbook
         .sheets
         .iter()
@@ -1029,9 +1127,8 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             defined: &defined,
         };
         let mut cells_of: SheetValues = HashMap::new();
-        // Masters by `si`: text, row and column, first-set holds, SUBTOTAL.
-        let mut masters: HashMap<u32, (String, (u32, u32), byfunction::Holds, bool)> =
-            HashMap::new();
+        // Masters by `si`.
+        let mut masters: HashMap<u32, Master> = HashMap::new();
         // Members: `si`, row and column, cached value, digits.
         let mut members: Vec<Member> = Vec::new();
         let cells = package.cells(&sheet.part).map_err(|_| ())?;
@@ -1070,12 +1167,22 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                         if h.first_set {
                             first.push(candidate());
                         }
+                        if h.second_set {
+                            second.push(candidate());
+                        }
+                        let calls_criteria = criteria::calls(&facts.counts);
+                        if calls_criteria {
+                            by_criteria.push(candidate());
+                        }
                         if let emend::cells::FormulaKind::Shared {
                             index,
                             master: true,
                         } = formula.kind
                         {
-                            masters.insert(index, (formula.text.clone(), at, h, subtotal));
+                            masters.insert(
+                                index,
+                                (formula.text.clone(), at, h, subtotal, calls_criteria),
+                            );
                         }
                     }
                     Step::Member(index) => members.push((index, at, value.clone(), digits)),
@@ -1093,7 +1200,7 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             );
         }
         for (index, at, value, digits) in members {
-            let Some((text, from, h, subtotal)) = masters.get(&index) else {
+            let Some((text, from, h, subtotal, calls_criteria)) = masters.get(&index) else {
                 continue;
             };
             if is_today(text) {
@@ -1102,8 +1209,8 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             if let Some(stored) = cells_of.get_mut(&at) {
                 stored.subtotal = *subtotal;
             }
-            if h.first_set {
-                first.push(Candidate {
+            if h.first_set || h.second_set || *calls_criteria {
+                let member = Candidate {
                     own: own.clone(),
                     text: translate(
                         text,
@@ -1115,7 +1222,15 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
                     digits,
                     functions: h.functions.clone(),
                     array: false,
-                });
+                };
+                if *calls_criteria {
+                    by_criteria.push(member.clone());
+                }
+                if h.first_set {
+                    first.push(member);
+                } else if h.second_set {
+                    second.push(member);
+                }
             }
         }
         let used = cells_of.keys().fold((0, 0), |(r, c), (row, column)| {
@@ -1140,19 +1255,14 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         values.sheets.entry(own).or_insert(cells_of);
     }
     values.today = today_of(&todays);
-    let mut counts = Counts::new();
-    let producer_key = producer(&mut package);
-    add(&mut counts, producer_key, 1);
-    let producer = producer_key
-        .strip_prefix("producer.")
-        .unwrap_or(producer_key);
-    for c in &part2 {
-        count_one(c, false, producer, &values, &mut counts);
-    }
-    for c in &first {
-        count_one(c, true, producer, &values, &mut counts);
-    }
-    Ok(counts)
+    Ok(Loaded {
+        values,
+        part2,
+        first,
+        second,
+        criteria: by_criteria,
+        producer_key: producer(&mut package),
+    })
 }
 
 #[cfg(test)]
