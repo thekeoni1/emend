@@ -871,3 +871,31 @@ fn a_merged_range_gives_its_top_left_cell_where_one_value_is_needed() {
     assert_eq!(one(Some((9, 9)), "COUNTA(B2:C3)"), "2");
     assert_eq!(one(None, "ROWS(B2:C3)"), "2");
 }
+
+#[test]
+fn a_merged_range_less_its_top_row_is_one_row() {
+    let one = |own: Option<(u32, u32)>, text: &str| match eval_in(&mut merged(own), text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    };
+    // B3:C3 is row 3 of B2:C3: the own column C gives C3, B gives B3
+    // (empty, 0), another column is #VALUE!.
+    assert_eq!(one(Some((9, 3)), "B3:C3"), "5");
+    assert_eq!(one(Some((9, 2)), "B3:C3"), "0");
+    assert_eq!(one(Some((9, 9)), "B3:C3"), V);
+    assert_eq!(one(None, "B3:C3"), "refused area");
+}
+
+#[test]
+fn a_merged_range_less_its_left_column_is_one_column() {
+    let one = |own: Option<(u32, u32)>, text: &str| match eval_in(&mut merged(own), text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    };
+    // C2:C3 is column C of B2:C3: the own row 3 gives C3, row 2 gives C2
+    // (empty, 0), another row is #VALUE!.
+    assert_eq!(one(Some((3, 9)), "C2:C3"), "5");
+    assert_eq!(one(Some((2, 9)), "C2:C3"), "0");
+    assert_eq!(one(Some((9, 9)), "C2:C3"), V);
+    assert_eq!(one(None, "C2:C3"), "refused area");
+}

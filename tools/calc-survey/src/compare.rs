@@ -1069,8 +1069,10 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
             (r.max(*row), c.max(*column))
         });
         values.used.entry(own.clone()).or_insert(used);
-        // The raw part, read again for the diagnosis alone (ruling M); a
-        // part that does not read leaves the sheet's answers `unknown`.
+        // The raw part, read again for the diagnosis (ruling M) and for the
+        // caller's row states and merged ranges (rulings O 1 and O 2); a
+        // part that does not read leaves the sheet's answers `unknown`,
+        // its rows shown and no range merged.
         if let Some(index) = package.part(&sheet.part) {
             let mut bytes = Vec::new();
             if let Ok(mut part) = package.read_part(index)
