@@ -261,7 +261,7 @@ impl TableAt {
 struct Node {
     sheet: usize,
     at: (u32, u32),
-    /// The text to read, a member's translated; `None` when there is none.
+    /// The text to read, a member's translated; else why there is none.
     text: Result<String, &'static str>,
     plan: &'static str,
     /// Whether its formula (a member: its master's) holds a name or a table
@@ -627,7 +627,6 @@ fn table_rect(s: &Structured, t: &TableAt, row: u32) -> Result<Rect, &'static st
 /// The table a span names: by its name, else the table holding the cell.
 fn table_of(
     text: &str,
-    span: &Span,
     table: Option<&std::ops::Range<usize>>,
     scope: &Scope<'_>,
     sheet: usize,
@@ -638,14 +637,11 @@ fn table_of(
             .tables
             .get(&text.get(r.clone())?.to_ascii_uppercase())
             .copied(),
-        None => {
-            let _ = span;
-            scope.table_list.iter().position(|t| {
-                t.sheet == sheet
-                    && (t.first_row..=t.last_row).contains(&at.0)
-                    && (t.first_col..=t.last_col).contains(&at.1)
-            })
-        }
+        None => scope.table_list.iter().position(|t| {
+            t.sheet == sheet
+                && (t.first_row..=t.last_row).contains(&at.0)
+                && (t.first_col..=t.last_col).contains(&at.1)
+        }),
     }
 }
 
@@ -740,7 +736,7 @@ fn precedents(
                 }
             }
             Kind::Structured { table } => {
-                let Some(t) = table_of(text, span, table.as_ref(), scope, sheet, at) else {
+                let Some(t) = table_of(text, table.as_ref(), scope, sheet, at) else {
                     found.reasons.insert("table_unknown");
                     continue;
                 };
@@ -778,8 +774,17 @@ fn count_text(
         match &span.kind {
             Kind::Name => {
                 let name = own_text(text, span).to_ascii_uppercase();
+                // A qualifier that names no sheet of the workbook is not
+                // looked up in the workbook's scope either: the graph does
+                // not follow it (ruling C 1).
                 let key_sheet = match &span.qualifier {
-                    Some(q) => qualified_sheet(text, q, scope).ok(),
+                    Some(q) => match qualified_sheet(text, q, scope) {
+                        Ok(s) => Some(s),
+                        Err(_) => {
+                            add(counts, "name.spans.unknown", 1);
+                            continue;
+                        }
+                    },
                     None => Some(sheet),
                 };
                 let found = [key_sheet, None]
@@ -811,7 +816,7 @@ fn count_text(
                 add(counts, "table.spans", 1);
                 let form = structured(brackets_of(text, span)).map_or("not_read", |s| form_key(&s));
                 add(counts, &format!("table.form.{form}"), 1);
-                let place = match table_of(text, span, table.as_ref(), scope, sheet, at) {
+                let place = match table_of(text, table.as_ref(), scope, sheet, at) {
                     Some(t) if scope.table_list[t].sheet == sheet => "table.sheet.own",
                     Some(_) => "table.sheet.other",
                     None => "table.sheet.unknown",
@@ -1146,6 +1151,10 @@ pub fn book(bytes: &[u8]) -> Result<Counts, ()> {
     let mut edges: Vec<Vec<u32>> = Vec::with_capacity(nodes.len());
     for node in &nodes {
         add(&mut counts, "graph.cells", 1);
+        // Kept whether or not its text is read (ruling C 1).
+        if KEPT.contains(&node.plan) {
+            add(&mut counts, "graph.cells.kept", 1);
+        }
         let text = match &node.text {
             Ok(text) => text,
             Err(why) => {
@@ -1155,9 +1164,6 @@ pub fn book(bytes: &[u8]) -> Result<Counts, ()> {
             }
         };
         add(&mut counts, "graph.cells.read", 1);
-        if KEPT.contains(&node.plan) {
-            add(&mut counts, "graph.cells.kept", 1);
-        }
         let mut found = Found::default();
         precedents(text, &scope, node.sheet, node.at, 0, false, &mut found);
         let Found { rects, reasons } = found;

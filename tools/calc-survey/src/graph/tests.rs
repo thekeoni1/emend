@@ -349,3 +349,33 @@ fn the_graph_output_prints_no_text_of_the_workbook() {
     assert!(out.contains("summary\twhole\tyes\n"));
     assert!(out.contains("total\tgraph.unfollowed.table_form\t0\n"));
 }
+
+#[test]
+fn a_kept_cell_is_counted_whether_or_not_its_text_is_read() {
+    // C1 is a shared formula's member whose master is not in the sheet:
+    // its plan keeps it and its text is not read. C2 reads it (ruling C 1).
+    let home = [
+        row(1, &[("C1", r#"<f t="shared" si="7"/><v>1</v>"#)]),
+        row(2, &[("C2", "<f>C1+1</f><v>2</v>")]),
+    ]
+    .concat();
+    let c = book(&workbook("", &home, "")).expect("reads");
+    assert_eq!(n(&c, "graph.cells"), 2);
+    assert_eq!(n(&c, "graph.cells.member_without_master"), 1);
+    assert_eq!(n(&c, "graph.cells.kept"), 1);
+    assert_eq!(n(&c, "graph.cells.reading_kept"), 1);
+}
+
+#[test]
+fn a_name_whose_sheet_is_not_the_workbooks_is_not_counted_as_defined() {
+    // `Nowhere` is no sheet of the workbook: the span is neither looked up
+    // in the workbook's scope nor followed (ruling C 1).
+    let names = r#"<definedName name="Rate">Home!$A$1</definedName>"#;
+    let home = row(2, &[("C2", "<f>Nowhere!Rate+Rate</f><v>2</v>")]);
+    let c = book(&workbook(names, &home, "")).expect("reads");
+    assert_eq!(n(&c, "name.spans.defined"), 1);
+    assert_eq!(n(&c, "name.spans.unknown"), 1);
+    assert_eq!(n(&c, "name.texts_using.1"), 1);
+    assert_eq!(n(&c, "graph.cells.unfollowed"), 1);
+    assert_eq!(n(&c, "graph.unfollowed.unknown_sheet"), 1);
+}
