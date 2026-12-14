@@ -1,0 +1,298 @@
+//! Tests of the recalculation harness on fictional workbooks made here by
+//! emend's own calls at this commit; no value in them comes from a real
+//! workbook.
+
+use super::*;
+
+const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+
+/// A workbook whose one worksheet holds `rows`.
+fn workbook(rows: &str) -> Vec<u8> {
+    let sheet = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+         <sheetData>{rows}</sheetData></worksheet>"
+    );
+    let mut package = Package::new().expect("the template");
+    package.replace_part(SHEET, emend::replacement_from_reader(Cursor::new(sheet)));
+    let mut out = Vec::new();
+    package.write_to(&mut out).expect("written");
+    out
+}
+
+/// A1 is read by two formulas (C1 and the array), A2 by three, A3 by none; A5 lies in the range
+/// the array formula at B5 fills.
+const ROWS: &str = "\
+<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>A1+1</f><v>2</v></c></row>\
+<row r=\"2\"><c r=\"A2\"><v>5</v></c><c r=\"C2\"><f>A2*2</f><v>10</v></c>\
+<c r=\"D2\"><f>A2+C2</f><v>15</v></c><c r=\"E2\"><f>A2-1</f><v>4</v></c></row>\
+<row r=\"3\"><c r=\"A3\"><v>7</v></c></row>\
+<row r=\"5\"><c r=\"A5\"><v>3</v></c><c r=\"B5\"><f t=\"array\" ref=\"A5:B5\">A1*{1,2}</f><v>2</v></c></row>";
+
+fn scratch(name: &str) -> std::path::PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("calc-survey-harness-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("a scratch directory");
+    dir
+}
+
+#[test]
+fn runs_a_and_b_take_the_first_cell_read_and_the_one_read_most() {
+    let bytes = workbook(ROWS);
+    let shape = shape(&bytes).expect("read");
+    // A5 is filled by the array formula's range: no cell to edit.
+    assert!(!shape.numbers.iter().any(|n| (n.row, n.column) == (5, 1)));
+    let loaded = compare::load(Cursor::new(bytes.clone())).expect("loaded");
+    let place_of = vec![0usize];
+    let counts = readers(&loaded, &shape.numbers, &place_of).expect("a graph");
+    let runs = choose(&shape.numbers, &counts, &shape.unreadable);
+    let cells: Vec<(u32, u32, f64)> = runs.iter().map(|c| (c.row, c.column, c.old)).collect();
+    assert_eq!(cells, vec![(1, 1, 1.0), (2, 1, 5.0)]);
+}
+
+#[test]
+fn there_is_no_run_b_when_the_cell_read_most_is_the_first() {
+    let bytes =
+        workbook("<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>A1+1</f><v>2</v></c></row>");
+    let shape = shape(&bytes).expect("read");
+    let loaded = compare::load(Cursor::new(bytes.clone())).expect("loaded");
+    let counts = readers(&loaded, &shape.numbers, &[0]).expect("a graph");
+    assert_eq!(choose(&shape.numbers, &counts, &shape.unreadable).len(), 1);
+}
+
+#[test]
+fn a_sheet_with_a_range_that_cannot_be_read_gives_no_cell() {
+    // Ruling S 2: the array formula has no ref.
+    let bytes = workbook(
+        "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"C1\"><f>A1+1</f><v>2</v></c></row>\
+         <row r=\"2\"><c r=\"B2\"><f t=\"array\">A1*2</f><v>2</v></c></row>",
+    );
+    let dir = scratch("unreadable");
+    let out = book("000000000001", &bytes, &dir).expect("read");
+    assert_eq!(out.counts.get("harness.no_cell"), Some(&1));
+    assert_eq!(
+        out.counts.get("harness.no_cell.unreadable_range_only"),
+        Some(&1)
+    );
+    assert!(out.manifest.is_empty());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_run_writes_its_output_and_manifest_with_no_finding() {
+    let bytes = workbook(ROWS);
+    let dir = scratch("runs");
+    let out = book("000000000002", &bytes, &dir).expect("read");
+    assert!(out.findings.is_empty(), "{:?}", out.findings);
+    assert_eq!(out.counts.get("harness.a.runs"), Some(&1));
+    assert_eq!(out.counts.get("harness.b.runs"), Some(&1));
+    // Run a edits A1: C1 and the array at B5, which is kept.
+    assert_eq!(out.counts.get("harness.a.written"), Some(&1));
+    assert_eq!(out.counts.get("harness.a.class.kept.array"), Some(&1));
+    assert_eq!(out.counts.get("harness.a.flag_set"), Some(&1));
+    // Run b edits A2: C2, D2 and E2.
+    assert_eq!(out.counts.get("harness.b.written"), Some(&3));
+    assert_eq!(out.counts.get("harness.b.flag_set"), None);
+    assert!(dir.join("out").join("000000000002-A.xlsx").exists());
+    assert!(dir.join("out").join("000000000002-B.xlsx").exists());
+    let runs = manifest(&format!("{}\n", out.manifest.join("\n"))).expect("it reads");
+    assert_eq!(runs.len(), 2);
+    assert_eq!(runs[1].edited, (2, 1));
+    assert_eq!(runs[1].new, Ok(Value::Number(6.0)));
+    let written: Vec<_> = runs[1]
+        .cells
+        .iter()
+        .map(|(position, at, c, _)| (*position, *at, c.clone()))
+        .collect();
+    assert_eq!(
+        written,
+        vec![
+            (0, (2, 3), Ok(Value::Number(12.0))),
+            (0, (2, 4), Ok(Value::Number(18.0))),
+            (0, (2, 5), Ok(Value::Number(5.0)))
+        ]
+    );
+    // The probe's edit reads nothing, and the array is fed by no edit but
+    // one it reads: the flag is not set by every edit.
+    assert_eq!(out.counts.get("harness.every_edit_sets_flag"), None);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_sheet_check_refuses_any_other_difference() {
+    let input = b"<sheetData><row r=\"1\"><c r=\"A1\"><v>1</v></c>\
+<c r=\"B1\" s=\"2\"><f>A1+1</f><v>2</v></c><c r=\"C1\"><v>9</v></c></row></sheetData>";
+    let changed = HashSet::from([(1, 1), (1, 2)]);
+    let ok = b"<sheetData><row r=\"1\"><c r=\"A1\"><v>2</v></c>\
+<c r=\"B1\" s=\"2\" t=\"str\"><f>A1+1</f><v>x</v></c><c r=\"C1\"><v>9</v></c></row></sheetData>";
+    assert!(sheet_ok(input, ok, &changed));
+    // A cell outside the changed ones.
+    let other = b"<sheetData><row r=\"1\"><c r=\"A1\"><v>2</v></c>\
+<c r=\"B1\" s=\"2\"><f>A1+1</f><v>3</v></c><c r=\"C1\"><v>8</v></c></row></sheetData>";
+    assert!(!sheet_ok(input, other, &changed));
+    // A style changed on a written cell.
+    let style = b"<sheetData><row r=\"1\"><c r=\"A1\"><v>2</v></c>\
+<c r=\"B1\" s=\"3\"><f>A1+1</f><v>3</v></c><c r=\"C1\"><v>9</v></c></row></sheetData>";
+    assert!(!sheet_ok(input, style, &changed));
+    // The formula changed.
+    let formula = b"<sheetData><row r=\"1\"><c r=\"A1\"><v>2</v></c>\
+<c r=\"B1\" s=\"2\"><f>A1+2</f><v>3</v></c><c r=\"C1\"><v>9</v></c></row></sheetData>";
+    assert!(!sheet_ok(input, formula, &changed));
+    // A value gained where there was none.
+    let none = b"<sheetData><row r=\"1\"><c r=\"B1\"><f>1</f></c></row></sheetData>";
+    let gained = b"<sheetData><row r=\"1\"><c r=\"B1\"><f>1</f><v>1</v></c></row></sheetData>";
+    assert!(sheet_ok(none, gained, &HashSet::from([(1, 2)])));
+}
+
+#[test]
+fn the_workbook_check_allows_the_flag_alone() {
+    let without = b"<workbook><sheets><sheet name=\"S\"/></sheets></workbook>";
+    let added =
+        b"<workbook><sheets><sheet name=\"S\"/></sheets><calcPr fullCalcOnLoad=\"1\"/></workbook>";
+    assert!(workbook_ok(without, added));
+    let with = b"<workbook><sheets><sheet name=\"S\"/></sheets><calcPr calcId=\"9\"/></workbook>";
+    let flagged =
+        b"<workbook><sheets><sheet name=\"S\"/></sheets><calcPr calcId=\"9\" fullCalcOnLoad=\"1\"/></workbook>";
+    assert!(workbook_ok(with, flagged));
+    let other =
+        b"<workbook><sheets><sheet name=\"S\"/></sheets><calcPr calcId=\"8\" fullCalcOnLoad=\"1\"/></workbook>";
+    assert!(!workbook_ok(with, other));
+    let renamed =
+        b"<workbook><sheets><sheet name=\"T\"/></sheets><calcPr fullCalcOnLoad=\"1\"/></workbook>";
+    assert!(!workbook_ok(without, renamed));
+}
+
+#[test]
+fn a_manifest_value_survives_a_tab_and_a_line_break() {
+    for v in [
+        Ok(Value::Text("a\tb\nc".to_string())),
+        Ok(Value::Number(0.1 + 0.2)),
+        Ok(Value::Boolean(true)),
+        Ok(Value::Empty),
+    ] {
+        assert_eq!(decode(&encode(&v)), v);
+    }
+}
+
+#[test]
+fn the_controls_cache_a_wrong_value_and_differ_by_the_flag_alone() {
+    let [first, second] = controls().expect("the controls");
+    for bytes in [&first, &second] {
+        let mut package = Package::open(Cursor::new(bytes.clone())).expect("opens");
+        let values = values_at(&mut package, SHEET, &HashSet::from([(1, 2)])).expect("read");
+        assert_eq!(values[&(1, 2)], Ok(Value::Number(999.0)));
+    }
+    let a = entries(&first).expect("entries");
+    let b = entries(&second).expect("entries");
+    let wb: &[u8] = b"xl/workbook.xml";
+    for (name, data) in &a {
+        if name.as_slice() != wb {
+            assert_eq!(b.get(name), Some(data));
+        }
+    }
+    assert!(workbook_ok(&a[wb], &b[wb]));
+    let open = |bytes: &[u8]| {
+        Package::open(Cursor::new(bytes.to_vec()))
+            .expect("opens")
+            .workbook()
+            .expect("workbook")
+            .full_calc_on_load
+    };
+    assert!(!open(&first));
+    assert!(open(&second));
+}
+
+#[test]
+fn the_second_pass_agrees_with_copies_that_hold_emends_values() {
+    let bytes = workbook(ROWS);
+    let dir = scratch("compare");
+    let out = book("000000000003", &bytes, &dir).expect("read");
+    fs::write(
+        dir.join("manifest.tsv"),
+        format!("{}\n", out.manifest.join("\n")),
+    )
+    .expect("written");
+    let copies = dir.join("copies");
+    let controls_dir = dir.join("controls");
+    fs::create_dir_all(&copies).expect("copies");
+    fs::create_dir_all(&controls_dir).expect("controls");
+    // The outputs stand for LibreOffice's copies; the input for its own.
+    for run in ["A", "B"] {
+        let name = format!("000000000003-{run}.xlsx");
+        fs::copy(dir.join("out").join(&name), copies.join(&name)).expect("copied");
+    }
+    fs::write(copies.join("000000000003-input.xlsx"), &bytes).expect("written");
+    let [c1, c2] = controls().expect("the controls");
+    fs::write(controls_dir.join("control-1.xlsx"), &c1).expect("written");
+    fs::write(controls_dir.join("control-2.xlsx"), &c2).expect("written");
+    // A copy that was not recalculated fails the controls.
+    fs::write(copies.join("control-1.xlsx"), &c1).expect("written");
+    fs::write(copies.join("control-2.xlsx"), &c2).expect("written");
+    let mut text = Vec::new();
+    assert!(!compare_pass(&dir, &mut text));
+    let text = String::from_utf8(text).expect("UTF-8");
+    assert!(text.contains("control\t1\tcopy_holds_6\tno"));
+    assert!(text.contains("total\tlo.a.agree.same_double\t1"));
+    assert!(text.contains("total\tlo.b.agree.same_double\t3"));
+    assert!(text.contains("summary\tfindings\t0"));
+    // A copy holding 6 passes them.
+    let six =
+        workbook("<row r=\"1\"><c r=\"A1\"><v>2</v></c><c r=\"B1\"><f>A1*3</f><v>6</v></c></row>");
+    fs::write(copies.join("control-1.xlsx"), &six).expect("written");
+    fs::write(copies.join("control-2.xlsx"), &six).expect("written");
+    let mut text = Vec::new();
+    assert!(compare_pass(&dir, &mut text));
+    // A missing copy is a finding.
+    fs::remove_file(copies.join("000000000003-B.xlsx")).expect("removed");
+    let mut text = Vec::new();
+    compare_pass(&dir, &mut text);
+    let text = String::from_utf8(text).expect("UTF-8");
+    assert!(text.contains("finding\t000000000003\tb\tno_copy\t1"));
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_cell_written_on_another_sheet_is_checked_and_listed_by_its_position() {
+    // Sheet1's A1 is read by Sheet2's B2; the run changes both sheets.
+    let mut package = Package::open(Cursor::new(workbook(
+        "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>",
+    )))
+    .expect("opens");
+    let part = package.add_sheet("Sheet2").expect("a sheet");
+    let mut first = Vec::new();
+    package.write_to(&mut first).expect("written");
+    let mut package = Package::open(Cursor::new(first)).expect("opens");
+    let sheet = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+         <sheetData><row r=\"2\"><c r=\"B2\"><f>Sheet1!A1*4</f><v>4</v></c></row></sheetData>\
+         </worksheet>";
+    package.replace_part(&part, emend::replacement_from_reader(Cursor::new(sheet)));
+    let mut bytes = Vec::new();
+    package.write_to(&mut bytes).expect("written");
+    let dir = scratch("other-sheet");
+    let out = book("000000000004", &bytes, &dir).expect("read");
+    assert!(out.findings.is_empty(), "{:?}", out.findings);
+    assert_eq!(out.counts.get("harness.a.other_sheets_written"), Some(&1));
+    let runs = manifest(&format!("{}\n", out.manifest.join("\n"))).expect("it reads");
+    assert_eq!(runs[0].position, 0);
+    assert_eq!(runs[0].sheet_count, 2);
+    assert_eq!(
+        runs[0].cells,
+        vec![(1, (2, 2), Ok(Value::Number(8.0)), Ok(Value::Number(4.0)))]
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_committed_controls_are_the_generators() {
+    let [first, second] = controls().expect("the controls");
+    assert_eq!(
+        first.as_slice(),
+        include_bytes!("../../tests/fixtures/recalc-control-1.xlsx")
+    );
+    assert_eq!(
+        second.as_slice(),
+        include_bytes!("../../tests/fixtures/recalc-control-2.xlsx")
+    );
+}

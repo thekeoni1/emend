@@ -184,7 +184,7 @@ mod diag;
 pub(crate) mod whole;
 
 /// A cell's cached value as read, or why it does not read.
-type Cached = Result<Value, &'static str>;
+pub(crate) type Cached = Result<Value, &'static str>;
 
 /// The classes `emend_calc::eval::evaluate` gives: every class but `cycle`,
 /// which the graph gives (`specs/0065` ruling I 5) and `--whole` alone
@@ -454,7 +454,7 @@ pub fn keys() -> Vec<String> {
 }
 
 /// A cell's cached value, as `kind` and `value` give it.
-fn cached(kind: CellKind, value: Option<&str>, sst: &SharedStrings) -> Cached {
+pub(crate) fn cached(kind: CellKind, value: Option<&str>, sst: &SharedStrings) -> Cached {
     let Some(v) = value else {
         return Ok(Value::Empty);
     };
@@ -487,7 +487,7 @@ fn cached(kind: CellKind, value: Option<&str>, sst: &SharedStrings) -> Cached {
 
 /// A workbook's cached values: by sheet name in lower case, then by (row,
 /// column), each with whether the cell holds a formula.
-struct Book {
+pub(crate) struct Book {
     sheets: HashMap<String, SheetValues>,
     /// Each sheet's last row and last column in use, by name in lower case.
     used: HashMap<String, (u32, u32)>,
@@ -499,7 +499,7 @@ struct Book {
     today: Option<f64>,
     /// Each worksheet's index in the workbook's sheets, by name in lower
     /// case.
-    index: HashMap<String, usize>,
+    pub(crate) index: HashMap<String, usize>,
     /// Each defined name's text by its scope (a sheet's index, `None` for
     /// the workbook) and its name in upper case.
     names: HashMap<(Option<usize>, String), String>,
@@ -1188,20 +1188,20 @@ pub const TODAY_SOURCES: [&str; 5] = ["cell", "saved_day", "day_before", "day_af
 /// A workbook as the comparison reads it: its cached values, the cells of
 /// each set, the cells that call a function by criteria, and its producer's
 /// key.
-struct Loaded {
+pub(crate) struct Loaded {
     /// Whether a cell's formula is `TODAY()` alone.
     today_cells: bool,
     /// The last-modified day, from the document properties.
     saved: Option<f64>,
-    values: Book,
+    pub(crate) values: Book,
     part2: Vec<Candidate>,
     first: Vec<Candidate>,
     second: Vec<Candidate>,
     third: Vec<Candidate>,
     criteria: Vec<Candidate>,
-    producer_key: &'static str,
+    pub(crate) producer_key: &'static str,
     /// Every formula cell, for `--whole` ([`whole`]).
-    all: Vec<whole::Cell>,
+    pub(crate) all: Vec<whole::Cell>,
 }
 
 /// The comparison's counts of one workbook. Any refusal of emend's reader
@@ -1319,7 +1319,7 @@ pub fn criteria_book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> 
 }
 
 /// Reads one workbook for the comparison and the criteria count.
-fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
+pub(crate) fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
     let mut package = Package::open(reader).map_err(|_| ())?;
     let workbook = package.workbook().map_err(|_| ())?.clone();
     let sst = package.shared_strings().map_err(|_| ())?;

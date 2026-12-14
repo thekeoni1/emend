@@ -11,13 +11,17 @@ publish = false
 # emend's cell reader and splits each formula with `emend::refs::spans`
 # (feature `refs`); the defined names come from `Workbook::defined_names`
 # (feature `metadata`); its `--graph` mode reads each worksheet's tables
-# (feature `tables`, specs/0065 P1). Its `--proof` mode parses each formula
+# (feature `tables`, specs/0065 P1); its `--recalc-harness` mode writes
+# cached values (feature `cache`) through emend-calc and reads each part's
+# XML events with quick-xml, pinned as the core pins it (specs/0065 P4b).
+# Its `--proof` mode parses each formula
 # text with emend-calc's parser and prints it back (specs/0061, "The parser
 # (P2)"). It depends on nothing else. Its tests build small fictional
 # workbooks with `zip`, pinned as the core pins it, already in the lock file.
 [dependencies]
-emend = { path = "../../crates/emend", features = ["refs", "metadata", "tables"] }
+emend = { path = "../../crates/emend", features = ["refs", "metadata", "tables", "cache"] }
 emend-calc = { path = "../../crates/emend-calc" }
+quick-xml = { version = "=0.42.0", default-features = false }
 
 [dev-dependencies]
 zip = { version = "=8.6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }

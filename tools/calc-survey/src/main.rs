@@ -115,6 +115,7 @@ mod book;
 mod byfunction;
 mod compare;
 mod graph;
+mod harness;
 mod proof;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -124,7 +125,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -369,6 +370,37 @@ fn main() -> ExitCode {
         print_rules(&mut out);
         return ExitCode::SUCCESS;
     }
+    // The recalculation harness (specs/0065, P4b).
+    match args.as_slice() {
+        [flag, dir, scratch] if flag == "--recalc-harness" => {
+            return recalc_harness(dir, std::path::Path::new(scratch), &mut out);
+        }
+        [flag, scratch] if flag == "--recalc-compare" => {
+            return if harness::compare_pass(std::path::Path::new(scratch), &mut out) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            };
+        }
+        [flag, dir] if flag == "--recalc-controls" => {
+            let dir = std::path::Path::new(dir);
+            let written = harness::controls().ok().is_some_and(|[a, b]| {
+                fs::write(dir.join("control-1.xlsx"), a).is_ok()
+                    && fs::write(dir.join("control-2.xlsx"), b).is_ok()
+            });
+            let _ = writeln!(
+                out,
+                "controls\twritten\t{}",
+                if written { "yes" } else { "no" }
+            );
+            return if written {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            };
+        }
+        _ => {}
+    }
     let (mode, dir) = match args.as_slice() {
         [flag, dir] if flag == "--proof" => (Mode::Proof, dir),
         [flag, dir] if flag == "--compare" => (Mode::Compare, dir),
@@ -473,6 +505,42 @@ fn main() -> ExitCode {
         print(&books, other_files, &mut out)
     };
     if whole {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    }
+}
+
+/// `--recalc-harness`: the first pass over every corpus workbook, its
+/// outputs and manifest in `scratch`.
+fn recalc_harness(
+    dir: &std::ffi::OsStr,
+    scratch: &std::path::Path,
+    out: &mut impl Write,
+) -> ExitCode {
+    let Some((paths, other_files)) = corpus(dir) else {
+        return ExitCode::from(2);
+    };
+    let books: Vec<_> = paths
+        .into_iter()
+        .map(|(id, path)| {
+            let result = fs::read(&path)
+                .map_err(|_| ())
+                .and_then(|bytes| harness::book(&id, &bytes, scratch));
+            (id, result)
+        })
+        .collect();
+    let mut manifest = String::new();
+    for (_, b) in &books {
+        if let Ok(b) = b {
+            for line in &b.manifest {
+                manifest.push_str(line);
+                manifest.push('\n');
+            }
+        }
+    }
+    let written = fs::write(scratch.join("manifest.tsv"), manifest).is_ok();
+    if harness::print_harness(&books, other_files, written, out) {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)

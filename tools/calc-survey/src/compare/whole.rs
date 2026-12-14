@@ -130,10 +130,10 @@ const SAME: &[&str] = &[
 /// One formula cell as `load` reads it.
 pub(crate) struct Cell {
     own: String,
-    sheet: usize,
-    at: (u32, u32),
+    pub(crate) sheet: usize,
+    pub(crate) at: (u32, u32),
     /// The text to read, a member's moved; else why there is none.
-    text: Result<String, &'static str>,
+    pub(crate) text: Result<String, &'static str>,
     /// Why the formula is kept, when its shape or flags say so.
     kept: Option<&'static str>,
     value: Cached,
@@ -319,8 +319,21 @@ fn caller<'a>(book: &'a Book, own: &'a str, at: (u32, u32)) -> Caller<'a> {
     }
 }
 
+/// The comparison caller's lookups for `book`, as `--whole` builds them;
+/// the recalculation harness asks them too.
+pub(crate) fn lookups(book: &Book) -> Lookups<'_> {
+    Lookups {
+        book,
+        own: book
+            .index
+            .iter()
+            .map(|(name, i)| (*i, name.clone()))
+            .collect(),
+    }
+}
+
 /// The comparison caller's lookups, by the calling cell, for the graph.
-struct Lookups<'a> {
+pub(crate) struct Lookups<'a> {
     book: &'a Book,
     /// Each worksheet's name in lower case, by its index.
     own: HashMap<usize, String>,
