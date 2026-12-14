@@ -197,7 +197,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
-| P4b | the corpus harness run and the LibreOffice proof | briefed 2026-12-13 (ruling R) |
+| P4b | the corpus harness run and the LibreOffice proof | dry run 1 read 2026-12-13, word withheld (ruling T: the cause split) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -1326,3 +1326,103 @@ The design note is accepted with these points.
    fixture, with its generator and version beside it.
 10. Next: a doc commit with this ruling (rule GN), the harness
     code, ONE dry run, the stop report.
+
+## Planning ruling T: P4b's dry run (2026-12-13)
+
+Read from primaries: the three commits 79baa76, 0f9fffa and
+0e0187f, the diff of eac782b and c002f35, the harness source in
+full, the driver d6f9a8c7 (its header and its harness and
+LibreOffice sections), and the dry run log ef46b25a. 79baa76
+carries this spec e92bc515 and leaves ROADMAP at c09aa684.
+
+What planning confirms from the log: 234 checks as expected, 0
+not, STOP 0, 5 FINDING lines, 0 home paths. The seven outputs of
+P4a are the same bytes as its record's by cmp. The budget is
+456360. The first pass read 39 workbooks with 25 runs A, 7 runs
+B, 14 workbooks with no cell and 0 findings. LibreOffice ran 59
+times from the pinned image, by id and digest, with no network,
+and none was unclean. Both controls pass. The second pass read
+32 runs and 1157 written cells. The open check passed on all 32
+outputs. The code of P 3 and Q 1 to Q 5 does what the rulings
+ask.
+
+The word for the logged run is withheld. The five findings are
+267 cells where emend-calc and LibreOffice differ after the
+edit and did not differ before it. Their cause is not measured
+yet.
+
+1. The findings are not closed. The reading in the stop report
+   (LibreOffice adjusts results near cancellation) is untested,
+   and an untested reading is not a cause. LibreOffice's
+   adjustment of a sum or a difference gives 0 or leaves the
+   result alone, by planning's memory of its source. That would
+   give a gap of 1 and not a gap between 1e-15 and 1e-12.
+   Planning has not tested this either.
+2. The log gives another reading to test. The two workbooks
+   with 266 of the 267 cells are of the producer class `other`,
+   and that class agrees with LibreOffice only to 15 digits in
+   160 of run B's cells. A cell the edit does not feed is read
+   by emend-calc as the workbook caches it, and LibreOffice
+   computes it again. If the two doubles differ past the 15th
+   digit, a formula that subtracts carries the gap forward and
+   widens it.
+3. The cause is measured by the second pass, in the log. A
+   script outside the driver is not a primary and its counts do
+   not go in the record. For each cell counted as
+   `differ.new`, the second pass evaluates the cell's formula
+   from the values LibreOffice's copy of the output holds, as
+   the comparison evaluates a formula from cached values, and
+   counts the cell under one of three keys:
+   - `reads`: the result agrees with the copy's value by the
+     comparison's rule. The two sides differ in what the cell
+     reads.
+   - `own`: the result differs from the copy's value. The two
+     sides compute the cell differently from the same values.
+     These are also counted by gap band and by each listed
+     function the formula calls, or `no_function`.
+   - `unevaluated`: the formula is refused or does not parse in
+     the copy, by class.
+4. For each run the second pass also counts the formula cells
+   the report did not write, by how the copy's value agrees
+   with the output's: each agreement's name, or `differ`. This
+   shows how far LibreOffice's values of the cells emend-calc
+   read as cached are from the cached ones.
+5. The counts are by workbook id, run kind and producer, as the
+   pass's other counts are. No value, address, formula text or
+   name is printed.
+6. The stop report gives 262 cells with no function, 2 with PMT
+   and 1 with SUM. That is 265 and the findings are 267. The
+   next stop report accounts for every cell from the log.
+7. What follows from the split is planning's to rule after the
+   next dry run. A cell counted `own` whose formula calls no
+   function is a STOP for planning, with the operator classes
+   counted. No fix is guessed before the split is read.
+8. The rehearsal ran a copy of the driver over the corpus, and
+   its result led to a code commit before the dry run. By
+   content it was a dry run. The record's README names it as
+   one, with its log's sha256, and states the two development
+   passes. From here every run of the driver or a copy of it
+   over the corpus is a dry run, named with what it follows.
+9. The next step is a doc commit with this ruling (rule GN),
+   one code commit for T 3 to T 5 with tests, and a second dry
+   run named as following ruling T. Then the stop report.
+   Nothing else in the harness or the driver changes.
+10. The rules chosen are accepted as far as they go:
+    - a written cell may gain `t` and a value or lose `t`, and
+      its formula element is byte-equal (S 3);
+    - the probe for "every edit sets the flag" is an edit of the
+      last cell of the first sheet that gives a cell, not
+      written. The README states it;
+    - no date is given, so TODAY and NOW are refused. A date
+      given would differ from LibreOffice's own clock. The
+      README states the count;
+    - agreement is the comparison's rule, the same double or
+      equal to 15 significant digits. [C] for part 6: whether
+      Excel's values after the same edits fall on emend-calc's
+      side or LibreOffice's;
+    - the unedited input is converted only for a workbook with
+      a run A.
+11. Sizes, for information: the recalculation over the edit
+    consumer is 397510 by the stop report, 544 over P4a's
+    396966. Planning read the budget line and did not read this
+    one.
