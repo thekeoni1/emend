@@ -1281,3 +1281,48 @@ code items first.
     logged run, the independent check and the record, local.
     The record's README adds Q 1's and Q 5's limits. Nothing is
     pushed.
+
+## Planning ruling S: P4b's design note (2026-12-13)
+
+The doc commit 7f22523 carries this spec 9561385d and ROADMAP
+c09aa684, hashed by planning from the commit. The code commits
+eac782b and c002f35 touch five files under emend's cache and
+emend-calc's recalc; the lock file is unchanged. Planning reads
+their diff with the dry run.
+
+The design note is accepted with these points.
+
+1. The cell a run edits is never a cell an array formula or a
+   data table fills: such a cell has no formula element and
+   emend refuses the edit at the write (P 4). Runs A and B pick
+   among cells that are no filled node.
+2. A sheet that holds a formula whose filled range cannot be
+   read gives no cell to a run (P 4's first limit). Workbooks
+   left with no cell for that reason alone are counted on a
+   line of their own.
+3. The sheet's difference: a written cell may gain a `t`
+   attribute and a value element it did not have, or lose a
+   `t`. Nothing else in the cell's start tag changes, and its
+   formula element is byte-equal.
+4. The workbook part with the flag set: the input may hold no
+   `calcPr` element. Then the one added element, holding the
+   flag, is the whole difference.
+5. LibreOffice by the image's macro, as the note has it, with
+   no network and the corpus mounted read only. The note's
+   reading of the profile is confirmed in
+   `records/libreoffice-2026-09-15.md`. The two controls of the
+   note are accepted; either one failing is a STOP.
+6. The copy's cells are read by the sheet's position, and the
+   harness checks that the copy has as many sheets as the
+   output. A mismatch is a finding.
+7. A run whose LibreOffice step fails or times out is counted
+   and is a finding. It is not run again.
+8. The manifest, the outputs and the copies hold corpus
+   content. They stay in the scratch directory outside the
+   repository, and no log line prints from them but ids, run
+   kinds, counts, classes and booleans.
+9. The two calc-survey passes and the record's contents are as
+   the note has them. The control workbook is a committed
+   fixture, with its generator and version beside it.
+10. Next: a doc commit with this ruling (rule GN), the harness
+    code, ONE dry run, the stop report.
