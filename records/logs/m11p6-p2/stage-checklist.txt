@@ -1,0 +1,13 @@
+eye-R9.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____
+eye-R38c.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____
+eye-R86-error.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____
+eye-R86-number.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____
+eye-R68.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____
+cycle-R79c.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? ____
+cycle-R79d.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? ____
+cycle-R79f.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? ____
+prompt-R82.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? ____
+prompt-R83.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? ____
+machine: machine-read11.txt and machine-excel11.txt were written and each says Iteration False ____
+every file: any repair prompt on a file outside the eye, cycle and prompt groups (name the file and the mode) ____
+read11: did any output calculate on open although calculation was manual (name it) ____

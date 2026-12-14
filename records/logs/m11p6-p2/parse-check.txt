@@ -1,0 +1,26 @@
+The parse-only check of the opener (specs/0066 ruling E 2, as specs/0058
+ruling D 3 made it), made once by the implementing session before the
+logged run, outside the driver, with the Windows host's PowerShell
+parser; it runs nothing and writes nothing on the host. The maintainer
+allowed it ("Allow once" to planning; "Yes, parse-only" typed in the
+implementing session, 2026-12-14).
+
+opener: scripts/excel-check-open.ps1 at e2aaa36, sha256 940fad0b7c3d582031614e90a14b8cfeadf372ad31c6c7a04c56af00accec2cc
+  (the tree's copy; HEAD e2aaa36 and the tree clean, printed just before)
+made: 2026-12-14T20:59:18Z (date -u printed just before the two calls)
+form: [System.Management.Automation.Language.Parser]::ParseFile(<the opener>,
+  [ref]$t, [ref]$e); 'parse errors: ' + $e.Count; then one line per error
+  as 'line ' + its start line + ': ' + its message
+
+output (carriage returns removed; stderr was empty, 0 bytes; exit 0):
+parse errors: 0
+
+control: the same form on a three-line script with an unclosed parenthesis:
+  | function f {
+  |   if ($x -eq 1 {
+  | }
+control output (stderr 0 bytes; exit 0):
+parse errors: 3
+line 2: Unexpected token '{' in expression or statement.
+line 2: Missing closing ')' after expression in 'if' statement.
+line 1: Missing closing '}' in statement block or type definition.
