@@ -277,7 +277,7 @@ pub fn keys() -> Vec<String> {
 
 /// The listed functions a formula calls, and whether it calls any other
 /// (qualified, or not among the 52).
-fn calls(formula: &Formula) -> (BTreeSet<&'static str>, bool) {
+pub(crate) fn calls(formula: &Formula) -> (BTreeSet<&'static str>, bool) {
     let mut listed = BTreeSet::new();
     let mut other = false;
     let mut waiting = vec![&formula.expr];

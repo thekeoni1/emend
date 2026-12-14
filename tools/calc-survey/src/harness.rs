@@ -56,7 +56,7 @@
 //! The two controls (ruling R 7) are read from `<scratch>/copies/` too:
 //! each must hold 6 at `B1`, where its input caches 999.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
@@ -189,6 +189,11 @@ pub fn compare_keys() -> Vec<String> {
         parts.extend(SPLIT.iter().map(|s| (*s).to_string()));
         parts.extend(AGREE.iter().map(|a| format!("not_written.agree.{a}")));
         parts.push("not_written.differ".to_string());
+        parts.extend(
+            ["under.not_written_differ", "under.none", "under.no_graph"]
+                .iter()
+                .map(|s| (*s).to_string()),
+        );
         parts.extend(
             whole::OPERATORS
                 .iter()
@@ -978,6 +983,15 @@ fn run(
             encode(&cached)
         ));
     }
+    // The formula cells fed and not written, for ruling U 7's count.
+    for (at, _) in &report.kept {
+        if let Some(i) = shape.sheets.iter().position(|s| s.name == at.sheet) {
+            manifest.push(format!(
+                "kept\t{id}\t{kind}\t{}\t{}\t{}",
+                shape.sheets[i].position, at.cell.row, at.cell.col
+            ));
+        }
+    }
     if !values_ok {
         findings.push("values");
     }
@@ -1166,6 +1180,8 @@ struct ManifestRun {
     /// Each written cell: its sheet's position, its place, the computed
     /// value and the input's cached value.
     cells: Vec<(usize, (u32, u32), Cached, Cached)>,
+    /// Each formula cell fed and not written, by (position, row, column).
+    kept: HashSet<(usize, u32, u32)>,
 }
 
 /// Reads the manifest the first pass wrote.
@@ -1196,7 +1212,16 @@ fn manifest(text: &str) -> Option<Vec<ManifestRun>> {
                     edited: (row.parse().ok()?, col.parse().ok()?),
                     new: decode(new),
                     cells: Vec::new(),
+                    kept: HashSet::new(),
                 });
+            }
+            ["kept", id, kind, position, row, col] => {
+                let last = runs.last_mut()?;
+                if last.id != *id || last.kind != *kind {
+                    return None;
+                }
+                last.kept
+                    .insert((position.parse().ok()?, row.parse().ok()?, col.parse().ok()?));
             }
             ["cell", id, kind, position, row, col, computed, cached] => {
                 let last = runs.last_mut()?;
@@ -1320,6 +1345,7 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         let copy_loaded = loaded(&copy).ok();
         let out_loaded = loaded(&scratch.join("out").join(&r.name)).ok();
         let mut new = 0u64;
+        let mut new_cells: Vec<(usize, u32, u32)> = Vec::new();
         // A difference's kinds and, for two numbers, its gap's band.
         let describe = |counts: &mut Counts, split: &str, computed: &Cached, lo: &Cached| {
             let pair = format!("{}_{}", compare::kind_of(computed), compare::kind_of(lo));
@@ -1347,6 +1373,7 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                             count(counts, "differ.new");
                             describe(counts, "differ_new", computed, &lo);
                             split(counts, &count, copy_loaded.as_ref(), key, &lo);
+                            new_cells.push(key);
                             new += 1;
                         } else {
                             count(counts, "differ.lo_already");
@@ -1358,12 +1385,13 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         }
         // Ruling T 4: the formula cells the run did not write, the
         // output's value against the copy's.
+        let written: HashSet<(usize, u32, u32)> = r
+            .cells
+            .iter()
+            .map(|(position, at, ..)| (*position, at.0, at.1))
+            .collect();
+        let mut not_written_differ: HashSet<(usize, u32, u32)> = HashSet::new();
         if let (Some((out_l, _)), Some((copy_l, copy_at))) = (&out_loaded, &copy_loaded) {
-            let written: HashSet<(usize, u32, u32)> = r
-                .cells
-                .iter()
-                .map(|(position, at, ..)| (*position, at.0, at.1))
-                .collect();
             for c in &out_l.all {
                 let key = (c.sheet, c.at.0, c.at.1);
                 if written.contains(&key) {
@@ -1374,7 +1402,32 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                     .map_or(Ok(Value::Empty), |i| copy_l.all[*i].value().clone());
                 match agreement(c.value(), &lo) {
                     Some(a) => count(counts, &format!("not_written.agree.{a}")),
-                    None => count(counts, "not_written.differ"),
+                    None => {
+                        count(counts, "not_written.differ");
+                        not_written_differ.insert(key);
+                    }
+                }
+            }
+        }
+        // Ruling U 7: over the cells each new difference reads at any
+        // depth by the graph's edges, itself included.
+        if !new_cells.is_empty() {
+            let fed: HashSet<(usize, u32, u32)> = written.union(&r.kept).copied().collect();
+            match out_loaded
+                .as_ref()
+                .and_then(|(l, at)| under(l, at, &new_cells, &fed, &not_written_differ))
+            {
+                None => {
+                    for _ in &new_cells {
+                        count(counts, "under.no_graph");
+                    }
+                }
+                Some(found) => {
+                    for keys in found {
+                        for k in keys {
+                            count(counts, &format!("under.{k}"));
+                        }
+                    }
                 }
             }
         }
@@ -1420,6 +1473,30 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         );
         controls &= input_wrong && recalculated;
     }
+    // Control 3 (ruling U 5 and U 6): a measurement; it gates nothing.
+    let read = |p: &Path| fs::read(p).ok();
+    let controls_dir = scratch.join("controls");
+    let third = match (
+        read(&controls_dir.join("control-3-out.xlsx")),
+        fs::read_to_string(controls_dir.join("control-3.tsv")).ok(),
+        read(&copies.join("control-3-out.xlsx")),
+    ) {
+        (Some(o), Some(m), Some(c)) => control_3_compare(&o, &m, &c).ok(),
+        _ => None,
+    };
+    let _ = writeln!(
+        out,
+        "control\t3\tcompared\t{}",
+        if third.is_some() { "yes" } else { "no" }
+    );
+    if let Some((counts, lines)) = third {
+        for (k, v) in &counts {
+            let _ = writeln!(out, "total\t{k}\t{v}");
+        }
+        let mut text = lines.join("\n");
+        text.push('\n');
+        let _ = fs::write(scratch.join("control-3-values.tsv"), text);
+    }
     let _ = writeln!(out, "summary\truns\t{}", runs.len());
     let _ = writeln!(out, "summary\tfindings\t{findings}");
     let _ = writeln!(
@@ -1435,11 +1512,84 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
     controls
 }
 
+/// Ruling U 7: for each cell of `cells`, the keys of what it reads at any
+/// depth by the graph's edges over `loaded`'s formula cells, itself
+/// included: `fn.<name>` for each listed function a fed formula among them
+/// calls, `not_written_differ` when one of them is in `differ`, `none` when
+/// neither holds. `None` when no graph can be built.
+fn under(
+    loaded: &compare::Loaded,
+    at: &HashMap<(usize, u32, u32), usize>,
+    cells: &[(usize, u32, u32)],
+    fed: &HashSet<(usize, u32, u32)>,
+    differ: &HashSet<(usize, u32, u32)>,
+) -> Option<Vec<Vec<String>>> {
+    let formulas: Vec<Option<Formula>> = loaded
+        .all
+        .iter()
+        .map(|c| c.text.as_ref().ok().and_then(|t| parser::parse(t).ok()))
+        .collect();
+    let nodes: Vec<Node<'_>> = loaded
+        .all
+        .iter()
+        .zip(&formulas)
+        .map(|(c, f)| Node {
+            sheet: c.sheet,
+            row: c.at.0,
+            column: c.at.1,
+            formula: f.as_ref(),
+        })
+        .collect();
+    let mut lookups = whole::lookups(&loaded.values);
+    let g = graph::build(&nodes, &mut lookups).ok()?;
+    let mut out = Vec::new();
+    for cell in cells {
+        let mut keys: BTreeSet<String> = BTreeSet::new();
+        let mut reaches_differ = false;
+        if let Some(&start) = at.get(cell) {
+            let mut seen: HashSet<usize> = HashSet::from([start]);
+            let mut waiting = vec![start];
+            while let Some(v) = waiting.pop() {
+                let c = &loaded.all[v];
+                let place = (c.sheet, c.at.0, c.at.1);
+                if fed.contains(&place)
+                    && let Some(f) = &formulas[v]
+                {
+                    for name in whole::calls(f).0 {
+                        keys.insert(format!("fn.{}", name.to_ascii_lowercase()));
+                    }
+                }
+                if differ.contains(&place) {
+                    reaches_differ = true;
+                }
+                for p in g.precedents(v) {
+                    let p = *p as usize;
+                    if seen.insert(p) {
+                        waiting.push(p);
+                    }
+                }
+            }
+        }
+        if reaches_differ {
+            keys.insert("not_written_differ".to_string());
+        }
+        if keys.is_empty() {
+            keys.insert("none".to_string());
+        }
+        out.push(keys.into_iter().collect());
+    }
+    Some(out)
+}
+
 /// A copy as the comparison reads it, with its formula cells' places.
 type CopyLoaded = (compare::Loaded, HashMap<(usize, u32, u32), usize>);
 
 /// Ruling T 3: a new difference split by evaluating the cell's formula
 /// from the values the copy holds, and counted by `count`.
+///
+/// Its limit (ruling U 2): LibreOffice's copy holds its doubles rounded to
+/// 15 significant digits, so a formula that subtracts is evaluated from
+/// rounded operands, and `own` is not reliable for it.
 fn split(
     counts: &mut Counts,
     count: &impl Fn(&mut Counts, &str),
@@ -1537,6 +1687,338 @@ pub fn controls() -> Result<[Vec<u8>; 2], emend::Error> {
     let mut second = Vec::new();
     package.write_to(&mut second)?;
     Ok([first, second])
+}
+
+/// Control 3's rate, count of periods and principal (ruling U 4); made
+/// up.
+pub const C3_RATE: f64 = 0.0045;
+/// The count of periods.
+pub const C3_PERIODS: u32 = 36;
+/// The principal, which the edit raises by 1.
+pub const C3_PRINCIPAL: f64 = 25000.0;
+
+/// The first row of the schedule; one row a period.
+const C3_FIRST: u32 = 6;
+
+/// Control 3's third sheet (ruling U 4): row 1 holds 0.1, 0.2 and 0.3 at
+/// A1:C1; from row 2 each row's E cell holds a sum or difference near 0,
+/// and the double IEEE arithmetic gives for it, worked out here.
+pub fn near_zero() -> Vec<(&'static str, f64)> {
+    let (a, b, c) = (0.1f64, 0.2f64, 0.3f64);
+    vec![
+        ("0.1+0.2-0.3", 0.1 + 0.2 - 0.3),
+        ("(0.1+0.2)-0.3", (0.1 + 0.2) - 0.3),
+        ("0.1+(0.2-0.3)", 0.1 + (0.2 - 0.3)),
+        ("0.3-(0.1+0.2)", 0.3 - (0.1 + 0.2)),
+        ("0.3-0.1-0.2", 0.3 - 0.1 - 0.2),
+        ("1-0.9-0.1", 1.0 - 0.9 - 0.1),
+        ("1.1-1-0.1", 1.1 - 1.0 - 0.1),
+        ("0.7+0.1-0.8", 0.7 + 0.1 - 0.8),
+        ("100.1-100-0.1", 100.1 - 100.0 - 0.1),
+        ("A1+B1-C1", a + b - c),
+        ("(A1+B1)-C1", (a + b) - c),
+        ("A1+(B1-C1)", a + (b - c)),
+        ("C1-A1-B1", c - a - b),
+        ("C1-(A1+B1)", c - (a + b)),
+    ]
+}
+
+/// The values of one sheet's cells, by (row, column), for evaluating
+/// control 3's formulas in order.
+struct SheetCells(HashMap<(u32, u32), Value>);
+
+impl emend_calc::eval::Cells for SheetCells {
+    fn value(&mut self, cell: &emend_calc::eval::Cell) -> Option<Value> {
+        if cell.sheet.is_some() {
+            return None;
+        }
+        Some(
+            self.0
+                .get(&(cell.row, cell.column))
+                .cloned()
+                .unwrap_or(Value::Empty),
+        )
+    }
+}
+
+/// One cell of control 3: its place and a number, or a formula whose
+/// cached value emend-calc gives.
+enum C3 {
+    Number(f64),
+    Formula(String),
+}
+
+/// A sheet's XML from its cells, each formula evaluated by emend-calc in
+/// the order given (each reads only cells before it) and cached as it
+/// evaluates; numbers written as Rust's shortest text that reads back as
+/// the same double.
+fn c3_sheet(cells: &[((u32, u32), C3)]) -> Result<String, emend::Error> {
+    let mut values = SheetCells(HashMap::new());
+    let mut rows: BTreeMap<u32, String> = BTreeMap::new();
+    for ((row, col), cell) in cells {
+        let name = CellRef {
+            row: *row,
+            col: *col,
+        }
+        .a1();
+        let xml = match cell {
+            C3::Number(n) => {
+                values.0.insert((*row, *col), Value::Number(*n));
+                format!("<c r=\"{name}\"><v>{n:?}</v></c>")
+            }
+            C3::Formula(text) => {
+                let formula = parser::parse(text)
+                    .map_err(|_| emend::Error::Package("a control formula does not parse"))?;
+                let Ok(Value::Number(n)) = emend_calc::eval::evaluate(&formula, &mut values) else {
+                    return Err(emend::Error::Package(
+                        "a control formula does not give a number",
+                    ));
+                };
+                values.0.insert((*row, *col), Value::Number(n));
+                format!("<c r=\"{name}\"><f>{text}</f><v>{n:?}</v></c>")
+            }
+        };
+        rows.entry(*row).or_default().push_str(&xml);
+    }
+    let body: String = rows
+        .iter()
+        .map(|(r, cells)| format!("<row r=\"{r}\">{cells}</row>"))
+        .collect();
+    Ok(format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+         <sheetData>{body}</sheetData></worksheet>"
+    ))
+}
+
+/// The double emend-calc computes for control 3's payment.
+fn c3_payment() -> Result<f64, emend::Error> {
+    let formula = parser::parse(&format!("PMT({C3_RATE:?},{C3_PERIODS},-{C3_PRINCIPAL:?})"))
+        .map_err(|_| emend::Error::Package("the payment does not parse"))?;
+    match emend_calc::eval::evaluate(&formula, &mut SheetCells(HashMap::new())) {
+        Ok(Value::Number(n)) => Ok(n),
+        _ => Err(emend::Error::Package("the payment is not a number")),
+    }
+}
+
+/// One form of control 3's schedule: rate at B1, periods at B2,
+/// principal at B3, the payment at B4 (by `PMT` when `by_function`, else
+/// the number emend-calc computes for it), and from row 6 one row a
+/// period: A the period, B the balance, C the interest, D the principal
+/// part, E the next balance.
+fn c3_schedule(by_function: bool) -> Result<String, emend::Error> {
+    let mut cells = vec![
+        ((1, 2), C3::Number(C3_RATE)),
+        ((2, 2), C3::Number(f64::from(C3_PERIODS))),
+        ((3, 2), C3::Number(C3_PRINCIPAL)),
+        (
+            (4, 2),
+            if by_function {
+                C3::Formula("PMT(B1,B2,-B3)".to_string())
+            } else {
+                C3::Number(c3_payment()?)
+            },
+        ),
+    ];
+    for k in 0..C3_PERIODS {
+        let row = C3_FIRST + k;
+        cells.push(((row, 1), C3::Number(f64::from(k + 1))));
+        cells.push((
+            (row, 2),
+            C3::Formula(if k == 0 {
+                "B3".to_string()
+            } else {
+                format!("E{}", row - 1)
+            }),
+        ));
+        cells.push(((row, 3), C3::Formula(format!("B{row}*$B$1"))));
+        cells.push(((row, 4), C3::Formula(format!("$B$4-C{row}"))));
+        cells.push(((row, 5), C3::Formula(format!("B{row}-D{row}"))));
+    }
+    c3_sheet(&cells)
+}
+
+/// Control 3 (ruling U 4): Sheet1 the schedule with its payment by `PMT`,
+/// Sheet2 the same with the payment a number, Sheet3 the cells near 0.
+/// Built by emend's own calls; every value is made up or computed here.
+pub fn control_3() -> Result<Vec<u8>, emend::Error> {
+    let mut package = Package::new()?;
+    let second = package.add_sheet("Sheet2")?;
+    let third = package.add_sheet("Sheet3")?;
+    let mut first = Vec::new();
+    package.write_to(&mut first)?;
+    let mut package = Package::open(Cursor::new(first))?;
+    let mut near = vec![
+        ((1, 1), C3::Number(0.1)),
+        ((1, 2), C3::Number(0.2)),
+        ((1, 3), C3::Number(0.3)),
+    ];
+    for (i, (text, _)) in near_zero().iter().enumerate() {
+        near.push(((2 + i as u32, 5), C3::Formula((*text).to_string())));
+    }
+    for (part, xml) in [
+        (b"xl/worksheets/sheet1.xml".to_vec(), c3_schedule(true)?),
+        (second, c3_schedule(false)?),
+        (third, c3_sheet(&near)?),
+    ] {
+        package.replace_part(&part, emend::replacement_from_reader(Cursor::new(xml)));
+    }
+    let mut out = Vec::new();
+    package.write_to(&mut out)?;
+    Ok(out)
+}
+
+/// Control 3 edited as a run edits (ruling U 5): the principal raised by
+/// 1 on Sheet1 and Sheet2 in one call, no date given. The output, and its
+/// manifest: a `written` line for each cell written, by its sheet's
+/// position, row and column.
+pub fn control_3_run(input: &[u8]) -> Result<(Vec<u8>, String), emend::Error> {
+    let mut package = Package::open(Cursor::new(input.to_vec()))?;
+    let edits: Vec<Edit> = ["Sheet1", "Sheet2"]
+        .iter()
+        .map(|sheet| Edit {
+            sheet: (*sheet).to_string(),
+            cell: CellRef { row: 3, col: 2 },
+            to: To::Number(C3_PRINCIPAL + 1.0),
+        })
+        .collect();
+    let report = recalc::recalculate(&mut package, &edits, None)
+        .map_err(|_| emend::Error::Package("control 3's edit"))?;
+    let mut manifest = String::new();
+    for (at, _) in &report.written {
+        let position = match at.sheet.as_str() {
+            "Sheet1" => 0,
+            "Sheet2" => 1,
+            _ => 2,
+        };
+        manifest.push_str(&format!(
+            "written\t{position}\t{}\t{}\n",
+            at.cell.row, at.cell.col
+        ));
+    }
+    let mut out = Vec::new();
+    package.write_to(&mut out)?;
+    Ok((out, manifest))
+}
+
+/// Control 3's comparison (ruling U 5 and U 6; it gates nothing): each
+/// written cell of the output against LibreOffice's copy, by agreement,
+/// under `control3.pmt` (Sheet1) or `control3.number` (Sheet2); each cell
+/// near 0 of the copy against the double IEEE arithmetic gives, as
+/// `control3.near_zero.lo.ieee_15` (the same to 15 digits), `.zero` or
+/// `.other`, and emend-calc's own value against it as
+/// `control3.near_zero.emend.same_double` or `.differ`. The counts, and a
+/// line for each cell with its values, fictional all, for the log.
+pub fn control_3_compare(
+    output: &[u8],
+    manifest: &str,
+    copy: &[u8],
+) -> Result<(Counts, Vec<String>), ()> {
+    let mut written: Placed = HashMap::new();
+    for line in manifest.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        let ["written", position, row, col] = f.as_slice() else {
+            return Err(());
+        };
+        written
+            .entry(position.parse().map_err(|_| ())?)
+            .or_default()
+            .insert((row.parse().map_err(|_| ())?, col.parse().map_err(|_| ())?));
+    }
+    let near: Vec<(&str, f64)> = near_zero();
+    let mut wanted = written.clone();
+    wanted.insert(2, (0..near.len() as u32).map(|i| (2 + i, 5)).collect());
+    let ours = |bytes: &[u8]| -> Result<PlacedValues, ()> {
+        let mut package = Package::open(Cursor::new(bytes.to_vec())).map_err(|_| ())?;
+        let workbook = package.workbook().map_err(|_| ())?.clone();
+        if workbook.sheets.len() != 3 {
+            return Err(());
+        }
+        let mut all = HashMap::new();
+        for (position, cells) in &wanted {
+            for (at, v) in values_at(&mut package, &workbook.sheets[*position].part, cells)? {
+                all.insert((*position, at.0, at.1), v);
+            }
+        }
+        Ok(all)
+    };
+    let (out, lo) = (ours(output)?, ours(copy)?);
+    let mut counts = Counts::new();
+    for k in AGREE {
+        add(&mut counts, &format!("control3.pmt.agree.{k}"), 0);
+        add(&mut counts, &format!("control3.number.agree.{k}"), 0);
+    }
+    for k in [
+        "control3.pmt.differ",
+        "control3.number.differ",
+        "control3.near_zero.lo.ieee_15",
+        "control3.near_zero.lo.zero",
+        "control3.near_zero.lo.other",
+        "control3.near_zero.emend.same_double",
+        "control3.near_zero.emend.differ",
+    ] {
+        add(&mut counts, k, 0);
+    }
+    let number = |v: Option<&Cached>| match v {
+        Some(Ok(Value::Number(n))) => format!("{n:?}"),
+        Some(Ok(Value::Empty)) | None => "empty".to_string(),
+        Some(_) => "not_a_number".to_string(),
+    };
+    let mut lines = Vec::new();
+    let mut places: Vec<(usize, u32, u32)> = written
+        .iter()
+        .flat_map(|(p, cells)| cells.iter().map(move |(r, c)| (*p, *r, *c)))
+        .collect();
+    places.sort_unstable();
+    for key in places {
+        let form = if key.0 == 0 { "pmt" } else { "number" };
+        let (a, b) = (out.get(&key), lo.get(&key));
+        let outcome = match (a, b) {
+            (Some(a), Some(b)) => agreement(a, b),
+            _ => None,
+        };
+        match outcome {
+            Some(k) => add(&mut counts, &format!("control3.{form}.agree.{k}"), 1),
+            None => add(&mut counts, &format!("control3.{form}.differ"), 1),
+        }
+        lines.push(format!(
+            "control3\t{form}\t{}\temend {}\tlibreoffice {}\t{}",
+            CellRef {
+                row: key.1,
+                col: key.2
+            }
+            .a1(),
+            number(a),
+            number(b),
+            outcome.unwrap_or("differ")
+        ));
+    }
+    for (i, (text, ieee)) in near.iter().enumerate() {
+        let key = (2, 2 + i as u32, 5);
+        let ieee_v: Cached = Ok(Value::Number(*ieee));
+        let lo_k = match lo.get(&key) {
+            Some(v) if agreement(&ieee_v, v).is_some() => "ieee_15",
+            Some(Ok(Value::Number(n))) if *n == 0.0 => "zero",
+            _ => "other",
+        };
+        add(&mut counts, &format!("control3.near_zero.lo.{lo_k}"), 1);
+        let emend_k = if out.get(&key) == Some(&ieee_v) {
+            "same_double"
+        } else {
+            "differ"
+        };
+        add(
+            &mut counts,
+            &format!("control3.near_zero.emend.{emend_k}"),
+            1,
+        );
+        lines.push(format!(
+            "control3\tnear_zero\t{text}\tieee {ieee:?}\temend {}\tlibreoffice {}\t{lo_k}",
+            number(out.get(&key)),
+            number(lo.get(&key))
+        ));
+    }
+    Ok((counts, lines))
 }
 
 #[cfg(test)]

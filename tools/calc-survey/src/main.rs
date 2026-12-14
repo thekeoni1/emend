@@ -387,6 +387,12 @@ fn main() -> ExitCode {
             let written = harness::controls().ok().is_some_and(|[a, b]| {
                 fs::write(dir.join("control-1.xlsx"), a).is_ok()
                     && fs::write(dir.join("control-2.xlsx"), b).is_ok()
+            }) && harness::control_3().ok().is_some_and(|c| {
+                fs::write(dir.join("control-3.xlsx"), &c).is_ok()
+                    && harness::control_3_run(&c).ok().is_some_and(|(o, m)| {
+                        fs::write(dir.join("control-3-out.xlsx"), o).is_ok()
+                            && fs::write(dir.join("control-3.tsv"), m).is_ok()
+                    })
             });
             let _ = writeln!(
                 out,

@@ -6,6 +6,7 @@
 |------|--------|
 | `recalc-control-1.xlsx` | `5e84e0cfa6f1fe32c993f31cdbcae34ad0620181688b60ba3aac03e70e8d4f4e` |
 | `recalc-control-2.xlsx` | `baf661060b94a5a7d93e6a096e5624ea4196474ff244fc94cff35667f9f067f4` |
+| `recalc-control-3.xlsx` | `b9f63847d7bbb4c95a95dd58103e829f43b355d8eccc8399e70ffe0210f42757` |
 
 Both are fictional. Each holds one worksheet: `A1` is 2, and `B1` holds the
 formula `A1*3` with the cached value 999 where 6 is right. The first does
@@ -24,3 +25,38 @@ The harness's driver has the pinned LibreOffice image open each control,
 recalculate on load, and save a copy. The second pass passes the controls
 only when each copy holds 6 at `B1`. Without that the second proof counts
 for nothing.
+
+## The third control (specs/0065, ruling U 4 to U 6)
+
+`recalc-control-3.xlsx` is fictional; every number in it is made up or
+computed by the generator. It measures; it gates nothing.
+
+- `Sheet1`: a rate 0.0045 at `B1`, 36 periods at `B2`, a principal of
+  25000 at `B3`, and the payment `PMT(B1,B2,-B3)` at `B4`. Rows 6 to 41
+  are one period each: `A` the period, `B` the balance (`B3`, then the
+  row above's `E`), `C` the interest `B*$B$1`, `D` the principal part
+  `$B$4-C`, `E` the next balance `B-D`.
+- `Sheet2`: the same, with `B4` the number emend-calc computes for the
+  payment, and no function.
+- `Sheet3`: 0.1, 0.2 and 0.3 at `A1:C1`, and from `E2` down fourteen sums
+  and differences near 0, such as `0.1+0.2-0.3`, `(0.1+0.2)-0.3` and
+  `A1+(B1-C1)`. The generator works out the double IEEE arithmetic gives
+  for each.
+
+Every formula's cached value is the one emend-calc evaluates. Numbers are
+written as Rust's shortest text that reads back as the same double.
+
+Generator: `calc-survey --recalc-controls <directory>` (`control_3` in
+`tools/calc-survey/src/harness.rs`), calc-survey 0.1.0 on emend 0.2.0 at
+the commit that adds this file, built with rustc 1.98.1. The test
+`harness::tests::control_3_is_the_committed_fixture_and_its_run_writes_both_forms`
+checks that the file is what the generator writes.
+
+The same mode also writes the run's output, `control-3-out.xlsx`, and its
+manifest `control-3.tsv`. These are not committed. The run raises the
+principal by 1 on `Sheet1` and `Sheet2` in one call, with no date given,
+as a run does. LibreOffice copies the output, and the second pass counts
+how each written cell agrees with the copy. Each cell near 0 is counted
+by whether the copy holds the IEEE double to 15 digits, 0, or another
+value. The values of every cell go to `control-3-values.tsv` in the
+scratch directory.

@@ -208,6 +208,14 @@ fn the_second_pass_agrees_with_copies_that_hold_emends_values() {
     let bytes = workbook(ROWS);
     let dir = scratch("compare");
     let out = book("000000000003", &bytes, &dir).expect("read");
+    // The array anchor at B5 is fed and kept: the manifest names it.
+    assert!(
+        out.manifest
+            .iter()
+            .any(|l| l == "kept\t000000000003\ta\t0\t5\t2"),
+        "{:?}",
+        out.manifest
+    );
     fs::write(
         dir.join("manifest.tsv"),
         format!("{}\n", out.manifest.join("\n")),
@@ -354,6 +362,8 @@ fn a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_co
         "total\tlo.a.split.copy_unloaded\t0",
         "total\tlo.a.not_written.agree.same_double\t1",
         "total\tlo.a.not_written.differ\t1",
+        "total\tlo.a.under.none\t3",
+        "total\tlo.a.under.no_graph\t0",
         "000000000005\tby.absent.lo.a.split.own\t1",
         "finding\t000000000005\ta\tdiffer_new\t3",
     ] {
@@ -377,6 +387,122 @@ fn a_formulas_operators_are_classed() {
             "power",
             "prefix",
             "reference"
+        ]
+    );
+}
+
+#[test]
+fn control_3_is_the_committed_fixture_and_its_run_writes_both_forms() {
+    let input = control_3().expect("control 3");
+    assert!(input == include_bytes!("../../tests/fixtures/recalc-control-3.xlsx"));
+    let (output, manifest) = control_3_run(&input).expect("the run");
+    // Sheet1: the payment and four cells a row; Sheet2: four a row.
+    let on = |p: &str| {
+        manifest
+            .lines()
+            .filter(|l| l.starts_with(&format!("written\t{p}\t")))
+            .count()
+    };
+    assert_eq!((on("0"), on("1"), on("2")), (145, 144, 0));
+    // A copy that holds the output's own values agrees in every cell, and
+    // its cells near 0 are IEEE's.
+    let (counts, lines) = control_3_compare(&output, &manifest, &output).expect("compared");
+    assert_eq!(counts.get("control3.pmt.agree.same_double"), Some(&145));
+    assert_eq!(counts.get("control3.number.agree.same_double"), Some(&144));
+    assert_eq!(counts.get("control3.pmt.differ"), Some(&0));
+    let n = near_zero().len() as u64;
+    assert_eq!(counts.get("control3.near_zero.lo.ieee_15"), Some(&n));
+    assert_eq!(counts.get("control3.near_zero.emend.same_double"), Some(&n));
+    assert_eq!(lines.len() as u64, 289 + n);
+    assert!(
+        lines[0].starts_with(
+            "control3\tpmt\tB4\temend 753.800609616166\tlibreoffice 753.800609616166\t"
+        )
+    );
+}
+
+#[test]
+fn a_copy_that_rounds_near_zero_to_zero_and_moves_a_balance_is_counted() {
+    let input = control_3().expect("control 3");
+    let (output, manifest) = control_3_run(&input).expect("the run");
+    // A copy whose Sheet3 cells near 0 hold 0, and whose Sheet2 E6 differs.
+    let mut package = Package::open(Cursor::new(output.clone())).expect("opens");
+    let near: String = (0..near_zero().len())
+        .map(|i| {
+            format!(
+                "<row r=\"{}\"><c r=\"E{}\"><v>0</v></c></row>",
+                i + 2,
+                i + 2
+            )
+        })
+        .collect();
+    let sheet3 = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+         <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+         <sheetData>{near}</sheetData></worksheet>"
+    );
+    package.replace_part(
+        b"xl/worksheets/sheet3.xml",
+        emend::replacement_from_reader(Cursor::new(sheet3)),
+    );
+    let sheet2 = String::from_utf8(
+        entries(&output).expect("entries")[&b"xl/worksheets/sheet2.xml".to_vec()].clone(),
+    )
+    .expect("UTF-8");
+    let at = sheet2.find("<c r=\"E6\"><f>B6-D6</f><v>").expect("E6") + 25;
+    let end = at + sheet2[at..].find('<').expect("the value's end");
+    let moved = format!("{}24000{}", &sheet2[..at], &sheet2[end..]);
+    package.replace_part(
+        b"xl/worksheets/sheet2.xml",
+        emend::replacement_from_reader(Cursor::new(moved)),
+    );
+    let mut copy = Vec::new();
+    package.write_to(&mut copy).expect("written");
+    let (counts, _) = control_3_compare(&output, &manifest, &copy).expect("compared");
+    assert_eq!(counts.get("control3.number.differ"), Some(&1));
+    assert_eq!(counts.get("control3.pmt.differ"), Some(&0));
+    assert_eq!(
+        counts.get("control3.near_zero.lo.zero"),
+        Some(&(near_zero().len() as u64))
+    );
+}
+
+#[test]
+fn under_a_new_difference_are_the_fed_functions_and_the_moved_cells_it_reads() {
+    // B1 is fed and calls SUM; C1 reads B1; D1 is not written and its copy
+    // differs; E1 reads D1 and C1; F1 reads nothing; G1 calls MAX and is
+    // not fed, and H1 reads it.
+    let bytes = workbook(
+        "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><f>SUM(A1)</f><v>1</v></c>\
+         <c r=\"C1\"><f>B1+1</f><v>2</v></c><c r=\"D1\"><f>2+2</f><v>4</v></c>\
+         <c r=\"E1\"><f>D1+C1</f><v>6</v></c><c r=\"F1\"><f>1+1</f><v>2</v></c>\
+         <c r=\"G1\"><f>MAX(1)</f><v>1</v></c><c r=\"H1\"><f>G1+1</f><v>2</v></c></row>",
+    );
+    let loaded = compare::load(Cursor::new(bytes)).expect("loads");
+    let at: HashMap<(usize, u32, u32), usize> = loaded
+        .all
+        .iter()
+        .enumerate()
+        .map(|(i, c)| ((c.sheet, c.at.0, c.at.1), i))
+        .collect();
+    let fed = HashSet::from([(0, 1, 2), (0, 1, 3), (0, 1, 5), (0, 1, 6), (0, 1, 8)]);
+    let differ = HashSet::from([(0, 1, 4)]);
+    let found = under(
+        &loaded,
+        &at,
+        &[(0, 1, 3), (0, 1, 5), (0, 1, 4), (0, 1, 6), (0, 1, 8)],
+        &fed,
+        &differ,
+    )
+    .expect("a graph");
+    assert_eq!(
+        found,
+        vec![
+            vec!["fn.sum".to_string()],
+            vec!["fn.sum".to_string(), "not_written_differ".to_string()],
+            vec!["not_written_differ".to_string()],
+            vec!["none".to_string()],
+            vec!["none".to_string()],
         ]
     );
 }
