@@ -197,7 +197,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
-| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 to 3 read 2026-12-13, word withheld (rulings T to V: the root is PMT, a named fix) |
+| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 to 4 read 2026-12-13, word withheld (rulings T to W: PMT fixed, the copy rounds in two steps) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -1555,3 +1555,52 @@ stop report has them.
     V 6 and V 9, and a fourth dry run named as following ruling
     V. The stop report gives the differences left, the lines of
     V 5 and the sizes. Nothing is pushed.
+
+## Planning ruling W: P4b's dry run 4, the copy's rounding (2026-12-13)
+
+Read from primaries: the doc commit 5e1bd4e (this spec
+222e3dc5), the code commit f845497 (its stat and the diff of
+PMT), and the dry run log d1a5255b. The log gives 258 checks as
+expected, 2 not, STOP 0, 6 FINDING lines and 0 home paths. The
+new differences are 11, from 267: 5 in run A and 6 in run B.
+
+1. The fix of V 3 is accepted as written, the rate of -1 and
+   below included. The older test's new figure is right:
+   planning's 60-digit value of PMT(0.1, 3, 100) is
+   -40.21148036253776. The control's fixture made again from
+   the fixed PMT is accepted, since its caches come from it.
+2. The stop report gives the number form as 15, 124 and 5. The
+   log gives 12, 128 and 4, and the report lists 4 such cells.
+   The log stands. A stop report's figures are read from the
+   log.
+3. Planning tested the report's reading of control 3's cells on
+   its 10 quoted pairs. Rounded once to 15 digits, emend-calc's
+   double gives LibreOffice's value in 0 of 10. Rounded to 16
+   digits and then to 15, halves up, it gives LibreOffice's
+   value in 10 of 10. So the copy's writer rounds in two steps,
+   and these cells do not show that the doubles differ.
+4. The second pass gains one agreement for a value read from a
+   LibreOffice copy, tried after `digits_15`:
+   `digits_15_two_step`, the double rounded to 16 significant
+   digits and that decimal rounded to 15 with halves away from
+   0. It is counted on a line of its own wherever the pass
+   counts agreements, the split of T 3 and control 3 included.
+   The comparison of cached values does not use it.
+5. V 6 stands with W 4: control 3's PMT form and its number
+   form each have 0 cells that differ, or it is a FINDING.
+6. A new difference left on the corpus after W 4 is a finding.
+   The stop report gives each by id, run, gap band, split and
+   the keys of U 7. Planning rules on them then.
+7. The two checks not as expected are a driver defect: two test
+   names of emend-calc are in calc-survey's list. Named fix:
+   they move to emend-calc's list.
+8. The lines of V 5 are accepted: every line that differs from
+   P4a's record is of the two workbooks with PMT, PMT's 2 cells
+   of the comparison now agree, and the cells that differ under
+   the whole-workbook run fall from 372 to 172. The limit
+   "PMT's last digits" is dropped. The carried cells are 32,
+   from 222. Part 6's lists are restated from the logged run.
+9. Next: a doc commit with this ruling (rule GN), one code
+   commit for W 4 with tests, the driver with W 5 and W 7, and
+   a fifth dry run named as following ruling W. Then the stop
+   report. Nothing is pushed.
