@@ -185,3 +185,20 @@ run.
 
 - SUBTOTAL's skipping of cells that hold a SUBTOTAL becomes a caller question, with a default that keeps today's stated limit (ruling I 3).
 - `Area::value` clones the sheet for each cell it reads (ruling I 6); no change now.
+
+## Correction, 2026-12-14 (specs/0066 ruling A 9)
+
+Two rules above are wider than `specs/0063` ruling K 1, which corrected
+the module documents and not this README. The lines above are left as
+they were; these two sentences replace them:
+
+- Rule 2, last sentence: an empty value given by a function as an
+  argument (as IFERROR gives for an empty cell) is skipped by SUM,
+  AVERAGE, MIN, MAX and COUNTA, as an empty cell is; SUBTOTAL takes
+  areas alone, so such a value there is `#VALUE!` (the module document
+  of `eval::aggregate`).
+- Rule 11, last sentence: an error cell is matched by no other
+  criterion but a `<>` one, which matches every cell its `=` does not
+  (rule 8; the module document of `eval::criteria`).
+
+Found by Milestone 11 part 6 P1's list (records/logs/m11p6-p1).
