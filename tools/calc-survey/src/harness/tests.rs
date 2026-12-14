@@ -352,6 +352,8 @@ fn a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_co
         "total\tlo.a.agree.same_double\t1",
         "total\tlo.a.differ.new\t3",
         "total\tlo.a.split.reads\t1",
+        "total\tlo.a.split.reads.same_double\t1",
+        "total\tlo.a.agree.digits_15_two_step\t0",
         "total\tlo.a.split.own\t1",
         "total\tlo.a.split.own.gap.e3_to_1\t1",
         "total\tlo.a.split.own.no_function\t1",
@@ -502,5 +504,48 @@ fn under_a_new_difference_are_the_fed_functions_and_the_moved_cells_it_reads() {
             vec!["none".to_string()],
             vec!["none".to_string()],
         ]
+    );
+}
+
+#[test]
+fn a_copys_value_is_the_double_rounded_to_16_digits_then_15() {
+    // Control 3's pairs (fictional): the double, given exactly, lies
+    // under the 15-digit midpoint, and LibreOffice's copy holds it
+    // rounded up; once to 15 digits it rounds down.
+    for (double, copy) in [
+        (644.181_942_109_430_5, 644.181_942_109_431),
+        (22_418.448_563_152_75, 22_418.448_563_152_8),
+        (23.323_019_948_791_15, 23.323_019_948_791_2),
+        (9_498.277_678_597_115, 9_498.277_678_597_12),
+    ] {
+        assert_ne!(format!("{double:.14e}"), format!("{copy:.14e}"));
+        assert_eq!(two_step_15(double), format!("{copy:.14e}"));
+        assert_eq!(
+            agreement_lo(&Ok(Value::Number(double)), &Ok(Value::Number(copy))),
+            Some("digits_15_two_step")
+        );
+        // The comparison of cached values does not use it.
+        assert_eq!(
+            agreement(&Ok(Value::Number(double)), &Ok(Value::Number(copy))),
+            None
+        );
+    }
+    // A carry through every digit moves the exponent; a negative keeps
+    // its sign; a half rounds away from 0.
+    assert_eq!(two_step_15(9.999_999_999_999_995), "1.00000000000000e1");
+    assert_eq!(two_step_15(-0.125), "-1.25000000000000e-1");
+    assert_eq!(two_step_15(1.000_000_000_000_005), "1.00000000000001e0");
+    // An agreement once rounded is digits_15, not the two-step one.
+    assert_eq!(
+        agreement_lo(&Ok(Value::Number(0.1 + 0.2)), &Ok(Value::Number(0.3))),
+        Some("digits_15")
+    );
+    // Two numbers apart past the 15th digit still differ.
+    assert_eq!(
+        agreement_lo(
+            &Ok(Value::Number(1.0)),
+            &Ok(Value::Number(1.000_000_000_001))
+        ),
+        None
     );
 }

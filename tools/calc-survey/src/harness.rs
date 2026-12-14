@@ -112,7 +112,14 @@ pub const SPLIT: [&str; 6] = [
 ];
 
 /// The agreements, as the comparison names them.
-pub const AGREE: [&str; 5] = ["same_double", "digits_15", "text", "boolean", "error"];
+pub const AGREE: [&str; 6] = [
+    "same_double",
+    "digits_15",
+    "digits_15_two_step",
+    "text",
+    "boolean",
+    "error",
+];
 
 /// The bands of a difference's relative gap, as the second pass counts
 /// them: |a - b| / max(|a|, |b|), under each bound.
@@ -188,6 +195,7 @@ pub fn compare_keys() -> Vec<String> {
         parts.push("cells".to_string());
         parts.extend(SPLIT.iter().map(|s| (*s).to_string()));
         parts.extend(AGREE.iter().map(|a| format!("not_written.agree.{a}")));
+        parts.extend(AGREE.iter().map(|a| format!("split.reads.{a}")));
         parts.push("not_written.differ".to_string());
         parts.extend(
             ["under.not_written_differ", "under.none", "under.no_graph"]
@@ -503,6 +511,58 @@ fn of_written(w: &Written) -> Cached {
             .map(Value::Error)
             .ok_or("unreadable"),
     }
+}
+
+/// A double's 15 significant digits as LibreOffice's writer gives them
+/// (ruling W 3 and W 4 of specs/0065): rounded to 16 significant digits,
+/// and that decimal rounded to 15 with halves away from 0. In the form
+/// `{:.14e}` gives, so that the two compare as text.
+pub fn two_step_15(n: f64) -> String {
+    let sixteen = format!("{n:.15e}");
+    let (mantissa, exponent) = sixteen.split_once('e').unwrap_or((&sixteen, "0"));
+    let (sign, mantissa) = match mantissa.strip_prefix('-') {
+        Some(m) => ("-", m),
+        None => ("", mantissa),
+    };
+    let mut digits: Vec<u8> = mantissa
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|b| b - b'0')
+        .collect();
+    let mut exponent: i32 = exponent.parse().unwrap_or(0);
+    let last = digits.pop().unwrap_or(0);
+    if last >= 5 {
+        let mut i = digits.len();
+        loop {
+            if i == 0 {
+                digits.insert(0, 1);
+                digits.pop();
+                exponent += 1;
+                break;
+            }
+            i -= 1;
+            if digits[i] == 9 {
+                digits[i] = 0;
+            } else {
+                digits[i] += 1;
+                break;
+            }
+        }
+    }
+    let text: String = digits.iter().map(|d| char::from(b'0' + d)).collect();
+    format!("{sign}{}.{}e{exponent}", &text[..1], &text[1..])
+}
+
+/// [`agreement`] for a value read from a LibreOffice copy (ruling W 4):
+/// after `digits_15`, `digits_15_two_step` when the copy's number is the
+/// computed double's 15 digits by [`two_step_15`].
+pub fn agreement_lo(computed: &Cached, copy: &Cached) -> Option<&'static str> {
+    agreement(computed, copy).or_else(|| match (computed, copy) {
+        (Ok(Value::Number(c)), Ok(Value::Number(x))) => {
+            (two_step_15(*c) == format!("{x:.14e}")).then_some("digits_15_two_step")
+        }
+        _ => None,
+    })
 }
 
 /// Whether two values agree, as the comparison decides it: the agreement's
@@ -1321,7 +1381,7 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         }
         if values
             .get(&(r.position, r.edited.0, r.edited.1))
-            .is_none_or(|v| agreement(&r.new, v).is_none())
+            .is_none_or(|v| agreement_lo(&r.new, v).is_none())
         {
             add(counts, &format!("lo.{kind}.finding.edited_value"), 1);
             finding("edited_value", 1, &mut findings);
@@ -1363,13 +1423,13 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
             add(counts, "lo.cells", 1);
             count(counts, "cells");
             let lo = values.get(&key).cloned().unwrap_or(Ok(Value::Empty));
-            match agreement(computed, &lo) {
+            match agreement_lo(computed, &lo) {
                 Some(a) => count(counts, &format!("agree.{a}")),
                 None => match inputs.as_ref() {
                     None => count(counts, "differ.unsplit"),
                     Some(inputs) => {
                         let lo_in = inputs.get(&key).cloned().unwrap_or(Ok(Value::Empty));
-                        if agreement(cached, &lo_in).is_some() {
+                        if agreement_lo(cached, &lo_in).is_some() {
                             count(counts, "differ.new");
                             describe(counts, "differ_new", computed, &lo);
                             split(counts, &count, copy_loaded.as_ref(), key, &lo);
@@ -1400,7 +1460,7 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                 let lo = copy_at
                     .get(&key)
                     .map_or(Ok(Value::Empty), |i| copy_l.all[*i].value().clone());
-                match agreement(c.value(), &lo) {
+                match agreement_lo(c.value(), &lo) {
                     Some(a) => count(counts, &format!("not_written.agree.{a}")),
                     None => {
                         count(counts, "not_written.differ");
@@ -1618,8 +1678,9 @@ fn split(
             operators,
         } => {
             let value = Ok(value);
-            if agreement(&value, lo).is_some() {
+            if let Some(a) = agreement_lo(&value, lo) {
                 count(counts, "split.reads");
+                count(counts, &format!("split.reads.{a}"));
                 return;
             }
             count(counts, "split.own");
@@ -1952,6 +2013,7 @@ pub fn control_3_compare(
         "control3.pmt.differ",
         "control3.number.differ",
         "control3.near_zero.lo.ieee_15",
+        "control3.near_zero.lo.ieee_15_two_step",
         "control3.near_zero.lo.zero",
         "control3.near_zero.lo.other",
         "control3.near_zero.emend.same_double",
@@ -1974,7 +2036,7 @@ pub fn control_3_compare(
         let form = if key.0 == 0 { "pmt" } else { "number" };
         let (a, b) = (out.get(&key), lo.get(&key));
         let outcome = match (a, b) {
-            (Some(a), Some(b)) => agreement(a, b),
+            (Some(a), Some(b)) => agreement_lo(a, b),
             _ => None,
         };
         match outcome {
@@ -1998,6 +2060,7 @@ pub fn control_3_compare(
         let ieee_v: Cached = Ok(Value::Number(*ieee));
         let lo_k = match lo.get(&key) {
             Some(v) if agreement(&ieee_v, v).is_some() => "ieee_15",
+            Some(v) if agreement_lo(&ieee_v, v).is_some() => "ieee_15_two_step",
             Some(Ok(Value::Number(n))) if *n == 0.0 => "zero",
             _ => "other",
         };
