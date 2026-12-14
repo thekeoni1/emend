@@ -1,0 +1,485 @@
+# ## the environment
+$ df -B1 --output=avail <phase>
+       Avail
+195045543936
+# free space of the file system holding <phase>: 195045543936 bytes (181 GiB); the stop is under 42949672960 bytes (40 GiB)
+# at least 40 GiB free before building: as-expected
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN: absent
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+$ rustup --version
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.98.1 (48a229cea 2026-09-01)`
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# rustc is the pinned 1.98.1 (rust-toolchain.toml): as-expected
+$ find <corpus> -maxdepth 1 -type f | wc -l
+39
+$ find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\.(xlsx|xlsm|xltx)' | wc -l
+39
+# the corpus directory directly holds 39 files, each named as a corpus workbook: as-expected
+# ## the commits
+$ git log -6 --format=%H %P %s 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae 79baa76d74900e1ff240d2dbd1c3d19520211916 M11 part 5 P4b: the recalculation harness in calc-survey (0065 R 4 to R 11, S)
+79baa76d74900e1ff240d2dbd1c3d19520211916 c002f351fa0070426251658a99870c44f9ea77bc M11 part 5 P4b: commit planning docs (0065 ruling S, the design note)
+c002f351fa0070426251658a99870c44f9ea77bc eac782b9a6f587fb7aa8d7f503cf4b70f82a19c4 M11 part 5 P4b: recalculate, filled bound, order, kinds, unwritable (0065 P 3, Q 1 to Q 5)
+eac782b9a6f587fb7aa8d7f503cf4b70f82a19c4 7f22523fd7bb566e3bd3b52f02a4eaa4b6fe3a72 M11 part 5 P4b: emend cache, the check public, no chain (0065 Q 4, Q 5)
+7f22523fd7bb566e3bd3b52f02a4eaa4b6fe3a72 56117a24610951b12dc005f2a6a28ab746c4c31a M11 part 5 P4b: commit planning docs (0065 rulings P to R, P4a verification; ROADMAP)
+56117a24610951b12dc005f2a6a28ab746c4c31a 42594ea64a9d5c7f44d405490a7d264a634509e6 M11 part 5 P4a record: run log, outputs, drivers, two dry runs, check
+# the code commit is HEAD: as-expected
+$ git status --porcelain
+# the work tree is clean (no status line): as-expected
+# the code commit's parent is 79baa76 (ruling S's doc commit): as-expected
+# 79baa76's parent is c002f35 (emend-calc's commit of P 3 and Q): as-expected
+# c002f35's parent is eac782b (emend's commit of Q 4 and Q 5): as-expected
+# eac782b's parent is 7f22523 (P4b's doc commit): as-expected
+# 7f22523's parent is 56117a2 (P4a's record, local): as-expected
+$ git rev-list --count 8bd8b759ccdc218d19653b318d3edd05684d3fcc..56117a24610951b12dc005f2a6a28ab746c4c31a
+29
+# 8bd8b75 (main, pushed) is an ancestor of 56117a2, 29 commits before it: as-expected
+# the range from 56117a2 holds five commits: as-expected
+# each message is ASCII alone, its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+$ git log -1 --format=%B <each commit of the range> | grep -c -E '^[A-Za-z-]+: '
+7f22523 1
+eac782b 1
+c002f35 1
+79baa76 1
+0f9fffa 1
+# no message body line of the range's commits begins as a trailer but the Co-Authored-By line (counts 1 1 1 1 1): as-expected
+# control: a planted message with a body line that begins "word: " passes message_ok: as-expected
+# control: a planted message with two trailers in its last paragraph fails: as-expected
+# control: a planted message with a Claude-Session line fails: as-expected
+# control: a failing check in a subshell counts one no and leaves the script running: as-expected
+$ git diff --no-renames --name-only 56117a24610951b12dc005f2a6a28ab746c4c31a 7f22523fd7bb566e3bd3b52f02a4eaa4b6fe3a72
+ROADMAP.md
+specs/0065-calc-recalculation.md
+# the doc commit 7f22523 names ROADMAP.md specs/0065-calc-recalculation.md alone (ruling R 1): as-expected
+# the doc commit 7f22523's files have the brief's sha256: as-expected
+# the doc commit 7f22523's message names each file with its sha256 (rule GN): as-expected
+$ git diff --no-renames --name-only c002f351fa0070426251658a99870c44f9ea77bc 79baa76d74900e1ff240d2dbd1c3d19520211916
+specs/0065-calc-recalculation.md
+# the doc commit 79baa76 names specs/0065-calc-recalculation.md alone (ruling S 10): as-expected
+# the doc commit 79baa76's files have the brief's sha256: as-expected
+# the doc commit 79baa76's message names each file with its sha256 (rule GN): as-expected
+$ git diff --no-renames --name-only 7f22523fd7bb566e3bd3b52f02a4eaa4b6fe3a72 eac782b9a6f587fb7aa8d7f503cf4b70f82a19c4
+crates/emend/src/cache.rs
+crates/emend/src/package/tests/cache.rs
+# the commit of emend's Q 4 and Q 5: cache.rs and its tests alone: as-expected
+# the commit eac782b's subject names Q 4, Q 5: as-expected
+$ git diff --no-renames --name-only eac782b9a6f587fb7aa8d7f503cf4b70f82a19c4 c002f351fa0070426251658a99870c44f9ea77bc
+crates/emend-calc/src/recalc.rs
+crates/emend-calc/src/recalc/book.rs
+crates/emend-calc/src/recalc/tests.rs
+# the commit of emend-calc's P 3 and Q: recalc.rs, recalc/book.rs and recalc/tests.rs alone: as-expected
+# the commit c002f35's subject names P 3, Q 1 to Q 5: as-expected
+$ git diff --no-renames --name-only 79baa76d74900e1ff240d2dbd1c3d19520211916 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae
+Cargo.lock
+tools/calc-survey/Cargo.toml
+tools/calc-survey/src/compare.rs
+tools/calc-survey/src/compare/whole.rs
+tools/calc-survey/src/harness.rs
+tools/calc-survey/src/harness/tests.rs
+tools/calc-survey/src/main.rs
+tools/calc-survey/tests/fixtures/README.md
+tools/calc-survey/tests/fixtures/recalc-control-1.xlsx
+tools/calc-survey/tests/fixtures/recalc-control-2.xlsx
+# the commit of the harness: the lock, calc-survey's manifest, compare.rs, whole.rs, harness.rs and its tests, main.rs and the two controls with their README alone: as-expected
+# the commit 0f9fffa's subject names R 4 to R 11, S: as-expected
+$ git diff 56117a24610951b12dc005f2a6a28ab746c4c31a 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae -- Cargo.toml Cargo.lock
+diff --git a/Cargo.lock b/Cargo.lock
+index 464aa14..74d6f14 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -16,6 +16,7 @@ version = "0.1.0"
+ dependencies = [
+  "emend",
+  "emend-calc",
++ "quick-xml",
+  "zip",
+ ]
+ 
+# the workspace's manifest does not change and the lock's one change is calc-survey's edge to quick-xml, already in the lock (no package added): as-expected
+# the lock's quick-xml is 0.42.0, as the core pins it: as-expected
+$ git diff --no-renames --name-only 56117a24610951b12dc005f2a6a28ab746c4c31a 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae -- crates/emend
+crates/emend/src/cache.rs
+crates/emend/src/package/tests/cache.rs
+# the files of crates/emend the range changes are emend's commit's (cache.rs and its tests, behind the feature): as-expected
+$ git show 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/Cargo.toml | sed -n '/^\[dependencies\]/,$p'
+[dependencies]
+# specs/0064 ruling A 2: the date functions use the serial conversion of
+# emend's `dates` feature, which has no dependency of its own.
+# specs/0064 decision 1 A and ruling F 3: TEXT uses the renderer of emend's
+# `numfmt` feature, which turns on `dates` and has no dependency of its own.
+# specs/0065 rulings M 4 and N 2: the recalculation reads the defined names
+# (`metadata`) and the tables (`tables`), and writes cached values and quiet
+# formula edits (`cache`); none has a dependency of its own.
+emend = { path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }
+# emend-calc keeps its one dependency, emend, with refs, dates, numfmt, metadata, tables and cache: as-expected
+$ git show 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:tools/calc-survey/Cargo.toml | sed -n '/^\[dependencies\]/,/^$/p'
+[dependencies]
+emend = { path = "../../crates/emend", features = ["refs", "metadata", "tables", "cache"] }
+emend-calc = { path = "../../crates/emend-calc" }
+quick-xml = { version = "=0.42.0", default-features = false }
+
+# calc-survey depends on emend with refs, metadata, tables and cache, on emend-calc, and on quick-xml pinned as the core pins it, alone: as-expected
+$ git grep -n -E 'unsafe' 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae -- crates/emend-calc tools/calc-survey crates/emend/src/cache.rs
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/lib.rs:14:#![forbid(unsafe_code)]
+# the one mention of unsafe in emend-calc, calc-survey and emend's cache.rs is emend-calc's lib.rs's #![forbid(unsafe_code)]: as-expected
+$ git grep -n -i -E 'corpus|emend-testing|std::fs|File::open|read_dir|env::args' 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae -- crates/emend-calc crates/emend/src/cache.rs crates/emend/src/package/tests/cache.rs
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval.rs:53://! the corpus comparison of P3 tests them. [`crate::value`] lists its own.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/aggregate/tests.rs:4://! boundary (ruling H). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/area/tests.rs:3://! and a sub-area. No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/criteria/tests.rs:4://! use. No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/dates/tests.rs:4://! classes. No corpus is read. The serials of 2020 and 2021 are the
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/functions/tests.rs:3://! as chosen. No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/lookup/tests.rs:4://! L). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/names/tests.rs:1://! Tests of defined names (`specs/0065` ruling D 3). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/numeric/tests.rs:2://! planning's ruling F 8). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/table/tests.rs:1://! Tests of table references (`specs/0065` ruling D 4). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/tests.rs:5://! The functions' own tests are in `functions/tests.rs`. No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval/text/tests.rs:3://! choices, and each place `TEXT` refuses. No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/graph/tests.rs:1://! Tests of the graph (`specs/0065` ruling I 3 to I 6). No corpus is read.
+0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/value.rs:22://! the corpus comparison of P3 tests them.
+# lines above that are comments: 14; code lines: 0
+# emend-calc, emend's cache.rs and their tests name no corpus and open no file in a code line (0 code lines): as-expected
+# recalc.rs calls evaluate once and eval_one never (ruling M 7): as-expected
+# recalc.rs builds the graph once and runs it once (ruling M 4): as-expected
+$ git show 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/recalc.rs | grep -E '^pub (fn|enum|struct) '
+pub enum To {
+pub struct Edit {
+pub enum Class {
+pub struct At {
+pub enum Flag {
+pub struct Report {
+pub enum Error {
+pub fn recalculate<R: Read + Seek>(
+# the module's one public call is still recalculate (the bounded form is crate-private): as-expected
+$ git show 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:crates/emend-calc/src/eval.rs | grep -E '^ *Class::[A-Za-z]+ => "[a-z_]+",$'
+            Class::Function => "function",
+            Class::Name => "name",
+            Class::Table => "table",
+            Class::Array => "array",
+            Class::Area => "area",
+            Class::RangeOperator => "range_operator",
+            Class::UnionOperator => "union_operator",
+            Class::IntersectionOperator => "intersection_operator",
+            Class::CellRefused => "cell_refused",
+            Class::ArgumentCount => "argument_count",
+            Class::UnboundedArea => "unbounded_area",
+            Class::ArrayArgument => "array_argument",
+            Class::TodayNotGiven => "today_not_given",
+            Class::DateTextNotRead => "date_text_not_read",
+            Class::FormatCodeNotRead => "format_code_not_read",
+            Class::Cycle => "cycle",
+# the refusal keys are the sixteen in the same order: as-expected
+$ git grep -n -E '(SystemTime|Instant)::now|chrono|Local::now' 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae -- crates/emend-calc crates/emend/src/cache.rs crates/emend/src/package/tests/cache.rs tools/calc-survey/src/harness.rs
+# no file of emend-calc, of the feature, nor the harness reads a clock: as-expected
+$ git show 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae:tools/calc-survey/src/harness.rs | grep -n -E 'Command|process::|podman|soffice'
+# the harness starts no process and names no container (the driver runs LibreOffice): as-expected
+# the control recalc-control-1.xlsx is committed with sha256 5e84e0cf, as its README names it: as-expected
+# the control recalc-control-2.xlsx is committed with sha256 baf66106, as its README names it: as-expected
+$ git diff --no-renames --name-only 56117a24610951b12dc005f2a6a28ab746c4c31a 0f9fffa9e2bed3bd070e5c1ef4359e8a21003fae
+Cargo.lock
+ROADMAP.md
+crates/emend-calc/src/recalc.rs
+crates/emend-calc/src/recalc/book.rs
+crates/emend-calc/src/recalc/tests.rs
+crates/emend/src/cache.rs
+crates/emend/src/package/tests/cache.rs
+specs/0065-calc-recalculation.md
+tools/calc-survey/Cargo.toml
+tools/calc-survey/src/compare.rs
+tools/calc-survey/src/compare/whole.rs
+tools/calc-survey/src/harness.rs
+tools/calc-survey/src/harness/tests.rs
+tools/calc-survey/src/main.rs
+tools/calc-survey/tests/fixtures/README.md
+tools/calc-survey/tests/fixtures/recalc-control-1.xlsx
+tools/calc-survey/tests/fixtures/recalc-control-2.xlsx
+# the range's files: 17
+# the range changes the five commits' files and no other: as-expected
+# no U+2014 and no non-ASCII byte in any text file the range changes (the two controls are zip archives, checked by their sha256): as-expected
+# the files left out of that test are the two controls alone: as-expected
+# control: the same test over a planted file with one U+2014 fails: as-expected
+$ cargo build --release -p calc-survey
+   Compiling crc32fast v1.5.2
+   Compiling cfg-if v1.0.4
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling zlib-rs v0.6.8
+   Compiling memchr v2.8.3
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 19.28s
+# ## the harness, first pass (rulings R 4, R 5 and S 1 to S 4, S 8)
+$ <target-root>/release/calc-survey --recalc-harness <corpus> <run>/scratch (stdout to <run>/harness.txt, not printed here; stderr below)
+# harness exit status: 0; harness.txt: 507 lines; sha256 04dfa80b61b0325ffda6c34c4ba35eed775b34b607ecae58ce0c5b2e0fd9531e
+# the first pass exits 0 with nothing on stderr: as-expected
+# every line of harness.txt is an allowed line: ids, run kinds, keys, counts, booleans (count of others 0; ruling S 8): as-expected
+# control: of four planted lines, the finding naming a sheet and the line with a cell for a key are refused (2): as-expected
+# the first pass's summary lines:
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	findings	0
+#   summary	manifest_written	yes
+#   summary	whole	yes
+# the first pass read 39 workbooks, wrote its manifest and is whole: as-expected
+# the first pass's totals that are not 0 (ruling R 5: by run kind and by producer):
+#   total	by.absent.a.fed	41
+#   total	by.absent.a.flag_set	1
+#   total	by.absent.a.kept	31
+#   total	by.absent.a.runs	5
+#   total	by.absent.a.stale	30
+#   total	by.absent.a.unchanged	2
+#   total	by.absent.a.written	10
+#   total	by.absent.every_edit_sets_flag	1
+#   total	by.absent.workbooks	5
+#   total	by.excel.a.fed	607
+#   total	by.excel.a.flag_set	4
+#   total	by.excel.a.kept	454
+#   total	by.excel.a.runs	8
+#   total	by.excel.a.stale	382
+#   total	by.excel.a.unchanged	62
+#   total	by.excel.a.written	153
+#   total	by.excel.b.fed	389
+#   total	by.excel.b.flag_set	2
+#   total	by.excel.b.kept	221
+#   total	by.excel.b.runs	3
+#   total	by.excel.b.stale	174
+#   total	by.excel.b.unchanged	124
+#   total	by.excel.b.written	168
+#   total	by.excel.every_edit_sets_flag	4
+#   total	by.excel.workbooks	17
+#   total	by.other.a.fed	450
+#   total	by.other.a.flag_set	2
+#   total	by.other.a.kept	2
+#   total	by.other.a.runs	12
+#   total	by.other.a.unchanged	90
+#   total	by.other.a.written	448
+#   total	by.other.b.fed	378
+#   total	by.other.b.runs	4
+#   total	by.other.b.unchanged	4
+#   total	by.other.b.written	378
+#   total	by.other.workbooks	17
+#   total	harness.a.class.kept.array	2
+#   total	harness.a.class.refused.today_not_given	73
+#   total	harness.a.class.stale	412
+#   total	harness.a.fed	1098
+#   total	harness.a.flag_set	7
+#   total	harness.a.kept	487
+#   total	harness.a.other_sheets_written	15
+#   total	harness.a.runs	25
+#   total	harness.a.stale	412
+#   total	harness.a.unchanged	154
+#   total	harness.a.written	611
+#   total	harness.b.class.refused.today_not_given	47
+#   total	harness.b.class.stale	174
+#   total	harness.b.fed	767
+#   total	harness.b.flag_set	2
+#   total	harness.b.kept	221
+#   total	harness.b.other_sheets_written	9
+#   total	harness.b.runs	7
+#   total	harness.b.stale	174
+#   total	harness.b.unchanged	128
+#   total	harness.b.written	546
+#   total	harness.every_edit_sets_flag	5
+#   total	harness.no_cell	14
+#   total	harness.workbooks	39
+# runs: a 25, b 7; outputs written 32; manifest run lines 32
+# each run but one whose write failed wrote one output and one manifest run line: as-expected
+# the workbooks with no cell to edit, with a run a, with no graph and unreadable make all 39: as-expected
+# the first pass's findings: 0
+# ## the controls (ruling R 7)
+$ <target-root>/release/calc-survey --recalc-controls <run>/work/gen
+controls	written	yes
+# the generator writes the two controls the same bytes as the committed ones (ruling S 9): as-expected
+# ## LibreOffice: the plan (ruling R 9), printed before the first container command
+# plan: rootless podman, no elevation; the image by its id 3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1, digest sha256:6ce8008ad50505701eaddf421e22b469d31a5701af1344739a25fde8a4fab484 (records/libreoffice-2026-09-15.md)
+# plan: each container runs with --network=none and --userns=keep-id, its input directory mounted read only at /in (the corpus for an unedited input, <run>/scratch/out for an output, <run>/scratch/controls for a control) and <run>/scratch/copies at /out
+# plan: the image's macro Standard.Corpus.Convert loads the file (the profile recalculates an xlsx on load, OOXMLRecalcMode 0), calls calculateAll, stores the copy with the filter Calc MS Excel 2007 XML, and quits; each run under timeout 600 s, a run that times out killed and its container removed by name; none run again (ruling S 7)
+# plan: then the open check of scripts/lo-check.sh on each output (ruling R 8), with the same image
+$ podman --version
+podman version 5.7.0
+$ podman image inspect --format '{{.Id}}|{{.Digest}}' 3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1
+3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1|sha256:6ce8008ad50505701eaddf421e22b469d31a5701af1344739a25fde8a4fab484
+# the image is the pinned one, by id and digest: as-expected
+# ## LibreOffice on the controls, the outputs and the unedited inputs (rulings R 6, R 7, S 5 and S 7)
+# lo: control-1: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: control-2: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 054df34b1472-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 0fbf4e5e3be9-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 15205770ae5c-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 16c3be622455-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 16c3be622455-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 18d1e8ba72b5-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 3084c0591814-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 3084c0591814-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 453a166dcdfe-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 63e820d98612-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 6778a242d1f9-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 6e0be3d0f2b1-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 75387404b8af-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 7935c5119065-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 80adab651c77-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 80adab651c77-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 885819a9642e-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 8aaebea134fb-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 90a5b01f9541-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 9132ce5303d8-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 91d2bdffa46a-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: a72460f992a8-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: ab0e6a529465-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: ae7e17525a35-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: ae7e17525a35-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: d8245b84086f-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: d8245b84086f-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f3a462783621-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f3a462783621-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f8459281d739-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f9efcac9808f-A: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f9efcac9808f-B: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 054df34b1472-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 0fbf4e5e3be9-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 15205770ae5c-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 16c3be622455-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 18d1e8ba72b5-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 3084c0591814-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 453a166dcdfe-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 63e820d98612-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 6778a242d1f9-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 6e0be3d0f2b1-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 75387404b8af-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 7935c5119065-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 80adab651c77-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 885819a9642e-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 8aaebea134fb-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 90a5b01f9541-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 9132ce5303d8-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: 91d2bdffa46a-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: a72460f992a8-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: ab0e6a529465-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: ae7e17525a35-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: d8245b84086f-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f3a462783621-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f8459281d739-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# lo: f9efcac9808f-input: exit 0; copy written: yes; stderr lines other than the javaldx line: 0; stdout lines: 0
+# LibreOffice runs: 59; not clean: 0
+# LibreOffice ran 2 controls, each output and each input with a run (59): as-expected
+# ## the harness, second pass (rulings R 6, R 7, S 5 to S 7)
+$ <target-root>/release/calc-survey --recalc-compare <run>/scratch (stdout to <run>/lo.txt, not printed here; stderr below)
+# second pass exit status: 0; lo.txt: 320 lines; sha256 799704c85b991df4092a851171908b772cc2aac01fba40d1b64a04888f163d27
+# the second pass printed nothing on stderr: as-expected
+# every line of lo.txt is an allowed line (count of others 0; ruling S 8): as-expected
+# the controls:
+#   control	1	input_caches_999	yes
+#   control	1	copy_holds_6	yes
+#   control	2	input_caches_999	yes
+#   control	2	copy_holds_6	yes
+# both controls: the input caches 999 at B1 and LibreOffice's copy holds 6 (ruling R 7): as-expected
+# the second pass's summary lines:
+#   summary	runs	32
+#   summary	findings	5
+#   summary	controls	yes
+#   summary	whole	yes
+# the second pass's totals that are not 0 (by run kind and by producer):
+#   total	by.absent.lo.a.agree.digits_15	3
+#   total	by.absent.lo.a.agree.same_double	6
+#   total	by.absent.lo.a.cells	10
+#   total	by.absent.lo.a.differ.new	1
+#   total	by.excel.lo.a.agree.digits_15	32
+#   total	by.excel.lo.a.agree.error	1
+#   total	by.excel.lo.a.agree.same_double	116
+#   total	by.excel.lo.a.agree.text	4
+#   total	by.excel.lo.a.cells	153
+#   total	by.excel.lo.b.agree.digits_15	2
+#   total	by.excel.lo.b.agree.same_double	164
+#   total	by.excel.lo.b.agree.text	2
+#   total	by.excel.lo.b.cells	168
+#   total	by.other.lo.a.agree.digits_15	22
+#   total	by.other.lo.a.agree.same_double	216
+#   total	by.other.lo.a.agree.text	4
+#   total	by.other.lo.a.cells	448
+#   total	by.other.lo.a.differ.new	206
+#   total	by.other.lo.b.agree.digits_15	160
+#   total	by.other.lo.b.agree.same_double	158
+#   total	by.other.lo.b.cells	378
+#   total	by.other.lo.b.differ.new	60
+#   total	lo.a.agree.digits_15	57
+#   total	lo.a.agree.error	1
+#   total	lo.a.agree.same_double	338
+#   total	lo.a.agree.text	8
+#   total	lo.a.cells	611
+#   total	lo.a.differ.new	207
+#   total	lo.a.finding.differ_new	207
+#   total	lo.b.agree.digits_15	162
+#   total	lo.b.agree.same_double	322
+#   total	lo.b.agree.text	2
+#   total	lo.b.cells	546
+#   total	lo.b.differ.new	60
+#   total	lo.b.finding.differ_new	60
+#   total	lo.cells	1157
+#   total	lo.runs	32
+# the second pass read every run of the manifest: as-expected
+# FINDING: the second pass: workbook 16c3be622455, run a, check differ_new (103)
+# FINDING: the second pass: workbook 16c3be622455, run b, check differ_new (30)
+# FINDING: the second pass: workbook 91d2bdffa46a, run a, check differ_new (1)
+# FINDING: the second pass: workbook ae7e17525a35, run a, check differ_new (103)
+# FINDING: the second pass: workbook ae7e17525a35, run b, check differ_new (30)
+# the second pass's findings: 5
+# ## the open check on each output (ruling R 8)
+# open: 054df34b1472-A: ok
+# open: 0fbf4e5e3be9-A: ok
+# open: 15205770ae5c-A: ok
+# open: 16c3be622455-A: ok
+# open: 16c3be622455-B: ok
+# open: 18d1e8ba72b5-A: ok
+# open: 3084c0591814-A: ok
+# open: 3084c0591814-B: ok
+# open: 453a166dcdfe-A: ok
+# open: 63e820d98612-A: ok
+# open: 6778a242d1f9-A: ok
+# open: 6e0be3d0f2b1-A: ok
+# open: 75387404b8af-A: ok
+# open: 7935c5119065-A: ok
+# open: 80adab651c77-A: ok
+# open: 80adab651c77-B: ok
+# open: 885819a9642e-A: ok
+# open: 8aaebea134fb-A: ok
+# open: 90a5b01f9541-A: ok
+# open: 9132ce5303d8-A: ok
+# open: 91d2bdffa46a-A: ok
+# open: a72460f992a8-A: ok
+# open: ab0e6a529465-A: ok
+# open: ae7e17525a35-A: ok
+# open: ae7e17525a35-B: ok
+# open: d8245b84086f-A: ok
+# open: d8245b84086f-B: ok
+# open: f3a462783621-A: ok
+# open: f3a462783621-B: ok
+# open: f8459281d739-A: ok
+# open: f9efcac9808f-A: ok
+# open: f9efcac9808f-B: ok
+# the open check: ok 32, fail 0, error 0
+# the open check ran on each output (32): as-expected
+# ## the end
+$ git status --porcelain
+# the work tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# ## summary
+# checks and controls as expected: 70
+# checks and controls not as expected: 0
+# FINDING lines: 5
+# STOP: 0
+# script exit status: 0
+# home paths in the log above (lines holding the home directory followed by /): 0
