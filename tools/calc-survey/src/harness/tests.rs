@@ -304,3 +304,79 @@ fn a_gap_is_banded_by_its_relative_size() {
     assert_eq!(gap_band(1.0, -1.0), "one_or_more");
     assert_eq!(gap_band(2.0, 1.0), "e3_to_1");
 }
+
+#[test]
+fn a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_counted() {
+    // A1 is edited from 1 to 2; B1, C1, D1 and G1 are written, E1 and F1
+    // are read by no edit and stay as cached.
+    let input = workbook(
+        "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><f>A1*3</f><v>3</v></c>\
+         <c r=\"C1\"><f>B1+1</f><v>4</v></c><c r=\"D1\"><f>A1+1</f><v>2</v></c>\
+         <c r=\"E1\"><f>2+3</f><v>5</v></c><c r=\"F1\"><f>1+1</f><v>2</v></c>\
+         <c r=\"G1\"><f>B1*2</f><v>6</v></c></row>",
+    );
+    let dir = scratch("split");
+    let out = book("000000000005", &input, &dir).expect("read");
+    assert!(out.findings.is_empty(), "{:?}", out.findings);
+    fs::write(
+        dir.join("manifest.tsv"),
+        format!("{}\n", out.manifest.join("\n")),
+    )
+    .expect("written");
+    let copies = dir.join("copies");
+    fs::create_dir_all(&copies).expect("copies");
+    fs::write(copies.join("000000000005-input.xlsx"), &input).expect("written");
+    // The copy: B1 is computed otherwise from the same A1 (own), C1 reads
+    // the copy's B1 (reads), D1 agrees, G1's formula is refused in the
+    // copy (unevaluated), E1 agrees and F1 does not.
+    let copy = workbook(
+        "<row r=\"1\"><c r=\"A1\"><v>2</v></c><c r=\"B1\"><f>A1*3</f><v>6.5</v></c>\
+         <c r=\"C1\"><f>B1+1</f><v>7.5</v></c><c r=\"D1\"><f>A1+1</f><v>3</v></c>\
+         <c r=\"E1\"><f>2+3</f><v>5</v></c><c r=\"F1\"><f>1+1</f><v>2.5</v></c>\
+         <c r=\"G1\"><f>FOO(B1)</f><v>99</v></c></row>",
+    );
+    fs::write(copies.join("000000000005-A.xlsx"), &copy).expect("written");
+    let mut text = Vec::new();
+    compare_pass(&dir, &mut text);
+    let text = String::from_utf8(text).expect("UTF-8");
+    for line in [
+        "total\tlo.a.cells\t4",
+        "total\tlo.a.agree.same_double\t1",
+        "total\tlo.a.differ.new\t3",
+        "total\tlo.a.split.reads\t1",
+        "total\tlo.a.split.own\t1",
+        "total\tlo.a.split.own.gap.e3_to_1\t1",
+        "total\tlo.a.split.own.no_function\t1",
+        "total\tlo.a.split.own.no_function.op.multiply_divide\t1",
+        "total\tlo.a.split.own.no_function.op.add_subtract\t0",
+        "total\tlo.a.split.unevaluated\t1",
+        "total\tlo.a.split.unevaluated.refused.function\t1",
+        "total\tlo.a.split.copy_unloaded\t0",
+        "total\tlo.a.not_written.agree.same_double\t1",
+        "total\tlo.a.not_written.differ\t1",
+        "000000000005\tby.absent.lo.a.split.own\t1",
+        "finding\t000000000005\ta\tdiffer_new\t3",
+    ] {
+        assert!(text.contains(&format!("{line}\n")), "{line}\n{text}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_formulas_operators_are_classed() {
+    let formula = parser::parse("-A1+B1*2^2&\"x\"=SUM(A1:A2 A2:A3)%").expect("parses");
+    let found: Vec<&str> = whole::operators(&formula).into_iter().collect();
+    assert_eq!(
+        found,
+        vec![
+            "add_subtract",
+            "compare",
+            "concatenate",
+            "multiply_divide",
+            "percent",
+            "power",
+            "prefix",
+            "reference"
+        ]
+    );
+}

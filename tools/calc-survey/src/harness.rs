@@ -75,6 +75,7 @@ use quick_xml::events::{BytesStart, Event};
 
 use crate::analyse::{Counts, add};
 use crate::byfunction::PRODUCERS;
+use crate::compare::whole::{self, Split};
 use crate::compare::{self, Cached};
 
 /// The most cells the filled ranges of one workbook may hold together,
@@ -96,6 +97,18 @@ pub const LO_CHECKS: &[&str] = &[
     "sheet_count",
     "edited_value",
     "differ_new",
+];
+
+/// The parts of ruling T 3's split of a new difference that every run
+/// prints, 0 included; the gap bands, functions, operator classes and
+/// classes of unevaluated cells are printed as they come.
+pub const SPLIT: [&str; 6] = [
+    "split.reads",
+    "split.own",
+    "split.own.no_function",
+    "split.own.other_function",
+    "split.unevaluated",
+    "split.copy_unloaded",
 ];
 
 /// The agreements, as the comparison names them.
@@ -173,6 +186,15 @@ pub fn compare_keys() -> Vec<String> {
                 .map(|s| (*s).to_string()),
         );
         parts.push("cells".to_string());
+        parts.extend(SPLIT.iter().map(|s| (*s).to_string()));
+        parts.extend(AGREE.iter().map(|a| format!("not_written.agree.{a}")));
+        parts.push("not_written.differ".to_string());
+        parts.extend(
+            whole::OPERATORS
+                .iter()
+                .chain(["none"].iter())
+                .map(|o| format!("split.own.no_function.op.{o}")),
+        );
         for part in &parts {
             keys.push(format!("lo.{r}.{part}"));
             for p in PRODUCERS {
@@ -1282,6 +1304,21 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         // The input's copy, for the split.
         let input_copy = copies.join(format!("{}-input.xlsx", r.id));
         let inputs = copy_values(&input_copy, &wanted).ok().map(|(_, v)| v);
+        // Ruling T 3 and T 4: the output and its copy as the comparison
+        // reads them, each formula cell by its sheet's position.
+        let loaded = |path: &Path| {
+            compare::load(Cursor::new(fs::read(path).map_err(|_| ())?)).map(|l| {
+                let at: HashMap<(usize, u32, u32), usize> = l
+                    .all
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| ((c.sheet, c.at.0, c.at.1), i))
+                    .collect();
+                (l, at)
+            })
+        };
+        let copy_loaded = loaded(&copy).ok();
+        let out_loaded = loaded(&scratch.join("out").join(&r.name)).ok();
         let mut new = 0u64;
         // A difference's kinds and, for two numbers, its gap's band.
         let describe = |counts: &mut Counts, split: &str, computed: &Cached, lo: &Cached| {
@@ -1309,6 +1346,7 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                         if agreement(cached, &lo_in).is_some() {
                             count(counts, "differ.new");
                             describe(counts, "differ_new", computed, &lo);
+                            split(counts, &count, copy_loaded.as_ref(), key, &lo);
                             new += 1;
                         } else {
                             count(counts, "differ.lo_already");
@@ -1316,6 +1354,28 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                         }
                     }
                 },
+            }
+        }
+        // Ruling T 4: the formula cells the run did not write, the
+        // output's value against the copy's.
+        if let (Some((out_l, _)), Some((copy_l, copy_at))) = (&out_loaded, &copy_loaded) {
+            let written: HashSet<(usize, u32, u32)> = r
+                .cells
+                .iter()
+                .map(|(position, at, ..)| (*position, at.0, at.1))
+                .collect();
+            for c in &out_l.all {
+                let key = (c.sheet, c.at.0, c.at.1);
+                if written.contains(&key) {
+                    continue;
+                }
+                let lo = copy_at
+                    .get(&key)
+                    .map_or(Ok(Value::Empty), |i| copy_l.all[*i].value().clone());
+                match agreement(c.value(), &lo) {
+                    Some(a) => count(counts, &format!("not_written.agree.{a}")),
+                    None => count(counts, "not_written.differ"),
+                }
             }
         }
         if new > 0 {
@@ -1373,6 +1433,66 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         if controls { "yes" } else { "no" }
     );
     controls
+}
+
+/// A copy as the comparison reads it, with its formula cells' places.
+type CopyLoaded = (compare::Loaded, HashMap<(usize, u32, u32), usize>);
+
+/// Ruling T 3: a new difference split by evaluating the cell's formula
+/// from the values the copy holds, and counted by `count`.
+fn split(
+    counts: &mut Counts,
+    count: &impl Fn(&mut Counts, &str),
+    copy: Option<&CopyLoaded>,
+    key: (usize, u32, u32),
+    lo: &Cached,
+) {
+    let Some((loaded, at)) = copy else {
+        count(counts, "split.copy_unloaded");
+        return;
+    };
+    let Some(cell) = at.get(&key).map(|i| &loaded.all[*i]) else {
+        count(counts, "split.unevaluated");
+        count(counts, "split.unevaluated.no_formula");
+        return;
+    };
+    match whole::split(&loaded.values, cell) {
+        Split::Unevaluated(why) => {
+            count(counts, "split.unevaluated");
+            count(counts, &format!("split.unevaluated.{why}"));
+        }
+        Split::Value {
+            value,
+            listed,
+            other,
+            operators,
+        } => {
+            let value = Ok(value);
+            if agreement(&value, lo).is_some() {
+                count(counts, "split.reads");
+                return;
+            }
+            count(counts, "split.own");
+            if let (Ok(Value::Number(a)), Ok(Value::Number(b))) = (&value, lo) {
+                count(counts, &format!("split.own.gap.{}", gap_band(*a, *b)));
+            }
+            for f in &listed {
+                count(counts, &format!("split.own.fn.{}", f.to_ascii_lowercase()));
+            }
+            if other {
+                count(counts, "split.own.other_function");
+            }
+            if listed.is_empty() && !other {
+                count(counts, "split.own.no_function");
+                for o in &operators {
+                    count(counts, &format!("split.own.no_function.op.{o}"));
+                }
+                if operators.is_empty() {
+                    count(counts, "split.own.no_function.op.none");
+                }
+            }
+        }
+    }
 }
 
 /// The two controls (ruling R 7): `B1` reads `A1*3` and caches 999 where

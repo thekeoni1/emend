@@ -181,6 +181,11 @@ impl Cell {
         }
     }
 
+    /// The cached value, as the workbook holds it.
+    pub(crate) fn value(&self) -> &Cached {
+        &self.value
+    }
+
     /// A member's text from its master's (text, cell) and flags; with no
     /// master it stays without one.
     pub(super) fn take_master(
@@ -303,6 +308,108 @@ fn calls(formula: &Formula) -> (BTreeSet<&'static str>, bool) {
         }
     }
     (listed, other)
+}
+
+/// The operator classes of [`operators`], in order.
+pub(crate) const OPERATORS: [&str; 9] = [
+    "add_subtract",
+    "multiply_divide",
+    "power",
+    "concatenate",
+    "compare",
+    "reference",
+    "prefix",
+    "percent",
+    "other",
+];
+
+/// The classes of the operators a formula holds, calls' arguments
+/// included (ruling T 7 of specs/0065).
+pub(crate) fn operators(formula: &Formula) -> BTreeSet<&'static str> {
+    use emend_calc::parser::Binary;
+    let mut found = BTreeSet::new();
+    let mut waiting = vec![&formula.expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Call { arguments, .. } => {
+                waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+            }
+            Expr::Group { inner, .. } => waiting.push(inner),
+            Expr::Prefix { operand, .. } => {
+                found.insert("prefix");
+                waiting.push(operand);
+            }
+            Expr::Percent { operand, .. } => {
+                found.insert("percent");
+                waiting.push(operand);
+            }
+            Expr::Chain { first, steps } => {
+                waiting.push(first);
+                for step in steps {
+                    found.insert(match step.kind {
+                        Binary::Add | Binary::Subtract => "add_subtract",
+                        Binary::Multiply | Binary::Divide => "multiply_divide",
+                        Binary::Power => "power",
+                        Binary::Concatenate => "concatenate",
+                        Binary::Range | Binary::Intersection | Binary::Union => "reference",
+                        Binary::Equal
+                        | Binary::NotEqual
+                        | Binary::Less
+                        | Binary::LessOrEqual
+                        | Binary::Greater
+                        | Binary::GreaterOrEqual => "compare",
+                        _ => "other",
+                    });
+                    waiting.push(&step.right);
+                }
+            }
+            _ => {}
+        }
+    }
+    found
+}
+
+/// One formula cell evaluated from its own book's cached values, as the
+/// comparison evaluates it (ruling T 3 of specs/0065).
+pub(crate) enum Split {
+    /// The value, the listed functions the formula calls, whether it
+    /// calls any other, and its operator classes.
+    Value {
+        value: Value,
+        listed: BTreeSet<&'static str>,
+        other: bool,
+        operators: BTreeSet<&'static str>,
+    },
+    /// Not evaluated: why, as a key part (a kept reason, `unparsed`, or
+    /// `refused.<class>`).
+    Unevaluated(String),
+}
+
+/// Evaluates `cell` from `book`'s cached values ([`Split`]).
+pub(crate) fn split(book: &Book, cell: &Cell) -> Split {
+    if let Some(kept) = cell.kept {
+        return Split::Unevaluated(kept.to_string());
+    }
+    let text = match &cell.text {
+        Ok(text) => text,
+        Err(why) => return Split::Unevaluated((*why).to_string()),
+    };
+    let Ok(formula) = parser::parse(text) else {
+        return Split::Unevaluated("unparsed".to_string());
+    };
+    let mut c = caller(book, &cell.own, cell.at);
+    match eval::evaluate(&formula, &mut c) {
+        Err(refusal) => Split::Unevaluated(format!("refused.{}", refusal.class.key())),
+        Ok(value) => {
+            let (listed, other) = calls(&formula);
+            Split::Value {
+                value,
+                listed,
+                other,
+                operators: operators(&formula),
+            }
+        }
+    }
 }
 
 /// The caller of one cell, as the comparison builds it.
