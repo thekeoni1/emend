@@ -197,7 +197,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
-| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 and 2 read 2026-12-13, word withheld (rulings T and U: the cause of 267 differences) |
+| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 to 3 read 2026-12-13, word withheld (rulings T to V: the root is PMT, a named fix) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -1498,3 +1498,60 @@ not show a defect in emend-calc's arithmetic.
    note, a third dry run named as following ruling U, then the
    stop report. Since the control is fictional, its values and
    formulas may be quoted in the report.
+
+## Planning ruling V: P4b's dry run 3, the root is PMT (2026-12-13)
+
+Read from primaries: the doc commit 2c18272 (this spec
+96aa2002), the code commit d9752d9 by its stat, the driver
+c02061cb and the dry run log ef344f59. The log gives 255 checks
+as expected, 1 not, STOP 0, the same 5 FINDING lines and 0 home
+paths. The counts under U 7 and control 3's lines are as the
+stop report has them.
+
+1. The root of 266 of the 267 cells is emend-calc's PMT. On
+   control 3 the form with PMT differs in 131 cells and the
+   form with the payment as a number differs in none. On the
+   corpus every one of the 266 has a fed PMT under it.
+2. emend-calc's PMT is the less exact side. Planning computed
+   PMT(0.0045, 36, -25001) in 50-digit decimal arithmetic from
+   the double nearest 0.0045: 753.80060961615767. LibreOffice
+   gives 753.800609616158. emend-calc gives 753.800609616166,
+   off by 8e-12. The code adds 1 to the rate, raises the sum to
+   the power and takes 1 from it. The rounding of 1 plus the
+   rate is multiplied by the count of periods and then by the
+   subtraction.
+3. The named fix: PMT computes the growth less 1 as
+   exp_m1(periods * ln_1p(rate)) and the growth as that plus 1.
+   Planning's check of this form in doubles gives
+   753.8006096161578. This is a textbook identity. The code is
+   written here from the mathematics and nothing is copied from
+   another project. PMT is the only function of the evaluator
+   that raises to a power; the commit says so if that is wrong.
+4. Tests for the fix: the figure above to 15 digits; a rate
+   near 1e-9, where the old form loses most of its digits, with
+   the expected value derived in the test's comment; type 1; a
+   future value; and rate 0 unchanged. On both targets.
+5. The comparison's outputs may now differ from P4a's record on
+   PMT's cells. The driver keeps its cmp and prints each line
+   that differs. Those lines are expected to be PMT's alone,
+   and the stop report lists them. The limit "PMT's last
+   digits" is stated again from the new counts, or dropped if
+   none is left.
+6. Control 3 gates from here: after the fix its PMT form has 0
+   cells that differ, or it is a FINDING.
+7. The one other cell (91d2bdffa46a, run A) is closed by its
+   cause: it reads a formula cell the edit does not feed, whose
+   cached value LibreOffice's own calculation differs from. The
+   README states the limit: a cell not fed is read as cached.
+8. Near 0, LibreOffice gives 0 for 13 of the 14 sums and
+   differences and emend-calc gives the IEEE result in all 14.
+   Nothing changes. The README states it as a limit, and it is
+   [C] for part 6: what Excel gives for the same cells.
+9. The driver's one check not as expected is a driver defect:
+   its count of files left out of the text check is 2 and the
+   range holds 3. Named fix: the count is 3.
+10. Next: a doc commit with this ruling (rule GN), one
+    emend-calc code commit for V 3 and V 4, the driver with V 5,
+    V 6 and V 9, and a fourth dry run named as following ruling
+    V. The stop report gives the differences left, the lines of
+    V 5 and the sizes. Nothing is pushed.
