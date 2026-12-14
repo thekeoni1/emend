@@ -56,14 +56,17 @@ pub(super) struct FormulaCell {
     pub kind: FormulaKind,
     /// For an array formula or a data table, the range it fills as its
     /// `ref` writes it: first row, first column, last row, last column; an
-    /// error when there is none, it does not read as a range, or it holds
-    /// more than [`MAX_FILLED`] cells (ruling O 4).
+    /// error when there is none, it does not read as a range, or it would
+    /// take the cells filled in the workbook past [`MAX_FILLED`] (rulings
+    /// O 4 and P 3).
     pub fills: Option<Result<(u32, u32, u32, u32), ()>>,
 }
 
-/// The most cells the range of one array formula or data table may hold
-/// for its cells to be read one by one (ruling O 4); a larger one is read
-/// as a range that cannot be read.
+/// The most cells the ranges of the workbook's array formulas and data
+/// tables may hold together, in reading order, for their cells to be read
+/// one by one (rulings O 4 and P 3): the range that would take the total
+/// past it, and each after it that would, is read as a range that cannot
+/// be read.
 pub(super) const MAX_FILLED: u64 = 1 << 20;
 
 /// A table on a worksheet.
@@ -93,8 +96,13 @@ pub(super) struct Book {
 type Master = (String, (u32, u32), Option<&'static str>);
 
 impl Book {
-    /// Reads every worksheet of `package`.
-    pub fn read<R: Read + Seek>(package: &mut Package<R>) -> Result<Book, emend::Error> {
+    /// Reads every worksheet of `package`, the cells filled by array
+    /// formulas and data tables bounded at `filled_cap` in all.
+    pub fn read<R: Read + Seek>(
+        package: &mut Package<R>,
+        filled_cap: u64,
+    ) -> Result<Book, emend::Error> {
+        let mut filled_total: u64 = 0;
         let workbook = package.workbook()?.clone();
         let sst = package.shared_strings()?;
         let mut book = Book {
@@ -179,7 +187,12 @@ impl Book {
                             .as_deref()
                             .and_then(|r| range_ref(r.as_bytes()))
                             .filter(|(r1, c1, r2, c2)| {
-                                u64::from(r2 - r1 + 1) * u64::from(c2 - c1 + 1) <= MAX_FILLED
+                                let cells = u64::from(r2 - r1 + 1) * u64::from(c2 - c1 + 1);
+                                let fits = filled_total + cells <= filled_cap;
+                                if fits {
+                                    filled_total += cells;
+                                }
+                                fits
                             })
                             .ok_or(()),
                     ),

@@ -27,12 +27,19 @@
 //! These tests read the formula's text and the text of every name it
 //! reads, at any depth, each name once (ruling O 3): a formula is also fed
 //! by every edit when a name it reads holds a text that does not parse or
-//! calls one of the functions above, or when its names go deeper than
-//! [`names::MAX_DEPTH`] or number more than [`names::MAX_READS`], the
-//! evaluator's bounds. An array formula or a data table whose range cannot
-//! be read (no `ref`, one that does not read as a range, or one of more
-//! than 1048576 cells) is fed by every edit, and then every formula of its
-//! sheet is stale (ruling O 4).
+//! calls one of the functions above, or when the walk enters a name at a
+//! depth past [`names::MAX_DEPTH`] or enters more than
+//! [`names::MAX_READS`] distinct names. The walk enters each name once and
+//! counts distinct names along it; it does not count, as the evaluator
+//! does, the texts entered with repetition (ruling Q 2). A formula the
+//! evaluator refuses for its own bounds is kept when it is fed.
+//!
+//! An array formula or a data table whose range cannot be read (no `ref`,
+//! one that does not read as a range, or one that would take the cells
+//! filled in the workbook past 1048576 in all) is fed by every edit, and
+//! then every formula of its sheet is stale (rulings O 4 and P 3). An array
+//! formula or a data table with no text (as Excel writes a data table) is
+//! fed by every edit and reported by its kind (ruling Q 1).
 //!
 //! A kept formula that parses gives the edges of its text, so the graph
 //! tells whether an edit reaches it. Each cell an array formula or a data
@@ -45,8 +52,12 @@
 //!
 //! A formula fed is evaluated from the values of the cells it reads: an
 //! edited cell's new value, a formula's computed value, any other cell's
-//! value as the workbook caches it (a formula not fed among them, whether
-//! or not the run has reached it; ruling O 5). A cell
+//! value as the workbook caches it (a formula not fed, and a cell filled by
+//! a formula not fed, among them, whether or not the run has reached it;
+//! rulings O 5 and P 3). A computed value the format cannot carry (a text
+//! holding a character XML cannot carry, a number not finite) is not
+//! written: the cell is kept as [`Class::Unwritable`] and what reads it is
+//! stale (ruling Q 5). A cell
 //! the graph marks as on a cycle is evaluated by what it reads; those left
 //! are refused as a cycle. A kept formula the edit reaches (an array
 //! formula, a data table, a function outside the set, another workbook, a
@@ -142,9 +153,14 @@ pub enum Class {
     /// `empty_text`, `member_without_master`, `member_out_of_grid`): it is
     /// stale.
     Kept(&'static str),
-    /// It reads, or has an edge to, a cell refused, left on a cycle, kept
-    /// or stale.
+    /// It reads, or has an edge to, a cell refused, left on a cycle, kept,
+    /// stale or not written.
     Stale,
+    /// Its computed value is one the format cannot carry, which emend's
+    /// `Cached::check` refuses (a text holding a character XML cannot
+    /// carry, a number not finite): it is not written, and its readers are
+    /// stale (ruling Q 5).
+    Unwritable,
 }
 
 /// A cell, by its sheet's name as the workbook writes it.
@@ -254,7 +270,18 @@ pub fn recalculate<R: Read + Seek>(
     edits: &[Edit],
     today: Option<DateTime>,
 ) -> Result<Report, Error> {
-    let mut book = Book::read(package)?;
+    recalculate_capped(package, edits, today, book::MAX_FILLED)
+}
+
+/// [`recalculate`] with the bound on the cells filled by array formulas
+/// and data tables given, for the tests at each side of it (ruling P 3).
+pub(crate) fn recalculate_capped<R: Read + Seek>(
+    package: &mut Package<R>,
+    edits: &[Edit],
+    today: Option<DateTime>,
+    filled_cap: u64,
+) -> Result<Report, Error> {
+    let mut book = Book::read(package, filled_cap)?;
     // `TODAY` is the date alone.
     let today = today.and_then(|d| d.serial(book.epoch)).map(f64::floor);
 
@@ -561,6 +588,7 @@ pub fn recalculate<R: Read + Seek>(
                 let class = match state {
                     State::Refused(class) => Class::Refused(*class),
                     State::Kept(why) => Class::Kept(why),
+                    State::Unwritable => Class::Unwritable,
                     _ => Class::Stale,
                 };
                 if new && let To::Formula(text) = &last[key].to {
@@ -601,9 +629,12 @@ impl NameTexts {
     /// hold, at any depth, each name once (ruling O 3): a name's text that
     /// calls `OFFSET` or `TODAY`, holds the range operator between operands
     /// not both written references, does not parse, or calls a function of
-    /// [`READS_OUTSIDE`]; or names deeper than [`names::MAX_DEPTH`] or more
-    /// than [`names::MAX_READS`] of them, which the evaluator's bounds
-    /// leave unread. A name the workbook does not define is not followed.
+    /// [`READS_OUTSIDE`]; or a walk that enters a name at a depth past
+    /// [`names::MAX_DEPTH`] or enters more than [`names::MAX_READS`]
+    /// distinct names. The walk enters each name once, so its depth is the
+    /// depth at which a name is first met and its count is of distinct
+    /// names, not the evaluator's count of texts entered with repetition
+    /// (ruling Q 2). A name the workbook does not define is not followed.
     /// With a stack of its own, not recursion.
     fn feed_all(&mut self, formula: &Formula, book: &Book, own: usize) -> bool {
         let mut entered: HashSet<(Option<String>, String)> = HashSet::new();
@@ -694,10 +725,12 @@ fn names_read(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
 fn classify(f: &book::FormulaCell) -> (Option<Formula>, Option<&'static str>, bool) {
     let text = match &f.text {
         Ok(text) => text,
-        Err(why) => return (None, Some(why), true),
+        // Ruling Q 1: the kind (array, data table) is reported before why
+        // there is no text to read.
+        Err(why) => return (None, Some(f.kept.unwrap_or(why)), true),
     };
     let Ok(formula) = parser::parse(text) else {
-        return (None, Some("unparsed"), true);
+        return (None, Some(f.kept.unwrap_or("unparsed")), true);
     };
     let names = calls(&formula);
     let listed = |n: &str| FUNCTIONS.iter().any(|(name, ..)| *name == n);
@@ -846,6 +879,8 @@ enum State {
     Refused(Refused),
     Kept(&'static str),
     Stale,
+    /// Computed, to a value the format cannot carry (ruling Q 5).
+    Unwritable,
 }
 
 /// The graph's lookups, from the book.
@@ -908,7 +943,9 @@ impl graph::Evaluate for Run<'_> {
                 let p = p as usize;
                 self.graph.component(p) != own
                     && match self.states[p] {
-                        State::Refused(_) | State::Kept(_) | State::Stale => true,
+                        State::Refused(_) | State::Kept(_) | State::Stale | State::Unwritable => {
+                            true
+                        }
                         State::Pending => self.fed[p],
                         _ => false,
                     }
@@ -943,6 +980,8 @@ impl graph::Evaluate for Run<'_> {
         self.states[v] = match result {
             _ if read_refused => State::Stale,
             Err(refusal) => State::Refused(refusal.class),
+            // Ruling Q 5: a value the format cannot carry is not written.
+            Ok(value) if written_of(&value).check().is_err() => State::Unwritable,
             Ok(value) => State::Computed(value),
         };
         graph::Attempt::Done
@@ -980,18 +1019,17 @@ impl Cells for Evaluated<'_, '_> {
         let graph = self.run.graph;
         match &self.run.states[i] {
             State::AsRead => self.inner.value(cell),
-            // Ruling O 5: a formula cell not fed reads as cached, whether
-            // or not the run has reached it.
-            State::Pending if !self.run.fed[i] && self.run.filled[i].is_none() => {
-                self.inner.value(cell)
-            }
+            // Rulings O 5 and P 3: a formula cell not fed, and a cell filled
+            // by a formula the edits do not reach, read as cached, whether
+            // or not the run has reached them.
+            State::Pending if !self.run.fed[i] => self.inner.value(cell),
             State::Computed(v) => Some(v.clone()),
             State::Pending if graph.component(i) == graph.component(self.node) => {
                 self.waits.get_or_insert(i as u32);
                 None
             }
             State::Pending => self.inner.refuse("order"),
-            State::Refused(_) | State::Kept(_) | State::Stale => {
+            State::Refused(_) | State::Kept(_) | State::Stale | State::Unwritable => {
                 self.read_refused = true;
                 None
             }

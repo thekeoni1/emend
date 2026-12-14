@@ -8,8 +8,10 @@
 //! for `Sheet1!$R$1`, a table `Sales` over `F1:G4` (columns `Qty` and
 //! `Price`), and, where a test asks, a calculation chain. No value in it
 //! comes from a real workbook. Each test asserts the values written, the
-//! cells not written, the report and the flag, and that every entry but
-//! the ones the design changes is byte for byte the input's.
+//! cells not written, the report's count of formulas fed, its kept list
+//! and the flag (ruling Q 3); each test that writes asserts that every
+//! entry but the ones the design changes is byte for byte the input's. A
+//! test whose call or write fails asserts which error.
 
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read};
@@ -296,6 +298,8 @@ fn a_value_equal_to_the_cached_one_is_still_written_and_counted() {
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(2.0))], None);
     // B1, C1, D1 and H2 hold what they cached.
     assert_eq!(report.written.len(), 4);
+    assert_eq!(report.fed, 4);
+    assert!(report.kept.is_empty());
     assert_eq!(report.unchanged, 4);
     assert_eq!(report.flag, Flag::Untouched);
     assert_untouched(&input, &output, &[SHEET], &[]);
@@ -324,6 +328,7 @@ fn a_cycle_left_and_a_kept_formula_upstream_set_the_flag() {
             ("N5".to_string(), Class::Stale),
         ])
     );
+    assert_eq!(report.fed, 9);
     assert_eq!(report.flag, Flag::Set { not_computed: 5 });
     // What was computed is written; the cells kept keep their values.
     assert_eq!(written(&report)["C1"], Written::Number(13.0));
@@ -352,11 +357,15 @@ fn a_cycle_that_reads_another_cell_is_computed() {
          </row>",
         false,
     );
-    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
     let w = written(&report);
     assert_eq!(w["T5"], Written::Number(8.0));
     assert_eq!(w["S5"], Written::Number(12.0));
+    assert_eq!(report.fed, 6);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
+    assert!(!full_calc(&output));
 }
 
 #[test]
@@ -385,8 +394,9 @@ fn the_formulas_fed_by_every_edit() {
         second: 0,
         millisecond: 0,
     };
-    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], Some(today));
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], Some(today));
     let w = written(&report);
+    assert_eq!(report.fed, 9);
     assert_eq!(w["A5"], Written::Number(20.0));
     // 2026-12-13 in the 1900 system, the time of day dropped.
     assert_eq!(w["B5"], Written::Number(46369.0));
@@ -402,9 +412,22 @@ fn the_formulas_fed_by_every_edit() {
     // that reads no edited cell, are not fed.
     assert!(!w.contains_key("F5") && !w.contains_key("G5"));
     assert_eq!(report.flag, Flag::Set { not_computed: 2 });
+    assert!(full_calc(&output));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
     // With no date, TODAY is refused.
-    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
-    assert_eq!(kept(&report)["B5"], Class::Refused(Refused::TodayNotGiven));
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(report.fed, 9);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("B5".to_string(), Class::Refused(Refused::TodayNotGiven)),
+            ("D5".to_string(), Class::Kept("unparsed")),
+            ("E5".to_string(), Class::Kept("other_function")),
+        ])
+    );
+    assert!(!written(&report).contains_key("B5"));
+    assert_eq!(report.flag, Flag::Set { not_computed: 3 });
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
 }
 
 #[test]
@@ -419,6 +442,8 @@ fn a_new_formula_drops_the_chain_and_not_the_flag() {
     let w = written(&report);
     assert_eq!(w["C6"], Written::Number(24.0));
     assert_eq!(w["B1"], Written::Number(12.0));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
     assert!(sheet_text(&output).contains("<c r=\"C6\"><f>B1*2</f><v>24</v></c>"));
     // The chain's three places change and nothing else.
@@ -435,6 +460,8 @@ fn a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag() {
         w,
         BTreeMap::from([("C1".to_string(), Written::Number(101.0))])
     );
+    assert_eq!(report.fed, 1);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
     let read = cells(&output);
     assert_eq!(read["B1"], (Some("100".to_string()), None));
@@ -454,6 +481,8 @@ fn a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag() {
         kept(&report),
         BTreeMap::from([("C6".to_string(), Class::Kept("other_function"))])
     );
+    assert_eq!(report.fed, 1);
+    assert!(report.written.is_empty());
     assert_eq!(report.flag, Flag::Set { not_computed: 1 });
     assert!(sheet_text(&output).contains("<c r=\"C6\"><f>NOPE(1)</f></c>"));
     assert!(full_calc(&output));
@@ -469,6 +498,10 @@ fn a_number_reads_back_as_the_double_computed() {
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(1.0))], None);
     let w = written(&report);
     assert_eq!(w["A5"], Written::Number(0.1 + 0.2));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
     let text = cells(&output)["A5"].0.clone().expect("a value");
     assert_eq!(text, "0.30000000000000004");
     assert_eq!(text.parse::<f64>().ok(), Some(0.1 + 0.2));
@@ -476,6 +509,8 @@ fn a_number_reads_back_as_the_double_computed() {
 
 #[test]
 fn an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing() {
+    // The call fails, so there is no report: the errors are asserted, and
+    // the write gives the input's entries.
     let input = fixture("", false);
     let mut package = Package::open(Cursor::new(input.clone())).expect("opens");
     let error = recalculate(&mut package, &[edit("H3", To::Number(1.0))], None).unwrap_err();
@@ -507,10 +542,21 @@ fn a_text_value_and_a_text_result() {
     let text = sheet_text(&output);
     assert!(text.contains("<c r=\"A5\" t=\"str\"><f>A1&amp;\"!\"</f><v>a&lt;!</v></c>"));
     // B1 reads A1 times 3: a text gives #VALUE!.
+    let value = Written::Error("#VALUE!".to_string());
     assert_eq!(
-        written(&report)["B1"],
-        Written::Error("#VALUE!".to_string())
+        written(&report),
+        BTreeMap::from([
+            ("A5".to_string(), Written::Text("a<!".to_string())),
+            ("B1".to_string(), value.clone()),
+            ("C1".to_string(), value.clone()),
+            ("D1".to_string(), value.clone()),
+            ("H2".to_string(), value),
+        ])
     );
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
 }
 
 #[test]
@@ -526,6 +572,7 @@ fn a_formula_replaced_by_a_new_formula() {
         ])
     );
     assert_eq!(report.fed, 2);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
     assert!(sheet_text(&output).contains("<c r=\"B1\"><f>A1*5</f><v>10</v></c>"));
     assert_untouched(&input, &output, &[SHEET, RELS, TYPES], &[CHAIN]);
@@ -543,8 +590,11 @@ fn a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit() {
     );
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
     assert_eq!(written(&report)["C7"], Written::Number(8.0));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
     assert!(sheet_text(&output).contains("<c r=\"C7\"><f>Shift*2</f><v>8</v></c>"));
+    assert_untouched(&input, &output, &[SHEET], &[]);
 }
 
 #[test]
@@ -554,9 +604,13 @@ fn a_name_inside_a_name_is_looked_into() {
         false,
         &[("Outer", "Inner*1"), ("Inner", "OFFSET(Sheet1!$A$1,0,0)")],
     );
-    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
     assert_eq!(written(&report)["C7"], Written::Number(5.0));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
+    assert!(sheet_text(&output).contains("<c r=\"C7\"><f>Outer+1</f><v>5</v></c>"));
+    assert_untouched(&input, &output, &[SHEET], &[]);
 }
 
 #[test]
@@ -568,10 +622,15 @@ fn a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written() {
     );
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
     assert!(!written(&report).contains_key("C7"));
-    assert!(matches!(kept(&report)["C7"], Class::Refused(_)));
-    assert!(matches!(report.flag, Flag::Set { .. }));
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([("C7".to_string(), Class::Refused(Refused::Name))])
+    );
+    assert_eq!(report.fed, 5);
+    assert_eq!(report.flag, Flag::Set { not_computed: 1 });
     assert!(full_calc(&output));
     assert!(sheet_text(&output).contains("<c r=\"C7\"><f>Broken+1</f><v>3</v></c>"));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
 }
 
 #[test]
@@ -599,16 +658,27 @@ fn a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it()
         assert!(!w.contains_key(a1), "{a1}");
     }
     assert_eq!(w["B1"], Written::Number(12.0));
+    assert_eq!(k.len(), 4);
+    assert_eq!(report.fed, 8);
     assert_eq!(report.flag, Flag::Set { not_computed: 4 });
     assert!(full_calc(&output));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
     let read = cells(&output);
     assert_eq!(read["M7"].0.as_deref(), Some("5"));
     // An edit the array does not read leaves its readers alone.
-    let (report, _) = recalculated(&input, &[edit("A2", To::Number(1.0))], None);
-    assert!(!kept(&report).contains_key("M7"));
+    let (report, output) = recalculated(&input, &[edit("A2", To::Number(1.0))], None);
+    assert!(report.kept.is_empty());
     // N7 calls OFFSET, so every edit feeds it: it reads K7 as cached.
-    assert_eq!(written(&report)["N7"], Written::Number(5.0));
-    assert!(!written(&report).contains_key("M7"));
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([
+            ("H3".to_string(), Written::Number(11.0)),
+            ("N7".to_string(), Written::Number(5.0)),
+        ])
+    );
+    assert_eq!(report.fed, 2);
+    assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
 }
 
 #[test]
@@ -634,11 +704,18 @@ fn an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale() {
     for a1 in ["B1", "C1", "D1", "E2", "H2", "H3", "Z1"] {
         assert_eq!(k[a1], Class::Stale, "{a1}");
     }
+    assert_eq!(k.len(), 8);
+    assert_eq!(report.fed, 8);
     assert_eq!(report.flag, Flag::Set { not_computed: 8 });
     // emend itself refuses an edit to a sheet holding an array formula
-    // whose range it cannot read: the write fails and nothing is written.
+    // whose range it cannot read: the write fails, with this error.
     let mut out = Vec::new();
-    assert!(package.write_to(&mut out).is_err());
+    let error = package.write_to(&mut out).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        emend::Error::Package("a cell in a shared, array or data table formula cannot be edited")
+            .to_string()
+    );
 }
 
 #[test]
@@ -650,8 +727,162 @@ fn offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value() {
          <row r=\"9\"><c r=\"B9\"><f>1+1</f><v>99</v></c></row>",
         false,
     );
-    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
     assert_eq!(written(&report)["A8"], Written::Number(99.0));
     assert!(!written(&report).contains_key("B9"));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
     assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
+}
+
+#[test]
+fn a_filled_cell_the_edits_do_not_reach_reads_as_cached_in_any_order() {
+    // Ruling P 3: J8:L8 is filled by the array formula at J8, which reads
+    // A1; the edit is A2, which it does not read. A6 and A9 read K8 through
+    // OFFSET, so every edit feeds them, one before the array in the order
+    // and one after.
+    let input = fixture(
+        "<row r=\"6\"><c r=\"A6\"><f>OFFSET(K8,0,0)+1</f><v>0</v></c></row>\
+         <row r=\"8\">\
+         <c r=\"J8\"><f t=\"array\" ref=\"J8:L8\">A1*{1,2,3}</f><v>2</v></c>\
+         <c r=\"K8\"><v>4</v></c><c r=\"L8\"><v>6</v></c>\
+         </row>\
+         <row r=\"9\"><c r=\"A9\"><f>OFFSET(K8,0,0)+2</f><v>0</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A2", To::Number(1.0))], None);
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([
+            ("A6".to_string(), Written::Number(5.0)),
+            ("A9".to_string(), Written::Number(6.0)),
+            ("H3".to_string(), Written::Number(11.0)),
+        ])
+    );
+    assert_eq!(report.fed, 3);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    assert_untouched(&input, &output, &[SHEET], &[]);
+}
+
+#[test]
+fn the_cells_filled_in_a_workbook_are_bounded_together() {
+    // Ruling P 3: two array formulas of three cells each, under a bound of
+    // five cells for the workbook: the first is read, the second is read
+    // as a range that cannot be read, and its sheet is stale. Under a bound
+    // of six both are read.
+    let input = fixture(
+        "<row r=\"7\">\
+         <c r=\"J7\"><f t=\"array\" ref=\"J7:L7\">A2*{1,2,3}</f><v>5</v></c>\
+         <c r=\"K7\"><v>10</v></c><c r=\"L7\"><v>15</v></c>\
+         </row>\
+         <row r=\"8\">\
+         <c r=\"J8\"><f t=\"array\" ref=\"J8:L8\">A2*{4,5,6}</f><v>20</v></c>\
+         <c r=\"K8\"><v>25</v></c><c r=\"L8\"><v>30</v></c>\
+         </row>",
+        false,
+    );
+    let edits = [edit("A1", To::Number(4.0))];
+    let mut package = Package::open(Cursor::new(input.clone())).expect("it opens");
+    let report = recalculate_capped(&mut package, &edits, None, 6).expect("recalculated");
+    assert_eq!(report.fed, 4);
+    assert_eq!(report.written.len(), 4);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    let mut package = Package::open(Cursor::new(input)).expect("it opens");
+    let report = recalculate_capped(&mut package, &edits, None, 5).expect("recalculated");
+    assert!(report.written.is_empty());
+    let k = kept(&report);
+    assert_eq!(k["J7"], Class::Kept("array"));
+    assert_eq!(k["J8"], Class::Kept("array"));
+    for a1 in ["B1", "C1", "D1", "E2", "H2", "H3", "Z1"] {
+        assert_eq!(k[a1], Class::Stale, "{a1}");
+    }
+    assert_eq!(k.len(), 9);
+    assert_eq!(report.fed, 9);
+    assert_eq!(report.flag, Flag::Set { not_computed: 9 });
+}
+
+#[test]
+fn a_data_table_and_an_array_without_text_are_reported_by_their_kind() {
+    // Ruling Q 1: a data table, as Excel writes one, has no formula text;
+    // it is fed by every edit, reported as a data table, and sets the flag.
+    // An array formula without text is reported as an array.
+    let input = fixture(
+        "<row r=\"7\">\
+         <c r=\"J7\"><f t=\"dataTable\" ref=\"J7:K7\" dt2D=\"0\" dtr=\"0\" r1=\"R1\"/><v>1</v></c>\
+         <c r=\"K7\"><v>2</v></c>\
+         <c r=\"M7\"><f>K7+1</f><v>3</v></c>\
+         </row>\
+         <row r=\"8\"><c r=\"J8\"><f t=\"array\" ref=\"J8:J8\"/><v>4</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A2", To::Number(1.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("J7".to_string(), Class::Kept("data_table")),
+            ("J8".to_string(), Class::Kept("array")),
+            ("M7".to_string(), Class::Stale),
+        ])
+    );
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([("H3".to_string(), Written::Number(11.0))])
+    );
+    assert_eq!(report.fed, 4);
+    assert_eq!(report.flag, Flag::Set { not_computed: 3 });
+    assert!(full_calc(&output));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+}
+
+#[test]
+fn a_new_formula_without_a_chain_changes_the_sheet_alone() {
+    // Ruling Q 4: no chain to drop and no flag to set.
+    let input = fixture("", false);
+    let edits = [
+        edit("A1", To::Number(4.0)),
+        edit("C6", To::Formula("B1*2".to_string())),
+    ];
+    let (report, output) = recalculated(&input, &edits, None);
+    let w = written(&report);
+    assert_eq!(w["C6"], Written::Number(24.0));
+    assert_eq!(report.fed, 5);
+    assert!(report.kept.is_empty());
+    assert_eq!(report.flag, Flag::Untouched);
+    assert!(sheet_text(&output).contains("<c r=\"C6\"><f>B1*2</f><v>24</v></c>"));
+    assert_untouched(&input, &output, &[SHEET], &[]);
+    assert!(!full_calc(&output));
+}
+
+#[test]
+fn a_computed_value_the_format_cannot_carry_is_not_written() {
+    // Ruling Q 5: Q5's cached text holds U+0001, so B5's result does too;
+    // B5 is kept, its reader C5 is stale, the flag is set, and the write
+    // does not fail.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"B5\" t=\"str\"><f>Q5&amp;A1</f><v>x</v></c>\
+         <c r=\"C5\" t=\"str\"><f>B5&amp;\"!\"</f><v>x!</v></c>\
+         <c r=\"Q5\" t=\"inlineStr\"><is><t>a&#1;</t></is></c>\
+         </row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("B5".to_string(), Class::Unwritable),
+            ("C5".to_string(), Class::Stale),
+        ])
+    );
+    assert_eq!(report.written.len(), 4);
+    assert_eq!(report.fed, 6);
+    assert_eq!(report.flag, Flag::Set { not_computed: 2 });
+    assert!(full_calc(&output));
+    let text = sheet_text(&output);
+    assert!(text.contains("<c r=\"B5\" t=\"str\"><f>Q5&amp;A1</f><v>x</v></c>"));
+    assert!(text.contains("<c r=\"C5\" t=\"str\"><f>B5&amp;\"!\"</f><v>x!</v></c>"));
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
 }
