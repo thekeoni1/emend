@@ -240,8 +240,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 
 | Phase | Content | Status |
 | --- | --- | --- |
-| P1 | doc commit (this spec, `specs/0065`, `ROADMAP.md`); the list; a stop; the list's record | briefed 2026-12-14 |
-| P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | not started |
+| P1 | doc commit (this spec, `specs/0065`, `ROADMAP.md`); the list; a stop; the list's record | DONE 2026-12-14 (doc 17163a1, record 52d303d, local; 28 functions, 87 rules, 15 owed texts, 30 limits; rulings A and B) |
+| P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | briefed 2026-12-14 (a design note and a stop first) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | not started |
 | P3a | the fixes that follow Excel, the set generated again, the second round | not started |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
@@ -255,3 +255,156 @@ outside the standard's list (each keeps its cached value and is
 reported); a whole-workbook call in the public interface
 (`specs/0065` decision 2); functions beyond the 52; rendering;
 any corpus workbook on the Excel machine.
+
+## Planning ruling A: P1's list (2026-12-14)
+
+Read: the doc commit 17163a1 (the three files hashed by
+planning from the commit, each as briefed) and the draft list,
+sha256 10f108b2, 1068 lines, in full. It holds 28 functions
+(F), 85 rules (R, one of them with six cases), 15 owed texts
+(T), 30 limits (L) and three groups found unmarked (X).
+
+1. The list is accepted as the basis of the set, with the
+   changes below. An F item's case is its head case. P2's
+   sheet for a function also takes the cases of its unit tests
+   (this spec, P2 group 1).
+2. X1 and X2 join the set as rules R86 and R87, with a case for
+   each choice they name. For two numbers compared, the cases
+   include `=(0.1+0.2)=0.3`. `specs/0062` ruling H 4 sent that
+   rule to its P3 and the corpus did not speak on it, so Excel
+   does. X3 needs no item: its rules join the function sheets.
+3. Files Excel itself would not write (R9, R38's third case,
+   R68) go one case to a file, in a group of their own. What
+   Excel does on open is recorded by eye. A repair prompt on
+   one of these is recorded and gates nothing, since the file
+   is the generator's and not emend's output.
+4. Each cycle case that Excel warns on (R79 c, d and f) and
+   R82 and R83 goes in a file of its own, so a prompt stops no
+   other case. P2 proposes how the opener passes Excel's cycle
+   warning. If it cannot, those cases are read by eye from the
+   checklist.
+5. R73: the case of 29 February is left out. The other three
+   stay.
+6. R50, and every case of a date text: the machine section of
+   the record states Excel's version, build and the region
+   Windows is set to. The opener reads and writes through the
+   properties that do not follow the region.
+7. R10, and every case that rests on implicit intersection
+   (R8, R27, R41, R66, R72): the generator writes the formula
+   as a plain cell formula with no array mark. The opener
+   enters a formula through the property that keeps the older
+   reading, and writes back the formula text Excel then holds,
+   so a formula Excel took as an array formula is seen. Such a
+   cell is classed apart and is no agreement. This is
+   planning's reading of Excel, and the first round proves or
+   corrects it.
+8. A case where `emend-calc` refuses by a ruling (R9, R40, R50,
+   R53, R55, R60, R62, R63, R65, R73, R75, R78 to R80 where a
+   cell is stale) is no gate item. Excel's value is recorded
+   beside the refusal, the cell keeps its cached value, and
+   the document states the limit. Decision 3 speaks of two
+   values that differ. This reading is planning's, and the
+   maintainer may overrule it.
+9. The marks that disagree:
+   - R11: the module document of the evaluator still gives the
+     old form. It is corrected in P2's first code commit, a
+     comment alone.
+   - R14 and R23: the README of `records/logs/m11p3-p3` is
+     wider than `specs/0063` ruling K 1. The record commit of
+     this phase adds a dated correction at that README's end
+     and changes no line above it.
+   - X2: closed by item 2.
+10. R59 and R60 take their values from the generator's run. A
+    value marked [rule] in the list is replaced by the
+    generator's value in the set, and a difference between the
+    two is reported in P2's stop report.
+11. T14 joins P4: `emend-calc` states the floor 1.89, and the
+    msrv check and its workflow build it, before the close-out.
+    A construct the floor refuses is changed in `emend-calc`.
+12. T15 joins P4: before the manifests change, the implementing
+    session lists every public item of `emend-calc` and of the
+    features `numfmt` and `cache`, and planning rules on the
+    names. They are public from 0.3.0.
+13. L12 and L29 are limits and `docs/calculation.md` states
+    them. L25 stays in the records alone. L10 goes to
+    `docs/autofit.md`. Every other L item is stated in
+    `docs/calculation.md` or `docs/measurements.md`.
+14. The record: the list as ruled (items 2 to 5 applied, the
+    counts stated again), a README, and the independent check,
+    run on the list as ruled before the commit. The commit also
+    carries item 9's correction. Then P1 stops.
+
+## Planning verification of P1 (2026-12-14)
+
+- The record 52d303d, local, parent 17163a1: four files, each
+  hashed by planning from the commit and equal to the message.
+  `list.md` cbd9c84e (1116 lines), its README 0bd95848, the
+  check `independent-check-1.md` 831130ed, and the README of
+  `records/logs/m11p3-p3` 5374dcf2.
+- No file holds a home path or a byte outside ASCII. The
+  message is ASCII and ends with the Co-Authored-By line.
+- The list against the draft, by diff: ruling A 2 to A 5
+  applied, the corrections the README names, and nothing else.
+- The correction to the older README is 17 lines added at its
+  end, with no line above changed.
+- The check and the README were read in full. The check found
+  one wrong value (R19) and ten citations of the wrong test
+  file. Each was corrected before the commit and the README
+  says so.
+
+P1 is DONE.
+
+## Planning ruling B: the check's points on the list (2026-12-14)
+
+1. R19 as corrected stands, and R19 joins the refusals of
+   ruling A 8.
+2. R86's two cases of a file Excel would not write belong to
+   A 3's group.
+3. Ruling A 10 covers every value the list leaves open or marks
+   as P1's own reading (R32, R35, R42, R63, R77, R86).
+4. An item that carries its rule in its heading stands. The
+   set's case table gives every case its rule in one sentence,
+   R59, R60 and R85 included.
+5. The clauses with no case of their own join the set as cases
+   of their items: R3's empty value, R10's array in memory,
+   R12's prefixed name and its order of evaluation.
+6. `specs/0001`'s gate and scan logs are for a phase that
+   builds or runs. P1 did neither and owes none.
+
+## P2: the brief's points (planning, 2026-12-14)
+
+P2 opens with a design note and a stop, before any code.
+
+1. The doc commit: this spec and ROADMAP, each named with its
+   sha256.
+2. The design note, drafted outside the tree, says:
+   - how the generator holds the cases (a table in the tool,
+     each case with its list item), and how it gets the value
+     `emend-calc` gives for a cell that no edit feeds;
+   - what each input holds as cached values, and why that
+     cannot make Excel's answer look like emend's;
+   - the files: which cases share a workbook and which stand
+     alone (rulings A 3, A 4, B 2);
+   - the opener's change, mode by mode, with the properties it
+     reads and writes (rulings A 6, A 7) and its proposal for
+     the cycle warning (A 4);
+   - the comparison's change and its controls: a planted
+     difference in value, in kind, a missing cell, and a cell
+     Excel took as an array formula, each caught;
+   - what of the scripts can be checked on this machine and
+     what only the maintainer's run shows.
+3. After planning's ruling on the note: the first code commit
+   corrects the evaluator's module document (ruling A 9). Then
+   the generator, the opener, the comparison and the checklist.
+4. One dry run of the phase's driver, a stop report, planning's
+   word, one logged run, the independent check, the record
+   commit, local. The driver builds and tests on both targets,
+   generates the set twice and compares the two byte for byte,
+   opens every generated file in LibreOffice by the pinned
+   image with no network, and prints the zip's byte count and
+   sha256. A file of A 3's group that LibreOffice refuses is
+   recorded and is no finding.
+5. The stop report lists each [rule] value of the list that the
+   generator's run does not give (ruling A 10).
+6. The core's budget is measured again only if a library crate
+   changes. `tools/excel-set` and the scripts are outside it.
