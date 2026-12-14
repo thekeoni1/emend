@@ -6,7 +6,7 @@
 |------|--------|
 | `recalc-control-1.xlsx` | `5e84e0cfa6f1fe32c993f31cdbcae34ad0620181688b60ba3aac03e70e8d4f4e` |
 | `recalc-control-2.xlsx` | `baf661060b94a5a7d93e6a096e5624ea4196474ff244fc94cff35667f9f067f4` |
-| `recalc-control-3.xlsx` | `b9f63847d7bbb4c95a95dd58103e829f43b355d8eccc8399e70ffe0210f42757` |
+| `recalc-control-3.xlsx` | `68ac6764cc3ec8d1172107adc173530b03d30f9dd90cf1f8412f1d9be517dcc9` |
 
 Both are fictional. Each holds one worksheet: `A1` is 2, and `B1` holds the
 formula `A1*3` with the cached value 999 where 6 is right. The first does

@@ -38,11 +38,13 @@ fn n(text: &str) -> String {
 
 #[test]
 fn pmt_pays_present_down_to_future() {
-    assert_eq!(n("PMT(0.1,3,100)"), "-40.2114803625377");
+    // -40.211480362537764743... (ruling V 3 of specs/0065 moved the 15th
+    // digit from the power form's 7 to the exact value's 8).
+    assert_eq!(n("PMT(0.1,3,100)"), "-40.2114803625378");
     assert_eq!(n("PMT(0.1,3,100,0,1)"), "-36.5558912386707");
     // A type other than 0 is 1 (choice 2).
     assert_eq!(n("PMT(0.1,3,100,,2)"), "-36.5558912386707");
-    assert_eq!(n("PMT(0.1,3,100,A7,A7)"), "-40.2114803625377");
+    assert_eq!(n("PMT(0.1,3,100,A7,A7)"), "-40.2114803625378");
     // A rate of 0 has its own formula.
     assert_eq!(n("PMT(0,4,100)"), "-25");
     assert_eq!(n("PMT(0,4,100,20)"), "-30");
@@ -51,6 +53,41 @@ fn pmt_pays_present_down_to_future() {
     assert_eq!(n("PMT(0.1,0,100)"), NUM);
     assert_eq!(n("PMT(0,0,100)"), NUM);
     assert_eq!(n("PMT(1E300,2,1E300)"), NUM);
+}
+
+#[test]
+fn pmt_keeps_the_digits_of_a_small_rate() {
+    // Planning's ruling V 2 and V 4 of specs/0065. Each figure is the
+    // value worked out in 60-digit decimal arithmetic from the doubles
+    // nearest the arguments, shown to 15 digits:
+    // PMT(0.0045,36,-25001) = 753.80060961615767283...
+    assert_eq!(n("PMT(0.0045,36,-25001)"), "753.800609616158");
+    // Type 1 divides by 1 + rate: 750.42370295286975917...
+    assert_eq!(n("PMT(0.0045,36,-25001,0,1)"), "750.42370295287");
+    // A future value of 1000: 728.14979126424544207... Its 15th digit
+    // lies near a half, so the double is held to two units in the last
+    // place of it rather than to its 15 digits.
+    let exact = 728.149_791_264_245_4_f64;
+    let Ok(Value::Number(v)) = eval_in(&mut Grid::default(), "PMT(0.0045,36,-25001,1000)") else {
+        panic!("a number");
+    };
+    assert!((v - exact).abs() <= 2.0 * f64::EPSILON * exact, "{v}");
+    // A rate near 1E-9, where 1 + rate keeps only seven of its digits.
+    // For a small rate r, n periods and a present value -P, PMT is
+    // (P/n)(1 + (n+1)r/2 + (n^2-1)r^2/12 + ...); with P 1200, n 12 and r
+    // 1E-9 that is 100(1 + 6.5E-9 + 1.19E-17) = 100.00000065000000119.
+    // The power taken as written gives 99.9999929259636.
+    assert_eq!(n("PMT(1E-9,12,-1200)"), "100.00000065");
+}
+
+#[test]
+fn pmt_at_a_rate_of_minus_1_and_below_takes_the_power_as_written() {
+    // (1 - 2)^3 = -1, so the payment is -(-2 * (100 * -1)) / (-1 - 1) = 100.
+    assert_eq!(n("PMT(-2,3,100)"), "100");
+    // (1 - 2)^2 = 1: no growth, a division by 0.
+    assert_eq!(n("PMT(-2,2,100)"), NUM);
+    // (1 - 1)^3 = 0: -(-1 * 100 * 0) / (0 - 1) = 0.
+    assert_eq!(n("PMT(-1,3,100)"), "0");
 }
 
 #[test]

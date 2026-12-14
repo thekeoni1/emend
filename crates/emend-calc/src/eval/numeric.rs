@@ -69,8 +69,20 @@ fn pmt<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<V
         -(present + future) / periods
     } else {
         let kind = if kind == 0.0 { 0.0 } else { 1.0 };
-        let growth = (1.0 + rate).powf(periods);
-        -(rate * (future + present * growth)) / ((1.0 + rate * kind) * (growth - 1.0))
+        // The growth less 1, (1 + rate)^periods - 1. Above a rate of -1 it
+        // is exp(periods * ln(1 + rate)) - 1, worked out by ln_1p and
+        // exp_m1 so that neither the rounding of 1 + rate nor the
+        // subtraction of 1 costs digits (planning's ruling V 3 of
+        // specs/0065). At -1 and below the logarithm has no real value,
+        // and the power is taken as written.
+        let (growth, less_one) = if rate > -1.0 {
+            let less_one = (periods * rate.ln_1p()).exp_m1();
+            (less_one + 1.0, less_one)
+        } else {
+            let growth = (1.0 + rate).powf(periods);
+            (growth, growth - 1.0)
+        };
+        -(rate * (future + present * growth)) / ((1.0 + rate * kind) * less_one)
     };
     Ok(Value::number(payment))
 }

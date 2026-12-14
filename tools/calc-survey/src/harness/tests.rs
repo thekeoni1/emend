@@ -414,11 +414,9 @@ fn control_3_is_the_committed_fixture_and_its_run_writes_both_forms() {
     assert_eq!(counts.get("control3.near_zero.lo.ieee_15"), Some(&n));
     assert_eq!(counts.get("control3.near_zero.emend.same_double"), Some(&n));
     assert_eq!(lines.len() as u64, 289 + n);
-    assert!(
-        lines[0].starts_with(
-            "control3\tpmt\tB4\temend 753.800609616166\tlibreoffice 753.800609616166\t"
-        )
-    );
+    assert!(lines[0].starts_with(
+        "control3\tpmt\tB4\temend 753.8006096161578\tlibreoffice 753.8006096161578\t"
+    ));
 }
 
 #[test]
