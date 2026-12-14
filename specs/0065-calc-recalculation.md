@@ -196,8 +196,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P1 | the survey for part 5; the carried items | DONE 2026-12-13 (doc 119eca9, code 1096ec7 + 7a83b11, record ac58676 local; rulings A to C) |
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
-| P4a | the cached-value feature, the public call, the fixture, sizes | briefed 2026-12-13 (rulings M, N; doc 59d6a8c) |
-| P4b | the corpus harness run and the LibreOffice proof | not started |
+| P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
+| P4b | the corpus harness run and the LibreOffice proof | briefed 2026-12-13 (ruling R) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -1087,3 +1087,197 @@ the two drivers' difference.
     with the fixed driver (its expected test counts raised by
     the new tests and by nothing else), a stop report. Outputs
     stay byte-equal as M 14 says. Nothing is pushed.
+
+## Planning ruling P: P4a dry run 2, the word (2026-12-13)
+
+Read from primaries at 42594ea: the doc commit a514de8 (blobs
+dfe13f35 and 5836fb70, hashed by planning), the fix commit's
+diff in full (three files under `recalc`, emend untouched), the
+six new tests, dry run 2's log (64b2253b, 5459 lines, 218 as
+expected, 0 not, 0 FINDING, exit 0, 0 home paths) and driver
+2cbc9556.
+
+1. The word is given: one logged run with driver 2cbc9556 at
+   42594ea, then the independent check and the record, local.
+   Expected: 218 as expected, 0 not, exit 0; the outputs as dry
+   run 2 gave them (whole 49eaa611); the budget 456360.
+2. O 3, O 4 and O 5 are accepted as written, with rules a to c
+   of the stop report. MAX_FILLED (1048576 cells for one range)
+   is accepted.
+3. Two points go to P4b's first code commit, neither a wrong
+   value:
+   - the cells of all filled ranges together have no bound. A
+     workbook with many array formulas of large, distinct
+     ranges makes a node for each cell. Bound the total at
+     MAX_FILLED for the workbook; a range past the bound is
+     read as one that cannot be read. A test by counts.
+   - a filled cell whose formula the edits do not reach reads
+     as cached whether or not the run has reached it, as O 5
+     says for a formula cell. Today such a read through
+     `OFFSET` depends on the order. A test with the filled
+     cell after its reader in the order.
+4. Limits for the record's README, each stated as a limit:
+   - emend refuses at the write any edit to a sheet holding an
+     array formula or data table whose range it cannot read;
+     the call reports that sheet's formulas stale and the write
+     fails;
+   - with such a formula on one sheet, a formula on another
+     sheet that reads a cell it fills, with no formula between,
+     is not made stale; the flag is set;
+   - rule 7 (a set inside an array's range refused at the
+     write, after the call returned);
+   - O 7 (a kept formula of the every-edit list sets the flag
+     at every edit);
+   - K 5's two cells, cited from the logged key (O 8).
+5. The record: the run log, the outputs, the three drivers, both
+   dry run logs, the check, a README with the sizes (241022,
+   396966, 11320), the rules with their [C] marks, the limits of
+   item 4 and the test counts. Its message names the check's
+   file and sha256. Nothing is pushed.
+6. P4b's brief follows this record's verification.
+
+## Planning verification: P4a (2026-12-13)
+
+Read from primaries at the record commit 56117a2 (local, tree
+clean, origin main 8bd8b75).
+
+- The record holds 15 files. Hashed by planning: run.log
+  0d4bb365, whole.txt 49eaa611, the logged driver and dry run
+  2's driver both 2cbc9556, dry run 1's driver a29c4d3d, the
+  dry run logs 64bacdd0 and 64b2253b, the README ea8d0ec1, the
+  check 60f8d580 (the sha256 the commit message names).
+- run.log: 5459 lines, 218 as expected, 0 not, 0 FINDING,
+  STOP 0, exit 0, 0 home paths. The budget line reads 989576 -
+  533216 = 456360. The sizes lines read 241022, 396966 and
+  11320.
+- The six outputs other than whole.txt are byte-equal to P3's
+  record by `cmp`, run by planning. The log's K 5 line gives
+  workbook 15205770ae5c 3 cells under `1_to_12.yes` (O 8).
+- The record's files hold no home path. The README is ASCII.
+  The check holds one non-ASCII character, an arrow, in seven
+  places on six lines; it is the check's own text and stays.
+  Neither holds an office file name.
+- The message is ASCII, has no session line, and ends with the
+  trailer alone.
+- `scripts/privacy.sh` over d135333..56117a2: 9 commits, 3632
+  blobs, 0 findings, PASS.
+- The README holds P 4's five limits, the sizes, and the rules
+  with [C] on rules 1, 3, 6 and 13.
+
+P4a is DONE. Nothing is pushed.
+
+## Planning ruling Q: the check's points on P4a (2026-12-13)
+
+The check answers PARTLY, YES, PARTLY. Planning read its code
+points against the code at 42594ea and confirms each. None
+gives a wrong written value. Each goes to P4b's first code
+commits (ruling R 2).
+
+1. Class of a data table. A data table or array formula with
+   no formula text is reported kept as `empty_text`. Report
+   the kind first: `data_table` or `array`. It stays fed by
+   every edit, since a data table's input cells give no edge.
+   A test. The README of P4b's record states the limit: a
+   workbook that holds a data table has the flag set by every
+   edit.
+2. Name bounds. The walk enters each name once; the evaluator
+   counts texts entered with repetition. The walk stays as it
+   is: every name's text is still read once for M 5's tests,
+   and a formula the evaluator refuses for its bounds is kept
+   when fed. The module doc and `feed_all`'s doc say what the
+   walk counts and stop claiming the evaluator's bounds.
+3. M 10. Each of the 18 recalc tests asserts the report's fed
+   and kept lists, the flag, and, where the test writes, that
+   the entries the design does not change are the input's
+   bytes. The limit 1 test asserts which error the write
+   gives. The tests module doc claims what the tests do.
+4. A quiet formula edit on a workbook with no calculation
+   chain: a test in emend and a test in emend-calc. Only the
+   sheet changes.
+5. A computed value the format cannot carry (a text holding a
+   character XML forbids, a number not finite) is not written.
+   The cell is reported kept with a reason of its own, the
+   flag is set, and its readers are stale by rule 4. The write
+   after the call does not fail for a computed value. A test.
+6. The message of f6e8245 says every change to the core is
+   behind the feature. Two are not: `text_escaped` became
+   `pub(crate)` and `drops()` has no `cfg`. Both leave the
+   budget at 456360. The message stands, since a commit is
+   never amended; this item is the correction of record.
+7. The run log's title names rulings M and N and not O. P4b's
+   driver names the rulings its phase runs under.
+8. P 1's "outputs as dry run 2 gave them" rests on the two
+   logs side by side. P4b's driver compares its unchanged
+   outputs with P4a's record by `cmp`, in the log.
+9. `Flag::Set` holds a count and the reasons are in the
+   report's kept list. Accepted.
+
+## Planning ruling R: P4b's brief (2026-12-13)
+
+P4b is M 11 and M 12, with P 3's two points and ruling Q's
+code items first.
+
+1. A doc commit first (rule GN) with this spec and ROADMAP.
+2. The first code commits, before any harness code, each with
+   its tests: P 3's two points; Q 1, Q 2, Q 3, Q 4 and Q 5.
+   One commit per point or one per crate, as reads best. The
+   stop report gives each test's name and the new counts.
+3. A design note before the harness code, by message, short:
+   how the sheet's difference is checked, how LibreOffice is
+   made to recalculate on load, how its values are read, the
+   image's pin, and what the record commits. Planning answers
+   before that code is written. Item 2's commits do not wait
+   for the answer.
+4. The harness (M 11), a mode of calc-survey. For each corpus
+   workbook, up to two runs, each from the unedited input:
+   - run A edits the first cell, by sheet order, then row,
+     then column, that holds a number and no formula and that
+     at least one formula reads by a graph edge;
+   - run B edits the cell of that kind with the most formulas
+     reading it by an edge, the first on a tie; when it is run
+     A's cell, there is no run B;
+   - the new value is the old value plus 1;
+   - a workbook with no such cell is counted and not run.
+   Per run it checks: every entry the design does not change
+   is the input's bytes; the sheet differs only in the edited
+   cell's value and in each written cell's value; the workbook
+   part differs only by the flag, and only when the report
+   says the flag is set. A check that fails is a finding.
+5. Counted by producer, per run kind and in total: cells fed,
+   written, unchanged, kept by class, stale; runs with the
+   flag set; workbooks with no cell to edit; calls that return
+   an error, by kind; writes that fail. And, edits apart, the
+   workbooks where every edit sets the flag (O 7, Q 1).
+6. The second proof (M 12). The pinned LibreOffice opens each
+   output headless, recalculates on load and saves a copy; the
+   harness reads the copy's values for the written cells and
+   compares them with emend-calc's, as the comparison decides
+   agreement, by producer. It does the same once for each
+   unedited input, so that a difference at a written cell is
+   split: LibreOffice already differs from the input's cached
+   value at that cell, or it does not. Each difference of the
+   second kind is a finding with its cause. Planning rules
+   each.
+7. A control proves the recalculation happened: a committed
+   fictional workbook whose cached value is wrong on purpose
+   comes back from LibreOffice with the right value. Without
+   that line the second proof counts for nothing.
+8. Each output also opens in LibreOffice headless with no
+   error, as the open check has it.
+9. The container: print the plan before the first container
+   command. The image is named by digest and the digest is in
+   the log. No network in the container. Nothing needs
+   elevation; if something does, stop and ask.
+10. Privacy. Outputs and copies stay in scratch and are never
+    committed. The record names a workbook by its id and gives
+    counts, classes and booleans. No sheet name, cell address,
+    formula text or value of a corpus workbook is printed. A
+    finding names its workbook's id and a count.
+11. Unchanged, by `cmp` in the log: the outputs of I 12 and
+    whole.txt against P4a's record. The budget is 456360. The
+    sizes of M 13 are measured again, for information.
+12. ONE dry run, then the stop report with the rules chosen,
+    [C] where Excel must confirm. Then planning's word, one
+    logged run, the independent check and the record, local.
+    The record's README adds Q 1's and Q 5's limits. Nothing is
+    pushed.
