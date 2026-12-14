@@ -696,7 +696,7 @@ impl Caller<'_> {
 }
 
 /// A value's kind, as a key's part.
-fn kind_of(v: &Cached) -> &'static str {
+pub(crate) fn kind_of(v: &Cached) -> &'static str {
     match v {
         Ok(Value::Number(_)) => "number",
         Ok(Value::Text(_)) => "text",

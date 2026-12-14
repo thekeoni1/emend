@@ -101,6 +101,25 @@ pub const LO_CHECKS: &[&str] = &[
 /// The agreements, as the comparison names them.
 pub const AGREE: [&str; 5] = ["same_double", "digits_15", "text", "boolean", "error"];
 
+/// The bands of a difference's relative gap, as the second pass counts
+/// them: |a - b| / max(|a|, |b|), under each bound.
+pub const GAP: [(f64, &str); 6] = [
+    (1e-15, "under_e15"),
+    (1e-12, "e15_to_e12"),
+    (1e-9, "e12_to_e9"),
+    (1e-6, "e9_to_e6"),
+    (1e-3, "e6_to_e3"),
+    (1.0, "e3_to_1"),
+];
+
+/// The band of the relative gap between two numbers.
+pub fn gap_band(a: f64, b: f64) -> &'static str {
+    let gap = (a - b).abs() / a.abs().max(b.abs());
+    GAP.iter()
+        .find(|(bound, _)| gap < *bound)
+        .map_or("one_or_more", |(_, k)| k)
+}
+
 /// Every key the first pass prints, 0 included; the classes of the kept
 /// cells and the errors of the call are printed as they come.
 pub fn keys() -> Vec<String> {
@@ -1264,6 +1283,18 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
         let input_copy = copies.join(format!("{}-input.xlsx", r.id));
         let inputs = copy_values(&input_copy, &wanted).ok().map(|(_, v)| v);
         let mut new = 0u64;
+        // A difference's kinds and, for two numbers, its gap's band.
+        let describe = |counts: &mut Counts, split: &str, computed: &Cached, lo: &Cached| {
+            let pair = format!("{}_{}", compare::kind_of(computed), compare::kind_of(lo));
+            add(counts, &format!("lo.{kind}.{split}.{pair}"), 1);
+            if let (Ok(Value::Number(a)), Ok(Value::Number(b))) = (computed, lo) {
+                add(
+                    counts,
+                    &format!("lo.{kind}.{split}.gap.{}", gap_band(*a, *b)),
+                    1,
+                );
+            }
+        };
         for (position, at, computed, cached) in &r.cells {
             let key = (*position, at.0, at.1);
             add(counts, "lo.cells", 1);
@@ -1277,9 +1308,11 @@ pub fn compare_pass(scratch: &Path, out: &mut impl Write) -> bool {
                         let lo_in = inputs.get(&key).cloned().unwrap_or(Ok(Value::Empty));
                         if agreement(cached, &lo_in).is_some() {
                             count(counts, "differ.new");
+                            describe(counts, "differ_new", computed, &lo);
                             new += 1;
                         } else {
                             count(counts, "differ.lo_already");
+                            describe(counts, "differ_lo_already", computed, &lo);
                         }
                     }
                 },

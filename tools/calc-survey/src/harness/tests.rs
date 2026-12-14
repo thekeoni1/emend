@@ -296,3 +296,11 @@ fn the_committed_controls_are_the_generators() {
         include_bytes!("../../tests/fixtures/recalc-control-2.xlsx")
     );
 }
+
+#[test]
+fn a_gap_is_banded_by_its_relative_size() {
+    assert_eq!(gap_band(1.0, 1.0 + 1e-13), "e15_to_e12");
+    assert_eq!(gap_band(100.0, 100.0 + 1e-8), "e12_to_e9");
+    assert_eq!(gap_band(1.0, -1.0), "one_or_more");
+    assert_eq!(gap_band(2.0, 1.0), "e3_to_1");
+}
