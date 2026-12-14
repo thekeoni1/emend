@@ -8,7 +8,7 @@
 //! in this tool, [`items::books`], each case a formula cell with its list
 //! item, its rule in one sentence (ruling B 4) and its source. The cases of
 //! an unproven function are its head case and its unit tests' cases
-//! ([`unit`], ruling A 1 and C 10).
+//! ([`mod@unit`], ruling A 1 and C 10).
 //!
 //! Each workbook ([`Book`]) is built through emend's own calls from the
 //! new-workbook template; what emend has no call for is a recorded
