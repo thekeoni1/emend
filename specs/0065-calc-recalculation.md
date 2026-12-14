@@ -197,8 +197,8 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
-| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 to 4 read 2026-12-13, word withheld (rulings T to W: PMT fixed, the copy rounds in two steps) |
-| Close | the close-out push | not started |
+| P4b | the corpus harness run and the LibreOffice proof | DONE 2026-12-13 (docs 7f22523 to 2992b70, code eac782b to a4f466d, record d1a9a3f local; rulings R to Y) |
+| Close | the close-out push | briefed 2026-12-13 (ruling Z) |
 
 ## Out of scope
 
@@ -1604,3 +1604,126 @@ new differences are 11, from 267: 5 in run A and 6 in run B.
    commit for W 4 with tests, the driver with W 5 and W 7, and
    a fifth dry run named as following ruling W. Then the stop
    report. Nothing is pushed.
+
+## Planning ruling X: P4b's dry run 5 and the word (2026-12-13)
+
+Drafted outside the tree, which stays clean for the logged run,
+and written here after it.
+
+Read from primaries: the doc commit 2992b70 (this spec
+93d74a17, ROADMAP c09aa684), the diff of the harness in a4f466d,
+the driver 17eb8773 by its difference from the first driver, and
+the dry run log 84d859f8. The log gives 270 checks as expected,
+0 not, STOP 0, 1 FINDING line, 0 home paths and exit status 0.
+Control 3 has 0 cells that differ in both forms, with 9 and 4
+under `digits_15_two_step`. The corpus has 1 new difference
+left. The budget is 456360. The range from P4a's record is 14
+commits and nothing is pushed.
+
+1. The word is given for one logged run at a4f466d with the
+   driver 17eb8773, unchanged.
+2. The run is expected to end as dry run 5 did: 0 checks not as
+   expected, STOP 0, and the one FINDING line of 91d2bdffa46a,
+   run A. That cell is closed by V 7. Any other outcome is a
+   stop report, and nothing is run again.
+3. The record holds the run log, the outputs, the two harness
+   outputs, each dry run's driver and log, the rehearsal's log
+   if it passes the same line checks, and control 3's values,
+   which are fictional. The manifest, the outputs of the runs
+   and LibreOffice's copies stay out.
+4. The record's README states, each from the logged run:
+   - the counts of R 5 and R 6 by producer and run kind;
+   - the new differences, 267 before the fix of PMT and 1
+     after, with the lines of V 5;
+   - the agreement `digits_15_two_step`, what it is, why (W 3)
+     and its counts;
+   - the limits: Q 1, Q 5, U 2 on `own`, V 7 and V 8;
+   - the rules of T 10 and the [C] items for part 6;
+   - the five dry runs and the rehearsal, each with what it
+     followed and its log's sha256, and the two development
+     passes;
+   - the sizes, for information.
+5. The independent check follows, then the record commit, whose
+   message names the check's file and sha256. The record is
+   local. Nothing is pushed.
+
+## Planning verification: P4b (2026-12-13)
+
+The record is d1a9a3f, local, on a clean tree, with main pushed
+at 8bd8b75. Planning hashed its 25 files. The run log is
+c712e568 and the independent check is d4195d9b, the value in
+the commit message. The run log has 6658 lines: 270 checks as
+expected, 0 not, STOP 0, exit 0, 0 home paths, and the one
+FINDING line X 2 expects. The two harness outputs, the
+comparison and the whole-workbook output are the same bytes as
+dry run 5's by cmp. No file of the record holds a home path or
+U+2014, and the README and the check are ASCII. The commit
+message is ASCII with its trailer last. The privacy scan over
+the range from P4a's record reads 15 commits and 3668 blobs
+with 0 findings.
+
+Planning read the README and the check in full. The README
+covers each item of X 4. The check's nine report points are
+corrected in the README or answered there. P4b is DONE.
+
+The figures part 6 takes from this record: 39 workbooks, 32
+runs, 1157 written cells compared with LibreOffice, 1 new
+difference; 5 workbooks where every edit sets the flag; the
+whole-workbook run's cells that differ 172, its carried cells
+32; the comparison's third class 1181 agree and 0 differ.
+
+## Planning ruling Y: P4b's independent check (2026-12-13)
+
+The check's code points, each read by planning. None changes a
+figure of the record. Each fix goes to the first code commit of
+part 5's close, with a test where it is code.
+
+1. `two_step_15` fails on a number that is not finite, and the
+   count of cells not written can reach it with a cached value
+   that parses as one. Fix: a number not finite has no two-step
+   agreement. A test.
+2. The harness's module doc and the fixtures' note name the
+   two-step keys, and the note says three controls.
+3. The first pass's read-back of its own output accepts
+   `digits_15`. emend writes a double so that it reads back the
+   same. Fix: a number read back is the same double, or the
+   check fails. The close's run shows the first pass's counts
+   unchanged, or it is a finding.
+4. `classify` reports the kind before `unparsed` too, which is
+   wider than Q 1's words. It is accepted: an array formula or
+   a data table is reported by its kind whatever its text.
+5. The check could not see all of Q 3 in the diff. Planning
+   read the test file: of its 23 tests, each asserts the fed
+   count, the kept list and the flag but the one whose call
+   fails, and each asserts the untouched entries but that one
+   and the two that write nothing. Q 3 holds.
+6. The run log's title names rulings Q, R and S and not T to X,
+   and three check labels cite older rulings. The log stands.
+   The close's driver names the rulings it runs under.
+7. The close's run repeats both passes of the harness, with
+   LibreOffice, and expects the record's counts.
+
+## Planning ruling Z: the close-out's brief (2026-12-13)
+
+1. Doc commit: this spec and ROADMAP, each named with its full
+   sha256 (rule GN).
+2. One code commit for Y 1 to Y 3, in calc-survey alone, with
+   their tests. No crate of the library changes.
+3. No README, CHANGELOG or docs text changes in this close-out.
+   Owed to part 6's release texts: the feature `cache` with its
+   cost; the public call and what it writes, keeps and flags;
+   the limits of P 4, Q 1, Q 5, V 7 and V 8; a CHANGELOG bullet
+   for PMT's fix; the limit on PMT's last digits dropped; and
+   the figures of P4b's record.
+4. The driver is part 4's close-out driver with its constants
+   changed, 0064 ruling R 1's corrected line, and a title that
+   names the rulings it runs under (Y 6). It adds Y 7: both
+   passes of the harness with LibreOffice by the pinned image.
+   The two harness outputs are compared with P4b's record by
+   cmp, and a line that differs is a finding. The base is
+   8bd8b75 and the range is every commit after it.
+5. One pre dry run, then a stop report. Planning's word covers
+   the logged pre and the push. The push of main, with no tag,
+   needs the maintainer's authorisation typed in the
+   implementing session. Then post, the independent check and
+   the record commit, local.
