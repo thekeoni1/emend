@@ -28,7 +28,8 @@
 //!
 //! Writes, under the directory:
 //! - `files/input/<file>` and `files/output/<file>`;
-//! - `manifest11.tsv`: `case`, `file`, `group`, `built`, `sheet`, `cell`,
+//! - `manifest.tsv`: a first line `# set m11`, which names the set for the
+//!   opener, then the columns `case`, `file`, `group`, `built`, `sheet`, `cell`,
 //!   `edits` (`yes` when the opener makes the file's edits, else `none`);
 //! - `edits.tsv`: `file`, `sheet`, `cell`, `kind` (`n`, `s`, `b`, `f`),
 //!   `value`, in the order the opener makes them;
@@ -798,7 +799,7 @@ pub struct Texts {
 }
 
 pub fn texts(books: &[Book], made: &[Made]) -> Result<Texts, Error> {
-    let mut manifest = String::from("case\tfile\tgroup\tbuilt\tsheet\tcell\tedits\n");
+    let mut manifest = String::from("# set m11\ncase\tfile\tgroup\tbuilt\tsheet\tcell\tedits\n");
     let mut edits = String::from("file\tsheet\tcell\tkind\tvalue\n");
     let mut cases = String::from("case\titem\tfile\tsheet\tcell\tformula\trule\tsource\n");
     let mut results = String::from("case\tfile\tsheet\tcell\tphase\tkind\tvalue\tclass\tflag\n");
@@ -938,7 +939,7 @@ pub fn run(out: &Path) -> Result<String, String> {
         std::fs::write(out.join("files/output").join(&b.file), &m.output).map_err(io)?;
     }
     for (name, text) in [
-        ("manifest11.tsv", &t.manifest),
+        ("manifest.tsv", &t.manifest),
         ("edits.tsv", &t.edits),
         ("cases.tsv", &t.cases),
         ("results-emend.txt", &t.results),
@@ -947,7 +948,7 @@ pub fn run(out: &Path) -> Result<String, String> {
     ] {
         std::fs::write(out.join(name), text).map_err(io)?;
     }
-    let cases = t.manifest.lines().count() - 1;
+    let cases = t.manifest.lines().count() - 2;
     let mut by_group: BTreeMap<&str, usize> = BTreeMap::new();
     for b in &books {
         *by_group.entry(b.group.key()).or_default() += 1;

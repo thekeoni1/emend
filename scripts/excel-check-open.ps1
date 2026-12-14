@@ -78,7 +78,249 @@
 # each of its lines. Tabs, carriage returns and line feeds in any value are
 # replaced by spaces. A results file already there stops the script before
 # Excel starts.
-param([ValidateSet("open", "read", "excel")][string]$Mode = "open")
+#
+# Change 2 (specs/0066-excel-check-and-release-0-3-0.md, "The set, the scripts
+# and the stage (P2)" and planning's ruling C 5 to C 7): two modes for the set
+# of Milestone 11, beside the three above, which keep their behaviour.
+#
+#   powershell -ExecutionPolicy Bypass -File .\excel-check-open.ps1 -Mode read11
+#   powershell -ExecutionPolicy Bypass -File .\excel-check-open.ps1 -Mode excel11
+#
+# Both read manifest.tsv beside the script, whose first line must be
+# "# set m11" (the older modes do not take it, and these take no other), then
+# the columns case, file, group, built, sheet, cell, edits; and edits.tsv:
+# file, sheet, cell, kind, value. Consecutive lines with the same file are one
+# workbook, opened once, visible, alerts on, read-only, links not updated, and
+# closed without saving. Nothing is ever saved.
+#
+# Before the first file a blank workbook is added and machine.txt written:
+# Application.Version, Build and OperatingSystem, the Windows culture and
+# system locale, Excel's decimal and list separators, Iteration and the
+# calculation mode found. If Iteration is on, the script stops there (C 5).
+#
+# - read11: Calculation is set to manual, then each output, files\output\<file>,
+#   is opened and its listed cells read once (phase read): what Excel holds for
+#   emend's output before it calculates. Recorded, gates nothing (C 7).
+# - excel11: Calculation is set to automatic, then each input,
+#   files\input\<file>, is opened and calculated in full (CalculateFullRebuild).
+#   A file with edits (the manifest's edits column yes) is read (phase pre),
+#   its edits made in edits.tsv's order, Excel's own calculation run
+#   (Calculate), and read again (phase post); any other file is read once
+#   (phase post). An edit of kind n sets Value2 to the number, b to the
+#   boolean, f sets Formula (which keeps the older, implicit intersection
+#   reading, ruling A 7); a text edit (s) is not made by this script and is an
+#   edit-error.
+#
+# A file of the group alone (a cycle case, ruling A 4) is opened and calculated
+# with alerts off (C 6), and each sheet's CircularReference address is written
+# to cycles-<mode>.txt (file, sheet, address; empty when Excel reports none).
+# A warning that still shows is answered by the maintainer and recorded by eye
+# in the checklist.
+#
+# Each listed cell is read through Value2 (the value and its kind: n, s, b, e,
+# empty), Formula, Formula2, HasArray and HasSpill (empty where the Excel has
+# no such property). A number is written ToString("G17") in the invariant
+# culture; an error by the low 16 bits of Value2's integer (2000 #NULL!, 2007
+# #DIV/0!, 2015 #VALUE!, 2023 #REF!, 2029 #NAME?, 2036 #NUM!, 2042 #N/A, 2043
+# #GETTING_DATA, 2045 #SPILL!, 2046 #CONNECT!, 2047 #BLOCKED!, 2048 #UNKNOWN!,
+# 2049 #FIELD!, 2050 #CALC!; another as code:<number>); a text with \\ for a
+# backslash and \uXXXX for each UTF-16 unit outside printable ASCII.
+#
+# Writes results-read11.txt or results-excel11.txt beside the script,
+# tab-separated ASCII: case, file, sheet, cell, phase, kind, value, formula,
+# formula2, hasarray, hasspill, message. A read that throws writes read-error
+# in kind and the exception's text in message; a file that does not open
+# writes open-error on each of its lines. A results file already there stops
+# the script before Excel starts.
+param([ValidateSet("open", "read", "excel", "read11", "excel11")][string]$Mode = "open")
+
+if ($Mode -in "read11", "excel11") {
+  $here = $PSScriptRoot
+  $manifest = Join-Path $here "manifest.tsv"
+  $editsPath = Join-Path $here "edits.tsv"
+  $results = Join-Path $here ("results-" + $Mode + ".txt")
+  $cycles = Join-Path $here ("cycles-" + $Mode + ".txt")
+  $machine = Join-Path $here "machine.txt"
+  foreach ($p in @($results, $cycles)) {
+    if (Test-Path -LiteralPath $p) {
+      Write-Host ((Split-Path -Leaf $p) + " is already there; move it away and run again")
+      exit 1
+    }
+  }
+  foreach ($p in @($manifest, $editsPath)) {
+    if (-not (Test-Path -LiteralPath $p)) {
+      Write-Host ((Split-Path -Leaf $p) + " is not beside the script")
+      exit 1
+    }
+  }
+  $text = @(Get-Content -LiteralPath $manifest)
+  if ($text.Count -lt 2 -or $text[0] -ne "# set m11") {
+    Write-Host "manifest.tsv is not the set of Milestone 11 (no first line # set m11)"
+    exit 1
+  }
+  $lines = @($text | Select-Object -Skip 1 | ConvertFrom-Csv -Delimiter "`t")
+  $edits = @(Import-Csv -Delimiter "`t" -LiteralPath $editsPath)
+  $inv = [Globalization.CultureInfo]::InvariantCulture
+
+  function Escape([string]$t) {
+    $b = New-Object System.Text.StringBuilder
+    foreach ($c in $t.ToCharArray()) {
+      $u = [int]$c
+      if ($c -eq [char]92) { [void]$b.Append("\\") }
+      elseif ($u -ge 32 -and $u -le 126) { [void]$b.Append($c) }
+      else { [void]$b.Append(("\u{0:X4}" -f $u)) }
+    }
+    return $b.ToString()
+  }
+
+  function Unescape([string]$t) {
+    $b = New-Object System.Text.StringBuilder
+    $k = 0
+    while ($k -lt $t.Length) {
+      if ($t[$k] -eq [char]92 -and $k + 1 -lt $t.Length -and $t[$k + 1] -eq [char]92) {
+        [void]$b.Append([char]92); $k += 2
+      } elseif ($t[$k] -eq [char]92 -and $k + 5 -lt $t.Length -and $t[$k + 1] -eq "u") {
+        [void]$b.Append([char][Convert]::ToInt32($t.Substring($k + 2, 4), 16)); $k += 6
+      } else { [void]$b.Append($t[$k]); $k += 1 }
+    }
+    return $b.ToString()
+  }
+
+  $errors = @{ 2000 = "#NULL!"; 2007 = "#DIV/0!"; 2015 = "#VALUE!"; 2023 = "#REF!";
+    2029 = "#NAME?"; 2036 = "#NUM!"; 2042 = "#N/A"; 2043 = "#GETTING_DATA";
+    2045 = "#SPILL!"; 2046 = "#CONNECT!"; 2047 = "#BLOCKED!"; 2048 = "#UNKNOWN!";
+    2049 = "#FIELD!"; 2050 = "#CALC!" }
+
+  # (kind, value) of a cell's Value2.
+  function Kind-Value($v) {
+    if ($null -eq $v) { return @("empty", "") }
+    if ($v -is [double]) { return @("n", $v.ToString("G17", $inv)) }
+    if ($v -is [bool]) { if ($v) { return @("b", "TRUE") } else { return @("b", "FALSE") } }
+    if ($v -is [int]) {
+      $code = $v -band 0xFFFF
+      if ($errors.ContainsKey($code)) { return @("e", $errors[$code]) }
+      return @("e", ("code:" + $code))
+    }
+    return @("s", (Escape ([string]$v)))
+  }
+
+  function Prop($cell, [string]$name) {
+    try { return [string]$cell.$name } catch { return "" }
+  }
+
+  $excel = New-Object -ComObject Excel.Application
+  $excel.Visible = $true
+  $excel.DisplayAlerts = $true
+  $blank = $excel.Workbooks.Add()
+  $found = [string]$excel.Calculation
+  $m = @()
+  $m += "version`t" + $excel.Version
+  $m += "build`t" + $excel.Build
+  $m += "os`t" + $excel.OperatingSystem
+  $m += "culture`t" + (Get-Culture).Name
+  $m += "system_locale`t" + (Get-WinSystemLocale).Name
+  $m += "decimal_separator`t" + $excel.International(3)
+  $m += "list_separator`t" + $excel.International(5)
+  $m += "iteration`t" + $excel.Iteration
+  $m += "calculation_found`t" + $found
+  $m += "mode`t" + $Mode
+  $m | Set-Content -Encoding ASCII -LiteralPath $machine
+  if ($excel.Iteration) {
+    Write-Host "Excel's iteration setting is on: stopped before the first file (machine.txt written)"
+    $blank.Close($false)
+    $excel.Quit()
+    exit 1
+  }
+  if ($Mode -eq "read11") { $excel.Calculation = -4135 } else { $excel.Calculation = -4105 }
+
+  $out = @("case`tfile`tsheet`tcell`tphase`tkind`tvalue`tformula`tformula2`thasarray`thasspill`tmessage")
+  $cyc = @("file`tsheet`taddress")
+
+  function Read-Lines($wb, $group, [string]$phase, [string]$message) {
+    $rows = @()
+    foreach ($line in $group) {
+      try {
+        $c = $wb.Worksheets.Item($line.sheet).Range($line.cell)
+        $kv = Kind-Value $c.Value2
+        $rows += "$($line.case)`t$($line.file)`t$($line.sheet)`t$($line.cell)`t$phase`t$($kv[0])`t$($kv[1])`t$(Escape (Prop $c 'Formula'))`t$(Escape (Prop $c 'Formula2'))`t$(Prop $c 'HasArray')`t$(Prop $c 'HasSpill')`t$message"
+      } catch {
+        $e = Escape $_.Exception.Message
+        if ($message) { $e = $message + "; " + $e }
+        $rows += "$($line.case)`t$($line.file)`t$($line.sheet)`t$($line.cell)`t$phase`tread-error`t`t`t`t`t`t$e"
+      }
+    }
+    return $rows
+  }
+
+  $i = 0
+  while ($i -lt $lines.Count) {
+    $head = $lines[$i]
+    $j = $i
+    while ($j -lt $lines.Count -and $lines[$j].file -eq $head.file) { $j += 1 }
+    $group = @($lines[$i..($j - 1)])
+    $sub = if ($Mode -eq "read11") { "files\output" } else { "files\input" }
+    $file = Join-Path $here (Join-Path $sub $head.file)
+    $alone = $head.group -eq "alone"
+    if ($alone) { $excel.DisplayAlerts = $false }
+    $wb = $null
+    $opened = ""
+    try { $wb = $excel.Workbooks.Open($file, 0, $true) } catch { $opened = Escape $_.Exception.Message }
+    if ($null -eq $wb) {
+      foreach ($line in $group) {
+        $out += "$($line.case)`t$($line.file)`t$($line.sheet)`t$($line.cell)`t-`topen-error`t`t`t`t`t`t$opened"
+      }
+    } elseif ($Mode -eq "read11") {
+      $out += Read-Lines $wb $group "read" ""
+    } else {
+      $calc = ""
+      try { $excel.CalculateFullRebuild() } catch { $calc = "calculate-error: " + (Escape $_.Exception.Message) }
+      if ($head.edits -eq "yes") {
+        $out += Read-Lines $wb $group "pre" $calc
+        $edited = $calc
+        foreach ($e in @($edits | Where-Object { $_.file -eq $head.file })) {
+          try {
+            $c = $wb.Worksheets.Item($e.sheet).Range($e.cell)
+            switch ($e.kind) {
+              "n" { $c.Value2 = [double]::Parse($e.value, $inv) }
+              "b" { $c.Value2 = ($e.value -eq "TRUE") }
+              "f" { $c.Formula = (Unescape $e.value) }
+              default { throw ("an edit kind the opener does not make: " + $e.kind) }
+            }
+          } catch {
+            $x = "edit-error: " + (Escape $_.Exception.Message)
+            if ($edited) { $edited = $edited + "; " + $x } else { $edited = $x }
+          }
+        }
+        try { $excel.Calculate() } catch {
+          $x = "calculate-error: " + (Escape $_.Exception.Message)
+          if ($edited) { $edited = $edited + "; " + $x } else { $edited = $x }
+        }
+        $out += Read-Lines $wb $group "post" $edited
+      } else {
+        $out += Read-Lines $wb $group "post" $calc
+      }
+    }
+    if ($null -ne $wb -and $alone) {
+      foreach ($ws in $wb.Worksheets) {
+        $a = ""
+        try { $r = $ws.CircularReference; if ($null -ne $r) { $a = $r.Address($false, $false) } } catch { $a = "read-error" }
+        $cyc += "$($head.file)`t$($ws.Name)`t$a"
+      }
+    }
+    if ($null -ne $wb) {
+      try { $wb.Close($false) } catch { Write-Host ("close-error: " + (Escape $_.Exception.Message)) }
+    }
+    if ($alone) { $excel.DisplayAlerts = $true }
+    Write-Host "$j of $($lines.Count) lines: $($head.file)"
+    $i = $j
+  }
+  $blank.Close($false)
+  $excel.Quit()
+  $out | Set-Content -Encoding ASCII -LiteralPath $results
+  $cyc | Set-Content -Encoding ASCII -LiteralPath $cycles
+  Write-Host ("wrote results-" + $Mode + ".txt: " + ($out.Count - 1) + " lines")
+  exit 0
+}
 
 if ($Mode -ne "open") {
   $here = $PSScriptRoot
@@ -90,6 +332,10 @@ if ($Mode -ne "open") {
   }
   if (-not (Test-Path -LiteralPath $manifest)) {
     Write-Host "manifest.tsv is not beside the script"
+    exit 1
+  }
+  if ((Get-Content -LiteralPath $manifest -TotalCount 1) -eq "# set m11") {
+    Write-Host "manifest.tsv is the set of Milestone 11: run -Mode read11 or -Mode excel11"
     exit 1
   }
   $lines = @(Import-Csv -Delimiter "`t" -LiteralPath $manifest)
