@@ -28,8 +28,10 @@
 //!   [`Class::Area`].
 //! - The range operator `:` between two areas of cells on the same sheet:
 //!   the smallest area holding both. An error operand is the result, the
-//!   left first; any other operand, or two sheets, is `#VALUE!`. The
-//!   formula's own sheet unnamed and the same sheet named are taken as two.
+//!   left first; any other operand, or two sheets, is `#VALUE!`. An area
+//!   of the formula's own sheet unnamed against one that names a sheet is
+//!   refused as [`Class::RangeOperator`]: the evaluator does not know its
+//!   own sheet's name (`specs/0065` ruling H 1).
 //! - A defined name ([`names`]): its text, asked of the caller
 //!   ([`Cells::name`]), is read at the calling cell as if written there; a
 //!   reference in it gives its area, as a written reference does, and a
