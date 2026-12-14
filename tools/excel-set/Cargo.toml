@@ -13,5 +13,8 @@ publish = false
 # own calls from the new-workbook template, three of them with one recorded
 # substitution in one template part (ruling C 1); every output is the input
 # with one edit made through emend. No crate is added to the workspace.
+# Milestone 11's set (specs/0066, ruling C 1) adds emend-calc, the
+# workspace's own crate, whose public call gives the set's values.
 [dependencies]
-emend = { path = "../../crates/emend", features = ["refs", "rowcol", "metadata", "rules", "charts", "autofit"] }
+emend = { path = "../../crates/emend", features = ["refs", "rowcol", "metadata", "rules", "charts", "autofit", "sheetprops"] }
+emend-calc = { path = "../../crates/emend-calc" }

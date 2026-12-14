@@ -68,6 +68,7 @@ name = "excel-set"
 version = "0.1.0"
 dependencies = [
  "emend",
+ "emend-calc",
 ]
 
 [[package]]

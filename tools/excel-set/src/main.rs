@@ -4,7 +4,9 @@
 //! P3a's additions, rulings H 5 and I 4: case 2's forms a removal infers and
 //! case 6's General probes).
 //!
-//! Usage: `excel-set <out dir>`; the directory must not exist.
+//! Usage: `excel-set <out dir>`; the directory must not exist. With `m11`
+//! first, `excel-set m11 <out dir>` writes Milestone 11's set instead
+//! ([`m11`]).
 //!
 //! Writes, under the directory:
 //! - `files/input/<name>.xlsx`, each input, built through emend's calls from
@@ -43,6 +45,8 @@ use emend::{
     Alignment, Area, CellRef, Error, Font, LinkTarget, NumberFormat, Operator, Rule, Style,
     Validation, ValidationKind, Value, replacement_from_reader,
 };
+
+mod m11;
 
 #[cfg(test)]
 mod tests;
@@ -1074,11 +1078,15 @@ fn run(out: &Path) -> Result<String, String> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
-    if args.len() != 2 {
-        eprintln!("usage: excel-set <out dir>");
-        return ExitCode::from(2);
-    }
-    match run(&PathBuf::from(&args[1])) {
+    let result = match args.len() {
+        2 => run(&PathBuf::from(&args[1])),
+        3 if args[1] == "m11" => m11::run(&PathBuf::from(&args[2])),
+        _ => {
+            eprintln!("usage: excel-set [m11] <out dir>");
+            return ExitCode::from(2);
+        }
+    };
+    match result {
         Ok(line) => {
             println!("{line}");
             ExitCode::SUCCESS
