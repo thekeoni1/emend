@@ -93,10 +93,15 @@
 # workbook, opened once, visible, alerts on, read-only, links not updated, and
 # closed without saving. Nothing is ever saved.
 #
-# Before the first file a blank workbook is added and machine.txt written:
+# Before the first file a blank workbook is added and machine-<mode>.txt
+# written (one file a mode, so the second mode keeps the first's; D 3):
 # Application.Version, Build and OperatingSystem, the Windows culture and
 # system locale, Excel's decimal and list separators, Iteration and the
-# calculation mode found. If Iteration is on, the script stops there (C 5).
+# calculation mode found. Each line is read on its own: one that fails holds
+# "failed: " and the error's text, and the script goes on. If Iteration is on,
+# or cannot be read, the script stops there (C 5).
+#
+# In these two modes any error that ends the script quits Excel first (D 3).
 #
 # - read11: Calculation is set to manual, then each output, files\output\<file>,
 #   is opened and its listed cells read once (phase read): what Excel holds for
@@ -111,11 +116,13 @@
 #   reading, ruling A 7); a text edit (s) is not made by this script and is an
 #   edit-error.
 #
-# A file of the group alone (a cycle case, ruling A 4) is opened and calculated
-# with alerts off (C 6), and each sheet's CircularReference address is written
-# to cycles-<mode>.txt (file, sheet, address; empty when Excel reports none).
-# A warning that still shows is answered by the maintainer and recorded by eye
-# in the checklist.
+# A file of the group cycle (a cycle case in a file of its own, ruling A 4) is
+# opened and calculated with alerts off (C 6), and each sheet's
+# CircularReference address is written to cycles-<mode>.txt (file, sheet,
+# address; empty when Excel reports none). A warning that still shows is
+# answered by the maintainer and recorded by eye in the checklist. A file of
+# the group prompt (R82, R83: the case is a prompt) opens with alerts on, as
+# every other file does (D 2).
 #
 # Each listed cell is read through Value2 (the value and its kind: n, s, b, e,
 # empty), Formula, Formula2, HasArray and HasSpill (empty where the Excel has
@@ -140,8 +147,8 @@ if ($Mode -in "read11", "excel11") {
   $editsPath = Join-Path $here "edits.tsv"
   $results = Join-Path $here ("results-" + $Mode + ".txt")
   $cycles = Join-Path $here ("cycles-" + $Mode + ".txt")
-  $machine = Join-Path $here "machine.txt"
-  foreach ($p in @($results, $cycles)) {
+  $machine = Join-Path $here ("machine-" + $Mode + ".txt")
+  foreach ($p in @($results, $cycles, $machine)) {
     if (Test-Path -LiteralPath $p) {
       Write-Host ((Split-Path -Leaf $p) + " is already there; move it away and run again")
       exit 1
@@ -208,25 +215,35 @@ if ($Mode -in "read11", "excel11") {
     try { return [string]$cell.$name } catch { return "" }
   }
 
+  # One machine line: its name and the value its block reads, or the failure.
+  function Machine-Line([string]$name, [scriptblock]$get) {
+    try { return ($name + "`t" + (Escape ([string](& $get)))) }
+    catch { return ($name + "`tfailed: " + (Escape $_.Exception.Message)) }
+  }
+
+  $ErrorActionPreference = "Stop"
+  $excel = $null
+  try {
   $excel = New-Object -ComObject Excel.Application
   $excel.Visible = $true
   $excel.DisplayAlerts = $true
   $blank = $excel.Workbooks.Add()
-  $found = [string]$excel.Calculation
   $m = @()
-  $m += "version`t" + $excel.Version
-  $m += "build`t" + $excel.Build
-  $m += "os`t" + $excel.OperatingSystem
-  $m += "culture`t" + (Get-Culture).Name
-  $m += "system_locale`t" + (Get-WinSystemLocale).Name
-  $m += "decimal_separator`t" + $excel.International(3)
-  $m += "list_separator`t" + $excel.International(5)
-  $m += "iteration`t" + $excel.Iteration
-  $m += "calculation_found`t" + $found
+  $m += Machine-Line "version" { $excel.Version }
+  $m += Machine-Line "build" { $excel.Build }
+  $m += Machine-Line "os" { $excel.OperatingSystem }
+  $m += Machine-Line "culture" { (Get-Culture).Name }
+  $m += Machine-Line "system_locale" { (Get-WinSystemLocale).Name }
+  $m += Machine-Line "decimal_separator" { $excel.International(3) }
+  $m += Machine-Line "list_separator" { $excel.International(5) }
+  $m += Machine-Line "iteration" { $excel.Iteration }
+  $m += Machine-Line "calculation_found" { $excel.Calculation }
   $m += "mode`t" + $Mode
   $m | Set-Content -Encoding ASCII -LiteralPath $machine
-  if ($excel.Iteration) {
-    Write-Host "Excel's iteration setting is on: stopped before the first file (machine.txt written)"
+  $iteration = $null
+  try { $iteration = [bool]$excel.Iteration } catch { $iteration = $null }
+  if ($iteration -ne $false) {
+    Write-Host ("Excel's iteration setting is on or cannot be read: stopped before the first file (" + (Split-Path -Leaf $machine) + " written)")
     $blank.Close($false)
     $excel.Quit()
     exit 1
@@ -260,8 +277,8 @@ if ($Mode -in "read11", "excel11") {
     $group = @($lines[$i..($j - 1)])
     $sub = if ($Mode -eq "read11") { "files\output" } else { "files\input" }
     $file = Join-Path $here (Join-Path $sub $head.file)
-    $alone = $head.group -eq "alone"
-    if ($alone) { $excel.DisplayAlerts = $false }
+    $cycle = $head.group -eq "cycle"
+    if ($cycle) { $excel.DisplayAlerts = $false }
     $wb = $null
     $opened = ""
     try { $wb = $excel.Workbooks.Open($file, 0, $true) } catch { $opened = Escape $_.Exception.Message }
@@ -300,7 +317,7 @@ if ($Mode -in "read11", "excel11") {
         $out += Read-Lines $wb $group "post" $calc
       }
     }
-    if ($null -ne $wb -and $alone) {
+    if ($null -ne $wb -and $cycle) {
       foreach ($ws in $wb.Worksheets) {
         $a = ""
         try { $r = $ws.CircularReference; if ($null -ne $r) { $a = $r.Address($false, $false) } } catch { $a = "read-error" }
@@ -310,12 +327,17 @@ if ($Mode -in "read11", "excel11") {
     if ($null -ne $wb) {
       try { $wb.Close($false) } catch { Write-Host ("close-error: " + (Escape $_.Exception.Message)) }
     }
-    if ($alone) { $excel.DisplayAlerts = $true }
+    if ($cycle) { $excel.DisplayAlerts = $true }
     Write-Host "$j of $($lines.Count) lines: $($head.file)"
     $i = $j
   }
   $blank.Close($false)
   $excel.Quit()
+  } catch {
+    Write-Host ("error, the run ends: " + (Escape $_.Exception.Message))
+    if ($null -ne $excel) { try { $excel.Quit() } catch { } }
+    exit 1
+  }
   $out | Set-Content -Encoding ASCII -LiteralPath $results
   $cyc | Set-Content -Encoding ASCII -LiteralPath $cycles
   Write-Host ("wrote results-" + $Mode + ".txt: " + ($out.Count - 1) + " lines")

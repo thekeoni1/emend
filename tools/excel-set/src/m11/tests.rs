@@ -31,6 +31,9 @@ fn no_result_is_the_sentinel_and_every_case_has_its_lines() {
     let (books, made) = made();
     let t = texts(&books, &made).expect("no result equals the sentinel");
     assert!(t.manifest.starts_with("# set m11\ncase\t"));
+    // The tables the opener reads hold no quote character (D 4).
+    assert!(!t.manifest.contains('"') && !t.edits.contains('"'));
+    assert!(t.edits.contains("\\u0022"));
     let cases = t.manifest.lines().count() - 2;
     assert_eq!(t.cases.lines().count() - 1, cases);
     let post = t.results.lines().filter(|l| l.contains("\tpost\t")).count();

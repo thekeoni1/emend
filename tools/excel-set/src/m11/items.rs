@@ -537,6 +537,7 @@ fn rules() -> Vec<Sheet> {
             .z("_xlfn.CONCAT(\"a\",\"b\")", "a name with the _xlfn. prefix is outside the set and refused as function (ruling B 5)")
             .f("A1", "_xlfn.CONCAT(\"a\")", "a refused cell, read below")
             .f("B1", "A1+UndefinedName", "a refused cell is found when its value is used, so the reader of A1 is not refused as name (ruling B 5)")
+            .z("IF(TRUE,1,DATEVALUE(\"5PM\"))", "a branch not taken is never reached, so a text the date reader refuses there is not read (ruling D 8)")
             .done(),
     );
     v.push(
@@ -1393,11 +1394,13 @@ fn num(x: f64) -> Content {
     Content::Value(V::N(x))
 }
 
-/// The cases in a file of their own (ruling A 4).
+/// The cases in a file of their own (ruling A 4): the cycle files, opened
+/// with alerts off (C 6), and the files whose case is a prompt, opened with
+/// alerts on (D 2).
 fn alone() -> Vec<Book> {
     let cyc = "Excel finds a cycle by what the evaluation reads; a true cycle is left refused";
     let mut v = Vec::new();
-    let mut c = Book::new("alone-R79c.xlsx", Group::Alone);
+    let mut c = Book::new("cycle-R79c.xlsx", Group::Cycle);
     c.sheets.push(sheet_of(
         "Sheet1",
         vec![
@@ -1409,7 +1412,7 @@ fn alone() -> Vec<Book> {
         ],
     ));
     v.push(c);
-    let mut d = Book::new("alone-R79d.xlsx", Group::Alone);
+    let mut d = Book::new("cycle-R79d.xlsx", Group::Cycle);
     d.sheets.push(sheet_of(
         "Sheet1",
         vec![
@@ -1418,7 +1421,7 @@ fn alone() -> Vec<Book> {
         ],
     ));
     v.push(d);
-    let mut f = Book::new("alone-R79f.xlsx", Group::Alone);
+    let mut f = Book::new("cycle-R79f.xlsx", Group::Cycle);
     f.sheets.push(sheet_of(
         "Sheet1",
         vec![
@@ -1450,7 +1453,7 @@ fn alone() -> Vec<Book> {
         ],
     ));
     v.push(f);
-    let mut r82 = Book::new("alone-R82.xlsx", Group::Alone);
+    let mut r82 = Book::new("prompt-R82.xlsx", Group::Prompt);
     r82.sheets.push(sheet_of("Sheet1", vec![("A1", num(5.0))]));
     r82.edits.push((
         "Sheet1".into(),
@@ -1464,7 +1467,7 @@ fn alone() -> Vec<Book> {
         "a new formula the call cannot compute is written with no value and the flag is set".into(),
     ));
     v.push(r82);
-    let mut r83 = Book::new("alone-R83.xlsx", Group::Alone);
+    let mut r83 = Book::new("prompt-R83.xlsx", Group::Prompt);
     r83.sheets.push(sheet_of(
         "Sheet1",
         vec![

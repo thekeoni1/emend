@@ -127,8 +127,12 @@ pub enum Group {
     Rule,
     /// A file Excel itself would not write (ruling A 3, B 2).
     Eye,
-    /// A case in a file of its own (ruling A 4).
-    Alone,
+    /// A cycle case in a file of its own (ruling A 4): opened with alerts
+    /// off (C 6).
+    Cycle,
+    /// A case whose question is a prompt, in a file of its own (ruling
+    /// A 4): opened with alerts on (D 2).
+    Prompt,
     /// A recalculation case (spec group 3).
     Recalc,
 }
@@ -139,7 +143,8 @@ impl Group {
             Group::Function => "function",
             Group::Rule => "rule",
             Group::Eye => "eye",
-            Group::Alone => "alone",
+            Group::Cycle => "cycle",
+            Group::Prompt => "prompt",
             Group::Recalc => "recalc",
         }
     }
@@ -781,12 +786,15 @@ pub fn escape(text: &str) -> String {
 }
 
 fn to_kind(to: &To) -> (&'static str, String) {
-    match to {
+    let (kind, value) = match to {
         To::Number(n) => ("n", number(*n)),
         To::Text(t) => ("s", escape(t)),
         To::Boolean(b) => ("b", if *b { "TRUE" } else { "FALSE" }.into()),
         To::Formula(f) => ("f", escape(&format!("={f}"))),
-    }
+    };
+    // A quote has a meaning to the reader of the tables on the Excel
+    // machine: in the edits file it is written by its escape (D 4).
+    (kind, value.replace('"', "\\u0022"))
 }
 
 /// The text files of the set, from the books and what was made of them.
@@ -874,16 +882,20 @@ pub fn texts(books: &[Book], made: &[Made]) -> Result<Texts, Error> {
                 "{}: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? ____\n",
                 book.file
             )),
-            Group::Alone => checklist.push_str(&format!(
-                "{}: did a circular reference warning or a repair prompt show, in which mode, and what did it say? ____\n",
+            Group::Cycle => checklist.push_str(&format!(
+                "{}: alerts off: did a circular reference warning still show, in which mode, and what did it say? ____\n",
+                book.file
+            )),
+            Group::Prompt => checklist.push_str(&format!(
+                "{}: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? ____\n",
                 book.file
             )),
             _ => {}
         }
     }
     checklist.push_str(
-        "machine: machine.txt was written and Iteration is False ____\n\
-         every file: any repair prompt on a file outside the eye and alone groups (name the file and the mode) ____\n\
+        "machine: machine-read11.txt and machine-excel11.txt were written and each says Iteration False ____\n\
+         every file: any repair prompt on a file outside the eye, cycle and prompt groups (name the file and the mode) ____\n\
          read11: did any output calculate on open although calculation was manual (name it) ____\n",
     );
     Ok(Texts {
