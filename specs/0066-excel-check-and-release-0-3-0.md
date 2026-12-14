@@ -408,3 +408,56 @@ P2 opens with a design note and a stop, before any code.
    generator's run does not give (ruling A 10).
 6. The core's budget is measured again only if a library crate
    changes. `tools/excel-set` and the scripts are outside it.
+
+## Planning ruling C: P2's design note (2026-12-14)
+
+Read: the doc commit 9e035ae (this spec 989f7b75 and ROADMAP
+70523279, hashed by planning from the commit) and the design
+note, sha256 020c974c, 262 lines, in full.
+
+1. The public call is the instrument. Each case formula is fed
+   by an edit that sets it to its own text, and the results
+   file is written from that run's report. A case whose cell an
+   edit cannot set becomes a recalculation case.
+2. The sentinel is accepted. A case formula's input holds the
+   sentinel text as its cached value, and the generator fails
+   if any result equals it. A recalculation input takes its
+   values from a first pass of the call.
+3. One change to the note's classes. In a recalculation input,
+   a cell whose value Excel computes before the edit differs
+   from the input's value is a difference between Excel and
+   `emend-calc` like any other. It is classed `pre_differ` and
+   is a gate item. A difference after the edit in a cell that
+   reads such a cell is counted apart, once, under its cause.
+4. The file table is accepted, with a sheet to an item. Should
+   a workbook of many sheets raise a prompt in the first round,
+   the second round splits it. Each part substitution is named
+   in the manifest, as `specs/0058` ruling C 1 allowed.
+5. The opener gets two new modes beside the old ones, which
+   keep their behaviour. The properties, the number form, the
+   error codes, the kinds, the escapes and the machine section
+   are as the note gives them. If Excel's iteration setting is
+   on, the opener stops before the first file.
+6. The cycle files are opened with alerts off and the address
+   Excel reports for the cycle is recorded. A warning that
+   still shows is answered and recorded by eye.
+7. What the first mode reads from emend's outputs, with
+   calculation set to manual, is recorded and gates nothing.
+   Whether manual calculation holds Excel at open is unproven
+   until the first round.
+8. The comparison's classes are as the note gives them, with
+   item 3's class. Its controls are the note's seven and an
+   eighth for item 3, each in the tool's tests and in the
+   driver.
+9. LibreOffice's values for the set are information alone,
+   counted by class in the stop report. They gate nothing and
+   no document cites them.
+10. The unit tests' cases are copied into the table by hand,
+    each naming its test. The stop report counts, per function,
+    the cases carried and the cases not carried with the
+    reason. Every function keeps at least its head case.
+11. The opener's syntax cannot be read on the development
+    machine. A parse-only check by the Windows host's own
+    parser, as `specs/0058` ruling D 3, needs the maintainer's
+    word again. Planning asks for it before the logged run. No
+    session reaches the host before that word.
