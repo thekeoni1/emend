@@ -461,3 +461,74 @@ note, sha256 020c974c, 262 lines, in full.
     parser, as `specs/0058` ruling D 3, needs the maintainer's
     word again. Planning asks for it before the logged run. No
     session reaches the host before that word.
+
+## Planning ruling D: P2's first dry run (2026-12-14)
+
+Read: the doc commit d362aaa (this spec b4d3234e, hashed by
+planning); the commits c177528 to 27f2939; the opener and the
+comparison's change, each in full; the generator's module
+`m11.rs` in full, and its case tables through the stage's
+`cases.tsv` (every F and R item of the list has a case; 24
+controls); the driver's change for the second dry run; the dry
+log 01498172 (3190 lines, 172 as expected, 3 not, 0 FINDING,
+exit 1); the dry stage's manifest, edits, checklist and
+results. The word is withheld. A second dry run follows the
+fixes below, each named.
+
+1. The three checks not as expected have two causes: a link in
+   the generator's module document that the document build
+   refuses, fixed in 27f2939, and the driver's count of the
+   lines before an edit, which counted two cells an edit
+   creates. Both fixes are accepted.
+2. FIX. The opener turns alerts off for every file of the
+   group `alone`. Ruling C 6 gave that to the cycle files
+   alone. The two files whose case is a prompt (R82, R83) open
+   with alerts on. The manifest tells the two kinds apart.
+3. FIX. The machine file is written once per mode, under a
+   name that holds the mode, so the second mode does not
+   replace the first's. Each of its lines is read so that a
+   failure writes the failure's text and the script goes on.
+   In the two new modes Excel is quit on any error that ends
+   the script.
+4. FIX. The edits file holds a quote character, in a formula.
+   The reader of the tables on the Excel machine gives quotes
+   a meaning. A quote in a value is written by its escape, as
+   the tab is. The driver checks that the manifest and the
+   edits file hold no quote character, and that no sheet name
+   in the manifest holds a backslash.
+5. The comparison counts every difference after an edit, in a
+   file that holds a difference before it, under that cause.
+   This is accepted: the file has a gate item already, and the
+   second round shows what is left once that item is fixed.
+6. The comparison reads a cell as an array formula from the
+   two properties alone. Accepted.
+7. What the first mode reads from an output that carries the
+   recalculation flag is Excel's own calculation. It is
+   recorded as such (C 7) and the record says so.
+8. The values the generator's run gives against the list's
+   (ruling A 10):
+   - R12a and R80a: the public call keeps a formula that calls
+     a function outside the set before it evaluates it. That
+     stands. R12 gains a case the call does evaluate: a branch
+     not taken that holds a text the date reader refuses. Its
+     value is the taken branch's.
+   - R15c: refused as an array argument, as R40's rule has it.
+     The list's value was P1's misreading.
+   - R56b: the call writes a negative zero. Excel's value for
+     the case decides in P3, and what emend writes into the
+     cell for a negative zero is reported in the stop report.
+9. The unit tests' cases were taken by a script and then read,
+   and a second script found each carried value equal to its
+   test's. Accepted in place of copying by hand. The stop
+   report also counts, per function, the assertions the script
+   did not take (built in a loop or by a format), since C 10
+   asks for the cases not carried.
+10. LibreOffice's values differ from `emend-calc`'s in 174 of
+    the set's cells. They gate nothing (C 9). The record's
+    README counts them by item, as a view of where Excel may
+    differ.
+11. The parse-only check of the opener on the Windows host
+    (C 11) waits for the maintainer's word, which planning
+    asks for now. Without it the logged run goes on and the
+    first round on the Excel machine is the opener's first
+    parse.
