@@ -66,8 +66,15 @@ pub enum Cached {
 
 impl Cached {
     /// Refuses a value the format cannot carry, with the message
-    /// [`crate::package::Package::write_to`] reports for it.
-    pub(crate) fn check(&self) -> Result<(), Error> {
+    /// [`crate::package::Package::write_to`] reports for it, so a caller
+    /// can leave such a value out before it records it
+    /// (`specs/0065-calc-recalculation.md`, ruling Q 5).
+    ///
+    /// # Errors
+    ///
+    /// A number that is not finite, a text holding a character XML cannot
+    /// carry, or an error that is not one of [`ERRORS`].
+    pub fn check(&self) -> Result<(), Error> {
         match self {
             Cached::Number(number) if !number.is_finite() => Err(Error::Package(
                 "a number that is not finite cannot be written",

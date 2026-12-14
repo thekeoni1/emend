@@ -340,6 +340,47 @@ fn a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag() {
 }
 
 #[test]
+fn a_quiet_formula_edit_without_a_chain_changes_the_sheet_alone() {
+    // Ruling Q 4: with no calculation chain there is nothing to drop, and
+    // the flag is not set, so the sheet alone changes.
+    let parts =
+        with_rows("<row r=\"1\"><c r=\"A1\"><f>B1*2</f><v>4</v></c><c r=\"B1\"><v>2</v></c></row>");
+    let output = edited_output(parts.clone(), |p| {
+        p.set_formula_with_value(SHEET, at("C1"), "B1+1".to_string(), Cached::Number(3.0));
+    });
+    assert_untouched(&output, &parts, &[SHEET]);
+    assert_part(
+        &output,
+        SHEET,
+        &sheet_with(
+            "<row r=\"1\"><c r=\"A1\"><f>B1*2</f><v>4</v></c><c r=\"B1\"><v>2</v></c>\
+             <c r=\"C1\"><f>B1+1</f><v>3</v></c></row>",
+        ),
+    );
+    let output = edited_output(parts.clone(), |p| {
+        p.replace_formula(SHEET, at("A1"), Value::Number(5.0))
+    });
+    assert_untouched(&output, &parts, &[SHEET]);
+    assert_part(
+        &output,
+        SHEET,
+        &sheet_with("<row r=\"1\"><c r=\"A1\"><v>5</v></c><c r=\"B1\"><v>2</v></c></row>"),
+    );
+}
+
+#[test]
+fn check_refuses_what_the_write_refuses() {
+    // Ruling Q 5: the check a caller can run first gives the write's
+    // refusals.
+    assert!(Cached::Number(f64::NAN).check().is_err());
+    assert!(Cached::Number(f64::INFINITY).check().is_err());
+    assert!(Cached::Text("a\u{1}".into()).check().is_err());
+    assert!(Cached::Error("#OOPS!".into()).check().is_err());
+    assert!(Cached::Number(1.5).check().is_ok());
+    assert!(Cached::Text("a".into()).check().is_ok());
+}
+
+#[test]
 fn emends_own_formula_edits_keep_the_rule_with_the_feature_on() {
     // Ruling N 2: through `set_cell` the rule drops the chain and sets the
     // flag, as it does without the feature
