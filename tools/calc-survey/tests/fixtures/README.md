@@ -8,11 +8,12 @@
 | `recalc-control-2.xlsx` | `baf661060b94a5a7d93e6a096e5624ea4196474ff244fc94cff35667f9f067f4` |
 | `recalc-control-3.xlsx` | `68ac6764cc3ec8d1172107adc173530b03d30f9dd90cf1f8412f1d9be517dcc9` |
 
-Both are fictional. Each holds one worksheet: `A1` is 2, and `B1` holds the
-formula `A1*3` with the cached value 999 where 6 is right. The first does
-not ask for a full calculation on load. The second does: its workbook part
-ends with `<calcPr fullCalcOnLoad="1"/>`, and every other entry is the
-first's bytes.
+The three controls are fictional. The first two each hold one worksheet:
+`A1` is 2, and `B1` holds the formula `A1*3` with the cached value 999
+where 6 is right. The first does not ask for a full calculation on load.
+The second does: its workbook part ends with
+`<calcPr fullCalcOnLoad="1"/>`, and every other entry is the first's
+bytes.
 
 Generator: `calc-survey --recalc-controls <directory>`
 (`tools/calc-survey/src/harness.rs`, `controls`), calc-survey 0.1.0 on
@@ -56,7 +57,11 @@ The same mode also writes the run's output, `control-3-out.xlsx`, and its
 manifest `control-3.tsv`. These are not committed. The run raises the
 principal by 1 on `Sheet1` and `Sheet2` in one call, with no date given,
 as a run does. LibreOffice copies the output, and the second pass counts
-how each written cell agrees with the copy. Each cell near 0 is counted
-by whether the copy holds the IEEE double to 15 digits, 0, or another
-value. The values of every cell go to `control-3-values.tsv` in the
+how each written cell agrees with the copy: `same_double`, `digits_15`,
+or `digits_15_two_step`, where the copy's number is the double rounded
+to 16 significant digits and then to 15, halves away from 0, as
+LibreOffice's writer gives it (specs/0065 rulings W 3 and W 4). Each
+cell near 0 is counted by whether the copy holds the IEEE double to 15
+digits (`ieee_15`), the same in two steps (`ieee_15_two_step`), 0, or
+another value. The values of every cell go to `control-3-values.tsv` in the
 scratch directory.

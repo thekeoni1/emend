@@ -23,7 +23,8 @@
 //!   changed (ruling S 3); the formula element is byte-equal; the value
 //!   element may differ, or be gained;
 //! - read back, the edited cell holds the new value and each written cell
-//!   the value the report gives;
+//!   the value the report gives, a number as the same double (ruling
+//!   Y 3; [`read_back_agrees`]);
 //! - the workbook part is the input's bytes when the report leaves the
 //!   flag alone; with the flag set its events are the input's but for the
 //!   `calcPr` element, which may gain `fullCalcOnLoad="1"`, or, when the
@@ -49,7 +50,14 @@
 //! output (ruling S 6); the edited cell, at the sheet's position, holds
 //! the new value; and each written cell's value is compared with
 //! emend-calc's, as the comparison decides agreement (`same_double`,
-//! `digits_15`, `text`, `boolean`, `error`). A difference is split by the
+//! `digits_15`, `text`, `boolean`, `error`), and after `digits_15` by
+//! `digits_15_two_step`: the copy's number is the double rounded to 16
+//! significant digits and then to 15, halves away from 0, as
+//! LibreOffice's writer gives it (ruling W 3 and W 4; [`agreement_lo`]).
+//! Every value read from a copy is compared so: the written cells, the
+//! formula cells not written (`not_written.agree.<agreement>`), the
+//! split's reads (`split.reads.<agreement>`) and control 3 (its cells
+//! near 0 as `ieee_15` or `ieee_15_two_step`). A difference is split by the
 //! input's copy: LibreOffice already differs there from the input's
 //! cached value (`differ.lo_already`), or it does not (`differ.new`, a
 //! finding). A copy that is missing is counted and a finding (ruling S 7).
@@ -517,7 +525,13 @@ fn of_written(w: &Written) -> Cached {
 /// (ruling W 3 and W 4 of specs/0065): rounded to 16 significant digits,
 /// and that decimal rounded to 15 with halves away from 0. In the form
 /// `{:.14e}` gives, so that the two compare as text.
-pub fn two_step_15(n: f64) -> String {
+///
+/// A number that is not finite has no digits and no two-step form:
+/// `None` (ruling Y 1).
+pub fn two_step_15(n: f64) -> Option<String> {
+    if !n.is_finite() {
+        return None;
+    }
     let sixteen = format!("{n:.15e}");
     let (mantissa, exponent) = sixteen.split_once('e').unwrap_or((&sixteen, "0"));
     let (sign, mantissa) = match mantissa.strip_prefix('-') {
@@ -550,7 +564,7 @@ pub fn two_step_15(n: f64) -> String {
         }
     }
     let text: String = digits.iter().map(|d| char::from(b'0' + d)).collect();
-    format!("{sign}{}.{}e{exponent}", &text[..1], &text[1..])
+    Some(format!("{sign}{}.{}e{exponent}", &text[..1], &text[1..]))
 }
 
 /// [`agreement`] for a value read from a LibreOffice copy (ruling W 4):
@@ -558,11 +572,22 @@ pub fn two_step_15(n: f64) -> String {
 /// computed double's 15 digits by [`two_step_15`].
 pub fn agreement_lo(computed: &Cached, copy: &Cached) -> Option<&'static str> {
     agreement(computed, copy).or_else(|| match (computed, copy) {
-        (Ok(Value::Number(c)), Ok(Value::Number(x))) => {
-            (two_step_15(*c) == format!("{x:.14e}")).then_some("digits_15_two_step")
-        }
+        (Ok(Value::Number(c)), Ok(Value::Number(x))) => (x.is_finite()
+            && two_step_15(*c) == Some(format!("{x:.14e}")))
+        .then_some("digits_15_two_step"),
         _ => None,
     })
+}
+
+/// Whether a value the first pass reads back from its own output is the
+/// one the report gives (ruling Y 3): emend writes a double so that it
+/// reads back the same, so a number must be the same double; any other
+/// value agrees as [`agreement`] has it.
+pub fn read_back_agrees(written: &Cached, read: &Cached) -> bool {
+    match (written, read) {
+        (Ok(Value::Number(w)), Ok(Value::Number(r))) => w == r,
+        _ => agreement(written, read).is_some(),
+    }
 }
 
 /// Whether two values agree, as the comparison decides it: the agreement's
@@ -1026,7 +1051,7 @@ fn run(
         let place = (at.cell.row, at.cell.col);
         let computed = of_written(value);
         let read = back.get(&i).and_then(|v| v.get(&place));
-        if read.map(|v| agreement(&computed, v).is_some()) != Some(true) {
+        if read.map(|v| read_back_agrees(&computed, v)) != Some(true) {
             values_ok = false;
         }
         let cached = before

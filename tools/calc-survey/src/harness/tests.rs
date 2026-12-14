@@ -519,7 +519,7 @@ fn a_copys_value_is_the_double_rounded_to_16_digits_then_15() {
         (9_498.277_678_597_115, 9_498.277_678_597_12),
     ] {
         assert_ne!(format!("{double:.14e}"), format!("{copy:.14e}"));
-        assert_eq!(two_step_15(double), format!("{copy:.14e}"));
+        assert_eq!(two_step_15(double), Some(format!("{copy:.14e}")));
         assert_eq!(
             agreement_lo(&Ok(Value::Number(double)), &Ok(Value::Number(copy))),
             Some("digits_15_two_step")
@@ -532,9 +532,15 @@ fn a_copys_value_is_the_double_rounded_to_16_digits_then_15() {
     }
     // A carry through every digit moves the exponent; a negative keeps
     // its sign; a half rounds away from 0.
-    assert_eq!(two_step_15(9.999_999_999_999_995), "1.00000000000000e1");
-    assert_eq!(two_step_15(-0.125), "-1.25000000000000e-1");
-    assert_eq!(two_step_15(1.000_000_000_000_005), "1.00000000000001e0");
+    assert_eq!(
+        two_step_15(9.999_999_999_999_995).as_deref(),
+        Some("1.00000000000000e1")
+    );
+    assert_eq!(two_step_15(-0.125).as_deref(), Some("-1.25000000000000e-1"));
+    assert_eq!(
+        two_step_15(1.000_000_000_000_005).as_deref(),
+        Some("1.00000000000001e0")
+    );
     // An agreement once rounded is digits_15, not the two-step one.
     assert_eq!(
         agreement_lo(&Ok(Value::Number(0.1 + 0.2)), &Ok(Value::Number(0.3))),
@@ -548,4 +554,48 @@ fn a_copys_value_is_the_double_rounded_to_16_digits_then_15() {
         ),
         None
     );
+}
+
+#[test]
+fn a_number_not_finite_has_no_two_step_agreement() {
+    // Ruling Y 1: a cached value may parse as one of these.
+    for n in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        assert_eq!(two_step_15(n), None);
+        for (a, b) in [(1.0, n), (n, 1.0), (n, n)] {
+            assert_eq!(
+                agreement_lo(&Ok(Value::Number(a)), &Ok(Value::Number(b))),
+                agreement(&Ok(Value::Number(a)), &Ok(Value::Number(b)))
+            );
+        }
+    }
+    assert_eq!(
+        agreement_lo(
+            &Ok(Value::Number(f64::INFINITY)),
+            &Ok(Value::Number(f64::INFINITY))
+        ),
+        Some("same_double")
+    );
+    assert_eq!(
+        agreement_lo(&Ok(Value::Number(f64::NAN)), &Ok(Value::Number(1.0))),
+        None
+    );
+}
+
+#[test]
+fn a_number_read_back_is_the_same_double() {
+    // Ruling Y 3: equal to 15 digits is not enough for the first pass's
+    // read-back of its own output.
+    let n = |x: f64| -> Cached { Ok(Value::Number(x)) };
+    assert!(read_back_agrees(&n(0.1 + 0.2), &n(0.1 + 0.2)));
+    assert!(agreement(&n(0.1 + 0.2), &n(0.3)).is_some());
+    assert!(!read_back_agrees(&n(0.1 + 0.2), &n(0.3)));
+    assert!(!read_back_agrees(&n(1.0), &Ok(Value::Text("1".into()))));
+    assert!(read_back_agrees(
+        &Ok(Value::Text("a".into())),
+        &Ok(Value::Text("a".into()))
+    ));
+    assert!(read_back_agrees(
+        &Ok(Value::Boolean(true)),
+        &Ok(Value::Boolean(true))
+    ));
 }
