@@ -197,7 +197,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P2 | names and table references | DONE 2026-12-13 (doc 8d58030, code 344bed7 to ce9c47b, record ab4faff local; rulings D to H) |
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
-| P4b | the corpus harness run and the LibreOffice proof | dry run 1 read 2026-12-13, word withheld (ruling T: the cause split) |
+| P4b | the corpus harness run and the LibreOffice proof | dry runs 1 and 2 read 2026-12-13, word withheld (rulings T and U: the cause of 267 differences) |
 | Close | the close-out push | not started |
 
 ## Out of scope
@@ -1426,3 +1426,75 @@ yet.
     consumer is 397510 by the stop report, 544 over P4a's
     396966. Planning read the budget line and did not read this
     one.
+
+## Planning ruling U: P4b's dry run 2 (2026-12-13)
+
+Read from primaries: the doc commit fb93c5d (this spec
+62c41641, ROADMAP unchanged), the code commit 963a3da by its
+stat, the driver a38338f0 and the dry run log 672eb182. The log
+gives 245 checks as expected, 0 not, 5 FINDING lines, STOP 1
+and 0 home paths. The split is as the stop report has it: 195
+cells `reads`, 72 `own`, of which 70 call no function and 2
+call PMT.
+
+The word stays withheld. T 7's STOP is answered below. It does
+not show a defect in emend-calc's arithmetic.
+
+1. Planning counted the significant digits of the numbers in
+   the outputs and in LibreOffice's copies of them, by a script
+   that prints counts alone. The outputs hold numbers of 16 and
+   17 digits (132 and 415 of those counted). The copies hold
+   none over 15 (1148 of 15, 52 of 14). LibreOffice's copy is
+   its doubles rounded to 15 digits.
+2. So the split's `own` is not reliable for a formula that
+   subtracts. Its operands in the copy are rounded, and the
+   difference of two rounded numbers is not the rounded
+   difference. 68 of the 70 cells hold an addition or a
+   subtraction. The count stays in the tool, and the README
+   states this limit on it. The driver's STOP on it is removed.
+3. The 267 findings stand. They compare emend-calc's double
+   with the copy at 15 digits, and that comparison is sound.
+   Their root is still not known. It cannot be found through
+   the copy of a private workbook, since no value may be
+   printed.
+4. The root is found on a fictional workbook, where every value
+   may be printed. The generator builds a third control beside
+   the two: a payment by PMT from a rate, a count of periods
+   and a principal, and 36 rows that each take the interest
+   from the balance, the principal part from the payment less
+   the interest, and the next balance. All numbers are made up.
+   A second form of it holds the payment as a number, the
+   double emend-calc computes, with no function. A third sheet
+   holds cells that test a sum or a difference near 0, such as
+   0.1 plus 0.2 less 0.3 with and without brackets.
+5. The harness edits the principal by 1 in both forms, as a run
+   does, has LibreOffice copy each output, and counts the
+   agreement of every written cell as the second pass does. The
+   near-0 cells are counted as 0, the same 15 digits as IEEE
+   arithmetic gives, or other.
+6. This does not gate. It is a measurement, printed by keys and
+   counts. What it shows decides the next ruling:
+   - the first form differs and the second agrees: the root is
+     PMT's last digits, carried and widened by the rows;
+   - the second form differs: LibreOffice's arithmetic is not
+     IEEE's on these rows, and the near-0 cells say how;
+   - neither differs: the control does not reproduce the
+     finding, and planning rules again.
+7. On the corpus, one count is added for each `differ.new`
+   cell, over the cells it reads at any depth by the graph's
+   edges, itself included: `under.fn.<name>` for each listed
+   function a fed formula among them calls,
+   `under.not_written_differ` when one of them is a formula
+   cell not written whose copy differs from the output, and
+   `under.none` when neither holds. Keys and counts alone.
+8. fb93c5d's message names its file with a short hash and not
+   the full one. It stands, not amended. This item records the
+   full values: the spec is
+   62c416412173fdd6c84c8160281705a199f26cd410bb34766024291a94d7f043
+   and ROADMAP is unchanged at c09aa684. The next doc commit
+   uses the full form.
+9. Next: a doc commit with this ruling (rule GN), one code
+   commit for U 2, U 4, U 5 and U 7 with tests and the fixture
+   note, a third dry run named as following ruling U, then the
+   stop report. Since the control is fictional, its values and
+   formulas may be quoted in the report.
