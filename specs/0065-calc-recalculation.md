@@ -198,7 +198,7 @@ fixed by a new commit. The close-out pushes main with no tag.
 | P3 | the graph, cycles, the whole-workbook comparison | DONE 2026-12-13 (doc 572d1c8, code 0bc6195 to 3e122e0, record d135333 local; rulings I to L) |
 | P4a | the cached-value feature, the public call, the fixture, sizes | DONE 2026-12-13 (doc 59d6a8c, c49cdf1 and a514de8, code 0be32f5 to 42594ea, record 56117a2 local; rulings M to Q) |
 | P4b | the corpus harness run and the LibreOffice proof | DONE 2026-12-13 (docs 7f22523 to 2992b70, code eac782b to a4f466d, record d1a9a3f local; rulings R to Y) |
-| Close | the close-out push | briefed 2026-12-13 (ruling Z) |
+| Close | the close-out push | DONE and PUSHED 2026-12-14 (docs a0ce3c8, code 38bc04a, record da7796a local; rulings Z to AB) |
 
 ## Out of scope
 
@@ -1727,3 +1727,93 @@ part 5's close, with a test where it is code.
    needs the maintainer's authorisation typed in the
    implementing session. Then post, the independent check and
    the record commit, local.
+
+
+## Planning ruling AA: the close-out's pre dry run and the word (2026-12-13)
+
+Drafted outside the tree, which stays clean for the logged pre,
+and written here after the close-out.
+
+Read: the doc commit a0ce3c8 (this spec 57bea83a and ROADMAP
+9034e992, hashed by planning from the commit), the code commit
+38bc04a (three files of calc-survey; the harness diff read),
+the driver 14102e23 (1101 lines; it pushes nothing, makes no
+tag and runs each container with no network), and the pre dry
+log 37fcc5f9 (4228 lines; 335 as expected, 0 not, 0 FINDING,
+exit 0, no home path, ASCII). The range from 8bd8b75 is 46
+commits and origin's main is 8bd8b75.
+
+1. The word: ONE logged pre run of driver 14102e23 at HEAD
+   38bc04a. When it is clean, and the maintainer has typed the
+   authorisation in the implementing session, the push of main
+   to 38bc04a with no tag. Then post, the independent check,
+   the record commit, local, and stop. This word covers the pre
+   and the push. It is not the maintainer's authorisation.
+2. A pre run that is not clean stops everything, with no push.
+3. The driver's choice is accepted: the second pass's one
+   finding line, closed by V 7, is checked to be exactly the
+   record's line and is not counted again as a FINDING.
+4. Y 1 to Y 3 are done as ruled. The first pass's output is the
+   record's bytes, so Y 3 changes no count. The fixtures' note
+   changed under Y 2, which Z 3 does not forbid.
+5. The record commit's message names the independent check's
+   file and sha256.
+
+## Planning verification: the close-out (2026-12-14)
+
+Read from primaries, after the implementing session's report.
+
+- The authorisation. The implementing session's transcript holds
+  an entry of human origin, the one word "push", at
+  2026-12-14T16:54:46Z. The push command follows it at
+  16:54:52Z. No peer message stands between them.
+- The push. `push-output.txt` (c453e6c8) holds the pre-push
+  scan (46 commits, 3760 blobs, 0 findings, PASS) and one ref
+  line, main from 8bd8b75 to 38bc04a. Planning's own
+  `git ls-remote` reads main at 38bc04a and the four tags
+  v0.1.0, v0.1.1, v0.1.2 and v0.2.0, each at its old commit.
+- The logged pre, `pre.log` (bc8dd859): 4228 lines, 335 as
+  expected, 0 not, 0 FINDING, exit 0, no home path. Read before
+  the push.
+- The post, `post.log` (0fad882a): 2488 lines, 285 as expected,
+  0 not, 0 FINDING, exit 0, home paths 0; 0; 0. It reads
+  origin's main as 38bc04a and both tag lists unchanged. The ci
+  run 49341583718 and the msrv run 49341584042 of the pushed
+  head ended in success.
+- The record da7796a, local: seven files under
+  `records/logs/m11p5-close/`, each hashed by planning and equal
+  to the README's table. The check is
+  `independent-check-1.md` (2e694829), named with its full hash
+  in the commit message (AA 5). The message is ASCII and ends
+  with the Co-Authored-By line. No record file holds a home
+  path or a byte outside ASCII. The tree is clean.
+- The README and the check were read in full.
+
+Part 5 is DONE and pushed. The record commit stays local until
+the next push.
+
+## Planning ruling AB: the close-out check's points (2026-12-14)
+
+1. `record_cmp` prints each line that differs and counts one
+   FINDING for the file. Z 4 said a line that differs is a
+   finding. The reading is accepted: any difference makes the
+   run not clean, so the gate is the same.
+2. The driver's line 535 names part 4's phase directory in a
+   note. Every path substitution uses PHASE, which is right,
+   and no check reads the note. The three logs stand as run.
+   The next close-out driver corrects the line.
+3. The authorisation is in no log, and a log cannot hold it.
+   Planning read it in the implementing session's transcript,
+   as the verification above states.
+4. `read_back_agrees` compares with `==`, so 0.0 and -0.0
+   agree. It is accepted: the first pass's output is the
+   record's bytes, and the sign of a zero is no part of Y 3.
+5. The check saw one diff of the whole range and could not set
+   38bc04a apart. Planning read that commit's own diff before
+   the word (AA): three files of calc-survey, Y 1 to Y 3 and
+   nothing else.
+6. The open check's containers were outside the check's inputs.
+   `scripts/lo-check.sh` runs podman with `--network=none`
+   (its line 61), read by planning.
+7. The README's list of the driver's differences was short in
+   the draft the check read. The committed README names them.
