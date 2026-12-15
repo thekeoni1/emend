@@ -1052,17 +1052,6 @@ impl Cells for Evaluated<'_, '_> {
         self.inner.row_state(sheet, row)
     }
 
-    fn is_merged(
-        &mut self,
-        sheet: Option<&Sheet>,
-        top: u32,
-        left: u32,
-        bottom: u32,
-        right: u32,
-    ) -> bool {
-        self.inner.is_merged(sheet, top, left, bottom, right)
-    }
-
     fn date_system(&self) -> Epoch {
         self.inner.date_system()
     }

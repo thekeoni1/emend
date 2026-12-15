@@ -590,21 +590,6 @@ impl Cells for Caller<'_> {
         }
     }
 
-    /// From the sheet part's `mergeCell` ranges (planning's ruling O 2).
-    fn is_merged(
-        &mut self,
-        sheet: Option<&eval::Sheet>,
-        top: u32,
-        left: u32,
-        bottom: u32,
-        right: u32,
-    ) -> bool {
-        sheet_name(self.own, sheet)
-            .ok()
-            .and_then(|name| self.book.raw.get(&name))
-            .is_some_and(|raw| raw.merged.contains(&(top, left, bottom, right)))
-    }
-
     fn date_system(&self) -> eval::Epoch {
         self.book.epoch
     }

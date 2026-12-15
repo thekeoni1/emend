@@ -706,13 +706,11 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
         subtotal: false,
     };
     let cells = || -> SheetValues { (1..=5u32).map(|r| ((r, 1), number(f64::from(r)))).collect() };
-    // Rows 2 to 4 are the filter's; 2 (its first), 4 and 5 hidden; A1:B2
-    // merged (ruling O).
+    // Rows 2 to 4 are the filter's; 2 (its first), 4 and 5 hidden.
     let raw = |criterion: bool| diag::Raw {
         filter_rows: Some((2, 4)),
         filter_criterion: criterion,
         hidden: [2, 4, 5].into_iter().collect(),
-        merged: [(1, 1, 2, 2)].into_iter().collect(),
         ..Default::default()
     };
     let book = |criterion: bool| Book {
@@ -750,9 +748,6 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
             Shown
         ]
     );
-    assert!(plain.is_merged(None, 1, 1, 2, 2));
-    assert!(!plain.is_merged(None, 1, 1, 2, 3));
-    assert!(!plain.is_merged(None, 1, 1, 3, 2));
     let values = book(true);
     let mut caller = Caller {
         book: &values,
@@ -780,7 +775,8 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
         array: false,
     };
     let mut c = Counts::new();
-    // 1 + 2 + 3 + 5 with 9; 1 + 3 with 109; A1:B2 merged gives A1.
+    // 1 + 2 + 3 + 5 with 9; 1 + 3 with 109; A1:B2 is read as any area
+    // (specs/0066 ruling G 3): #VALUE! at (9, 9), so it does not agree.
     count_one(
         &cell("SUBTOTAL(9,A1:A5)", 11.0),
         "first",
@@ -797,7 +793,7 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
     );
     count_one(&cell("A1:B2*7", 7.0), "part2", "other", &values, &mut c);
     assert_eq!(n(&c, "first.agree.same_double"), 2);
-    assert_eq!(n(&c, "agree.same_double"), 1);
+    assert_eq!(n(&c, "agree.same_double"), 0);
     // The filter keys, whatever the outcome: one SUBTOTAL call each.
     assert_eq!(n(&c, "diag.first.f.filter_criterion.yes"), 2);
     assert_eq!(n(&c, "diag.first.f.hidden_row_is_filter_first.yes"), 2);

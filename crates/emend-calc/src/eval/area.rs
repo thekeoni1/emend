@@ -19,12 +19,9 @@
 //!   `#VALUE!` when the column is outside it;
 //! - any other area of cells is `#VALUE!`;
 //! - an array in memory gives its first value (the top left);
-//! - before all of these, an area of more than one cell that the caller
-//!   says is exactly a merged range of its sheet ([`Cells::is_merged`])
-//!   gives its top-left cell, wherever the formula is and when the own
-//!   cell is not known (planning's ruling O 2). An area one row or column
-//!   larger or smaller than the range is not it. Aggregates and every
-//!   other place that reads an area as an area are unchanged.
+//! - a merged range is an area as any other: Excel gave `#VALUE!` for
+//!   one read from outside its rows and columns (`specs/0066` ruling G 3,
+//!   which removes the top-left rule of `specs/0063` ruling O 2).
 //!
 //! The own row and column are compared with the area's whatever sheet the
 //! area is on, as Excel does.

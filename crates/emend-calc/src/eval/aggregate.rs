@@ -411,17 +411,6 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
         self.0.row_state(sheet, row)
     }
 
-    fn is_merged(
-        &mut self,
-        sheet: Option<&super::Sheet>,
-        top: u32,
-        left: u32,
-        bottom: u32,
-        right: u32,
-    ) -> bool {
-        self.0.is_merged(sheet, top, left, bottom, right)
-    }
-
     fn date_system(&self) -> super::Epoch {
         self.0.date_system()
     }

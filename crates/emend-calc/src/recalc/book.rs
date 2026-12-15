@@ -1,6 +1,6 @@
 //! A workbook as the recalculation reads it: each worksheet's cached
-//! values and formula cells, the defined names, the tables, the hidden rows
-//! and merged ranges, and the date system. The reading is the comparison
+//! values and formula cells, the defined names, the tables, the hidden
+//! rows, and the date system. The reading is the comparison
 //! tool's (`tools/calc-survey`, `--whole`, planning's rulings I 7 and I 8),
 //! the caller's choices of today aside: the date is the caller's
 //! (ruling M 4).
@@ -36,9 +36,6 @@ pub(super) struct Worksheet {
     /// The first and last row of the first `autoFilter`, when it holds a
     /// `filterColumn`.
     pub filter_rows: Option<(u32, u32)>,
-    /// The `mergeCell` ranges: first row, first column, last row, last
-    /// column.
-    pub merged: HashSet<(u32, u32, u32, u32)>,
 }
 
 /// One formula cell.
@@ -240,7 +237,6 @@ impl Book {
                 used,
                 hidden: raw.hidden,
                 filter_rows: raw.filter_rows.filter(|_| raw.filter_criterion),
-                merged: raw.merged,
             });
         }
         Ok(book)
@@ -358,21 +354,6 @@ impl Cells for Caller<'_> {
         }
     }
 
-    fn is_merged(
-        &mut self,
-        sheet: Option<&Sheet>,
-        top: u32,
-        left: u32,
-        bottom: u32,
-        right: u32,
-    ) -> bool {
-        self.book.sheet_of(self.own, sheet).is_ok_and(|s| {
-            self.book.sheets[s]
-                .merged
-                .contains(&(top, left, bottom, right))
-        })
-    }
-
     fn date_system(&self) -> Epoch {
         self.book.epoch
     }
@@ -480,11 +461,10 @@ struct Raw {
     hidden: BTreeSet<u32>,
     filter_rows: Option<(u32, u32)>,
     filter_criterion: bool,
-    merged: HashSet<(u32, u32, u32, u32)>,
 }
 
 impl Raw {
-    /// Reads a sheet part's `row` and `mergeCell` start tags and its first
+    /// Reads a sheet part's `row` start tags and its first
     /// `autoFilter` element, by local name; comments are skipped whole.
     fn read(xml: &[u8]) -> Raw {
         let mut out = Raw::default();
@@ -554,11 +534,6 @@ impl Raw {
                         && let Some((r1, _, r2, _)) = attr(attrs, b"ref").and_then(range_ref)
                     {
                         out.filter_rows = Some((r1, r2));
-                    }
-                }
-                b"mergeCell" => {
-                    if let Some(range) = attr(attrs, b"ref").and_then(range_ref) {
-                        out.merged.insert(range);
                     }
                 }
                 _ => {}
