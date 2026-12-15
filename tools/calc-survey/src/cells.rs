@@ -5,17 +5,16 @@
 //!
 //! A line is `<mode>\t<workbook id>\t<set>\t<sheet>\t<row>\t<column>\t<outcome>\t<functions>`:
 //! the mode (`compare` or `whole`), the workbook's id, the set the cell was
-//! counted in, its sheet as a hash of its name in lower case (no sheet's
-//! name is written), its row and column, its outcome as the tool counts it
+//! counted in, its sheet as the 64-bit FNV-1a hash of its name in lower
+//! case, its UTF-8 bytes, in hexadecimal (no sheet's name is written; a
+//! reader of the corpus can find the sheet by the same hash), its row and column, its outcome as the tool counts it
 //! (`agree.*`, `differ`, `refused.*` and the rest), and the listed
 //! functions it calls, joined by `,`, or `-`. The file holds cell
 //! positions of the corpus: the caller keeps it outside any record.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
-use std::collections::hash_map::DefaultHasher;
 use std::fs::{File, OpenOptions};
-use std::hash::{Hash, Hasher};
 use std::io::{BufWriter, Write};
 
 thread_local! {
@@ -74,8 +73,6 @@ fn line<'a>(
     outcome: &str,
     functions: impl IntoIterator<Item = &'a str>,
 ) -> String {
-    let mut hasher = DefaultHasher::new();
-    sheet.to_lowercase().hash(&mut hasher);
     let listed: BTreeSet<&str> = functions.into_iter().collect();
     let listed = if listed.is_empty() {
         "-".to_string()
@@ -84,10 +81,20 @@ fn line<'a>(
     };
     format!(
         "{mode}\t{id}\t{set}\t{:016x}\t{}\t{}\t{outcome}\t{listed}",
-        hasher.finish(),
+        fnv1a(sheet.to_lowercase().as_bytes()),
         at.0,
         at.1
     )
+}
+
+/// The 64-bit FNV-1a hash of `bytes`.
+fn fnv1a(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
 }
 
 /// Writes what the sink holds.
@@ -101,7 +108,7 @@ pub fn flush() {
 
 #[cfg(test)]
 mod tests {
-    use super::line;
+    use super::{fnv1a, line};
 
     #[test]
     fn a_line_holds_eight_fields_and_no_sheet_name() {
@@ -132,5 +139,9 @@ mod tests {
         );
         assert_eq!(b.split('\t').nth(3), Some(fields[3]));
         assert!(b.ends_with("\t-"));
+        // FNV-1a's published values: the empty input and "a".
+        assert_eq!(fnv1a(b""), 0xcbf2_9ce4_8422_2325);
+        assert_eq!(fnv1a(b"a"), 0xaf63_dc4c_8601_ec8c);
+        assert_eq!(fields[3], format!("{:016x}", fnv1a(b"costs")));
     }
 }
