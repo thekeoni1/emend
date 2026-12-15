@@ -33,7 +33,12 @@
 //! - A defined name ([`names`]): its text, asked of the caller
 //!   ([`Cells::name`]), is read at the calling cell as if written there; a
 //!   reference in it gives its area, as a written reference does, and a
-//!   relative one is read from cell A1 (`specs/0065` ruling D 3).
+//!   relative one is read from cell A1 (`specs/0065` ruling D 3). Inside
+//!   its text, an area of more than one cell that an operator or a
+//!   function's one-value place would reduce to one value is refused as
+//!   [`Class::NameArea`]: Excel reads the text as an array (`specs/0066`
+//!   ruling G 5). A name whose whole text is a reference gives its area
+//!   out of the text, read as a written one.
 //! - A table reference ([`table`]): the area of the table the caller gives
 //!   ([`Cells::table`]) that its form names (ruling D 4).
 //! - A call of one of the functions of [`functions`].
@@ -311,6 +316,12 @@ pub enum Class {
     /// ([`Refusal::function`] holds the function's name; planning's rulings
     /// I 1 and K 2).
     ArrayArgument,
+    /// An area of more than one cell inside a defined name's text that an
+    /// operator or a function's one-value place would reduce to one value
+    /// (`specs/0066` ruling G 5): Excel reads the text as an array, and
+    /// the evaluator has no array arithmetic. A name whose whole text is a
+    /// reference is not refused: its area leaves the text whole.
+    NameArea,
     /// A call of `TODAY` when the caller gives no date ([`Cells::today`];
     /// `specs/0064` decision 2).
     TodayNotGiven,
@@ -334,7 +345,7 @@ impl Class {
     /// those of part 4, then part 5's `cycle`. One list, so a count prints
     /// a key for each (planning's rulings E 5 and L 3, `specs/0064` ruling
     /// A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 16] = [
+    pub const ALL: [Class; 17] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -351,6 +362,7 @@ impl Class {
         Class::DateTextNotRead,
         Class::FormatCodeNotRead,
         Class::Cycle,
+        Class::NameArea,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -372,6 +384,7 @@ impl Class {
             Class::DateTextNotRead => "date_text_not_read",
             Class::FormatCodeNotRead => "format_code_not_read",
             Class::Cycle => "cycle",
+            Class::NameArea => "name_area",
         }
     }
 }
@@ -448,6 +461,10 @@ enum Task<'a> {
     /// `CHOOSE`'s index is on top: take a value; the byte offset of its
     /// name.
     Choose(&'a [Argument], usize, Ctx),
+    /// A name's text has given the top item: an area leaves it, marked by
+    /// whether the name was written inside another name's text
+    /// (`specs/0066` ruling G 5).
+    Leave(bool),
 }
 
 /// A formula's value, its cells read through `cells`.
@@ -475,6 +492,13 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 eval_one(expr, &read, cells, &mut tasks, &mut items)?;
             }
             Task::Missing => items.push(Item::Missing),
+            Task::Leave(in_name) => {
+                let item = match pop(&mut items) {
+                    Item::Area(area, at) => Item::Area(area.within_name(in_name), at),
+                    other => other,
+                };
+                items.push(item);
+            }
             Task::Prefix(ops, ctx) => {
                 let mut v = scalar(pop(&mut items), cells)?;
                 for (token, op) in ops.iter().rev() {
@@ -585,6 +609,11 @@ pub(crate) fn scalar<C: Cells + ?Sized>(item: Item, cells: &mut C) -> Result<Val
     match item {
         Item::Value(v) => Ok(v),
         Item::Missing => Ok(Value::Empty),
+        Item::Area(area, at)
+            if area.in_name() && u64::from(area.rows()) * u64::from(area.columns()) > 1 =>
+        {
+            Err(refuse(Class::NameArea, at))
+        }
         Item::Area(area, at) => match area.locate(cells.own_cell()) {
             Located::At(row, column) => area.value(row, column, cells).map_err(|_| refuse_cell(at)),
             Located::None => Ok(Value::Error(ErrorValue::Value)),
@@ -740,7 +769,10 @@ fn eval_one<'a, C: Cells + ?Sized>(
                 }
             }
             let sheet = qualifier.as_ref().map(|q| sheet_of(token, q));
-            items.push(Item::Area(area_of(sheet, reference, shift), at));
+            items.push(Item::Area(
+                area_of(sheet, reference, shift).within_name(read.ctx.is_some()),
+                at,
+            ));
         }
         Expr::Structured { token, qualifier } => {
             let at = read.at(token.at);
@@ -753,7 +785,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
             let Some((t, spec)) = found else {
                 return Err(refuse(Class::Table, at));
             };
-            push_table(&t, &spec, read.own, at, items)?;
+            push_table(&t, &spec, read, at, items)?;
         }
         Expr::Name { token, qualifier } => {
             let at = read.at(token.at);
@@ -781,6 +813,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
                         return Err(refuse(Class::Name, at));
                     }
                     read.entered.set(entered);
+                    tasks.push(Task::Leave(read.ctx.is_some()));
                     tasks.push(Task::Eval(&formula.expr, Some((at, i)), read.array));
                 }
                 Some((_, State::Missing)) => {
@@ -790,7 +823,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
                         .then(|| cells.table(Some(written)))
                         .flatten()
                     {
-                        Some(t) => push_table(&t, &table::Spec::data(), read.own, at, items)?,
+                        Some(t) => push_table(&t, &table::Spec::data(), read, at, items)?,
                         None => items.push(Item::Value(Value::Error(ErrorValue::Name))),
                     }
                 }
@@ -849,12 +882,12 @@ fn eval_one<'a, C: Cells + ?Sized>(
 fn push_table(
     t: &Table,
     spec: &table::Spec,
-    own: Option<(u32, u32)>,
+    read: &Read<'_>,
     at: usize,
     items: &mut Vec<Item>,
 ) -> Result<(), Refusal> {
-    match table::area(t, spec, own) {
-        table::Got::Area(area) => items.push(Item::Area(area, at)),
+    match table::area(t, spec, read.own) {
+        table::Got::Area(area) => items.push(Item::Area(area.within_name(read.ctx.is_some()), at)),
         table::Got::Error(e) => items.push(Item::Value(Value::Error(e))),
         table::Got::Refused => return Err(refuse(Class::Table, at)),
     }

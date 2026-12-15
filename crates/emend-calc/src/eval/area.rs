@@ -60,6 +60,10 @@ pub struct Unbounded;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Area {
     source: Source,
+    /// Whether the area is inside a defined name's text and has not left
+    /// it: there, one reduced to one value is refused (`specs/0066` ruling
+    /// G 5).
+    in_name: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -105,6 +109,7 @@ impl Area {
     /// formula's own), in either order; each row and column from 1.
     pub(crate) fn cells(sheet: Option<Sheet>, corner: (u32, u32), other: (u32, u32)) -> Area {
         Area {
+            in_name: false,
             source: Source::Cells {
                 sheet,
                 top: corner.0.min(other.0),
@@ -123,6 +128,7 @@ impl Area {
             return None;
         }
         Some(Area {
+            in_name: false,
             source: Source::Values {
                 rows,
                 columns,
@@ -154,6 +160,18 @@ impl Area {
             Source::Cells { top, left, .. } => Some((*top, *left)),
             Source::Values { .. } => None,
         }
+    }
+
+    /// Whether the area is inside a defined name's text (`specs/0066`
+    /// ruling G 5).
+    pub(crate) fn in_name(&self) -> bool {
+        self.in_name
+    }
+
+    /// The area, marked inside a defined name's text or not.
+    pub(crate) fn within_name(mut self, in_name: bool) -> Area {
+        self.in_name = in_name;
+        self
     }
 
     /// Whether the area is an array of values in memory, not cells.
@@ -303,6 +321,7 @@ impl Area {
                     right: r,
                 },
             ) if same_sheet(sheet.as_ref(), other_sheet.as_ref()) => Some(Area {
+                in_name: self.in_name || other.in_name,
                 source: Source::Cells {
                     sheet: sheet.clone(),
                     top: *top.min(t),
@@ -339,6 +358,7 @@ impl Area {
             return None;
         }
         Some(Area {
+            in_name: self.in_name,
             source: Source::Cells {
                 sheet: sheet.clone(),
                 top: u32::try_from(first_row).ok()?,

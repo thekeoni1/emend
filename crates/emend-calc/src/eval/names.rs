@@ -28,6 +28,14 @@
 //!   hold (round 1 of part 6's check); the sheet half is not yet read.
 //! - A text the parser refuses is refused as [`Class::Name`] when the name
 //!   is reached.
+//! - Inside a name's text, an area of more than one cell that an operator
+//!   or a function's one-value place would reduce to one value is refused
+//!   as [`Class::NameArea`] (`specs/0066` ruling G 5): Excel reads the
+//!   text as an array and gave the array's first value where emend gave
+//!   the calling row's (round 1 of part 6's check). Whole readings (`SUM`
+//!   and the like) are read. A name whose whole text is a reference keeps
+//!   its reading: its area leaves the text whole, and implicit
+//!   intersection applies outside it.
 //! - Names nest to [`MAX_DEPTH`] deep: a name is refused when a chain of
 //!   names from it, itself counted, is longer, or when it reaches itself:
 //!   when it is on a cycle of names, however the cycle is first met
@@ -49,6 +57,7 @@
 //!   quadratic (planning's ruling H 3).
 //!
 //! [`Class::Name`]: super::Class::Name
+//! [`Class::NameArea`]: super::Class::NameArea
 //! [`Cells::workbook_name`]: super::Cells::workbook_name
 //! [`Cells::name_is_the_sheets`]: super::Cells::name_is_the_sheets
 

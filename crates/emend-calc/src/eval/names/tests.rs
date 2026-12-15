@@ -331,8 +331,8 @@ fn a_name_in_an_array_place_is_admitted_by_its_text() {
     // A name the caller does not give passes and gives #NAME?.
     assert_eq!(ev(&mut g, "SUMPRODUCT(Nowhere)"), "#NAME?");
     // A formula name over a range, and a name over one, are refused where
-    // Excel reads an array; outside an array place the name takes one cell
-    // by implicit intersection (rule 20).
+    // Excel reads an array; outside an array place the name's area is
+    // reduced inside its text, and refused (specs/0066 ruling G 5).
     for text in [
         "SUMPRODUCT(Doubled)",
         "MATCH(4,Doubled,0)",
@@ -343,7 +343,47 @@ fn a_name_in_an_array_place_is_admitted_by_its_text() {
         let r = eval_in(&mut g, text).unwrap_err();
         assert_eq!(r.class, Class::ArrayArgument, "{text}");
     }
-    assert_eq!(ev(&mut g, "Doubled+0"), "4");
+    assert_eq!(class(&mut g, "Doubled+0"), Class::NameArea);
+    // A name whose whole text is a reference takes one cell by implicit
+    // intersection outside its text (rule 20).
+    assert_eq!(ev(&mut g, "Amounts+0"), "2");
+    assert_eq!(ev(&mut g, "Alias+0"), "2");
+}
+
+/// specs/0066 ruling G 5 (R72 of part 6's first round): inside a name's
+/// text an area of more than one cell that an operator or a function's
+/// one-value place would reduce is refused as name_area; Excel gave the
+/// top-left value of the array, and emend gave the calling row's.
+#[test]
+fn an_area_reduced_inside_a_names_text_is_refused() {
+    let mut g = Grid::default()
+        .with("Sheet1", 1, 5, Value::Number(1.0))
+        .with("Sheet1", 2, 5, Value::Number(2.0))
+        .with("Sheet1", 3, 5, Value::Number(3.0))
+        .name("", "Dbl", "Sheet1!$E$1:$E$3*2")
+        .name("", "Whole", "Sheet1!$E$1:$E$3")
+        .name("", "Over", "Whole*2")
+        .name("", "Neg", "-Sheet1!$E$1:$E$3")
+        .name("", "Cond", "IF(Sheet1!$E$1:$E$3>1,1,0)")
+        .name("", "Abs", "ABS(Sheet1!$E$1:$E$3)")
+        .name("", "Total", "SUM(Sheet1!$E$1:$E$3)*2")
+        .name("", "Second", "INDEX(Sheet1!$E$1:$E$3,2)*2")
+        .name("", "Cell", "Sheet1!$E$2*2")
+        .at(2, 6);
+    for text in ["Dbl", "Over", "Neg", "Cond", "Abs", "Dbl+1", "SUM(Dbl)"] {
+        assert_eq!(class(&mut g, text), Class::NameArea, "{text}");
+    }
+    // Whole readings, one cell, and a whole-reference name are read.
+    assert_eq!(ev(&mut g, "Total"), "12");
+    assert_eq!(ev(&mut g, "Second"), "4");
+    assert_eq!(ev(&mut g, "Cell"), "4");
+    assert_eq!(ev(&mut g, "Whole"), "2");
+    assert_eq!(ev(&mut g, "Whole*2"), "4");
+    assert_eq!(ev(&mut g, "SUM(Whole)"), "6");
+    // From a row outside the area's rows, as round 2's probe from F5.
+    let mut g = g.at(5, 6);
+    assert_eq!(ev(&mut g, "Whole"), "#VALUE!");
+    assert_eq!(class(&mut g, "Dbl"), Class::NameArea);
 }
 
 /// specs/0066 ruling G 4: a name with no qualifier inside a name's text is
