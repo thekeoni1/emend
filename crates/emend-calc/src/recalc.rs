@@ -897,6 +897,19 @@ impl graph::Book for Lookups<'_> {
         self.book.name(calling, sheet, name)
     }
 
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.book.workbook_name(name)
+    }
+
+    fn name_is_the_sheets(
+        &mut self,
+        calling: usize,
+        sheet: Option<&Sheet>,
+        name: &str,
+    ) -> Option<bool> {
+        self.book.name_is_the_sheets(calling, sheet, name)
+    }
+
     fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<eval::Table> {
         self.book.table(calling.0, (calling.1, calling.2), name)
     }
@@ -1062,6 +1075,14 @@ impl Cells for Evaluated<'_, '_> {
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
         self.inner.name(sheet, name)
+    }
+
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.inner.workbook_name(name)
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
+        self.inner.name_is_the_sheets(sheet, name)
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {

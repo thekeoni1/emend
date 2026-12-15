@@ -37,11 +37,28 @@ pub(crate) struct Grid {
     pub(crate) tables: HashMap<String, Table>,
     /// Every name asked, as (sheet name or "", the name as written).
     pub(crate) names_asked: Vec<(String, String)>,
+    /// The name of the calling cell's sheet, for the names it holds; ""
+    /// (the default) reads the workbook's names alone.
+    pub(crate) own_sheet: String,
 }
 
 impl Grid {
     pub(crate) fn with(mut self, sheet: &str, row: u32, column: u32, v: Value) -> Grid {
         self.cells.insert((sheet.to_string(), row, column), v);
+        self
+    }
+
+    /// A grid with this one's names alone.
+    pub(crate) fn clone_names(&self) -> Grid {
+        Grid {
+            names: self.names.clone(),
+            ..Grid::default()
+        }
+    }
+
+    /// The calling cell's sheet, by its name, for the names it holds.
+    pub(crate) fn on(mut self, sheet: &str) -> Grid {
+        self.own_sheet = sheet.to_string();
         self
     }
 
@@ -104,7 +121,7 @@ impl Cells for Grid {
     }
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
-        let sheet = sheet.map_or(String::new(), |s| s.name.clone());
+        let sheet = sheet.map_or(self.own_sheet.clone(), |s| s.name.clone());
         self.names_asked.push((sheet.clone(), name.to_string()));
         if name.eq_ignore_ascii_case("Bad") {
             return Some("1+".to_string());
@@ -114,6 +131,19 @@ impl Cells for Grid {
             .get(&(sheet, upper.clone()))
             .or_else(|| self.names.get(&(String::new(), upper)))
             .cloned()
+    }
+
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.names_asked
+            .push(("(workbook)".to_string(), name.to_string()));
+        self.names
+            .get(&(String::new(), name.to_uppercase()))
+            .cloned()
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
+        let sheet = sheet.map_or(self.own_sheet.clone(), |s| s.name.clone());
+        Some(!sheet.is_empty() && self.names.contains_key(&(sheet, name.to_uppercase())))
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<Table> {

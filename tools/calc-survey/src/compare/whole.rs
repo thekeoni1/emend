@@ -458,6 +458,20 @@ impl graph::Book for Lookups<'_> {
         caller(self.book, own, (1, 1)).name(sheet, name)
     }
 
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.book.names.get(&(None, name.to_uppercase())).cloned()
+    }
+
+    fn name_is_the_sheets(
+        &mut self,
+        calling: usize,
+        sheet: Option<&eval::Sheet>,
+        name: &str,
+    ) -> Option<bool> {
+        let own = self.own.get(&calling)?;
+        caller(self.book, own, (1, 1)).name_is_the_sheets(sheet, name)
+    }
+
     fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<eval::Table> {
         let own = self.own.get(&calling.0)?;
         caller(self.book, own, (calling.1, calling.2)).table(name)
@@ -539,6 +553,14 @@ impl Cells for Whole<'_> {
 
     fn name(&mut self, sheet: Option<&eval::Sheet>, name: &str) -> Option<String> {
         self.inner.name(sheet, name)
+    }
+
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.inner.workbook_name(name)
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&eval::Sheet>, name: &str) -> Option<bool> {
+        self.inner.name_is_the_sheets(sheet, name)
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {

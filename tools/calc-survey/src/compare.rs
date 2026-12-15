@@ -612,6 +612,23 @@ impl Cells for Caller<'_> {
             .cloned()
     }
 
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.book.names.get(&(None, name.to_uppercase())).cloned()
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&eval::Sheet>, name: &str) -> Option<bool> {
+        let scope = match sheet {
+            None => self.own.to_string(),
+            Some(_) => sheet_name(self.own, sheet).ok()?,
+        };
+        let index = *self.book.index.get(&scope)?;
+        Some(
+            self.book
+                .names
+                .contains_key(&(Some(index), name.to_uppercase())),
+        )
+    }
+
     fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {
         let found = match name {
             Some(n) => {

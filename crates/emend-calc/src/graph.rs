@@ -118,6 +118,24 @@ pub trait Book {
     /// `calling`.
     fn name(&mut self, calling: usize, sheet: Option<&Sheet>, name: &str) -> Option<String>;
 
+    /// A workbook name's text, as [`Cells::workbook_name`] gives it.
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        let _ = name;
+        None
+    }
+
+    /// Whether a name is its sheet's, as [`Cells::name_is_the_sheets`]
+    /// gives it for a cell on the sheet `calling`.
+    fn name_is_the_sheets(
+        &mut self,
+        calling: usize,
+        sheet: Option<&Sheet>,
+        name: &str,
+    ) -> Option<bool> {
+        let _ = (calling, sheet, name);
+        None
+    }
+
     /// A table, as [`Cells::table`] gives it for the cell at `calling`
     /// (sheet, row, column).
     fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<Table>;
@@ -427,16 +445,12 @@ fn within(
     }
 }
 
-/// A name by its sheet (workbook index and name in lower case) and its
-/// name in upper case.
-type NameKey = (Option<(Option<u32>, String)>, String);
-
-/// One expression waiting to be walked: whether it is in a name's text
-/// (and the shift of its relative components), and the innermost listed
-/// call that holds it.
+/// One expression waiting to be walked: the name whose text holds it, its
+/// entry in [`Names`] (`None` for the formula's own text), and the
+/// innermost listed call that holds it.
 struct Waiting<'e> {
     expr: &'e Expr,
-    in_name: bool,
+    within: Option<usize>,
     call: Option<(&'static str, usize)>,
 }
 
@@ -460,6 +474,14 @@ impl<B: Book + ?Sized> Cells for At<'_, B> {
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
         self.book.name(self.sheet, sheet, name)
+    }
+
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.book.workbook_name(name)
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
+        self.book.name_is_the_sheets(self.sheet, sheet, name)
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<Table> {
@@ -496,10 +518,10 @@ fn walk<B: Book + ?Sized>(
     let shift = node.row.checked_sub(1).zip(node.column.checked_sub(1));
     // Each name's text is entered once for the cell: its areas are the
     // same each time.
-    let mut entered: HashSet<NameKey> = HashSet::new();
+    let mut entered: HashSet<usize> = HashSet::new();
     let mut waiting = vec![Waiting {
         expr: &formula.expr,
-        in_name: false,
+        within: None,
         call: None,
     }];
     let mut area = |sheet: Option<&Sheet>, top, left, bottom, right, via, at: &mut At<'_, B>| {
@@ -518,7 +540,7 @@ fn walk<B: Book + ?Sized>(
     while let Some(w) = waiting.pop() {
         let via = |through| Via {
             through,
-            in_name: w.in_name,
+            in_name: w.within.is_some(),
             call: w.call,
         };
         match w.expr {
@@ -533,7 +555,7 @@ fn walk<B: Book + ?Sized>(
                 {
                     continue;
                 }
-                let moved = if w.in_name {
+                let moved = if w.within.is_some() {
                     // A name's reference names its sheet (ruling D 3).
                     if qualifier.is_none() {
                         continue;
@@ -587,20 +609,21 @@ fn walk<B: Book + ?Sized>(
                     continue;
                 }
                 let written = own_text(token, qualifier.as_ref());
-                let key = (
-                    sheet.as_ref().map(|s| (s.workbook, s.name.to_lowercase())),
-                    written.to_uppercase(),
-                );
-                if !entered.insert(key) {
+                // Looked up in the scope of the text it is written in
+                // (specs/0066 ruling G 4).
+                let Some(entry) = names.index(w.within, sheet.as_ref(), written) else {
+                    continue;
+                };
+                if !entered.insert(entry) {
                     continue;
                 }
-                match names.get(sheet.as_ref(), written) {
-                    Some(State::Body { formula, .. }) => waiting.push(Waiting {
+                match names.state(entry) {
+                    State::Body { formula, .. } => waiting.push(Waiting {
                         expr: &formula.expr,
-                        in_name: true,
+                        within: Some(entry),
                         call: w.call,
                     }),
-                    Some(State::Missing) if sheet.is_none() => {
+                    State::Missing if sheet.is_none() => {
                         // A table's name alone gives its data.
                         if let Some(t) = at.table(Some(written))
                             && !table_area(
@@ -638,7 +661,7 @@ fn walk<B: Book + ?Sized>(
                     if let (true, Some(expr)) = (read, arg.value.as_ref()) {
                         waiting.push(Waiting {
                             expr,
-                            in_name: w.in_name,
+                            within: w.within,
                             call: f.map(|f| (function_name(f), i)).or(w.call),
                         });
                     }
@@ -646,13 +669,13 @@ fn walk<B: Book + ?Sized>(
             }
             Expr::Group { inner, .. } => waiting.push(Waiting {
                 expr: inner,
-                in_name: w.in_name,
+                within: w.within,
                 call: w.call,
             }),
             Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => {
                 waiting.push(Waiting {
                     expr: operand,
-                    in_name: w.in_name,
+                    within: w.within,
                     call: w.call,
                 });
             }
@@ -660,7 +683,7 @@ fn walk<B: Book + ?Sized>(
                 for e in std::iter::once(&**first).chain(steps.iter().map(|s| &s.right)) {
                     waiting.push(Waiting {
                         expr: e,
-                        in_name: w.in_name,
+                        within: w.within,
                         call: w.call,
                     });
                 }

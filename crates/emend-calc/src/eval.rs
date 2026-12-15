@@ -222,6 +222,26 @@ pub trait Cells {
         None
     }
 
+    /// The text of a workbook name, one no sheet holds, as [`Cells::name`]
+    /// gives a text (`specs/0066` ruling G 4): asked for a name with no
+    /// qualifier inside a workbook name's text, which Excel looks up among
+    /// the workbook's names alone. `None`, the default, when there is none:
+    /// then the name is `#NAME?`.
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        let _ = name;
+        None
+    }
+
+    /// Whether the name [`Cells::name`] gives for `sheet` and `name` is
+    /// that sheet's own (`true`) or a workbook name (`false`), so that a
+    /// name inside its text is looked up in its scope (`specs/0066` ruling
+    /// G 4). `None`, the default, when it is not known: then a name with no
+    /// qualifier inside its text is refused as [`Class::Name`].
+    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
+        let _ = (sheet, name);
+        None
+    }
+
     /// A table (`specs/0065` ruling D 2): asked by its name as written, or
     /// with `None` for the table that holds the calling cell. `None`, the
     /// default, when it gives nothing: then the reference is refused as
@@ -398,9 +418,9 @@ pub(crate) enum Item {
 
 /// Where an expression is read: in the formula's own text (`None`), or in
 /// a defined name's, with the byte offset of the formula's name token
-/// that reached it. Every refusal and area found in a name's text is
-/// placed at that token.
-type Ctx = Option<usize>;
+/// that reached it and the name's entry in [`Names`]. Every refusal and
+/// area found in a name's text is placed at that token.
+type Ctx = Option<(usize, usize)>;
 
 /// What waits to be done.
 enum Task<'a> {
@@ -458,7 +478,7 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
             Task::Prefix(ops, ctx) => {
                 let mut v = scalar(pop(&mut items), cells)?;
                 for (token, op) in ops.iter().rev() {
-                    v = prefix(*op, v, ctx.unwrap_or(token.at), cells)?;
+                    v = prefix(*op, v, ctx.map_or(token.at, |c| c.0), cells)?;
                 }
                 items.push(Item::Value(v));
             }
@@ -658,7 +678,7 @@ struct Read<'n> {
 impl Read<'_> {
     /// The byte offset a refusal or an area found at a token is placed at.
     fn at(&self, token_at: usize) -> usize {
-        self.ctx.unwrap_or(token_at)
+        self.ctx.map_or(token_at, |c| c.0)
     }
 }
 
@@ -746,8 +766,11 @@ fn eval_one<'a, C: Cells + ?Sized>(
                 return Err(refuse(Class::Name, at));
             }
             let written = own_text(token, qualifier.as_ref());
-            match read.names.get(sheet.as_ref(), written) {
-                Some(State::Body { formula, relative }) => {
+            let entry = read
+                .names
+                .index(read.ctx.map(|c| c.1), sheet.as_ref(), written);
+            match entry.map(|i| (i, read.names.state(i))) {
+                Some((i, State::Body { formula, relative })) => {
                     if *relative && read.own.is_none() {
                         return Err(refuse(Class::Name, at));
                     }
@@ -758,9 +781,9 @@ fn eval_one<'a, C: Cells + ?Sized>(
                         return Err(refuse(Class::Name, at));
                     }
                     read.entered.set(entered);
-                    tasks.push(Task::Eval(&formula.expr, Some(at), read.array));
+                    tasks.push(Task::Eval(&formula.expr, Some((at, i)), read.array));
                 }
-                Some(State::Missing) => {
+                Some((_, State::Missing)) => {
                     // A table's name alone gives its data.
                     match sheet
                         .is_none()
@@ -771,7 +794,7 @@ fn eval_one<'a, C: Cells + ?Sized>(
                         None => items.push(Item::Value(Value::Error(ErrorValue::Name))),
                     }
                 }
-                Some(State::Refused) | None => return Err(refuse(Class::Name, at)),
+                Some((_, State::Refused)) | None => return Err(refuse(Class::Name, at)),
             }
         }
         Expr::Call {
@@ -848,7 +871,7 @@ fn call<'a>(
     ctx: Ctx,
     array: bool,
 ) -> Result<(), Refusal> {
-    let at = ctx.unwrap_or(name.at);
+    let at = ctx.map_or(name.at, |c| c.0);
     let upper = name.text.to_ascii_uppercase();
     let found = if qualified {
         None
@@ -870,7 +893,8 @@ fn call<'a>(
         Function::Slope => true,
         _ => false,
     };
-    let form = |sheet: Option<&Sheet>, written: &str| names.form(sheet, written);
+    let within = ctx.map(|c| c.1);
+    let form = |sheet: Option<&Sheet>, written: &str| names.form(within, sheet, written);
     if arguments
         .iter()
         .enumerate()

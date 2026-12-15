@@ -270,6 +270,23 @@ impl Book {
             .cloned()
     }
 
+    /// A workbook name's text (`specs/0066` ruling G 4).
+    pub fn workbook_name(&self, name: &str) -> Option<String> {
+        self.names.get(&(None, name.to_uppercase())).cloned()
+    }
+
+    /// Whether the name [`Book::name`] gives is the sheet's own.
+    pub fn name_is_the_sheets(
+        &self,
+        own: usize,
+        sheet: Option<&Sheet>,
+        name: &str,
+    ) -> Option<bool> {
+        let scope = self.sheet_of(own, sheet).ok()?;
+        let index = self.sheets.get(scope)?.index;
+        Some(self.names.contains_key(&(Some(index), name.to_uppercase())))
+    }
+
     /// A table by its name, or with none the table holding the cell `at`
     /// of the sheet `own`.
     pub fn table(&self, own: usize, at: (u32, u32), name: Option<&str>) -> Option<eval::Table> {
@@ -364,6 +381,14 @@ impl Cells for Caller<'_> {
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
         self.book.name(self.own, sheet, name)
+    }
+
+    fn workbook_name(&mut self, name: &str) -> Option<String> {
+        self.book.workbook_name(name)
+    }
+
+    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
+        self.book.name_is_the_sheets(self.own, sheet, name)
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<eval::Table> {

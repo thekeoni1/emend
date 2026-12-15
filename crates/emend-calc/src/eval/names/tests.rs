@@ -345,3 +345,54 @@ fn a_name_in_an_array_place_is_admitted_by_its_text() {
     }
     assert_eq!(ev(&mut g, "Doubled+0"), "4");
 }
+
+/// specs/0066 ruling G 4: a name with no qualifier inside a name's text is
+/// looked up in the scope of the name that holds it. Round 1 of part 6's
+/// check (R71): `Y` a workbook name, `X*10`; `X` a name of Sheet1 (1) and
+/// of Sheet2 (2), none of the workbook; `=Y` on each sheet is `#NAME?`.
+#[test]
+fn a_name_inside_a_workbook_names_text_is_a_workbook_name() {
+    let mut g = Grid::default()
+        .name("", "Y", "X*10")
+        .name("Sheet1", "X", "1")
+        .name("Sheet2", "X", "2");
+    assert_eq!(ev(&mut g, "Sheet1!Y"), "#NAME?");
+    assert_eq!(ev(&mut g, "Sheet2!Y"), "#NAME?");
+    // From a cell on each sheet, as R71a and R71b.
+    let mut on1 = g.clone_names().on("Sheet1");
+    assert_eq!(ev(&mut on1, "Y"), "#NAME?");
+    let mut on2 = g.clone_names().on("Sheet2");
+    assert_eq!(ev(&mut on2, "Y"), "#NAME?");
+    // The sheet's own X is still read where the formula names it.
+    assert_eq!(ev(&mut on1, "X*10"), "10");
+    assert_eq!(ev(&mut on2, "X*10"), "20");
+    // A workbook name inside a workbook name's text.
+    let mut g = Grid::default()
+        .name("", "Rate", "0.5")
+        .name("", "Twice", "Rate*2")
+        .name("Sheet1", "Rate", "7");
+    assert_eq!(ev(&mut g, "Twice"), "1");
+    assert_eq!(ev(&mut g, "Sheet1!Twice"), "1");
+}
+
+/// The sheet half of ruling G 4, as the design note proposes; round 2's
+/// probe reads it.
+#[test]
+fn a_name_inside_a_sheets_names_text_is_read_from_that_sheet() {
+    let mut g = Grid::default()
+        .name("Sheet1", "Z", "X*10")
+        .name("Sheet1", "X", "1")
+        .name("Sheet2", "X", "2")
+        .name("", "X", "3");
+    assert_eq!(ev(&mut g, "Sheet1!Z"), "10");
+    // From a cell on Sheet2, Sheet1's Z still reads Sheet1's X.
+    let mut on2 = g.clone_names().on("Sheet2");
+    assert_eq!(ev(&mut on2, "Sheet1!Z"), "10");
+    // A sheet's name inside whose text no sheet's name of that sheet is
+    // found reads the workbook's.
+    let mut g = Grid::default()
+        .name("Sheet1", "Z", "W*10")
+        .name("Sheet2", "W", "2")
+        .name("", "W", "3");
+    assert_eq!(ev(&mut g, "Sheet1!Z"), "30");
+}

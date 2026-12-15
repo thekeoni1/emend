@@ -17,6 +17,15 @@
 //!   the calling cell's sheet. A qualifier of another workbook, of a range
 //!   of sheets or of no sheet is refused as [`Class::Name`]; a deleted
 //!   sheet's (`#REF!Name`) is `#REF!`.
+//! - A name with no qualifier inside a name's text is looked up in the
+//!   scope of the name that holds it (`specs/0066` ruling G 4): inside a
+//!   workbook name's text among the workbook's names alone
+//!   ([`Cells::workbook_name`]); inside a sheet's name's text as from that
+//!   sheet, its names before the workbook's. Which of the two a name is,
+//!   the caller says ([`Cells::name_is_the_sheets`]); when it does not
+//!   say, such a name is refused as [`Class::Name`] when reached. Excel
+//!   gave `#NAME?` for a workbook name whose text names a name only sheets
+//!   hold (round 1 of part 6's check); the sheet half is not yet read.
 //! - A text the parser refuses is refused as [`Class::Name`] when the name
 //!   is reached.
 //! - Names nest to [`MAX_DEPTH`] deep: a name is refused when a chain of
@@ -40,6 +49,8 @@
 //!   quadratic (planning's ruling H 3).
 //!
 //! [`Class::Name`]: super::Class::Name
+//! [`Cells::workbook_name`]: super::Cells::workbook_name
+//! [`Cells::name_is_the_sheets`]: super::Cells::name_is_the_sheets
 
 use std::collections::{HashMap, HashSet};
 
@@ -59,9 +70,27 @@ pub const MAX_NAMES: usize = 4096;
 /// read k^16 times.
 pub const MAX_READS: usize = 4096;
 
-/// A name's key: its sheet (workbook index and name in lower case) and its
-/// name in upper case.
-type Key = (Option<(Option<u32>, String)>, String);
+/// Where a name is looked up (`specs/0066` ruling G 4).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Scope {
+    /// From the calling cell's sheet: its names, then the workbook's.
+    Calling,
+    /// From a sheet (workbook index and name in lower case): its names,
+    /// then the workbook's.
+    Sheet(Option<u32>, String),
+    /// The workbook's names alone.
+    Workbook,
+    /// Not known: the caller did not say whether the holding name is its
+    /// sheet's. A name looked up here is refused.
+    Unknown,
+}
+
+/// A name's key: where it is looked up, and its name in upper case.
+type Key = (Scope, String);
+
+/// Where a name with no qualifier in a text is looked up, and the sheet it
+/// is asked with.
+type Within = (Scope, Option<Sheet>);
 
 /// What a name gives.
 pub(crate) enum State {
@@ -80,6 +109,8 @@ pub(crate) enum State {
 /// The names a formula reaches, each asked once.
 pub(crate) struct Names {
     entries: Vec<(Key, State)>,
+    /// Where a name with no qualifier in each entry's text is looked up.
+    inner: Vec<Within>,
     /// Each entry's place in `entries`, by its key (ruling H 3).
     by_key: HashMap<Key, usize>,
     /// Each entry's form in a place Excel reads as an array: (admitted
@@ -87,11 +118,20 @@ pub(crate) struct Names {
     forms: Vec<(bool, bool)>,
 }
 
-fn key(sheet: Option<&Sheet>, name: &str) -> Key {
-    (
-        sheet.map(|s| (s.workbook, s.name.to_lowercase())),
-        name.to_uppercase(),
-    )
+/// Where a name is looked up: the sheet its qualifier names, or else the
+/// holding text's scope (the formula's own: the calling cell's sheet).
+fn locate(holder: Option<&Within>, sheet: Option<&Sheet>) -> Within {
+    match sheet {
+        Some(s) => (
+            Scope::Sheet(s.workbook, s.name.to_lowercase()),
+            Some(s.clone()),
+        ),
+        None => holder.cloned().unwrap_or((Scope::Calling, None)),
+    }
+}
+
+fn key(within: &Within, name: &str) -> Key {
+    (within.0.clone(), name.to_uppercase())
 }
 
 /// Whether a name's qualifier is one the caller is asked about: none, or
@@ -129,12 +169,14 @@ fn names_in(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
     found
 }
 
-/// The names of [`names_in`], each once, by its key (ruling H 3).
-fn distinct_names_in(expr: &Expr) -> Vec<(Option<Sheet>, String)> {
+/// The names of [`names_in`], each once, by its key (ruling H 3), each with
+/// where it is looked up from a text of the scope `holder`.
+fn distinct_names_in(expr: &Expr, holder: Option<&Within>) -> Vec<(Within, String)> {
     let mut seen = HashSet::new();
     names_in(expr)
         .into_iter()
-        .filter(|(sheet, written)| seen.insert(key(sheet.as_ref(), written)))
+        .map(|(sheet, written)| (locate(holder, sheet.as_ref()), written))
+        .filter(|(within, written)| seen.insert(key(within, written)))
         .collect()
 }
 
@@ -168,37 +210,65 @@ impl Names {
     /// and refuses the names past the depth or that reach themselves.
     pub(crate) fn resolve<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Names {
         let mut entries: Vec<(Key, State)> = Vec::new();
+        let mut inner: Vec<Within> = Vec::new();
         let mut by_key: HashMap<Key, usize> = HashMap::new();
-        let mut queue = distinct_names_in(&formula.expr);
+        let mut queue = distinct_names_in(&formula.expr, None);
         let mut head = 0;
-        while let Some((sheet, written)) = queue.get(head).cloned() {
+        while let Some((within, written)) = queue.get(head).cloned() {
             head += 1;
-            let k = key(sheet.as_ref(), &written);
+            let k = key(&within, &written);
             if by_key.contains_key(&k) {
                 continue;
             }
             by_key.insert(k.clone(), entries.len());
-            if entries.len() >= MAX_NAMES {
-                entries.push((k, State::Refused));
-                continue;
-            }
-            let state = match cells.name(sheet.as_ref(), &written) {
-                None => State::Missing,
-                Some(text) => match parser::parse(&text) {
+            let (scope, sheet) = &within;
+            let text = match scope {
+                _ if entries.len() >= MAX_NAMES => Err(()),
+                Scope::Unknown => Err(()),
+                Scope::Workbook => Ok(cells.workbook_name(&written)),
+                Scope::Calling | Scope::Sheet(..) => Ok(cells.name(sheet.as_ref(), &written)),
+            };
+            let state = match text {
+                Err(()) => State::Refused,
+                Ok(None) => State::Missing,
+                Ok(Some(text)) => match parser::parse(&text) {
                     Err(_) => State::Refused,
-                    Ok(formula) => {
-                        queue.extend(distinct_names_in(&formula.expr));
-                        State::Body {
-                            relative: relative(&formula.expr),
-                            formula: Box::new(formula),
-                        }
-                    }
+                    Ok(formula) => State::Body {
+                        relative: relative(&formula.expr),
+                        formula: Box::new(formula),
+                    },
                 },
             };
+            // Where a name with no qualifier in this name's text is looked
+            // up: a workbook name's text among the workbook's names alone, a
+            // sheet's name's text from that sheet (ruling G 4).
+            let holds = match (&state, scope) {
+                (State::Body { .. }, Scope::Workbook) => (Scope::Workbook, None),
+                (State::Body { .. }, Scope::Calling | Scope::Sheet(..)) => {
+                    match cells.name_is_the_sheets(sheet.as_ref(), &written) {
+                        Some(true) => within.clone(),
+                        Some(false) => (Scope::Workbook, None),
+                        None => (Scope::Unknown, None),
+                    }
+                }
+                _ => (Scope::Unknown, None),
+            };
+            if let State::Body { formula, .. } = &state {
+                queue.extend(distinct_names_in(&formula.expr, Some(&holds)));
+            }
+            // A workbook name found from a sheet is the same entry when a
+            // workbook name's text names it.
+            if holds.0 == Scope::Workbook && *scope != Scope::Workbook {
+                by_key
+                    .entry((Scope::Workbook, written.to_uppercase()))
+                    .or_insert(entries.len());
+            }
             entries.push((k, state));
+            inner.push(holds);
         }
         let mut names = Names {
             entries,
+            inner,
             by_key,
             forms: Vec::new(),
         };
@@ -217,11 +287,14 @@ impl Names {
         let children: Vec<Vec<usize>> = self
             .entries
             .iter()
-            .map(|(_, state)| match state {
-                State::Body { formula, .. } => distinct_names_in(&formula.expr)
-                    .iter()
-                    .filter_map(|(s, w)| self.index(s.as_ref(), w))
-                    .collect(),
+            .enumerate()
+            .map(|(v, (_, state))| match state {
+                State::Body { formula, .. } => {
+                    distinct_names_in(&formula.expr, Some(&self.inner[v]))
+                        .iter()
+                        .filter_map(|(within, w)| self.by_key.get(&key(within, w)).copied())
+                        .collect()
+                }
                 _ => Vec::new(),
             })
             .collect();
@@ -317,7 +390,7 @@ impl Names {
         for &v in &order {
             if let State::Body { formula, .. } = &self.entries[v].1 {
                 let lookup = |s: Option<&Sheet>, w: &str| {
-                    self.index(s, w).map_or((true, true), |i| forms[i])
+                    self.index(Some(v), s, w).map_or((true, true), |i| forms[i])
                 };
                 let form = (
                     super::read_as_array(&formula.expr, &lookup),
@@ -329,21 +402,48 @@ impl Names {
         self.forms = forms;
     }
 
-    fn index(&self, sheet: Option<&Sheet>, name: &str) -> Option<usize> {
-        self.by_key.get(&key(sheet, name)).copied()
+    /// The entry of a name written with the qualifier `sheet` in a text:
+    /// the formula's own (`within` `None`) or the text of the entry
+    /// `within`.
+    pub(crate) fn index(
+        &self,
+        within: Option<usize>,
+        sheet: Option<&Sheet>,
+        name: &str,
+    ) -> Option<usize> {
+        let holder = within.map(|i| &self.inner[i]);
+        self.by_key.get(&key(&locate(holder, sheet), name)).copied()
     }
 
     /// A name's form in a place Excel reads as an array: (admitted there,
     /// holds no reference); a name not asked is refused when reached, and
     /// passes here.
-    pub(crate) fn form(&self, sheet: Option<&Sheet>, name: &str) -> (bool, bool) {
-        self.index(sheet, name)
+    pub(crate) fn form(
+        &self,
+        within: Option<usize>,
+        sheet: Option<&Sheet>,
+        name: &str,
+    ) -> (bool, bool) {
+        self.index(within, sheet, name)
             .map_or((true, true), |i| self.forms[i])
     }
 
-    /// What a name gives; `None` for a name not asked (not expected).
+    /// What the entry `i` gives.
+    pub(crate) fn state(&self, i: usize) -> &State {
+        &self.entries[i].1
+    }
+
+    /// What a name gives, as the formula's own text reads it or else as a
+    /// workbook name's text does; `None` for a name not asked.
+    #[cfg(test)]
     pub(crate) fn get(&self, sheet: Option<&Sheet>, name: &str) -> Option<&State> {
-        self.index(sheet, name).map(|i| &self.entries[i].1)
+        self.index(None, sheet, name)
+            .or_else(|| {
+                self.by_key
+                    .get(&(Scope::Workbook, name.to_uppercase()))
+                    .copied()
+            })
+            .map(|i| self.state(i))
     }
 }
 
