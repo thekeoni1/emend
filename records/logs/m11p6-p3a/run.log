@@ -1,0 +1,2489 @@
+# M11 part 6 P3a, run log (specs/0066-excel-check-and-release-0-3-0.md, ruling G)
+# run started 2026-12-15T21:07:24Z
+# root: <run> stands for this run's directory under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/m11p6-p3a
+# root: <target-root> stands for <run>/target
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <corpus> stands for the private corpus directory the maintainer names; read by calc-survey, merged-cells.py and for sha256
+# root: <stage-root> stands for the directory the stage and its zip are written in
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3a-run.sh gate dd9cb97 <corpus> <stage-root>
+# script sha256: 5c23c03387b1d8ebcf19d737ab189137a5aae6431c9a43a5954b8395a412f849
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 11 part 6 P3a (specs/0066-excel-check-and-release-0-3-0.md,
+#     # planning's ruling G and the P3a brief), the run without Excel. Built on
+#     # P2's driver (records/logs/m11p6-p2). It pushes nothing and changes nothing
+#     # in the repository: it reads <repo>, the corpus and the P2 and P3 records,
+#     # writes under <run>, and writes the stage and its zip under the stage root.
+#     #
+#     # Usage: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3a-run.sh gate <head> <corpus> <stage root>
+#     #
+#     # It covers: the ten commits on the P3 record and what each holds (the doc
+#     # commit by rule GN, with the hashes taken before it); the gate on both
+#     # targets; the tests of G 2 to G 5 by name on both targets, the generator's,
+#     # calc-survey's and the comparison's tests; two generations of round 2's
+#     # set, byte-identical, and each count the generator prints (G 7); every
+#     # output against its input, entry by entry; every input and output opened by
+#     # LibreOffice by the pinned image with no network; the comparison's eighteen
+#     # controls (G 8), an identity run, and round 1's returned files classed again
+#     # by the new comparison (information); the opener's repair retry by its text
+#     # (its parse check is not made here: G 8); the corpus measure of G 10, part
+#     # 5's --compare and --whole at the tree before P3a's code (02f701f with the
+#     # cell sink applied) and at HEAD, joined cell by cell and printed by count;
+#     # the stage and its zip; the text scans, the privacy scan, the tree clean at
+#     # the start and the end; whether a library crate of the core changed.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output; every line the script prints begins "# ". A check
+#     # prints "# <what>: as-expected" or "# <what>: no"; a control "# control:
+#     # <what>: ..."; "# FINDING: ..." is a result to report, not a failure of the
+#     # script; "# info: ..." gates nothing. The roots <run>, <phase>, <repo>,
+#     # <corpus>, <stage-root>, <target-root> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<run> m11p6-p3a-run.sh gate <head> <corpus> <stage root>"
+#     [ "$#" -eq 4 ] && [ "$1" = gate ] || { echo "$USAGE" >&2; exit 2; }
+#     HEAD_ARG=$2
+#     CORPUS=$(readlink -f "$3")
+#     STAGE_ROOT=$(readlink -f "$4")
+#     [ -d "$STAGE_ROOT" ] || { echo "the stage root is not a directory" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p6-p3a
+#     RUN=${RUN_DIR:?RUN_DIR names the run directory}
+#     [ ! -e "$RUN" ] || { echo "the run directory exists; each is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TARGET="$RUN/target"
+#     SELF=$(readlink -f "$0")
+#     readonly TRANS=$PHASE/scripts/transitions.py
+#     readonly MERGED=$PHASE/scripts/merged-cells.py
+#     readonly DOCHASHES=$PHASE/doc-hashes-before-commit.txt
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE=1e85fa0
+#     readonly OLD=02f701f
+#     readonly SINK_FIRST=eddd84b
+#     readonly AT='@'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     readonly LO_IMAGE_ID=3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1
+#     readonly LO_DIGEST=sha256:6ce8008ad50505701eaddf421e22b469d31a5701af1344739a25fde8a4fab484
+#     readonly LO_TIMEOUT_S=600
+#     readonly LO_ALLOWED='Warning: failed to launch javaldx - java may not function correctly'
+#     readonly SUBJECTS=(
+#       "M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP)"
+#       "M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2)"
+#       "M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2)"
+#       "M11 part 6 P3a: a merged range is read as any other area (0066 G 3)"
+#       "M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4)"
+#       "M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5)"
+#       "M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7)"
+#       "M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8)"
+#       "M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10)"
+#       "M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10)"
+#     )
+#     readonly WANT_COUNT=10
+#     readonly FILES=(
+#       "ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md "
+#       "crates/emend-calc/src/eval/numeric.rs crates/emend-calc/src/eval/numeric/tests.rs tools/calc-survey/src/harness/tests.rs tools/calc-survey/tests/fixtures/README.md tools/calc-survey/tests/fixtures/recalc-control-3.xlsx "
+#       "crates/emend-calc/src/eval/numeric/tests.rs "
+#       "crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/aggregate.rs crates/emend-calc/src/eval/area.rs crates/emend-calc/src/eval/tests.rs crates/emend-calc/src/recalc.rs crates/emend-calc/src/recalc/book.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/tests.rs tools/calc-survey/src/compare/whole.rs "
+#       "crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/names.rs crates/emend-calc/src/eval/names/tests.rs crates/emend-calc/src/eval/tests.rs crates/emend-calc/src/graph.rs crates/emend-calc/src/graph/tests.rs crates/emend-calc/src/recalc.rs crates/emend-calc/src/recalc/book.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/whole.rs "
+#       "crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/area.rs crates/emend-calc/src/eval/dates/tests.rs crates/emend-calc/src/eval/names.rs crates/emend-calc/src/eval/names/tests.rs crates/emend-calc/src/eval/tests.rs "
+#       "tools/excel-set/src/m11.rs tools/excel-set/src/m11/items.rs tools/excel-set/src/m11/tests.rs "
+#       "scripts/excel-check-compare-test.py scripts/excel-check-compare.py scripts/excel-check-open.ps1 "
+#       "tools/calc-survey/src/cells.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/whole.rs tools/calc-survey/src/main.rs "
+#       "tools/calc-survey/src/cells.rs "
+#     )
+#     readonly GN1="specs/0066-excel-check-and-release-0-3-0.md bc62c48a6f8ad5668f5540f055d61771eb9b84c30acbf8b3f408f60736c8658b|ROADMAP.md 271ff59c184b980c65a00184ea3038047c982591b6f0bdd9f157aa611e8e88ee"
+#     readonly G_TESTS="eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name eval::names::tests::a_name_inside_a_sheets_names_text_is_read_from_that_sheet eval::names::tests::an_area_reduced_inside_a_names_text_is_refused eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text"
+#     readonly CALC_TESTS=228
+#     readonly GEN_TESTS="m11::tests::no_probe_reads_a_cell_that_holds_another_cases_formula m11::tests::r85s_inputs_read_back_as_the_doubles_meant m11::tests::the_set_is_made_twice_the_same m11::tests::no_result_is_the_sentinel_and_every_case_has_its_lines m11::tests::every_input_formula_holds_the_sentinel_or_a_given_value m11::tests::every_function_and_rule_item_is_in_the_set"
+#     readonly GEN_COUNT=18
+#     readonly SURVEY_TESTS=112
+#     readonly COMPARE_OK=56
+#     readonly GEN_OUT="m11 set: 175 workbooks (cycle 3, eye 5, function 2, probe 147, prompt 2, recalc 13, rule 3), 1045 cases (cycle 7, eye 5, function 350, probe 179, prompt 3, recalc 335, rule 166), 18 edits|probe split: functions.xlsx | F06 t-ev | 24|probe split: functions.xlsx | F12 t-aggregate | 12|probe split: functions.xlsx | F14 t-criteria | 44|probe split: functions.xlsx | F18 t-lookup | 32|probe split: rules.xlsx | R14 | 4|probe split: rules.xlsx | R16 | 3|probe split: rules.xlsx | R17 | 6|probe split: rules.xlsx | R28 | 2|probe split: rules.xlsx | R37 | 3|probe split: rules.xlsx | R86 | 7|probe split: total 137|new probe: probe-R41.xlsx | 2|new probe: probe-R71.xlsx | 2|new probe: probe-R72.xlsx | 2|new probe: probe-R85.xlsx | 30|new probe: probe-R66b.xlsx | 1|new probe: probe-R66c.xlsx | 1|new probe: probe-R66d.xlsx | 1|new probe: probe-R67b.xlsx | 1|new probe: probe-R66e.xlsx | 1|new probe: probe-R66f.xlsx | 1|new probe: total 42 in 10 workbooks|input formulas carried: 54 in 54 probes|cases: 1045 = 1003 of the earlier set + 42 new|"
+#     readonly N_BOOKS=175
+#     readonly N_CASES=1045
+#     readonly N_GEN_FILES=356
+#     readonly P2REC=records/logs/m11p6-p2
+#     readonly P3REC=records/logs/m11p6-p3
+#     readonly P5REC=records/logs/m11p5-p4b
+#     # The entries an output may differ from its input in: a sheet's values, the
+#     # workbook part's flag, the chain dropped with its relationship and type.
+#     readonly ALLOWED_RE='^(changed:xl/worksheets/sheet[0-9]+[.]xml|changed:xl/workbook[.]xml|dropped:xl/calcChain[.]xml|changed:\[Content_Types\][.]xml|changed:xl/_rels/workbook[.]xml[.]rels)$'
+#     EMDASH=$(printf '\342\200\224')
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     # quiet: as run, but the output is not printed (a file of corpus positions
+#     # or a long listing); its line count is.
+#     quiet() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*} (output to a file, not printed: $(basename "$f"))"
+#       "$@" >"$f" 2>"$f.err"
+#       RC=$?
+#       note "exit $RC; $(wc -l <"$f" | tr -d ' ') lines; stderr lines $(wc -l <"$f.err" | tr -d ' ')"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     nonascii_bytes() {
+#       [ -s "$1" ] || { echo "empty or missing"; return; }
+#       tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '
+#     }
+#     trailers_ok() {
+#       [ "$(grep -c '^Co-Authored-By:' "$1")" = 1 ] &&
+#         [ "$(grep -c '^Claude-Session:' "$1")" = 0 ] &&
+#         [ "$(sed -e '/^$/d' "$1" | tail -n 1)" = "$COAUTH" ]
+#     }
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     passed_names() { sed -n -E 's/^test (.*) \.\.\. ok$/\1/p' "$1" | sort; }
+#     result_count() { sed -n -E 's/^test result: ok\. ([0-9]+) passed;.*/\1/p' "$1" | head -n 1; }
+#     touched() { awk -F '\t' '$1 == "entry" && $3 != "identical" { print $3 ":" $2 }' "$1" | sort; }
+#     
+#     header() {
+#       note "M11 part 6 P3a, run log (specs/0066-excel-check-and-release-0-3-0.md, ruling G)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <run> stands for this run's directory under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m11p6-p3a"
+#       note "root: <target-root> stands for <run>/target"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <corpus> stands for the private corpus directory the maintainer names; read by calc-survey, merged-cells.py and for sha256"
+#       note "root: <stage-root> stands for the directory the stage and its zip are written in"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3a-run.sh gate $HEAD_ARG <corpus> <stage-root>"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       local h
+#       for h in "$TRANS" "$MERGED"; do
+#         note "the helper <phase>/scripts/${h##*/}, sha256 $(sha256sum <"$h" | cut -d' ' -f1), as run:"
+#         sed 's/^/#     /' "$h"
+#       done
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       run "$RUN/toolchain" bash -c 'rustc --version; cargo --version; python3 --version; podman --version'
+#       SHOW="command -v pwsh powershell powershell.exe"
+#       run "$RUN/pwsh" bash -c 'command -v pwsh powershell powershell.exe; true'
+#       note "what PowerShell this machine reaches is printed above; there is no Excel here, and this script runs neither PowerShell nor the opener (its parse check is made once on the Windows host, G 8)"
+#     }
+#     
+#     commits() {
+#       note "## HEAD and the commits on $BASE (the P3 record)"
+#       TOP=$(git rev-parse --verify "$HEAD_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       check "HEAD is the argument" same "$(git rev-parse HEAD)" "$TOP"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       run "$RUN/range" git log --reverse --format='%h %p %s' "$BASE..$TOP"
+#       check "the range $BASE..HEAD holds exactly $WANT_COUNT commits" same "$(git rev-list --count "$BASE..$TOP")" "$WANT_COUNT"
+#       check "the range is a straight line" same "$(git rev-list --min-parents=2 "$BASE..$TOP" | wc -l | tr -d ' ')" 0
+#       check "the base is the P3 record's commit" same "$(git log -1 --format=%s "$BASE")" "M11 part 6 P3 record: round 1 as it came back, the comparison, run log, check"
+#       mapfile -t LIST < <(git rev-list --reverse "$BASE..$TOP")
+#       local i c s
+#       for i in "${!SUBJECTS[@]}"; do
+#         c=${LIST[$i]:-none}
+#         s=$(git rev-parse --short=7 "$c" 2>/dev/null || echo none)
+#         check "commit $((i + 1)) ($s) has the subject: ${SUBJECTS[$i]}" same "$(git log -1 --format=%s "$c" 2>/dev/null)" "${SUBJECTS[$i]}"
+#         run "$RUN/files-$i" git diff --name-only "$c^" "$c"
+#         check "commit $((i + 1)) ($s) names exactly: ${FILES[$i]}" same "$(names "$RUN/files-$i")" "${FILES[$i]}"
+#         run "$RUN/msg-$i" git log -1 --format=%B "$c"
+#         check "commit $((i + 1)) ($s) message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg-$i")" 0
+#         check "commit $((i + 1)) ($s) message: one Co-Authored-By line, last, no Claude-Session line" trailers_ok "$RUN/msg-$i"
+#         check "commit $((i + 1)) ($s) message: no line but the trailer looks like a trailer" same "$(grep -c -E '^[A-Za-z-]+:' "$RUN/msg-$i")" 1
+#       done
+#       check "commit 1 is $OLD, the tree before P3a's code" same "$(git rev-parse --short=7 "${LIST[0]}")" "$OLD"
+#       local pair f h
+#       IFS='|' read -r -a pair <<<"$GN1"
+#       for f in "${pair[@]}"; do
+#         h=${f##* }; f=${f% *}
+#         check "commit 1 names $f with its blob's sha256 (rule GN)" gn_ok "${LIST[0]}" "$f"
+#         check "and that blob is the one planning named" same "$(git show "${LIST[0]}:$f" | sha256sum | cut -d' ' -f1)" "$h"
+#       done
+#       accept "the GN check refuses a path the message does not name" not gn_ok "${LIST[0]}" README.md
+#       SHOW="cat <phase>/doc-hashes-before-commit.txt"
+#       run "$RUN/doc-hashes" cat "$DOCHASHES"
+#       check "the hashes taken before the doc commit are planning's two" same "$(awk '$1 ~ /^[0-9a-f]{64}$/ { print $1 }' "$RUN/doc-hashes" | LC_ALL=C sort | tr '\n' ' ')" "271ff59c184b980c65a00184ea3038047c982591b6f0bdd9f157aa611e8e88ee bc62c48a6f8ad5668f5540f055d61771eb9b84c30acbf8b3f408f60736c8658b "
+#       SHOW="git diff --name-only $BASE HEAD -- crates/emend"
+#       run "$RUN/core-files" git diff --name-only "$BASE" "$TOP" -- crates/emend
+#       check "no file of the core (crates/emend) changed; the core's budget is not measured" same "$(bytes_of "$RUN/core-files")" 0
+#       run "$RUN/lock-diff" git diff "$BASE" "$TOP" -- Cargo.lock Cargo.toml
+#       check "Cargo.lock and the workspace manifest do not change" same "$(bytes_of "$RUN/lock-diff")" 0
+#     }
+#     
+#     gate_run() {
+#       note "## the gate at HEAD, both targets (scripts/check.sh)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/check.sh"
+#       run "$RUN/gate" env CARGO_TARGET_DIR="$TARGET" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$RUN/gate")" 9
+#     }
+#     
+#     tests_run() {
+#       note "## the tests of G 2 to G 5 by name, both targets; the generator's, calc-survey's and the comparison's"
+#       local t tgt label
+#       for tgt in host i686-unknown-linux-musl; do
+#         label=$tgt
+#         if [ "$tgt" = host ]; then
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p emend-calc --lib"
+#           run "$RUN/test-calc-$label" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p emend-calc --lib
+#         else
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p emend-calc --lib --target $tgt"
+#           run "$RUN/test-calc-$label" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p emend-calc --lib --target "$tgt"
+#         fi
+#         check "emend-calc's tests on $label exit 0, $CALC_TESTS passed" same "$RC:$(result_count "$RUN/test-calc-$label")" "0:$CALC_TESTS"
+#         for t in $G_TESTS; do
+#           check "$t passes on $label" grep -q -x -F "$t" <(passed_names "$RUN/test-calc-$label")
+#         done
+#       done
+#       for tgt in host i686-unknown-linux-musl; do
+#         if [ "$tgt" = host ]; then
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set"
+#           run "$RUN/test-gen-$tgt" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p excel-set
+#         else
+#           SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set --target $tgt"
+#           run "$RUN/test-gen-$tgt" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p excel-set --target "$tgt"
+#         fi
+#         check "the generator's tests on $tgt exit 0, $GEN_COUNT passed" same "$RC:$(result_count "$RUN/test-gen-$tgt")" "0:$GEN_COUNT"
+#         for t in $GEN_TESTS; do
+#           check "$t passes on $tgt" grep -q -x -F "$t" <(passed_names "$RUN/test-gen-$tgt")
+#         done
+#       done
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked -p calc-survey"
+#       run "$RUN/test-survey" env CARGO_TARGET_DIR="$TARGET" cargo test --locked -p calc-survey
+#       check "calc-survey's tests exit 0, $SURVEY_TESTS passed, the cell sink's among them" same "$RC:$(result_count "$RUN/test-survey"):$(passed_names "$RUN/test-survey" | grep -c -x 'cells::tests::a_line_holds_eight_fields_and_no_sheet_name')" "0:$SURVEY_TESTS:1"
+#       SHOW="python3 -I -B scripts/excel-check-compare-test.py"
+#       run "$RUN/test-compare" python3 -I -B scripts/excel-check-compare-test.py
+#       check "the comparison's test exits 0, PASS, $COMPARE_OK ok and no FAIL" same "$RC $(tail -n 1 "$RUN/test-compare") $(grep -c '^ok ' "$RUN/test-compare") $(grep -c '^FAIL ' "$RUN/test-compare")" "0 excel-check-compare-test: PASS $COMPARE_OK 0"
+#     }
+#     
+#     gen_run() {
+#       note "## two generations of round 2's set (G 7)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p excel-set -p xlsx-diff -p calc-survey"
+#       run "$RUN/build-tools" env CARGO_TARGET_DIR="$TARGET" cargo build --locked --release -p excel-set -p xlsx-diff -p calc-survey
+#       check "the tools build" same "$RC" 0
+#       GEN=$TARGET/release/excel-set
+#       XD=$TARGET/release/xlsx-diff
+#       local g
+#       for g in 1 2; do
+#         SHOW="<target-root>/release/excel-set m11 <run>/gen-$g"
+#         run "$RUN/gen-$g.out" "$GEN" m11 "$RUN/gen-$g"
+#         check "generation $g exits 0 and prints each count as expected (G 7)" same "$RC $(tr '\n' '|' <"$RUN/gen-$g.out")" "0 $GEN_OUT"
+#         SHOW="(cd <run>/gen-$g && find . -type f | sort | xargs sha256sum) (not printed)"
+#         quiet "$RUN/gen-$g.sha" bash -c 'cd "$1" && find . -type f | LC_ALL=C sort | xargs sha256sum' _ "$RUN/gen-$g"
+#       done
+#       check "the two generations hold the same $N_GEN_FILES files, byte for byte by sha256" eval 'cmp -s "$RUN/gen-1.sha" "$RUN/gen-2.sha" && [ "$(wc -l <"$RUN/gen-1.sha")" = "$N_GEN_FILES" ]'
+#       SET=$RUN/gen-1
+#       note "the six text files of the set by sha256:"
+#       grep -v -E ' \./files/' "$RUN/gen-1.sha" | sed 's/^/#   /'
+#       check "the manifest's first line names the set (# set m11) and its header follows" same "$(head -n 2 "$SET/manifest.tsv" | tr '\n' '|')" "# set m11|case	file	group	built	sheet	cell	edits|"
+#       SHOW="tail -n +3 <run>/gen-1/manifest.tsv | cut -f2,3,4,7 | sort -u (not printed)"
+#       quiet "$RUN/books" bash -c 'tail -n +3 "$1/manifest.tsv" | cut -f2,3,4,7 | LC_ALL=C sort -u' _ "$SET"
+#       check "the manifest names $N_BOOKS files, each with one group, one built and one edits value" same "$(wc -l <"$RUN/books" | tr -d ' ') $(cut -f1 "$RUN/books" | sort -u | wc -l | tr -d ' ')" "$N_BOOKS $N_BOOKS"
+#       check "every file the manifest names is in files/input and files/output" eval '( for f in $(cut -f1 "$RUN/books"); do [ -f "$SET/files/input/$f" ] && [ -f "$SET/files/output/$f" ] || exit 1; done )'
+#       check "and the two directories hold those files alone" same "$(ls "$SET/files/input" | wc -l | tr -d ' ') $(ls "$SET/files/output" | wc -l | tr -d ' ')" "$N_BOOKS $N_BOOKS"
+#       SHOW="cut -f2 <books> | sort | uniq -c"
+#       run "$RUN/groups" bash -c 'cut -f2 "$1" | LC_ALL=C sort | uniq -c' _ "$RUN/books"
+#       check "the groups by file: cycle 3, eye 5, function 2, probe 147, prompt 2, recalc 13, rule 3" same "$(awk '{ print $2, $1 }' "$RUN/groups" | tr '\n' ',')" "cycle 3,eye 5,function 2,probe 147,prompt 2,recalc 13,rule 3,"
+#       check "the probe files are probe-<case>.xlsx for the 137 cases, and the ten new files" same "$(awk -F '\t' '$2 == "probe"' "$RUN/books" | cut -f1 | grep -c -E '^probe-[A-Za-z0-9]+\.xlsx$')" 147
+#       check "functions.xlsx no longer holds the four F sheets, nor rules.xlsx the six R sheets (G 7)" same "$(awk -F '\t' 'NR > 2 && ($2 == "functions.xlsx" || $2 == "rules.xlsx") && ($5 == "F06 t-ev" || $5 == "F12 t-aggregate" || $5 == "F14 t-criteria" || $5 == "F18 t-lookup" || $5 == "R14" || $5 == "R16" || $5 == "R17" || $5 == "R28" || $5 == "R37" || $5 == "R86")' "$SET/manifest.tsv" | wc -l | tr -d ' ')" 0
+#       check "the 1003 cases of round 1 are all in the set, by id (P2's cases.tsv)" same "$(comm -23 <(tail -n +2 "$P2REC/stage-cases.txt" | cut -f1 | LC_ALL=C sort) <(tail -n +2 "$SET/cases.tsv" | cut -f1 | LC_ALL=C sort) | wc -l | tr -d ' ')" 0
+#       check "each of them keeps its formula" same "$(join -t '	' <(tail -n +2 "$P2REC/stage-cases.txt" | cut -f1,6 | LC_ALL=C sort) <(tail -n +2 "$SET/cases.tsv" | cut -f1,6 | LC_ALL=C sort) | awk -F '\t' '$2 != $3' | wc -l | tr -d ' ')" 0
+#       SHOW="cut -f1,7 of the cases whose rule sentence changed from P2's cases.tsv"
+#       run "$RUN/rules-changed" bash -c 'join -t "	" <(tail -n +2 "$1" | cut -f1,7 | LC_ALL=C sort) <(tail -n +2 "$2" | cut -f1,7 | LC_ALL=C sort) | awk -F "\t" "\$2 != \$3 { print \$1 }"' _ "$P2REC/stage-cases.txt" "$SET/cases.tsv"
+#       check "the rule sentences that changed are R41a, R41b, R71a, R71b, R72a alone (G 3 to G 5)" same "$(tr '\n' ' ' <"$RUN/rules-changed")" "R41a R41b R71a R71b R72a "
+#       SHOW="tail -n +2 <run>/gen-1/edits.tsv | cut -f4 | sort | uniq -c"
+#       run "$RUN/edit-kinds" bash -c 'tail -n +2 "$1/edits.tsv" | cut -f4 | LC_ALL=C sort | uniq -c' _ "$SET"
+#       check "the edits are 18 of kinds n and f, as round 1's" same "$(awk '{ s += $1 } END { print s }' "$RUN/edit-kinds") $(awk '{ print $2 }' "$RUN/edit-kinds" | tr '\n' ' ')" "18 f n "
+#       check "edits.tsv is P2's, byte for byte" cmp -s "$SET/edits.tsv" "$P2REC/stage-edits.txt"
+#       SHOW="grep -c -P '\\tnot computed\\t' <run>/gen-1/results-emend.txt"
+#       run "$RUN/sentinel" grep -c -P '\tnot computed\t' "$SET/results-emend.txt"
+#       check "no result equals the sentinel (C 2)" same "$(cat "$RUN/sentinel")" 0
+#       check "the results hold one post line per case ($N_CASES)" same "$(grep -c -P '\tpost\t' "$SET/results-emend.txt")" "$N_CASES"
+#       SHOW="tail -n +2 <run>/gen-1/results-emend.txt | cut -f5,8 | sort | uniq -c"
+#       run "$RUN/classes" bash -c 'tail -n +2 "$1/results-emend.txt" | cut -f5,8 | LC_ALL=C sort | uniq -c' _ "$SET"
+#       SHOW="grep -P '^(R41|R66|R67|R71|R72)[a-z]\\t' <run>/gen-1/results-emend.txt (the generated set is fictional)"
+#       run "$RUN/new-rows" grep -P '^(R41|R66|R67|R71|R72)[a-z]\t' "$SET/results-emend.txt"
+#       check "R41a and R41b give #VALUE! and R41c is #VALUE! as before (G 3)" same "$(grep -P '^R41[abc]\t' "$SET/results-emend.txt" | cut -f6,7 | tr '\n' '|')" "e	#VALUE!|e	#VALUE!|e	#VALUE!|"
+#       check "R71a and R71b give #NAME? (G 4)" same "$(grep -P '^R71[ab]\t' "$SET/results-emend.txt" | cut -f6,7 | tr '\n' '|')" "e	#NAME?|e	#NAME?|"
+#       check "R72a is refused as name_area, never 4 (G 5)" same "$(grep -P '^R72a\t' "$SET/results-emend.txt" | cut -f6,8)" "-	refused:name_area"
+#       check "R72b (whole reference, F2) is 2 and R72c (F5) #VALUE! (G 5)" same "$(grep -P '^R72[bc]\t' "$SET/results-emend.txt" | cut -f6,7 | tr '\n' '|')" "n	2.0|e	#VALUE!|"
+#       SHOW="grep -P '^R84p001\\t' <run>/gen-1/results-emend.txt"
+#       run "$RUN/pmt-row" grep -P '^R84p001\t' "$SET/results-emend.txt"
+#       check "R84's PMT cell gives Excel's two doubles of round 1, pre and post (G 2)" same "$(cut -f5,7 "$RUN/pmt-row" | tr '\n' '|')" "pre	753.7704587978058|post	753.8006096161577|"
+#       SHOW="grep -c '____\$' <run>/gen-1/checklist.txt"
+#       run "$RUN/checklist-lines" grep -c '____$' "$SET/checklist.txt"
+#       check "the checklist holds 13 lines to fill, as round 1's" same "$(cat "$RUN/checklist-lines")" 13
+#       check "carried.tsv: 371 cases, all carried" same "$(awk -F '\t' 'NR > 1 && $6 ~ /^carried /' "$SET/carried.tsv" | wc -l | tr -d ' ') $(awk -F '\t' 'NR > 1 && $6 !~ /^carried /' "$SET/carried.tsv" | wc -l | tr -d ' ')" "371 0"
+#       check "manifest.tsv and edits.tsv hold no quote character (D 4)" same "$(cat "$SET/manifest.tsv" "$SET/edits.tsv" | grep -c '"')" 0
+#     }
+#     
+#     entries_run() {
+#       note "## every output against its input, entry by entry (tools/xlsx-diff)"
+#       local f got extra okn=0
+#       for f in $(cut -f1 "$RUN/books"); do
+#         "$XD" "$SET/files/input/$f" "$SET/files/output/$f" >"$RUN/diff-$f" 2>&1
+#         got=$(touched "$RUN/diff-$f" | tr '\n' ' ')
+#         extra=$(touched "$RUN/diff-$f" | grep -c -v -E "$ALLOWED_RE")
+#         if same "$extra" 0 && [ "$(awk -F "\t" '$1 == "archive" && $2 == "flagged" { print $3 }' "$RUN/diff-$f")" = 0 ] && [ "$(awk -F "\t" '$1 == "archive" && $2 == "added" { print $3 }' "$RUN/diff-$f")" = 0 ] && grep -q -x -F "archive	order_preserved	yes" "$RUN/diff-$f"; then
+#           okn=$((okn + 1))
+#         else
+#           finding "$f: an entry differs that the call should not touch, or an entry is flagged or added: [$got]"
+#         fi
+#       done
+#       note "\$ <target-root>/release/xlsx-diff <run>/gen-1/files/input/<file> <run>/gen-1/files/output/<file>, for each file (outputs not printed)"
+#       check "every output differs from its input in a sheet's values, the workbook's flag or the chain dropped alone, none flagged or added, order kept: $N_BOOKS files" same "$okn" "$N_BOOKS"
+#       SHOW="the entries that differ, over the $N_BOOKS files, by count"
+#       run "$RUN/touched-all" bash -c 'for f in "$@"; do awk -F "\t" "\$1 == \"entry\" && \$3 != \"identical\" { print \$3 \":\" \$2 }" "$f"; done | sed -E "s/sheet[0-9]+/sheetN/" | LC_ALL=C sort | uniq -c' _ "$RUN"/diff-*.xlsx
+#       printf 'entry\txl/worksheets/sheet1.xml\tchanged\nentry\txl/styles.xml\tchanged\nentry\txl/calcChain.xml\tdropped\n' >"$RUN/ctl-touched"
+#       accept "the reading refuses a planted change to the styles part and passes a sheet and the chain" same "$(touched "$RUN/ctl-touched" | grep -c -v -E "$ALLOWED_RE")" 1
+#     }
+#     
+#     LO_N=0
+#     lo_copy() {
+#       local label=$1 indir=$2 base=$3 copy=$4 rc name other written
+#       LO_N=$((LO_N + 1))
+#       name=emend-lo-m11p6p3a-$$-$LO_N
+#       timeout --signal=KILL "$LO_TIMEOUT_S" podman run --rm --name "$name" --network=none --userns=keep-id \
+#         -v "$indir":/in:ro -v "$RUN/lo/copies":/out "$LO_IMAGE_ID" \
+#         "macro:///Standard.Corpus.Convert(\"/in/$base\",\"/out/$copy\",\"Calc MS Excel 2007 XML\",\"\")" \
+#         </dev/null >"$RUN/lo/lo-$LO_N.out" 2>"$RUN/lo/lo-$LO_N.err" 3>&-
+#       rc=$?
+#       if [ "$rc" -eq 124 ] || [ "$rc" -ge 128 ]; then
+#         podman rm -f --time 0 "$name" </dev/null >"$RUN/lo/lo-$LO_N.rm" 2>&1 3>&-
+#       fi
+#       other=$(grep -v -x -F -e "$LO_ALLOWED" "$RUN/lo/lo-$LO_N.err" | grep -c .)
+#       if [ -s "$RUN/lo/copies/$copy" ]; then written=yes; else written=no; fi
+#       LO_LINE="lo: $label: exit $rc; copy written: $written; stderr lines other than the javaldx line: $other"
+#       LO_OK=0
+#       if [ "$rc" = 0 ] && [ "$written" = yes ] && [ "$other" = 0 ]; then LO_OK=1; fi
+#     }
+#     
+#     lo_run() {
+#       note "## LibreOffice: every input and output opened and copied by the pinned image, no network"
+#       note "plan: rootless podman, no elevation; the image by its id $LO_IMAGE_ID, digest $LO_DIGEST"
+#       SHOW="podman image inspect --format '{{.Id}}|{{.Digest}}' $LO_IMAGE_ID"
+#       run "$RUN/lo-image" podman image inspect --format '{{.Id}}|{{.Digest}}' "$LO_IMAGE_ID"
+#       check "the pinned image is present with its digest" same "$(cat "$RUN/lo-image")" "$LO_IMAGE_ID|$LO_DIGEST"
+#       mkdir -p "$RUN/lo/copies"
+#       local f stem side okc=0 notc=0 group
+#       note "\$ podman run --rm --network=none --userns=keep-id -v <dir>:/in:ro -v <run>/lo/copies:/out <image> macro:///Standard.Corpus.Convert(...), for each input and output; a line is printed for a file not opened"
+#       for f in $(cut -f1 "$RUN/books"); do
+#         stem=${f%.xlsx}
+#         group=$(awk -F '\t' -v f="$f" '$1 == f { print $2; exit }' "$RUN/books")
+#         for side in input output; do
+#           lo_copy "$side $f" "$SET/files/$side" "$f" "$stem-$side.xlsx"
+#           if [ "$LO_OK" = 1 ]; then
+#             okc=$((okc + 1))
+#           else
+#             notc=$((notc + 1))
+#             note "$LO_LINE"
+#             if [ "$group" = eye ]; then
+#               note "info: LibreOffice did not open $side $f, a file Excel would not write (A 3): recorded, no finding"
+#             else
+#               finding "LibreOffice did not open $side $f"
+#             fi
+#           fi
+#         done
+#       done
+#       note "LibreOffice opened and copied $okc of $((N_BOOKS * 2)) files; not $notc"
+#       check "LibreOffice ran once per file, $((N_BOOKS * 2)) times" same "$LO_N" "$((N_BOOKS * 2))"
+#       mkdir -p "$RUN/ctl-lo"
+#       printf 'not a workbook\n' >"$RUN/ctl-lo/bad.xlsx"
+#       lo_copy "control: a planted file that is not a workbook" "$RUN/ctl-lo" bad.xlsx bad-copy.xlsx
+#       note "$LO_LINE"
+#       accept "LibreOffice's open does not pass a planted file that is not a workbook" same "$LO_OK" 0
+#     }
+#     
+#     compare_run() {
+#       note "## the comparison's eighteen controls over the generated results (C 8, G 8)"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11-controls <run>/gen-1/results-emend.txt --manifest ... --cases ... --edits ..."
+#       run "$RUN/controls" python3 -I -B scripts/excel-check-compare.py set11-controls "$SET/results-emend.txt" --manifest "$SET/manifest.tsv" --cases "$SET/cases.tsv" --edits "$SET/edits.tsv"
+#       check "set11-controls exits 0 with eighteen controls, each yes" same "$RC $(grep -c -E '^control ([1-9]|1[0-8]) .*: yes$' "$RUN/controls") $(grep -c ': no$' "$RUN/controls")" "0 18 0"
+#       SHOW="python3 -I -B - <run>/gen-1/results-emend.txt <run>/identity.txt (a copy of emend's results as Excel's, refused cells given 0)"
+#       run "$RUN/identity-make" python3 -I -B -c '
+#     import sys
+#     src, out = sys.argv[1], sys.argv[2]
+#     lines = open(src, encoding="ascii").read().split("\n")
+#     w = ["case\tfile\tsheet\tcell\tphase\tkind\tvalue\tformula\tformula2\thasarray\thasspill\tmessage"]
+#     for l in lines[1:]:
+#         if not l:
+#             continue
+#         f = l.split("\t")
+#         kind, value = (f[5], f[6]) if f[5] != "-" else ("n", "0")
+#         w.append("\t".join(f[:5] + [kind, value, "", "", "False", "False", ""]))
+#     open(out, "x", encoding="ascii").write("\n".join(w) + "\n")
+#     print("identity lines %d" % (len(w) - 1))
+#     ' "$SET/results-emend.txt" "$RUN/identity.txt"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11 <run>/gen-1/results-emend.txt <run>/identity.txt --manifest ... --cases ... --edits ... --out <run>/identity-compare.tsv"
+#       run "$RUN/identity" python3 -I -B scripts/excel-check-compare.py set11 "$SET/results-emend.txt" "$RUN/identity.txt" --manifest "$SET/manifest.tsv" --cases "$SET/cases.tsv" --edits "$SET/edits.tsv" --out "$RUN/identity-compare.tsv"
+#       check "emend's results against themselves: exit 0, gate 0" eval '[ "$RC" = 0 ] && grep -q -E "; gate 0$" "$RUN/identity"'
+#       note "## round 1's returned files classed again by the new comparison: information (G 8)"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11 $P2REC/stage-results-emend.txt $P3REC/results-excel11.txt --manifest $P2REC/stage-manifest.txt --cases $P2REC/stage-cases.txt --edits $P2REC/stage-edits.txt --read11 $P3REC/results-read11.txt --out <run>/round1-again.tsv"
+#       run "$RUN/round1-again" python3 -I -B scripts/excel-check-compare.py set11 "$P2REC/stage-results-emend.txt" "$P3REC/results-excel11.txt" --manifest "$P2REC/stage-manifest.txt" --cases "$P2REC/stage-cases.txt" --edits "$P2REC/stage-edits.txt" --read11 "$P3REC/results-read11.txt" --out "$RUN/round1-again.tsv"
+#       check "it ran" same "$RC" 0
+#       check "round 1 again: R82a and R83a pre are created, missing and not_calculated are 0 (G 8, item d 1 and 2)" same "$(grep '^excel11 ' "$RUN/round1-again" | grep -o -E 'missing [0-9]+|not_calculated [0-9]+|created [0-9]+' | tr '\n' ',')|$(awk -F '\t' '$1 == "excel11" && $8 == "created" { print $2 "/" $7 }' "$RUN/round1-again.tsv" | LC_ALL=C sort | tr '\n' ' ')" "missing 0,not_calculated 0,created 2,|R82a/pre R83a/pre "
+#       check "round 1 again: R79c, R79d, R79d2 are refused (G 8, item d 2)" same "$(awk -F '\t' '$1 == "excel11" && ($2 == "R79c" || $2 == "R79d" || $2 == "R79d2") { print $2 "/" $8 }' "$RUN/round1-again.tsv" | tr '\n' ' ')" "R79c/refused R79d/refused R79d2/refused "
+#     }
+#     
+#     opener_run() {
+#       note "## the opener's repair retry, by its text (G 8, the design note's item c)"
+#       git show "$TOP:scripts/excel-check-open.ps1" >"$RUN/opener.ps1"
+#       SHOW="grep -n -E 'CorruptLoad|DisplayAlerts|repaired; first|; repair: ' <the opener at HEAD>"
+#       run "$RUN/opener-lines" grep -n -E 'CorruptLoad|DisplayAlerts|repaired; first|; repair: ' "$RUN/opener.ps1"
+#       check "the retry calls Workbooks.Open with fifteen arguments, CorruptLoad 1 the fifteenth" grep -q -F '$wb = $excel.Workbooks.Open($file, 0, $true, $none, $none, $none, $none, $none, $none, $none, $none, $none, $none, $none, 1)' "$RUN/opener.ps1"
+#       check "eleven Missing arguments stand between ReadOnly and CorruptLoad" same "$(grep -F 'Workbooks.Open($file, 0, $true, $none' "$RUN/opener.ps1" | grep -o -F '$none' | wc -l | tr -d ' ')" 11
+#       check "the retry sets DisplayAlerts off and back" eval 'grep -q -F "\$alerts = \$excel.DisplayAlerts" "$RUN/opener.ps1" && grep -q -F "\$excel.DisplayAlerts = \$alerts" "$RUN/opener.ps1"'
+#       check "a repaired file's lines carry 'repaired; first: ', and a failed retry's both messages" eval 'grep -q -F "\$repaired = \"repaired; first: \" + \$opened" "$RUN/opener.ps1" && grep -q -F "\$opened = \$opened + \"; repair: \"" "$RUN/opener.ps1"'
+#       SHOW="git diff $BASE HEAD -- scripts/excel-check-open.ps1 | grep -E '^-[^-]'"
+#       run "$RUN/opener-removed" bash -c 'git diff "$1" "$2" -- scripts/excel-check-open.ps1 | grep -E "^-[^-]"' _ "$BASE" "$TOP"
+#       check "the opener's change removes three lines alone, each replaced" same "$(wc -l <"$RUN/opener-removed" | tr -d ' ')" 3
+#       check "the opener holds no non-ASCII byte" same "$(nonascii_bytes "$RUN/opener.ps1")" 0
+#       SHOW="sha256sum <the opener at HEAD>"
+#       run "$RUN/opener-sha" bash -c 'sha256sum < "$1" | cut -d" " -f1' _ "$RUN/opener.ps1"
+#       note "info: the opener's parse check is made once, on this text, on the Windows host, after planning's word on the dry run (G 8 and G 11); it is not run here"
+#     }
+#     
+#     corpus_run() {
+#       note "## the corpus measure (G 10): part 5's --compare and --whole before P3a's code and at HEAD, joined cell by cell"
+#       local old=$RUN/old cor=$RUN/corpus side mode
+#       mkdir -p "$old" "$cor"
+#       SHOW="git archive $OLD | tar -x -C <run>/old"
+#       run "$RUN/old-archive" bash -c 'git archive "$1" | tar -x -C "$2"' _ "$OLD" "$old"
+#       check "the tree at $OLD is written" same "$RC" 0
+#       SHOW="git diff $SINK_FIRST^ HEAD -- tools/calc-survey > <run>/sink.patch; git diff --stat"
+#       run "$RUN/sink-stat" bash -c 'git diff "$1^" "$2" -- tools/calc-survey > "$3"; git diff --stat "$1^" "$2" -- tools/calc-survey' _ "$SINK_FIRST" "$TOP" "$RUN/sink.patch"
+#       check "the patch is the cell sink alone: cells.rs, main.rs, one count in compare.rs and whole.rs" same "$(git diff --name-only "$SINK_FIRST^" "$TOP" -- tools/calc-survey | tr '\n' ' ')" "tools/calc-survey/src/cells.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/whole.rs tools/calc-survey/src/main.rs "
+#       check "and adds lines alone" same "$(grep -c -E '^-[^-]' "$RUN/sink.patch")" 0
+#       SHOW="(cd <run>/old && git apply <run>/sink.patch)"
+#       run "$RUN/sink-apply" bash -c 'cd "$1" && git apply "$2"' _ "$old" "$RUN/sink.patch"
+#       check "the patch applies to the tree at $OLD" same "$RC" 0
+#       SHOW="diff -r <run>/old/crates <(git archive $OLD crates) (by git: the old tree's crates are $OLD's)"
+#       run "$RUN/old-crates" bash -c 'cd "$1" && git -C "$2" ls-tree -r --name-only "$3" -- crates | while read -r f; do cmp -s "$f" <(git -C "$2" show "$3:$f") || echo "differs: $f"; done' _ "$old" "$REPO" "$OLD"
+#       check "the old tree's crates are $OLD's, byte for byte" same "$(bytes_of "$RUN/old-crates")" 0
+#       SHOW="(cd <run>/old && CARGO_TARGET_DIR=<run>/target-old cargo build --locked --release -p calc-survey)"
+#       run "$RUN/build-old" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo build --locked --release -p calc-survey' _ "$old" "$RUN/target-old"
+#       check "calc-survey builds at the old tree" same "$RC" 0
+#       for side in old new; do
+#         local bin=$TARGET/release/calc-survey
+#         [ "$side" = old ] && bin=$RUN/target-old/release/calc-survey
+#         for mode in compare whole; do
+#           SHOW="CALC_SURVEY_CELLS=<run>/corpus/$side-$mode.cells <$side calc-survey> --$mode <corpus>"
+#           quiet "$cor/$side-$mode.out" env CALC_SURVEY_CELLS="$cor/$side-$mode.cells" "$bin" "--$mode" "$CORPUS"
+#           check "$side --$mode exits 0" same "$RC" 0
+#           note "$side --$mode, its summary lines:"
+#           grep -E '^summary	' "$cor/$side-$mode.out" | sed 's/^/#   /'
+#           note "$side --$mode: cell lines written $(wc -l <"$cor/$side-$mode.cells" | tr -d ' ')"
+#         done
+#       done
+#       check "the old --compare is part 5's record (P4b's compare.txt), byte for byte" cmp -s "$cor/old-compare.out" "$P5REC/compare.txt"
+#       check "the old --whole is part 5's record (P4b's whole.txt), byte for byte" cmp -s "$cor/old-whole.out" "$P5REC/whole.txt"
+#       note "the lines of --compare and --whole that differ between old and new, by count: compare $(diff "$cor/old-compare.out" "$cor/new-compare.out" | grep -c '^[<>]'), whole $(diff "$cor/old-whole.out" "$cor/new-whole.out" | grep -c '^[<>]')"
+#       check "each run's cell lines are its read cells (compare: formulas_read; whole: whole_cells)" eval '
+#         for s in old new; do
+#           [ "$(wc -l <"$cor/$s-compare.cells" | tr -d " ")" = "$(awk -F "\t" "\$1 == \"total\" && \$2 ~ /^((first|second|third)\.)?compare\.read$/ { a += \$3 } END { print a + 0 }" "$cor/$s-compare.out")" ] || exit 1
+#           [ "$(wc -l <"$cor/$s-whole.cells" | tr -d " ")" = "$(awk -F "\t" "\$1 == \"summary\" && \$2 == \"whole_cells\" { print \$3 }" "$cor/$s-whole.out")" ] || exit 1
+#         done'
+#       cat "$cor/old-compare.cells" "$cor/old-whole.cells" >"$cor/old.cells"
+#       cat "$cor/new-compare.cells" "$cor/new-whole.cells" >"$cor/new.cells"
+#       SHOW="python3 -I -B <phase>/scripts/transitions.py <run>/corpus/old.cells <run>/corpus/new.cells <run>/corpus/keys"
+#       run "$RUN/transitions" python3 -I -B "$TRANS" "$cor/old.cells" "$cor/new.cells" "$cor/keys"
+#       check "the join ran" same "$RC" 0
+#       check "every cell is on both sides, for each mode (old alone 0, new alone 0)" same "$(grep -c -E 'cells: .*old alone 0, new alone 0$' "$RUN/transitions")" 2
+#       SHOW="python3 -I -B <phase>/scripts/merged-cells.py <corpus> <run>/corpus/keys"
+#       run "$RUN/merged" python3 -I -B "$MERGED" "$CORPUS" "$cor/keys"
+#       check "merged-cells.py ran" same "$RC" 0
+#       local a2d m
+#       a2d=$(sed -n -E 's/^(compare|whole) agreed and now differ: ([0-9]+)$/\2/p' "$RUN/transitions" | awk '{ s += $1 } END { print s + 0 }')
+#       m=$(sed -n -E 's/^keys [0-9]+; formula read [0-9]+; not read [0-9]+; exactly a merged range ([0-9]+)$/\1/p' "$RUN/merged")
+#       note "cells that agreed and now differ, both modes: $a2d; of them exactly a merged range: ${m:-none}"
+#       if [ "$a2d" != "${m:-x}" ]; then
+#         finding "$((a2d - ${m:-0})) cell(s) agreed before P3a's code and differ now, beyond the merged ranges of G 3 (by mode, workbook and function above)"
+#       fi
+#       if [ "$(sed -n -E 's/^whole agreed and now differ: ([0-9]+)$/\1/p' "$RUN/transitions")" != 3 ]; then
+#         finding "the whole-workbook measure's cells that agreed and now differ are not the three of G 3"
+#       fi
+#       note "info: the files of corpus positions (<run>/corpus) stay in <run> and are not part of any record"
+#     }
+#     
+#     stage_run() {
+#       note "## the stage and its zip"
+#       local date
+#       date=$(date -u +%Y-%m-%d)
+#       STAGE=$STAGE_ROOT/excel-check-m11-$date
+#       ZIP=$STAGE.zip
+#       note "the stage: <stage-root>/excel-check-m11-$date, the zip beside it"
+#       if [ -e "$STAGE" ] || [ -e "$ZIP" ]; then
+#         bad "the stage and the zip are not there before this run"
+#         return
+#       fi
+#       ok "the stage and the zip are not there before this run"
+#       SHOW="mkdir -m 700 <stage>; (umask 077; cp -r <run>/gen-1/. <stage>/; git show HEAD:<the opener and the comparison> > <stage>/<each>)"
+#       run "$RUN/stage" bash -c 'set -e; mkdir -m 700 "$1"; umask 077; cp -r "$2/." "$1/"; for s in excel-check-open.ps1 excel-check-compare.py; do git show "$3:scripts/$s" > "$1/$s"; done' _ "$STAGE" "$SET" "$TOP"
+#       check "the stage was written" same "$RC" 0
+#       quiet "$RUN/stage-files" bash -c 'cd "$1" && find . -type f | sed "s#^\./##" | LC_ALL=C sort' _ "$STAGE"
+#       check "the stage holds the set's $N_GEN_FILES files and the two scripts" same "$(wc -l <"$RUN/stage-files" | tr -d ' ')" "$((N_GEN_FILES + 2))"
+#       check "every staged file is mode 600 and every staged directory 700" eval '[ "$(find "$STAGE" -type f ! -perm 600 | wc -l)" = 0 ] && [ "$(find "$STAGE" -type d ! -perm 700 | wc -l)" = 0 ]'
+#       SHOW="(cd <stage> && find . -type f ! -name excel-check-open.ps1 ! -name excel-check-compare.py | sort | xargs sha256sum)"
+#       quiet "$RUN/stage.sha" bash -c 'cd "$1" && find . -type f ! -name excel-check-open.ps1 ! -name excel-check-compare.py | LC_ALL=C sort | xargs sha256sum' _ "$STAGE"
+#       check "every staged file of the set is generation 1's, byte for byte" cmp -s "$RUN/stage.sha" "$RUN/gen-1.sha"
+#       local s
+#       for s in excel-check-open.ps1 excel-check-compare.py; do
+#         check "the staged $s is the repository's at HEAD" same "$(sha256sum <"$STAGE/$s" | cut -d' ' -f1)" "$(git show "$TOP:scripts/$s" | sha256sum | cut -d' ' -f1)"
+#       done
+#       SHOW="find <corpus> -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | sort > <run>/corpus.sha (sha256 alone)"
+#       run "$RUN/corpus-sha.rc" bash -c 'find "$1" -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | LC_ALL=C sort > "$2/corpus.sha"; wc -l < "$2/corpus.sha"' _ "$CORPUS" "$RUN"
+#       check "the corpus's 39 workbooks were hashed" same "$(tr -d ' ' <"$RUN/corpus-sha.rc")" 39
+#       cut -c1-64 "$RUN/stage.sha" | LC_ALL=C sort >"$RUN/stage-hashes"
+#       check "no staged file has the sha256 of a corpus workbook" same "$(comm -12 "$RUN/stage-hashes" "$RUN/corpus.sha" | wc -l | tr -d ' ')" 0
+#       accept "the same comparison finds a planted shared hash" same "$(comm -12 <(head -n 1 "$RUN/corpus.sha") "$RUN/corpus.sha" | wc -l | tr -d ' ')" 1
+#       SHOW="python3 zipfile, stored (ZIP_STORED), every staged file under the folder name excel-check-m11-$date/, written to <stage>.zip (umask 077)"
+#       run "$RUN/zip" bash -c 'umask 077; python3 -I -B - "$1" "$2" <<'"'"'PY'"'"'
+#     import os, sys, zipfile
+#     stage, out = sys.argv[1], sys.argv[2]
+#     top = os.path.basename(stage)
+#     with zipfile.ZipFile(out, "x", zipfile.ZIP_STORED) as z:
+#         for folder, dirs, files in os.walk(stage):
+#             dirs.sort()
+#             for name in sorted(files):
+#                 path = os.path.join(folder, name)
+#                 z.write(path, top + "/" + os.path.relpath(path, stage))
+#     PY' _ "$STAGE" "$ZIP"
+#       check "the zip was written" same "$RC" 0
+#       SHOW="python3 -I -B -c '<read the zip back: entries, entries whose bytes are the staged file, stored, testzip>' <stage> <stage>.zip"
+#       run "$RUN/zipcheck" python3 -I -B -c '
+#     import hashlib, os, sys, zipfile
+#     stage, out = sys.argv[1], sys.argv[2]
+#     top = os.path.basename(stage)
+#     z = zipfile.ZipFile(out)
+#     infos = z.infolist()
+#     same = sum(1 for i in infos if i.filename.startswith(top + "/") and os.path.isfile(os.path.join(stage, i.filename[len(top) + 1:]))
+#                and hashlib.sha256(z.read(i.filename)).digest() == hashlib.sha256(open(os.path.join(stage, i.filename[len(top) + 1:]), "rb").read()).digest())
+#     stored = sum(1 for i in infos if i.compress_type == zipfile.ZIP_STORED)
+#     print("entries %d; entries whose bytes are the staged file%ss: %d; stored: %d; testzip: %s" % (len(infos), chr(39), same, stored, z.testzip() or "ok"))
+#     ' "$STAGE" "$ZIP"
+#       local n=$((N_GEN_FILES + 2))
+#       check "the zip holds every staged file once, byte for byte, every entry stored, and tests clean" same "$(cat "$RUN/zipcheck")" "entries $n; entries whose bytes are the staged file's: $n; stored: $n; testzip: ok"
+#       check "the zip is mode 600" same "$(stat -c %a "$ZIP")" 600
+#       note "the zip (never committed): <stage-root>/excel-check-m11-$date.zip, $(stat -c %s "$ZIP") bytes, sha256 $(sha256sum <"$ZIP" | cut -d' ' -f1)"
+#     }
+#     
+#     scans() {
+#       note "## the text scans, the privacy scan over $BASE..HEAD, the tree at the end"
+#       local f
+#       note "the files the code commits wrote, planning's two documents left out (they are pinned by rule GN above):"
+#       for f in $(git diff --name-only "${LIST[1]}^" "$TOP" | grep -v -E '\.xlsx$'); do
+#         git show "$TOP:$f" >"$RUN/scan-file"
+#         check "$f: no non-ASCII byte, no U+2014, no home path, no address" eval '[ "$(nonascii_bytes "$RUN/scan-file")" = 0 ] && ! grep -q -F "$EMDASH" "$RUN/scan-file" && ! grep -q -F "/home/" "$RUN/scan-file" && ! grep -q -E "$EMAIL_RE" "$RUN/scan-file"'
+#       done
+#       for f in manifest.tsv edits.tsv cases.tsv results-emend.txt checklist.txt carried.tsv; do
+#         check "the stage's $f: no non-ASCII byte, no U+2014, no home path, no address" eval '[ "$(nonascii_bytes "$STAGE/$f")" = 0 ] && ! grep -q -F "$EMDASH" "$STAGE/$f" && ! grep -q -F "/home/" "$STAGE/$f" && ! grep -q -E "$EMAIL_RE" "$STAGE/$f"'
+#       done
+#       for f in "$SELF" "$TRANS" "$MERGED"; do
+#         check "${f##*/}: no non-ASCII byte, no U+2014, no address" eval '[ "$(nonascii_bytes "$f")" = 0 ] && ! grep -q -F "$EMDASH" "$f" && ! grep -q -E "$EMAIL_RE" "$f"'
+#       done
+#       printf 'x control%sexample.invalid y\n' "$AT" >"$RUN/ctl-email"
+#       accept "the same pattern finds a planted address" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#       SHOW="scripts/privacy.sh --range $BASE..HEAD"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE..$TOP"
+#       check "the privacy scan exits 0 and prints PASS privacy" same "$RC:$(tail -n 1 "$RUN/privacy")" "0:PASS privacy"
+#       check "it scanned $WANT_COUNT commits with 0 findings" grep -q -E "^privacy: $WANT_COUNT commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$" "$RUN/privacy"
+#       SHOW="git grep -c -F <U+2014> HEAD"
+#       run "$RUN/emdash" git grep -c -F "$EMDASH" "$TOP"
+#       check "the tree at HEAD holds no U+2014 (exit 1, no output)" same "$RC:$(bytes_of "$RUN/emdash")" "1:0"
+#       run "$RUN/status-end" git status --porcelain
+#       check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status-end")" 0
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$TOP"
+#       SHOW="grep -r -l -F '<the NUL warning>' <run> --exclude-dir=target --exclude-dir=target-old --exclude-dir=old --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo --exclude-dir=corpus"
+#       run "$PHASE/null-scan-$(basename "$RUN")" grep -r -l -F "$NULWARN" "$RUN" --exclude-dir=target --exclude-dir=target-old --exclude-dir=old --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo --exclude-dir=corpus
+#       check "no output file of the run holds bash's NUL warning (grep exit 1, no line)" same "$RC:$(bytes_of "$PHASE/null-scan-$(basename "$RUN")")" "1:0"
+#     }
+#     
+#     main() {
+#       header
+#       commits || return 1
+#       gate_run
+#       tests_run
+#       gen_run
+#       entries_run
+#       lo_run
+#       compare_run
+#       opener_run
+#       corpus_run
+#       stage_run
+#       scans
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$TARGET#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$STAGE_ROOT#<stage-root>#g" -e "s#$PHASE#<phase>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     exit "${PIPESTATUS[0]}"
+# the helper <phase>/scripts/transitions.py, sha256 18b01e5ef53c07dcd3f8f37394d44437bbafdd92323da7e0b29fdb8528c90a96, as run:
+#     """M11 part 6 P3a, ruling G 10: the corpus measure's change, by count.
+#     
+#     Usage: transitions.py <old cells> <new cells> <keys out>
+#     
+#     Reads two files of calc-survey's cell sink (lines mode, id, set, sheet
+#     hash, row, column, outcome, functions), the old commit's and the new
+#     one's, joins them on mode, id, set, sheet, row and column, and prints
+#     counts alone: per mode the cells of each side and of both; the change of
+#     each cell's class (agree, differ, refused, other) from old to new; the
+#     cells that agreed and now differ by workbook id and the functions they
+#     call; the cells newly refused by their refusal; the cells that differed
+#     and now agree by functions; the cells whose outcome changed within its
+#     class. It writes the keys of the cells that agreed and now differ to
+#     <keys out> (id, sheet hash, row, column), for merged-cells.py; that file
+#     holds corpus positions and stays outside any record. Prints no formula,
+#     value or sheet name. Standard library only.
+#     """
+#     import sys
+#     
+#     
+#     def load(path):
+#         out = {}
+#         with open(path, encoding="utf-8") as handle:
+#             for line in handle:
+#                 f = line.rstrip("\n").split("\t")
+#                 if len(f) != 8:
+#                     raise SystemExit("error: a line has another number of fields")
+#                 key = tuple(f[:6])
+#                 if key in out:
+#                     raise SystemExit("error: a cell is written twice")
+#                 out[key] = (f[6], f[7])
+#         return out
+#     
+#     
+#     def kind(outcome):
+#         if outcome.startswith("agree."):
+#             return "agree"
+#         if outcome == "differ":
+#             return "differ"
+#         if outcome.startswith("refused."):
+#             return "refused"
+#         return "other"
+#     
+#     
+#     def main():
+#         old, new, keys_out = load(sys.argv[1]), load(sys.argv[2]), sys.argv[3]
+#         keys = []
+#         for mode in ("compare", "whole"):
+#             o = {k: v for k, v in old.items() if k[0] == mode}
+#             n = {k: v for k, v in new.items() if k[0] == mode}
+#             both = set(o) & set(n)
+#             print("%s cells: old %d, new %d, both %d, old alone %d, new alone %d"
+#                   % (mode, len(o), len(n), len(both), len(set(o) - both), len(set(n) - both)))
+#             moves, to_differ, refused, to_agree, within = {}, {}, {}, {}, {}
+#             for k in sorted(both):
+#                 (a, fa), (b, _) = o[k], n[k]
+#                 ka, kb = kind(a), kind(b)
+#                 moves[(ka, kb)] = moves.get((ka, kb), 0) + 1
+#                 if ka == "agree" and kb == "differ":
+#                     w = (k[1], fa)
+#                     to_differ[w] = to_differ.get(w, 0) + 1
+#                     keys.append((mode,) + k[1:2] + k[3:6])
+#                 if kb == "refused" and ka != "refused":
+#                     refused[(ka, b)] = refused.get((ka, b), 0) + 1
+#                 if ka == "differ" and kb == "agree":
+#                     to_agree[fa] = to_agree.get(fa, 0) + 1
+#                 if ka == kb and a != b:
+#                     within[(a, b)] = within.get((a, b), 0) + 1
+#             for (ka, kb), c in sorted(moves.items()):
+#                 print("%s class %s -> %s: %d" % (mode, ka, kb, c))
+#             print("%s agreed and now differ: %d" % (mode, sum(to_differ.values())))
+#             for (w, fa), c in sorted(to_differ.items()):
+#                 print("%s agreed and now differ: workbook %s functions %s: %d" % (mode, w, fa, c))
+#             print("%s newly refused: %d" % (mode, sum(refused.values())))
+#             for (ka, b), c in sorted(refused.items()):
+#                 print("%s newly refused: from %s to %s: %d" % (mode, ka, b, c))
+#             print("%s differed and now agree: %d" % (mode, sum(to_agree.values())))
+#             for fa, c in sorted(to_agree.items()):
+#                 print("%s differed and now agree: functions %s: %d" % (mode, fa, c))
+#             print("%s outcome changed within its class: %d" % (mode, sum(within.values())))
+#             for (a, b), c in sorted(within.items()):
+#                 print("%s outcome changed within its class: %s -> %s: %d" % (mode, a, b, c))
+#         with open(keys_out, "x", encoding="ascii") as handle:
+#             for k in keys:
+#                 handle.write("\t".join(k) + "\n")
+#     
+#     
+#     if __name__ == "__main__":
+#         main()
+# the helper <phase>/scripts/merged-cells.py, sha256 6d53e1397dc18d7b0a7fa24d234ce2724d136ad3ba1610abe9b1200b43b4d991, as run:
+#     """M11 part 6 P3a, ruling G 10: of the corpus cells that agreed and now
+#     differ, how many hold a formula that is exactly a reference to a merged
+#     range (the three cells of ruling G 3), as the design note's merged2.py
+#     read them.
+#     
+#     Usage: merged-cells.py <corpus dir> <keys>
+#     
+#     <keys> holds lines mode, workbook id, sheet hash (FNV-1a 64 of the
+#     sheet's name in lower case, UTF-8), row, column, as transitions.py writes
+#     them. Prints counts and workbook ids alone: no formula, value or sheet
+#     name. Standard library only.
+#     """
+#     import os
+#     import re
+#     import sys
+#     import zipfile
+#     
+#     
+#     def fnv1a(data):
+#         h = 0xcbf29ce484222325
+#         for b in data:
+#             h ^= b
+#             h = (h * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+#         return "%016x" % h
+#     
+#     
+#     def col(s):
+#         n = 0
+#         for ch in s:
+#             n = n * 26 + ord(ch) - 64
+#         return n
+#     
+#     
+#     def a1(row, column):
+#         s = ""
+#         while column:
+#             column, r = divmod(column - 1, 26)
+#             s = chr(65 + r) + s
+#         return "%s%d" % (s, row)
+#     
+#     
+#     def unxml(s):
+#         return (s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+#                 .replace("&apos;", "'").replace("&amp;", "&"))
+#     
+#     
+#     def sheets_of(z):
+#         wb = z.read("xl/workbook.xml").decode("utf-8", "replace")
+#         rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8", "replace")
+#         rid = {}
+#         for tag in re.findall(r"<Relationship [^>]*>", rels):
+#             i = re.search(r'Id="([^"]+)"', tag)
+#             t = re.search(r'Target="([^"]+)"', tag)
+#             if i and t:
+#                 rid[i.group(1)] = t.group(1)
+#         out = {}
+#         for tag in re.findall(r"<sheet [^>]*>", wb):
+#             name = re.search(r'name="([^"]*)"', tag)
+#             r = re.search(r'r:id="([^"]+)"', tag)
+#             if not name or not r:
+#                 continue
+#             t = rid.get(r.group(1), "").lstrip("/")
+#             t = t if t.startswith("xl/") else "xl/" + t
+#             if t in z.namelist():
+#                 out[unxml(name.group(1))] = z.read(t).decode("utf-8", "replace")
+#         return out
+#     
+#     
+#     def main():
+#         corpus, keys = sys.argv[1], sys.argv[2]
+#         rows = [l.rstrip("\n").split("\t") for l in open(keys, encoding="ascii") if l.strip()]
+#         found = merged = unread = 0
+#         books = {}
+#         for mode, wid, sh, row, column in rows:
+#             path = None
+#             for ext in (".xlsx", ".xlsm", ".xltx"):
+#                 if os.path.isfile(os.path.join(corpus, wid + ext)):
+#                     path = os.path.join(corpus, wid + ext)
+#             if path is None:
+#                 unread += 1
+#                 continue
+#             z = zipfile.ZipFile(path)
+#             sheets = sheets_of(z)
+#             by_hash = {fnv1a(n.lower().encode("utf-8")): n for n in sheets}
+#             name = by_hash.get(sh)
+#             if name is None:
+#                 unread += 1
+#                 continue
+#             body = sheets[name]
+#             ref = a1(int(row), int(column))
+#             m = re.search(r'<c r="%s"[^>]*>(.*?)</c>' % ref, body, re.S)
+#             f = re.search(r"<f[^>]*>(.*?)</f>", m.group(1), re.S) if m else None
+#             if not f:
+#                 unread += 1
+#                 continue
+#             found += 1
+#             text = unxml(f.group(1)).strip()
+#             mm = re.fullmatch(r"(?:'?([^'!]+)'?!)?(\$?[A-Z]+\$?[0-9]+):(\$?[A-Z]+\$?[0-9]+)", text)
+#             if not mm:
+#                 continue
+#             target = mm.group(1) or name
+#             span = (mm.group(2).replace("$", ""), mm.group(3).replace("$", ""))
+#             ranges = set(tuple(x.split(":")) for x in
+#                          re.findall(r'<mergeCell ref="([^"]+)"', sheets.get(target, "")))
+#             if span in ranges:
+#                 merged += 1
+#                 books[(mode, wid)] = books.get((mode, wid), 0) + 1
+#         print("keys %d; formula read %d; not read %d; exactly a merged range %d"
+#               % (len(rows), found, unread, merged))
+#         for (mode, wid), c in sorted(books.items()):
+#             print("exactly a merged range: %s workbook %s: %d" % (mode, wid, c))
+#     
+#     
+#     if __name__ == "__main__":
+#         main()
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+$ bash -c rustc --version; cargo --version; python3 --version; podman --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+Python 3.14.4
+podman version 5.7.0
+$ command -v pwsh powershell powershell.exe
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+# what PowerShell this machine reaches is printed above; there is no Excel here, and this script runs neither PowerShell nor the opener (its parse check is made once on the Windows host, G 8)
+# ## HEAD and the commits on 1e85fa0 (the P3 record)
+# HEAD is the argument: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+$ git log --reverse --format=%h %p %s 1e85fa0..dd9cb97ba4a437d09838e1c0fda4968bfa2f740f
+02f701f 1e85fa0 M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP)
+61f707d 02f701f M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2)
+ed5f721 61f707d M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2)
+2de74d6 ed5f721 M11 part 6 P3a: a merged range is read as any other area (0066 G 3)
+c3f54df 2de74d6 M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4)
+bf995f5 c3f54df M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5)
+f53c09a bf995f5 M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7)
+6d5618a f53c09a M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8)
+eddd84b 6d5618a M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10)
+dd9cb97 eddd84b M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10)
+# the range 1e85fa0..HEAD holds exactly 10 commits: as-expected
+# the range is a straight line: as-expected
+# the base is the P3 record's commit: as-expected
+# commit 1 (02f701f) has the subject: M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP): as-expected
+$ git diff --name-only 02f701fffd8e2e9f476d48e762fba9fa834e36d4^ 02f701fffd8e2e9f476d48e762fba9fa834e36d4
+ROADMAP.md
+specs/0066-excel-check-and-release-0-3-0.md
+# commit 1 (02f701f) names exactly: ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md : as-expected
+$ git log -1 --format=%B 02f701fffd8e2e9f476d48e762fba9fa834e36d4
+M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP)
+
+Planning's verification of P3 and ruling G for P3a, as planning's
+message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 bc62c48a6f8ad5668f5540f055d61771eb9b84c30acbf8b3f408f60736c8658b
+ROADMAP.md sha256 271ff59c184b980c65a00184ea3038047c982591b6f0bdd9f157aa611e8e88ee
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 1 (02f701f) message: no non-ASCII byte: as-expected
+# commit 1 (02f701f) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 1 (02f701f) message: no line but the trailer looks like a trailer: as-expected
+# commit 2 (61f707d) has the subject: M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2): as-expected
+$ git diff --name-only 61f707d1fadb770ce072eb2bedf80d13c441408b^ 61f707d1fadb770ce072eb2bedf80d13c441408b
+crates/emend-calc/src/eval/numeric.rs
+crates/emend-calc/src/eval/numeric/tests.rs
+tools/calc-survey/src/harness/tests.rs
+tools/calc-survey/tests/fixtures/README.md
+tools/calc-survey/tests/fixtures/recalc-control-3.xlsx
+# commit 2 (61f707d) names exactly: crates/emend-calc/src/eval/numeric.rs crates/emend-calc/src/eval/numeric/tests.rs tools/calc-survey/src/harness/tests.rs tools/calc-survey/tests/fixtures/README.md tools/calc-survey/tests/fixtures/recalc-control-3.xlsx : as-expected
+$ git log -1 --format=%B 61f707d1fadb770ce072eb2bedf80d13c441408b
+M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2)
+
+Above a rate of -1, PMT is worked out from exp_m1(-periods * ln_1p(rate)),
+the shrink less 1. A test holds Excel's two values of round 1 (R84p001
+pre and post) bit for bit; it passes on the host and on
+i686-unknown-linux-musl. Not claimed exact beyond the cases Excel read.
+
+calc-survey's control 3 holds the payment emend-calc computes, so its
+fixture is written again by its own mode: B4 and the 65 cells that
+follow it on each of two sheets change in their last digits. The
+harness test's expected line for B4 follows.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 2 (61f707d) message: no non-ASCII byte: as-expected
+# commit 2 (61f707d) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 2 (61f707d) message: no line but the trailer looks like a trailer: as-expected
+# commit 3 (ed5f721) has the subject: M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2): as-expected
+$ git diff --name-only ed5f7212f7b6b28ffcedc60ba1a6f0075785b613^ ed5f7212f7b6b28ffcedc60ba1a6f0075785b613
+crates/emend-calc/src/eval/numeric/tests.rs
+# commit 3 (ed5f721) names exactly: crates/emend-calc/src/eval/numeric/tests.rs : as-expected
+$ git log -1 --format=%B ed5f7212f7b6b28ffcedc60ba1a6f0075785b613
+M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2)
+
+61f707d wrote Excel's two values with 17 digits; clippy's
+excessive_precision lint rejects them. The same doubles by their
+shortest text; the test still compares bits.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 3 (ed5f721) message: no non-ASCII byte: as-expected
+# commit 3 (ed5f721) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 3 (ed5f721) message: no line but the trailer looks like a trailer: as-expected
+# commit 4 (2de74d6) has the subject: M11 part 6 P3a: a merged range is read as any other area (0066 G 3): as-expected
+$ git diff --name-only 2de74d6a2b6f2164dbf8ede428ce5f689e1dcaaa^ 2de74d6a2b6f2164dbf8ede428ce5f689e1dcaaa
+crates/emend-calc/src/eval.rs
+crates/emend-calc/src/eval/aggregate.rs
+crates/emend-calc/src/eval/area.rs
+crates/emend-calc/src/eval/tests.rs
+crates/emend-calc/src/recalc.rs
+crates/emend-calc/src/recalc/book.rs
+tools/calc-survey/src/compare.rs
+tools/calc-survey/src/compare/tests.rs
+tools/calc-survey/src/compare/whole.rs
+# commit 4 (2de74d6) names exactly: crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/aggregate.rs crates/emend-calc/src/eval/area.rs crates/emend-calc/src/eval/tests.rs crates/emend-calc/src/recalc.rs crates/emend-calc/src/recalc/book.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/tests.rs tools/calc-survey/src/compare/whole.rs : as-expected
+$ git log -1 --format=%B 2de74d6a2b6f2164dbf8ede428ce5f689e1dcaaa
+M11 part 6 P3a: a merged range is read as any other area (0066 G 3)
+
+The top-left rule of specs/0063 ruling O 2 is removed by the
+maintainer's decision: ordinary implicit intersection applies. The
+callers' merged-range question goes with it (the Cells method, the
+recalculation's reading of mergeCell, calc-survey's answers); the
+survey's diagnostic count of merged ranges stays.
+
+The tests: R41a and R41b give #VALUE!, R41c is unchanged; calc-survey's
+caller test now counts A1:B2*7 at (9, 9) as not agreeing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 4 (2de74d6) message: no non-ASCII byte: as-expected
+# commit 4 (2de74d6) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 4 (2de74d6) message: no line but the trailer looks like a trailer: as-expected
+# commit 5 (c3f54df) has the subject: M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4): as-expected
+$ git diff --name-only c3f54df998f814cd75bde242000ced57daacc575^ c3f54df998f814cd75bde242000ced57daacc575
+crates/emend-calc/src/eval.rs
+crates/emend-calc/src/eval/names.rs
+crates/emend-calc/src/eval/names/tests.rs
+crates/emend-calc/src/eval/tests.rs
+crates/emend-calc/src/graph.rs
+crates/emend-calc/src/graph/tests.rs
+crates/emend-calc/src/recalc.rs
+crates/emend-calc/src/recalc/book.rs
+tools/calc-survey/src/compare.rs
+tools/calc-survey/src/compare/whole.rs
+# commit 5 (c3f54df) names exactly: crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/names.rs crates/emend-calc/src/eval/names/tests.rs crates/emend-calc/src/eval/tests.rs crates/emend-calc/src/graph.rs crates/emend-calc/src/graph/tests.rs crates/emend-calc/src/recalc.rs crates/emend-calc/src/recalc/book.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/whole.rs : as-expected
+$ git log -1 --format=%B c3f54df998f814cd75bde242000ced57daacc575
+M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4)
+
+A name with no qualifier inside a workbook name's text is looked up
+among the workbook's names alone; inside a sheet's name's text, from
+that sheet (its names, then the workbook's). The caller answers two
+new questions, each with a default of None: a workbook name's text
+(Cells::workbook_name) and whether a name is its sheet's
+(Cells::name_is_the_sheets). When the second is not known, such a name
+is refused as name. The graph's Book trait carries both, and the graph
+walks names by the same entries.
+
+The names' keys carry the scope; a workbook name found from a sheet is
+the same entry when a workbook name's text names it.
+
+The tests hold round 1's #NAME? (R71a, R71b), a workbook name inside a
+workbook name, and the sheet half as the design note proposes; the test
+grid gains a named calling sheet. calc-survey's callers answer both.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 5 (c3f54df) message: no non-ASCII byte: as-expected
+# commit 5 (c3f54df) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 5 (c3f54df) message: no line but the trailer looks like a trailer: as-expected
+# commit 6 (bf995f5) has the subject: M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5): as-expected
+$ git diff --name-only bf995f53d85a8512d1e875be02c920bb34b40f86^ bf995f53d85a8512d1e875be02c920bb34b40f86
+crates/emend-calc/src/eval.rs
+crates/emend-calc/src/eval/area.rs
+crates/emend-calc/src/eval/dates/tests.rs
+crates/emend-calc/src/eval/names.rs
+crates/emend-calc/src/eval/names/tests.rs
+crates/emend-calc/src/eval/tests.rs
+# commit 6 (bf995f5) names exactly: crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/area.rs crates/emend-calc/src/eval/dates/tests.rs crates/emend-calc/src/eval/names.rs crates/emend-calc/src/eval/names/tests.rs crates/emend-calc/src/eval/tests.rs : as-expected
+$ git log -1 --format=%B bf995f53d85a8512d1e875be02c920bb34b40f86
+M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5)
+
+Inside a defined name's text, an area of more than one cell that an
+operator or a function's one-value place would reduce to one value is
+refused under a new counted class, name_area (Class::NameArea, the
+seventeenth key). Excel reads such a text as an array and gave its
+first value (R72) where emend gave the calling row's.
+
+An area made inside a name's text is marked; the mark is cleared when
+the name's value leaves its text, unless that name is itself written
+inside another name's text. A name whose whole text is a reference so
+keeps its present reading: implicit intersection outside the text.
+Whole readings (SUM and the like) and one-cell areas are unchanged.
+
+The tests: R72's =Dbl refused, never 4; a name over such a name, a
+prefix, IF's condition and ABS refused; SUM, INDEX to one cell and a
+whole-reference name read, from inside and outside the area's rows.
+The one-list tests hold 17 keys. The limit is stated in the module
+documentation of eval and eval::names.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 6 (bf995f5) message: no non-ASCII byte: as-expected
+# commit 6 (bf995f5) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 6 (bf995f5) message: no line but the trailer looks like a trailer: as-expected
+# commit 7 (f53c09a) has the subject: M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7): as-expected
+$ git diff --name-only f53c09abf379cf20f63310a445dc7fd6847c9150^ f53c09abf379cf20f63310a445dc7fd6847c9150
+tools/excel-set/src/m11.rs
+tools/excel-set/src/m11/items.rs
+tools/excel-set/src/m11/tests.rs
+# commit 7 (f53c09a) names exactly: tools/excel-set/src/m11.rs tools/excel-set/src/m11/items.rs tools/excel-set/src/m11/tests.rs : as-expected
+$ git log -1 --format=%B f53c09abf379cf20f63310a445dc7fd6847c9150
+M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7)
+
+The generator takes the ten sheets of round 1 whose formulas Excel
+removed on repair out of functions.xlsx and rules.xlsx, and writes each
+of their 137 cases in a probe workbook of its own (group probe), one
+sheet named as its sheet was, holding that sheet's inputs. A test
+grid's error cell, a case of its own, is carried into the sheet's other
+probes as an input formula, written with the error it gives and not
+fed, so that no probe reads another case's formula.
+
+The new probes, each in group probe: R41 the corpus's shape in fiction
+(a formula outside a merged range's rows and columns naming exactly
+it, on its own sheet and on another); R71 a sheet's name inside a
+sheet's name's text, from its sheet and from another; R72 a name whose
+whole text is a reference, from inside and outside the area's rows;
+R85 A-B at three magnitudes and eight steps of units in the last
+place, inputs written as exact doubles, and six places of one unit;
+R66 and R67 the long form and the whole row from outside the columns,
+from below the table and from another sheet, and inside a third
+column the short form and the long, each in a workbook of its own.
+The rule sentences of R41, R71 and R72 follow G 3 to G 5.
+
+The generator prints each count. The tests: no probe reads a cell that
+holds another case's formula, by what emend-calc reads and what the
+text names, with a planted control; R85's inputs read back from the
+built workbook bit for bit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 7 (f53c09a) message: no non-ASCII byte: as-expected
+# commit 7 (f53c09a) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 7 (f53c09a) message: no line but the trailer looks like a trailer: as-expected
+# commit 8 (6d5618a) has the subject: M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8): as-expected
+$ git diff --name-only 6d5618a083526c8551b82252f25b4b054ef35ad4^ 6d5618a083526c8551b82252f25b4b054ef35ad4
+scripts/excel-check-compare-test.py
+scripts/excel-check-compare.py
+scripts/excel-check-open.ps1
+# commit 8 (6d5618a) names exactly: scripts/excel-check-compare-test.py scripts/excel-check-compare.py scripts/excel-check-open.ps1 : as-expected
+$ git log -1 --format=%B 6d5618a083526c8551b82252f25b4b054ef35ad4
+M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8)
+
+The opener (read11 and excel11): when a file does not open, it keeps the
+message, sets DisplayAlerts off and opens the file once more with
+CorruptLoad 1 (xlRepairFile, Workbooks.Open's 15th argument), then sets
+DisplayAlerts back. A file the retry opens is read as any other, each
+of its lines carrying "repaired; first: " and the first message; one it
+does not open writes open-error with both messages. Not run here: the
+parse check on the Windows host is made once, later, by ruling G 8.
+
+The comparison: both set11 modes take --edits. set11 classes, apart and
+gating nothing: created (an Excel pre row, empty, of a cell an f edit
+sets, with no pre row from emend); refused for a cycle cell emend
+refused or left stale where Excel holds the sentinel, in group cycle
+alone; repaired (a row whose message begins "repaired"); and in group
+probe not_loaded (repaired with the formula removed, or not opened even
+with repair), a probe that kept its formula being classed by value.
+
+set11-controls plants ten controls more (9 to 18), one for each rule
+and for the cases each rule leaves as they were. The comparison's test
+gains a fictional row for each new class and holds eighteen controls.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 8 (6d5618a) message: no non-ASCII byte: as-expected
+# commit 8 (6d5618a) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 8 (6d5618a) message: no line but the trailer looks like a trailer: as-expected
+# commit 9 (eddd84b) has the subject: M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10): as-expected
+$ git diff --name-only eddd84b784a423df6c1dc81fd3cb37dc52f4c6ee^ eddd84b784a423df6c1dc81fd3cb37dc52f4c6ee
+tools/calc-survey/src/cells.rs
+tools/calc-survey/src/compare.rs
+tools/calc-survey/src/compare/whole.rs
+tools/calc-survey/src/main.rs
+# commit 9 (eddd84b) names exactly: tools/calc-survey/src/cells.rs tools/calc-survey/src/compare.rs tools/calc-survey/src/compare/whole.rs tools/calc-survey/src/main.rs : as-expected
+$ git log -1 --format=%B eddd84b784a423df6c1dc81fd3cb37dc52f4c6ee
+M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10)
+
+With the environment variable CALC_SURVEY_CELLS naming a file,
+--compare and --whole append one line per cell they count: mode,
+workbook id, set, the sheet's name as a hash, row, column, outcome and
+the listed functions the cell calls. Two runs of the tool, at two
+commits, can then be joined cell by cell, so that the logged run prints
+by count what rulings G 2 to G 5 changed. Nothing more is printed, and
+the file is the caller's, kept outside any record.
+
+The commit touches calc-survey's main.rs, the count of one cell in
+compare.rs and in whole.rs, and the new module cells.rs, so that it
+applies as one patch to the tree before P3a's code. The test: a line
+holds eight fields and no sheet's name.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 9 (eddd84b) message: no non-ASCII byte: as-expected
+# commit 9 (eddd84b) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 9 (eddd84b) message: no line but the trailer looks like a trailer: as-expected
+# commit 10 (dd9cb97) has the subject: M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10): as-expected
+$ git diff --name-only dd9cb97ba4a437d09838e1c0fda4968bfa2f740f^ dd9cb97ba4a437d09838e1c0fda4968bfa2f740f
+tools/calc-survey/src/cells.rs
+# commit 10 (dd9cb97) names exactly: tools/calc-survey/src/cells.rs : as-expected
+$ git log -1 --format=%B dd9cb97ba4a437d09838e1c0fda4968bfa2f740f
+M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10)
+
+The sink's sheet field is now the 64-bit FNV-1a hash of the sheet's
+name in lower case, a hash a reader of the corpus can compute too, so
+that the logged run's helper can find a cell that changed and say
+whether its formula is exactly a merged range (the three cells of
+G 3), printing counts alone. The test holds FNV-1a's published values
+for the empty input and "a".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 10 (dd9cb97) message: no non-ASCII byte: as-expected
+# commit 10 (dd9cb97) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 10 (dd9cb97) message: no line but the trailer looks like a trailer: as-expected
+# commit 1 is 02f701f, the tree before P3a's code: as-expected
+# commit 1 names specs/0066-excel-check-and-release-0-3-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 1 names ROADMAP.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# control: the GN check refuses a path the message does not name: as-expected
+$ cat <phase>/doc-hashes-before-commit.txt
+bc62c48a6f8ad5668f5540f055d61771eb9b84c30acbf8b3f408f60736c8658b  specs/0066-excel-check-and-release-0-3-0.md
+271ff59c184b980c65a00184ea3038047c982591b6f0bdd9f157aa611e8e88ee  ROADMAP.md
+2026-12-15T19:10:05Z
+# the hashes taken before the doc commit are planning's two: as-expected
+$ git diff --name-only 1e85fa0 HEAD -- crates/emend
+# no file of the core (crates/emend) changed; the core's budget is not measured: as-expected
+$ git diff 1e85fa0 dd9cb97ba4a437d09838e1c0fda4968bfa2f740f -- Cargo.lock Cargo.toml
+# Cargo.lock and the workspace manifest do not change: as-expected
+# ## the gate at HEAD, both targets (scripts/check.sh)
+$ CARGO_TARGET_DIR=<target-root> scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# ## the tests of G 2 to G 5 by name, both targets; the generator's, calc-survey's and the comparison's
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p emend-calc --lib
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.44s
+     Running unittests src/lib.rs (<target-root>/debug/deps/emend_calc-fdd6cb0503225c9c)
+
+running 228 tests
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::aggregate::tests::counta ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::dates::tests::a_day_and_a_month_name_with_no_today_are_refused ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::dates::tests::a_day_and_a_month_name_take_todays_year ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::dates::tests::edate_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::eomonth_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::networkdays_reads_a_boolean_start_or_end_as_a_number ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::functions::tests::abs ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::lookup::tests::a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::lookup::tests::index_and_offset_give_a_reference_in_an_array_place ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::names::tests::a_calling_cell_at_row_or_column_0_refuses_a_relative_name ... ok
+test eval::names::tests::a_name_is_asked_with_its_qualifiers_sheet_and_once ... ok
+test eval::names::tests::a_name_inside_a_sheets_names_text_is_read_from_that_sheet ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::names::tests::a_name_the_caller_does_not_give_is_name_error ... ok
+test eval::names::tests::a_name_that_reaches_itself_is_refused ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::names::tests::a_name_whose_text_is_a_reference_is_read_as_one ... ok
+test eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::names::tests::a_name_whose_text_is_a_value_or_a_formula ... ok
+test eval::names::tests::a_tables_name_alone_gives_its_data ... ok
+test eval::names::tests::a_relative_reference_in_a_name_is_read_from_a1_at_the_calling_cell ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit ... ok
+test eval::names::tests::what_a_name_refuses_and_where ... ok
+test eval::names::tests::every_name_on_a_cycle_is_refused_however_the_cycle_is_met ... ok
+test eval::numeric::tests::pmt_at_a_rate_of_minus_1_and_below_takes_the_power_as_written ... ok
+test eval::names::tests::an_area_reduced_inside_a_names_text_is_refused ... ok
+test eval::numeric::tests::pmt_keeps_the_digits_of_a_small_rate ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::table::tests::each_form_gives_its_area ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::table::tests::each_form_is_read ... ok
+test eval::table::tests::the_forms_not_listed_are_not_read ... ok
+test eval::table::tests::what_a_form_gives_at_each_side_of_its_limits ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::table::tests::a_table_reference_in_a_formula ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::names::tests::names_nest_to_16_deep ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::table::tests::a_table_that_is_no_area_of_the_grid_is_refused ... ok
+test eval::tests::literals ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_value ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test graph::tests::a_branch_not_taken_that_names_the_cell_itself_is_computed ... ok
+test graph::tests::a_cell_that_sums_its_own_column_is_a_cycle ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test graph::tests::a_formula_not_listed_has_no_precedents_and_is_read ... ok
+test graph::tests::a_component_with_a_true_cycle_left_computes_the_rest_and_its_readers_are_stale ... ok
+test graph::tests::a_reference_an_area_and_another_sheet_give_edges ... ok
+test graph::tests::a_table_reference_reads_its_area_at_the_calling_cell ... ok
+test graph::tests::an_index_of_its_own_column_that_picks_another_cell_is_computed ... ok
+test graph::tests::cycles_are_found_and_the_order_puts_each_cell_after_what_it_reads ... ok
+test graph::tests::each_edge_says_how_it_was_found ... ok
+test graph::tests::row_column_rows_and_offsets_first_argument_give_no_edge ... ok
+test graph::tests::names_are_followed_as_the_evaluator_reads_them ... ok
+test graph::tests::the_edges_are_capped ... ok
+test graph::tests::two_cells_that_read_each_other_are_a_cycle ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test parser::tests::each_literal_kind ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test graph::tests::the_tries_of_a_component_are_capped ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test parser::tests::each_refusal_class ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test eval::names::tests::the_name_texts_entered_are_bounded ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test recalc::tests::a_chain_a_name_a_table_column_and_a_shared_member_are_written ... ok
+test recalc::tests::a_cycle_left_and_a_kept_formula_upstream_set_the_flag ... ok
+test recalc::tests::a_computed_value_the_format_cannot_carry_is_not_written ... ok
+test recalc::tests::a_cycle_that_reads_another_cell_is_computed ... ok
+test recalc::tests::a_filled_cell_the_edits_do_not_reach_reads_as_cached_in_any_order ... ok
+test recalc::tests::a_data_table_and_an_array_without_text_are_reported_by_their_kind ... ok
+test recalc::tests::a_name_inside_a_name_is_looked_into ... ok
+test recalc::tests::a_formula_replaced_by_a_new_formula ... ok
+test recalc::tests::a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit ... ok
+test recalc::tests::a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test recalc::tests::a_number_reads_back_as_the_double_computed ... ok
+test recalc::tests::a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag ... ok
+test recalc::tests::a_text_value_and_a_text_result ... ok
+test recalc::tests::a_new_formula_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it ... ok
+test recalc::tests::a_value_equal_to_the_cached_one_is_still_written_and_counted ... ok
+test recalc::tests::a_new_formula_without_a_chain_changes_the_sheet_alone ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test recalc::tests::an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test recalc::tests::an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing ... ok
+test recalc::tests::offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value ... ok
+test recalc::tests::the_cells_filled_in_a_workbook_are_bounded_together ... ok
+test recalc::tests::the_formulas_fed_by_every_edit ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test graph::tests::a_column_each_reading_the_one_above_is_computed_in_any_order_of_the_nodes ... ok
+test graph::tests::a_chain_of_100000_cells_is_ordered_with_no_recursion ... ok
+test graph::tests::a_whole_column_is_not_quadratic_in_the_formula_cells ... ok
+test eval::names::tests::resolving_is_not_quadratic_in_the_names ... ok
+
+test result: ok. 228 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+
+# emend-calc's tests on host exit 0, 228 passed: as-expected
+# eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit passes on host: as-expected
+# eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area passes on host: as-expected
+# eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name passes on host: as-expected
+# eval::names::tests::a_name_inside_a_sheets_names_text_is_read_from_that_sheet passes on host: as-expected
+# eval::names::tests::an_area_reduced_inside_a_names_text_is_refused passes on host: as-expected
+# eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text passes on host: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p emend-calc --lib --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.17s
+     Running unittests src/lib.rs (<target-root>/i686-unknown-linux-musl/debug/deps/emend_calc-7b85ec86e7cb32dd)
+
+running 228 tests
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::aggregate::tests::counta ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::dates::tests::a_day_and_a_month_name_with_no_today_are_refused ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::dates::tests::edate_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::eomonth_reads_a_boolean_as_a_number ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::dates::tests::a_day_and_a_month_name_take_todays_year ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::networkdays_reads_a_boolean_start_or_end_as_a_number ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::functions::tests::abs ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::lookup::tests::a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell ... ok
+test eval::lookup::tests::index_and_offset_give_a_reference_in_an_array_place ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::names::tests::a_calling_cell_at_row_or_column_0_refuses_a_relative_name ... ok
+test eval::names::tests::a_name_is_asked_with_its_qualifiers_sheet_and_once ... ok
+test eval::names::tests::a_name_the_caller_does_not_give_is_name_error ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::names::tests::a_name_inside_a_sheets_names_text_is_read_from_that_sheet ... ok
+test eval::names::tests::a_tables_name_alone_gives_its_data ... ok
+test eval::names::tests::a_name_that_reaches_itself_is_refused ... ok
+test eval::names::tests::a_name_whose_text_is_a_value_or_a_formula ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name ... ok
+test eval::names::tests::a_relative_reference_in_a_name_is_read_from_a1_at_the_calling_cell ... ok
+test eval::names::tests::a_name_whose_text_is_a_reference_is_read_as_one ... ok
+test eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit ... ok
+test eval::numeric::tests::pmt_at_a_rate_of_minus_1_and_below_takes_the_power_as_written ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::names::tests::what_a_name_refuses_and_where ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::numeric::tests::pmt_keeps_the_digits_of_a_small_rate ... ok
+test eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text ... ok
+test eval::table::tests::each_form_gives_its_area ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::table::tests::the_forms_not_listed_are_not_read ... ok
+test eval::names::tests::every_name_on_a_cycle_is_refused_however_the_cycle_is_met ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::table::tests::what_a_form_gives_at_each_side_of_its_limits ... ok
+test eval::table::tests::each_form_is_read ... ok
+test eval::names::tests::an_area_reduced_inside_a_names_text_is_refused ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::table::tests::a_table_reference_in_a_formula ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_value ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::names::tests::names_nest_to_16_deep ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::literals ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test graph::tests::a_branch_not_taken_that_names_the_cell_itself_is_computed ... ok
+test graph::tests::a_cell_that_sums_its_own_column_is_a_cycle ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test graph::tests::a_formula_not_listed_has_no_precedents_and_is_read ... ok
+test graph::tests::a_component_with_a_true_cycle_left_computes_the_rest_and_its_readers_are_stale ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test graph::tests::a_reference_an_area_and_another_sheet_give_edges ... ok
+test graph::tests::a_table_reference_reads_its_area_at_the_calling_cell ... ok
+test graph::tests::an_index_of_its_own_column_that_picks_another_cell_is_computed ... ok
+test graph::tests::cycles_are_found_and_the_order_puts_each_cell_after_what_it_reads ... ok
+test graph::tests::each_edge_says_how_it_was_found ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test graph::tests::row_column_rows_and_offsets_first_argument_give_no_edge ... ok
+test graph::tests::the_edges_are_capped ... ok
+test graph::tests::names_are_followed_as_the_evaluator_reads_them ... ok
+test graph::tests::two_cells_that_read_each_other_are_a_cycle ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::each_literal_kind ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test graph::tests::the_tries_of_a_component_are_capped ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test parser::tests::each_refusal_class ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test eval::table::tests::a_table_that_is_no_area_of_the_grid_is_refused ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+test recalc::tests::a_computed_value_the_format_cannot_carry_is_not_written ... ok
+test recalc::tests::a_chain_a_name_a_table_column_and_a_shared_member_are_written ... ok
+test recalc::tests::a_cycle_left_and_a_kept_formula_upstream_set_the_flag ... ok
+test recalc::tests::a_cycle_that_reads_another_cell_is_computed ... ok
+test eval::names::tests::the_name_texts_entered_are_bounded ... ok
+test recalc::tests::a_filled_cell_the_edits_do_not_reach_reads_as_cached_in_any_order ... ok
+test recalc::tests::a_data_table_and_an_array_without_text_are_reported_by_their_kind ... ok
+test recalc::tests::a_formula_replaced_by_a_new_formula ... ok
+test recalc::tests::a_name_inside_a_name_is_looked_into ... ok
+test recalc::tests::a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit ... ok
+test recalc::tests::a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written ... ok
+test recalc::tests::a_new_formula_drops_the_chain_and_not_the_flag ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test recalc::tests::a_new_formula_without_a_chain_changes_the_sheet_alone ... ok
+test recalc::tests::a_number_reads_back_as_the_double_computed ... ok
+test recalc::tests::a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag ... ok
+test recalc::tests::a_text_value_and_a_text_result ... ok
+test recalc::tests::a_value_equal_to_the_cached_one_is_still_written_and_counted ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test recalc::tests::a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test recalc::tests::an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test recalc::tests::an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing ... ok
+test recalc::tests::offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value ... ok
+test recalc::tests::the_cells_filled_in_a_workbook_are_bounded_together ... ok
+test recalc::tests::the_formulas_fed_by_every_edit ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+test graph::tests::a_column_each_reading_the_one_above_is_computed_in_any_order_of_the_nodes ... ok
+test graph::tests::a_chain_of_100000_cells_is_ordered_with_no_recursion ... ok
+test graph::tests::a_whole_column_is_not_quadratic_in_the_formula_cells ... ok
+test eval::names::tests::resolving_is_not_quadratic_in_the_names ... ok
+
+test result: ok. 228 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.22s
+
+# emend-calc's tests on i686-unknown-linux-musl exit 0, 228 passed: as-expected
+# eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit passes on i686-unknown-linux-musl: as-expected
+# eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area passes on i686-unknown-linux-musl: as-expected
+# eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name passes on i686-unknown-linux-musl: as-expected
+# eval::names::tests::a_name_inside_a_sheets_names_text_is_read_from_that_sheet passes on i686-unknown-linux-musl: as-expected
+# eval::names::tests::an_area_reduced_inside_a_names_text_is_refused passes on i686-unknown-linux-musl: as-expected
+# eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text passes on i686-unknown-linux-musl: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling excel-set v0.1.0 (<repo>/tools/excel-set)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.91s
+     Running unittests src/main.rs (<target-root>/debug/deps/excel_set-080fa2341aa04d70)
+
+running 18 tests
+test m11::tests::a_case_id_names_its_item ... ok
+test m11::tests::a_substitution_must_occur_exactly_once ... ok
+test m11::tests::numbers_are_written_as_the_shortest_text_of_their_double ... ok
+test m11::tests::texts_are_escaped_to_ascii ... ok
+test m11::tests::every_unit_case_is_carried_once ... ok
+test m11::tests::every_function_and_rule_item_is_in_the_set ... ok
+test tests::each_substitution_changes_its_text_and_nothing_else ... ok
+test m11::tests::no_probe_reads_a_cell_that_holds_another_cases_formula ... ok
+test m11::tests::r85s_inputs_read_back_as_the_doubles_meant ... ok
+test tests::the_removal_output_holds_excels_forms ... ok
+test tests::the_three_substituted_inputs_hold_their_substitution ... ok
+test tests::the_manifest_names_the_set ... ok
+test tests::the_outputs_hold_their_edit ... ok
+test tests::two_generations_are_byte_identical ... ok
+test m11::tests::every_input_formula_holds_the_sentinel_or_a_given_value ... ok
+test m11::tests::the_texts_refuse_a_result_that_is_the_sentinel ... ok
+test m11::tests::no_result_is_the_sentinel_and_every_case_has_its_lines ... ok
+test m11::tests::the_set_is_made_twice_the_same ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+
+# the generator's tests on host exit 0, 18 passed: as-expected
+# m11::tests::no_probe_reads_a_cell_that_holds_another_cases_formula passes on host: as-expected
+# m11::tests::r85s_inputs_read_back_as_the_doubles_meant passes on host: as-expected
+# m11::tests::the_set_is_made_twice_the_same passes on host: as-expected
+# m11::tests::no_result_is_the_sentinel_and_every_case_has_its_lines passes on host: as-expected
+# m11::tests::every_input_formula_holds_the_sentinel_or_a_given_value passes on host: as-expected
+# m11::tests::every_function_and_rule_item_is_in_the_set passes on host: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p excel-set --target i686-unknown-linux-musl
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling excel-set v0.1.0 (<repo>/tools/excel-set)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.78s
+     Running unittests src/main.rs (<target-root>/i686-unknown-linux-musl/debug/deps/excel_set-3cee7e5aed1097c6)
+
+running 18 tests
+test m11::tests::a_case_id_names_its_item ... ok
+test m11::tests::a_substitution_must_occur_exactly_once ... ok
+test m11::tests::numbers_are_written_as_the_shortest_text_of_their_double ... ok
+test m11::tests::texts_are_escaped_to_ascii ... ok
+test tests::each_substitution_changes_its_text_and_nothing_else ... ok
+test m11::tests::every_unit_case_is_carried_once ... ok
+test m11::tests::r85s_inputs_read_back_as_the_doubles_meant ... ok
+test m11::tests::every_function_and_rule_item_is_in_the_set ... ok
+test m11::tests::no_probe_reads_a_cell_that_holds_another_cases_formula ... ok
+test tests::the_removal_output_holds_excels_forms ... ok
+test tests::the_outputs_hold_their_edit ... ok
+test tests::the_manifest_names_the_set ... ok
+test tests::the_three_substituted_inputs_hold_their_substitution ... ok
+test tests::two_generations_are_byte_identical ... ok
+test m11::tests::every_input_formula_holds_the_sentinel_or_a_given_value ... ok
+test m11::tests::the_texts_refuse_a_result_that_is_the_sentinel ... ok
+test m11::tests::no_result_is_the_sentinel_and_every_case_has_its_lines ... ok
+test m11::tests::the_set_is_made_twice_the_same ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.97s
+
+# the generator's tests on i686-unknown-linux-musl exit 0, 18 passed: as-expected
+# m11::tests::no_probe_reads_a_cell_that_holds_another_cases_formula passes on i686-unknown-linux-musl: as-expected
+# m11::tests::r85s_inputs_read_back_as_the_doubles_meant passes on i686-unknown-linux-musl: as-expected
+# m11::tests::the_set_is_made_twice_the_same passes on i686-unknown-linux-musl: as-expected
+# m11::tests::no_result_is_the_sentinel_and_every_case_has_its_lines passes on i686-unknown-linux-musl: as-expected
+# m11::tests::every_input_formula_holds_the_sentinel_or_a_given_value passes on i686-unknown-linux-musl: as-expected
+# m11::tests::every_function_and_rule_item_is_in_the_set passes on i686-unknown-linux-musl: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p calc-survey
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.42s
+     Running unittests src/main.rs (<target-root>/debug/deps/calc_survey-d5635b5f14cbddce)
+
+running 112 tests
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test compare::criteria::tests::an_operator_is_taken_off_and_the_rest_read_by_kind ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test compare::tests::a_gap_falls_in_one_band_each ... ok
+test compare::criteria::tests::the_criterion_arguments_of_each_function ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test compare::tests::a_shared_formula_is_moved_by_its_members_place ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test compare::tests::a_today_cell_is_a_formula_whose_whole_text_is_today ... ok
+test compare::tests::a_refused_call_is_named_only_when_it_is_one_of_the_52 ... ok
+test compare::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test compare::tests::the_caller_gives_the_date_system_and_today ... ok
+test byfunction::tests::a_shared_member_calls_its_masters_functions ... ok
+test cells::tests::a_line_holds_eight_fields_and_no_sheet_name ... ok
+test compare::tests::the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row ... ok
+test byfunction::tests::a_name_a_table_or_a_function_outside_the_set_is_not_first_set ... ok
+test byfunction::tests::a_kept_plan_key_is_written_with_underscores_and_the_name_is_last ... ok
+test byfunction::tests::each_function_is_counted_once_per_cell_by_plan_and_producer ... ok
+test compare::tests::the_application_element_is_matched_by_its_exact_local_name ... ok
+test compare::tests::a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted ... ok
+test compare::tests::precedents_are_read_from_each_kind_of_cached_value_and_another_sheet ... ok
+test compare::tests::refusals_by_class_and_the_callers_reasons ... ok
+test compare::tests::agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds ... ok
+test compare::tests::differences_of_text_boolean_error_kind_and_error_against_value ... ok
+test compare::tests::the_producer_reader_skips_comments ... ok
+test compare::tests::the_raw_part_gives_hidden_rows_the_autofilter_and_cm ... ok
+test compare::tests::the_stored_digits_of_a_numbers_text ... ok
+test byfunction::tests::the_printout_holds_ids_keys_counts_and_function_names_alone ... ok
+test compare::tests::the_criteria_operands_are_counted_by_kind ... ok
+test compare::tests::the_keys_are_fixed_and_name_every_class ... ok
+test compare::tests::the_gap_against_the_operands_shows_cancellation ... ok
+test compare::tests::the_diagnosis_answers_a_for_an_error_against_a_text ... ok
+test compare::tests::only_the_plans_part2_cells_are_read ... ok
+test compare::tests::the_digit_bands_by_outcome_and_of_the_precedents ... ok
+test compare::tests::the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys ... ok
+test compare::tests::todays_date_is_the_number_every_today_cell_holds ... ok
+test compare::tests::a_refused_today_cell_does_not_stop_a_candidate ... ok
+test compare::tests::the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals ... ok
+test compare::whole::tests::the_keys_hold_each_outcome_and_function ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test graph::tests::a_defined_names_text_is_read_by_kind ... ok
+test compare::tests::the_third_set_reads_names_and_table_references ... ok
+test compare::tests::the_printout_holds_ids_keys_and_counts_alone ... ok
+test graph::tests::a_table_forms_rows_come_from_the_tables_rows ... ok
+test graph::tests::a_table_spans_brackets_are_read_by_form ... ok
+test compare::tests::the_survey_and_the_comparison_count_the_same_part2_cells ... ok
+test compare::whole::tests::a_cell_of_an_unmarked_component_that_reads_itself_is_left_on_a_cycle ... ok
+test compare::whole::tests::a_cell_that_agreed_from_cached_precedents_and_differs_is_counted_apart ... ok
+test compare::tests::the_second_set_cells_are_read_beside_the_others_members_included ... ok
+test compare::whole::tests::each_differ_cell_is_counted_by_its_cached_digits ... ok
+test compare::whole::tests::a_stale_cell_is_not_counted_as_reading_a_kept_cell ... ok
+test compare::whole::tests::a_component_on_a_cycle_is_evaluated_by_what_its_cells_read ... ok
+test compare::whole::tests::offset_reaching_a_cell_not_yet_computed_is_refused_as_order ... ok
+test compare::whole::tests::each_formula_cell_gets_one_outcome_from_computed_precedents ... ok
+test graph::tests::a_name_whose_sheet_is_not_the_workbooks_is_not_counted_as_defined ... ok
+test compare::tests::the_first_set_cells_are_read_beside_part_twos_members_included ... ok
+test harness::tests::a_copys_value_is_the_double_rounded_to_16_digits_then_15 ... ok
+test graph::tests::a_kept_cell_is_counted_whether_or_not_its_text_is_read ... ok
+test harness::tests::a_gap_is_banded_by_its_relative_size ... ok
+test harness::tests::a_formulas_operators_are_classed ... ok
+test harness::tests::a_manifest_value_survives_a_tab_and_a_line_break ... ok
+test harness::tests::a_number_not_finite_has_no_two_step_agreement ... ok
+test harness::tests::a_number_read_back_is_the_same_double ... ok
+test graph::tests::the_graph_counts_cells_edges_chains_cycles_and_what_is_not_followed ... ok
+test harness::tests::a_sheet_with_a_range_that_cannot_be_read_gives_no_cell ... ok
+test harness::tests::the_committed_controls_are_the_generators ... ok
+test harness::tests::runs_a_and_b_take_the_first_cell_read_and_the_one_read_most ... ok
+test graph::tests::the_names_and_table_spans_are_counted_over_texts ... ok
+test graph::tests::the_graph_output_prints_no_text_of_the_workbook ... ok
+test graph::tests::the_once_volatile_cells_are_counted_by_what_the_comparison_does ... ok
+test harness::tests::the_workbook_check_allows_the_flag_alone ... ok
+test proof::tests::the_keys_are_fixed_and_name_every_class ... ok
+test proof::tests::a_text_is_parsed_and_printed_back_equal_and_a_refusal_counted_by_class ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test harness::tests::the_sheet_check_refuses_any_other_difference ... ok
+test harness::tests::the_controls_cache_a_wrong_value_and_differ_by_the_flag_alone ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_proof_prints_every_key_and_is_whole_only_with_no_unequal ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test compare::tests::the_producer_is_read_from_the_extended_properties ... ok
+test harness::tests::there_is_no_run_b_when_the_cell_read_most_is_the_first ... ok
+test harness::tests::under_a_new_difference_are_the_fed_functions_and_the_moved_cells_it_reads ... ok
+test compare::tests::the_saved_day_is_read_from_the_modified_element ... ok
+test harness::tests::a_cell_written_on_another_sheet_is_checked_and_listed_by_its_position ... ok
+test harness::tests::a_run_writes_its_output_and_manifest_with_no_finding ... ok
+test harness::tests::a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_counted ... ok
+test compare::tests::todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone ... ok
+test harness::tests::the_second_pass_agrees_with_copies_that_hold_emends_values ... ok
+test harness::tests::control_3_is_the_committed_fixture_and_its_run_writes_both_forms ... ok
+test harness::tests::a_copy_that_rounds_near_zero_to_zero_and_moves_a_balance_is_counted ... ok
+
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+# calc-survey's tests exit 0, 112 passed, the cell sink's among them: as-expected
+$ python3 -I -B scripts/excel-check-compare-test.py
+ok the comparison exits 0 (CRLF input, as PowerShell writes)
+ok it prints the counts: 'rows 10; equal 2, differs 4, missing 2, error 2'
+ok a header and ten rows
+ok an equal cell is equal
+ok a text that differs differs
+ok a shown value alone that differs differs
+ok a width wider than Excel's fit: +1.25 digits
+ok a width narrower than Excel's fit: -1.25 digits
+ok an equal width is equal, 0.00 digits
+ok an item in the read file alone is missing
+ok an item in the excel file alone is missing
+ok an open-error is an error
+ok a read-error is an error
+ok the excel file's extra item comes last
+ok refused, exit 2, nothing written: another header
+ok refused, exit 2, nothing written: a line with another number of fields
+ok refused, exit 2, nothing written: an item named twice
+ok refused, exit 2, nothing written: a width that is not a number
+ok refused, exit 2: an existing --out
+ok set11 exits 0
+ok set11 Ca post is control_differ
+ok set11 Fa post is same_double
+ok set11 Fb post is same_double
+ok set11 Fc post is digits_15
+ok set11 Fd post is differ_value
+ok set11 Fe post is same
+ok set11 Ff post is differ_kind
+ok set11 Fg post is array
+ok set11 Fh post is not_calculated
+ok set11 Fi post is missing
+ok set11 Ga post is after_pre_differ
+ok set11 Ga pre is pre_differ
+ok set11 Gb post is after_pre_differ
+ok set11 Gb pre is same_double
+ok set11 Ha post is recalc_differ
+ok set11 Ha pre is same_double
+ok set11 Ka post is refused
+ok set11 Kb post is not_calculated
+ok set11 Na post is same_double
+ok set11 Na pre is created
+ok set11 Pa post is not_loaded
+ok set11 Pb post is same_double
+ok set11 Pc post is differ_value
+ok set11 Pd post is not_loaded
+ok set11 Qa post is repaired
+ok set11 Ra post is refused
+ok set11 Ya post is eye
+ok set11 Zz post is missing
+ok set11 an after_pre_differ row names its cause
+ok set11 gates as C 8 and G 8 give
+ok set11 a probe that did not open carries both messages
+ok set11 a read11 difference is recorded and gates nothing
+ok set11 prints the gate count
+ok set11-controls catches its eighteen controls
+ok set11 refused, exit 2: an existing --out
+ok set11 refused, exit 2, nothing written: a manifest without # set m11
+excel-check-compare-test: PASS
+# the comparison's test exits 0, PASS, 56 ok and no FAIL: as-expected
+# ## two generations of round 2's set (G 7)
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p excel-set -p xlsx-diff -p calc-survey
+   Compiling crc32fast v1.5.2
+   Compiling zlib-rs v0.6.8
+   Compiling hashbrown v0.17.1
+   Compiling cfg-if v1.0.4
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<repo>/crates/emend)
+   Compiling xlsx-diff v0.1.0 (<repo>/tools/xlsx-diff)
+   Compiling emend-calc v0.0.0 (<repo>/crates/emend-calc)
+   Compiling excel-set v0.1.0 (<repo>/tools/excel-set)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 30.78s
+# the tools build: as-expected
+$ <target-root>/release/excel-set m11 <run>/gen-1
+m11 set: 175 workbooks (cycle 3, eye 5, function 2, probe 147, prompt 2, recalc 13, rule 3), 1045 cases (cycle 7, eye 5, function 350, probe 179, prompt 3, recalc 335, rule 166), 18 edits
+probe split: functions.xlsx | F06 t-ev | 24
+probe split: functions.xlsx | F12 t-aggregate | 12
+probe split: functions.xlsx | F14 t-criteria | 44
+probe split: functions.xlsx | F18 t-lookup | 32
+probe split: rules.xlsx | R14 | 4
+probe split: rules.xlsx | R16 | 3
+probe split: rules.xlsx | R17 | 6
+probe split: rules.xlsx | R28 | 2
+probe split: rules.xlsx | R37 | 3
+probe split: rules.xlsx | R86 | 7
+probe split: total 137
+new probe: probe-R41.xlsx | 2
+new probe: probe-R71.xlsx | 2
+new probe: probe-R72.xlsx | 2
+new probe: probe-R85.xlsx | 30
+new probe: probe-R66b.xlsx | 1
+new probe: probe-R66c.xlsx | 1
+new probe: probe-R66d.xlsx | 1
+new probe: probe-R67b.xlsx | 1
+new probe: probe-R66e.xlsx | 1
+new probe: probe-R66f.xlsx | 1
+new probe: total 42 in 10 workbooks
+input formulas carried: 54 in 54 probes
+cases: 1045 = 1003 of the earlier set + 42 new
+# generation 1 exits 0 and prints each count as expected (G 7): as-expected
+$ (cd <run>/gen-1 && find . -type f | sort | xargs sha256sum) (not printed) (output to a file, not printed: gen-1.sha)
+# exit 0; 356 lines; stderr lines 0
+$ <target-root>/release/excel-set m11 <run>/gen-2
+m11 set: 175 workbooks (cycle 3, eye 5, function 2, probe 147, prompt 2, recalc 13, rule 3), 1045 cases (cycle 7, eye 5, function 350, probe 179, prompt 3, recalc 335, rule 166), 18 edits
+probe split: functions.xlsx | F06 t-ev | 24
+probe split: functions.xlsx | F12 t-aggregate | 12
+probe split: functions.xlsx | F14 t-criteria | 44
+probe split: functions.xlsx | F18 t-lookup | 32
+probe split: rules.xlsx | R14 | 4
+probe split: rules.xlsx | R16 | 3
+probe split: rules.xlsx | R17 | 6
+probe split: rules.xlsx | R28 | 2
+probe split: rules.xlsx | R37 | 3
+probe split: rules.xlsx | R86 | 7
+probe split: total 137
+new probe: probe-R41.xlsx | 2
+new probe: probe-R71.xlsx | 2
+new probe: probe-R72.xlsx | 2
+new probe: probe-R85.xlsx | 30
+new probe: probe-R66b.xlsx | 1
+new probe: probe-R66c.xlsx | 1
+new probe: probe-R66d.xlsx | 1
+new probe: probe-R67b.xlsx | 1
+new probe: probe-R66e.xlsx | 1
+new probe: probe-R66f.xlsx | 1
+new probe: total 42 in 10 workbooks
+input formulas carried: 54 in 54 probes
+cases: 1045 = 1003 of the earlier set + 42 new
+# generation 2 exits 0 and prints each count as expected (G 7): as-expected
+$ (cd <run>/gen-2 && find . -type f | sort | xargs sha256sum) (not printed) (output to a file, not printed: gen-2.sha)
+# exit 0; 356 lines; stderr lines 0
+# the two generations hold the same 356 files, byte for byte by sha256: as-expected
+# the six text files of the set by sha256:
+#   433db84d8498841515e36d823994a117eb35c13a6eac61ddd237bffe05aa5141  ./carried.tsv
+#   8d93b160101b92016496ab9ccf9d3da74afe71d8f5eb29d9949749cfc79a0fe7  ./cases.tsv
+#   aa4c49081a2ec28eab01831bef083db46824758101bf3155f046fd2105e2992a  ./checklist.txt
+#   3cb5eabbe5874176a8cbb7fffbbd8ce0003b999491e8b4883bb6138193eb713f  ./edits.tsv
+#   3da62de52409c0cf4e7eb915d8583ad6f23216fecb939dfd08c26740254eaf57  ./manifest.tsv
+#   148374c2d1ecf7dd54fb90dc76725f988786645a6acfff77f032050a1d09e2fb  ./results-emend.txt
+# the manifest's first line names the set (# set m11) and its header follows: as-expected
+$ tail -n +3 <run>/gen-1/manifest.tsv | cut -f2,3,4,7 | sort -u (not printed) (output to a file, not printed: books)
+# exit 0; 175 lines; stderr lines 0
+# the manifest names 175 files, each with one group, one built and one edits value: as-expected
+# every file the manifest names is in files/input and files/output: as-expected
+# and the two directories hold those files alone: as-expected
+$ cut -f2 <books> | sort | uniq -c
+      3 cycle
+      5 eye
+      2 function
+    147 probe
+      2 prompt
+     13 recalc
+      3 rule
+# the groups by file: cycle 3, eye 5, function 2, probe 147, prompt 2, recalc 13, rule 3: as-expected
+# the probe files are probe-<case>.xlsx for the 137 cases, and the ten new files: as-expected
+# functions.xlsx no longer holds the four F sheets, nor rules.xlsx the six R sheets (G 7): as-expected
+# the 1003 cases of round 1 are all in the set, by id (P2's cases.tsv): as-expected
+# each of them keeps its formula: as-expected
+$ cut -f1,7 of the cases whose rule sentence changed from P2's cases.tsv
+R41a
+R41b
+R71a
+R71b
+R72a
+# the rule sentences that changed are R41a, R41b, R71a, R71b, R72a alone (G 3 to G 5): as-expected
+$ tail -n +2 <run>/gen-1/edits.tsv | cut -f4 | sort | uniq -c
+      3 f
+     15 n
+# the edits are 18 of kinds n and f, as round 1's: as-expected
+# edits.tsv is P2's, byte for byte: as-expected
+$ grep -c -P '\tnot computed\t' <run>/gen-1/results-emend.txt
+0
+# no result equals the sentinel (C 2): as-expected
+# the results hold one post line per case (1045): as-expected
+$ tail -n +2 <run>/gen-1/results-emend.txt | cut -f5,8 | sort | uniq -c
+     19 post	cached
+      1 post	edited
+      5 post	kept:other_function
+      1 post	kept:unparsed
+      1 post	refused:argument_count
+      2 post	refused:array_argument
+      4 post	refused:cycle
+     12 post	refused:date_text_not_read
+      4 post	refused:format_code_not_read
+      1 post	refused:name
+      1 post	refused:name_area
+      1 post	refused:range_operator
+      1 post	refused:table
+      1 post	refused:today_not_given
+      1 post	refused:union_operator
+      3 post	stale
+    987 post	written
+      3 pre	given
+      1 pre	kept:other_function
+      1 pre	refused:today_not_given
+      1 pre	stale
+      1 pre	uncached
+    329 pre	written
+$ grep -P '^(R41|R66|R67|R71|R72)[a-z]\t' <run>/gen-1/results-emend.txt (the generated set is fictional)
+R66a	names-tables.xlsx	Sheet1	D3	post	e	#VALUE!	written	set:3
+R71a	names-tables.xlsx	Sheet1	J1	post	e	#NAME?	written	set:3
+R72a	names-tables.xlsx	Sheet1	F2	post	-		refused:name_area	set:3
+R41a	names-tables.xlsx	Sheet1	D5	post	e	#VALUE!	written	set:3
+R41b	names-tables.xlsx	Sheet1	C2	post	e	#VALUE!	written	set:3
+R41c	names-tables.xlsx	Sheet1	D6	post	e	#VALUE!	written	set:3
+R67a	names-tables.xlsx	Sheet2	B3	post	e	#VALUE!	written	set:3
+R71b	names-tables.xlsx	Sheet2	J1	post	e	#NAME?	written	set:3
+R41d	probe-R41.xlsx	Sheet1	D5	post	e	#VALUE!	written	untouched
+R41e	probe-R41.xlsx	Sheet2	D5	post	e	#VALUE!	written	untouched
+R71c	probe-R71.xlsx	Sheet1	A1	post	n	10.0	written	untouched
+R71d	probe-R71.xlsx	Sheet2	A1	post	n	10.0	written	untouched
+R72b	probe-R72.xlsx	Sheet1	F2	post	n	2.0	written	untouched
+R72c	probe-R72.xlsx	Sheet1	F5	post	e	#VALUE!	written	untouched
+R66b	probe-R66b.xlsx	Sheet1	D3	post	n	7.0	written	untouched
+R66c	probe-R66c.xlsx	Sheet1	D3	post	e	#VALUE!	written	untouched
+R66d	probe-R66d.xlsx	Sheet1	A6	post	e	#VALUE!	written	untouched
+R67b	probe-R67b.xlsx	Sheet2	B3	post	e	#VALUE!	written	untouched
+R66e	probe-R66e.xlsx	Sheet1	C3	post	n	7.0	written	untouched
+R66f	probe-R66f.xlsx	Sheet1	C3	post	n	7.0	written	untouched
+# R41a and R41b give #VALUE! and R41c is #VALUE! as before (G 3): as-expected
+# R71a and R71b give #NAME? (G 4): as-expected
+# R72a is refused as name_area, never 4 (G 5): as-expected
+# R72b (whole reference, F2) is 2 and R72c (F5) #VALUE! (G 5): as-expected
+$ grep -P '^R84p001\t' <run>/gen-1/results-emend.txt
+R84p001	recalc-R84.xlsx	Sheet1	B4	pre	n	753.7704587978058	written	untouched
+R84p001	recalc-R84.xlsx	Sheet1	B4	post	n	753.8006096161577	written	untouched
+# R84's PMT cell gives Excel's two doubles of round 1, pre and post (G 2): as-expected
+$ grep -c '____$' <run>/gen-1/checklist.txt
+13
+# the checklist holds 13 lines to fill, as round 1's: as-expected
+# carried.tsv: 371 cases, all carried: as-expected
+# manifest.tsv and edits.tsv hold no quote character (D 4): as-expected
+# ## every output against its input, entry by entry (tools/xlsx-diff)
+# $ <target-root>/release/xlsx-diff <run>/gen-1/files/input/<file> <run>/gen-1/files/output/<file>, for each file (outputs not printed)
+# every output differs from its input in a sheet's values, the workbook's flag or the chain dropped alone, none flagged or added, order kept: 175 files: as-expected
+$ the entries that differ, over the 175 files, by count
+      2 changed:[Content_Types].xml
+      2 changed:xl/_rels/workbook.xml.rels
+      9 changed:xl/workbook.xml
+    301 changed:xl/worksheets/sheetN.xml
+      2 dropped:xl/calcChain.xml
+# control: the reading refuses a planted change to the styles part and passes a sheet and the chain: as-expected
+# ## LibreOffice: every input and output opened and copied by the pinned image, no network
+# plan: rootless podman, no elevation; the image by its id 3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1, digest sha256:6ce8008ad50505701eaddf421e22b469d31a5701af1344739a25fde8a4fab484
+$ podman image inspect --format '{{.Id}}|{{.Digest}}' 3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1
+3f9baefc6e233a6298c12f7cfa091fb28f47c61e7f6edffd961229a5a5ca62f1|sha256:6ce8008ad50505701eaddf421e22b469d31a5701af1344739a25fde8a4fab484
+# the pinned image is present with its digest: as-expected
+# $ podman run --rm --network=none --userns=keep-id -v <dir>:/in:ro -v <run>/lo/copies:/out <image> macro:///Standard.Corpus.Convert(...), for each input and output; a line is printed for a file not opened
+# LibreOffice opened and copied 350 of 350 files; not 0
+# LibreOffice ran once per file, 350 times: as-expected
+# lo: control: a planted file that is not a workbook: exit 124; copy written: no; stderr lines other than the javaldx line: 0
+# control: LibreOffice's open does not pass a planted file that is not a workbook: as-expected
+# ## the comparison's eighteen controls over the generated results (C 8, G 8)
+$ python3 -I -B scripts/excel-check-compare.py set11-controls <run>/gen-1/results-emend.txt --manifest ... --cases ... --edits ...
+control 1 a number moved in its 14th digit: yes
+control 2 a number moved in its 16th digit: yes
+control 3 a number turned into its text: yes
+control 4 a line removed: yes
+control 5 a line marked HasSpill: yes
+control 6 a control cell changed: yes
+control 7 a cell left at the sentinel: yes
+control 8 a value before the edit changed: yes
+control 9 a pre row of a created cell, empty: yes
+control 10 a pre row of a created cell, a number: yes
+control 11 a pre row of a cell no edit sets, gone from emend: yes
+control 12 a cycle cell emend refused, Excel at the sentinel: yes
+control 13 a cycle cell emend wrote, Excel at the sentinel: yes
+control 14 a refused cell outside group cycle, Excel at the sentinel: yes
+control 15 a row of a repaired file: yes
+control 16 a probe repaired with its formula removed: yes
+control 17 a probe repaired with its formula kept: yes
+control 18 a probe that does not open even with repair: yes
+# set11-controls exits 0 with eighteen controls, each yes: as-expected
+$ python3 -I -B - <run>/gen-1/results-emend.txt <run>/identity.txt (a copy of emend's results as Excel's, refused cells given 0)
+identity lines 1381
+$ python3 -I -B scripts/excel-check-compare.py set11 <run>/gen-1/results-emend.txt <run>/identity.txt --manifest ... --cases ... --edits ... --out <run>/identity-compare.tsv
+excel11 rows 1381; same_double 1083, digits_15 0, same 256, differ_value 0, differ_kind 0, missing 0, error 0, not_calculated 0, control_differ 0, recalc_differ 0, pre_differ 0, array 0, refused 42, after_pre_differ 0, eye 0, created 0, repaired 0, not_loaded 0; gate 0
+# emend's results against themselves: exit 0, gate 0: as-expected
+# ## round 1's returned files classed again by the new comparison: information (G 8)
+$ python3 -I -B scripts/excel-check-compare.py set11 records/logs/m11p6-p2/stage-results-emend.txt records/logs/m11p6-p3/results-excel11.txt --manifest records/logs/m11p6-p2/stage-manifest.txt --cases records/logs/m11p6-p2/stage-cases.txt --edits records/logs/m11p6-p2/stage-edits.txt --read11 records/logs/m11p6-p3/results-read11.txt --out <run>/round1-again.tsv
+excel11 rows 1341; same_double 511, digits_15 125, same 9, differ_value 3, differ_kind 4, missing 0, error 614, not_calculated 0, control_differ 0, recalc_differ 0, pre_differ 25, array 0, refused 15, after_pre_differ 28, eye 5, created 2, repaired 0, not_loaded 0; gate 646
+read11 rows 1003; same_double 360, digits_15 0, same 13, differ_value 0, differ_kind 0, missing 0, error 614, not_calculated 0, control_differ 0, recalc_differ 0, pre_differ 0, array 0, refused 11, after_pre_differ 0, eye 5, created 0, repaired 0, not_loaded 0; gate 0
+# it ran: as-expected
+# round 1 again: R82a and R83a pre are created, missing and not_calculated are 0 (G 8, item d 1 and 2): as-expected
+# round 1 again: R79c, R79d, R79d2 are refused (G 8, item d 2): as-expected
+# ## the opener's repair retry, by its text (G 8, the design note's item c)
+$ grep -n -E 'CorruptLoad|DisplayAlerts|repaired; first|; repair: ' <the opener at HEAD>
+145:# message, sets DisplayAlerts off, and opens it once more with CorruptLoad 1
+146:# (xlRepairFile, Workbooks.Open's 15th argument), then sets DisplayAlerts
+148:# carries the message "repaired; first: " and the first open's message; a
+151:# the first open's message, "; repair: " and the retry's.
+239:  $excel.DisplayAlerts = $true
+291:    if ($cycle) { $excel.DisplayAlerts = $false }
+297:      $alerts = $excel.DisplayAlerts
+298:      $excel.DisplayAlerts = $false
+302:        $repaired = "repaired; first: " + $opened
+304:        $opened = $opened + "; repair: " + (Escape $_.Exception.Message)
+306:      $excel.DisplayAlerts = $alerts
+356:    if ($cycle) { $excel.DisplayAlerts = $true }
+462:  $excel.DisplayAlerts = $true
+478:      $excel.DisplayAlerts = $false
+480:      $excel.DisplayAlerts = $true
+553:$excel.DisplayAlerts = $true
+# the retry calls Workbooks.Open with fifteen arguments, CorruptLoad 1 the fifteenth: as-expected
+# eleven Missing arguments stand between ReadOnly and CorruptLoad: as-expected
+# the retry sets DisplayAlerts off and back: as-expected
+# a repaired file's lines carry 'repaired; first: ', and a failed retry's both messages: as-expected
+$ git diff 1e85fa0 HEAD -- scripts/excel-check-open.ps1 | grep -E '^-[^-]'
+-      $out += Read-Lines $wb $group "read" ""
+-      $calc = ""
+-      try { $excel.CalculateFullRebuild() } catch { $calc = "calculate-error: " + (Escape $_.Exception.Message) }
+# the opener's change removes three lines alone, each replaced: as-expected
+# the opener holds no non-ASCII byte: as-expected
+$ sha256sum <the opener at HEAD>
+f41a9a84d66528c8e5232deb831d416568e7bc0c7e290f7425a472ac93c0fca8
+# info: the opener's parse check is made once, on this text, on the Windows host, after planning's word on the dry run (G 8 and G 11); it is not run here
+# ## the corpus measure (G 10): part 5's --compare and --whole before P3a's code and at HEAD, joined cell by cell
+$ git archive 02f701f | tar -x -C <run>/old
+# the tree at 02f701f is written: as-expected
+$ git diff eddd84b^ HEAD -- tools/calc-survey > <run>/sink.patch; git diff --stat
+ tools/calc-survey/src/cells.rs         | 147 +++++++++++++++++++++++++++++++++
+ tools/calc-survey/src/compare.rs       |   8 ++
+ tools/calc-survey/src/compare/whole.rs |   8 ++
+ tools/calc-survey/src/main.rs          |   9 ++
+ 4 files changed, 172 insertions(+)
+# the patch is the cell sink alone: cells.rs, main.rs, one count in compare.rs and whole.rs: as-expected
+# and adds lines alone: as-expected
+$ (cd <run>/old && git apply <run>/sink.patch)
+# the patch applies to the tree at 02f701f: as-expected
+$ diff -r <run>/old/crates <(git archive 02f701f crates) (by git: the old tree's crates are 02f701f's)
+# the old tree's crates are 02f701f's, byte for byte: as-expected
+$ (cd <run>/old && CARGO_TARGET_DIR=<run>/target-old cargo build --locked --release -p calc-survey)
+   Compiling crc32fast v1.5.2
+   Compiling cfg-if v1.0.4
+   Compiling zlib-rs v0.6.8
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.2.0 (<run>/old/crates/emend)
+   Compiling emend-calc v0.0.0 (<run>/old/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<run>/old/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 20.74s
+# calc-survey builds at the old tree: as-expected
+$ CALC_SURVEY_CELLS=<run>/corpus/old-compare.cells <old calc-survey> --compare <corpus> (output to a file, not printed: old-compare.out)
+# exit 0; 2110 lines; stderr lines 0
+# old --compare exits 0: as-expected
+# old --compare, its summary lines:
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	formulas_read	260730
+#   summary	evaluated	260730
+#   summary	refused	0
+#   summary	unparsed	0
+#   summary	agree	260712
+#   summary	differ	18
+#   summary	read_is_evaluated_plus_refused_plus_unparsed	yes
+#   summary	evaluated_is_agree_plus_differ	yes
+#   summary	first_formulas_read	948
+#   summary	first_evaluated	944
+#   summary	first_refused	4
+#   summary	first_unparsed	0
+#   summary	first_member_out_of_grid	0
+#   summary	first_agree	807
+#   summary	first_differ	137
+#   summary	first_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	first_evaluated_is_agree_plus_differ	yes
+#   summary	second_formulas_read	297
+#   summary	second_evaluated	296
+#   summary	second_refused	1
+#   summary	second_unparsed	0
+#   summary	second_member_out_of_grid	0
+#   summary	second_agree	296
+#   summary	second_differ	0
+#   summary	second_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	second_evaluated_is_agree_plus_differ	yes
+#   summary	third_formulas_read	1181
+#   summary	third_evaluated	1181
+#   summary	third_refused	0
+#   summary	third_unparsed	0
+#   summary	third_member_out_of_grid	0
+#   summary	third_agree	1181
+#   summary	third_differ	0
+#   summary	third_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	third_evaluated_is_agree_plus_differ	yes
+#   summary	whole	yes
+# old --compare: cell lines written 263156
+$ CALC_SURVEY_CELLS=<run>/corpus/old-whole.cells <old calc-survey> --whole <corpus> (output to a file, not printed: old-whole.out)
+# exit 0; 1288 lines; stderr lines 0
+# old --whole exits 0: as-expected
+# old --whole, its summary lines:
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	whole_cells	263528
+#   summary	whole_edges	31118
+#   summary	cells_are_the_outcomes	yes
+#   summary	excel_cells_are_the_outcomes	yes
+#   summary	other_cells_are_the_outcomes	yes
+#   summary	absent_cells_are_the_outcomes	yes
+#   summary	producers_are_the_cells	yes
+#   summary	differ_is_the_sets	yes
+#   summary	cycle_cells_are_done_or_left	yes
+#   summary	excel_cycle_cells_are_done_or_left	yes
+#   summary	other_cycle_cells_are_done_or_left	yes
+#   summary	absent_cycle_cells_are_done_or_left	yes
+#   summary	cycle_left_is_refused_cycle	yes
+#   summary	kept_are_the_reasons	yes
+#   summary	whole	yes
+# old --whole: cell lines written 263528
+$ CALC_SURVEY_CELLS=<run>/corpus/new-compare.cells <new calc-survey> --compare <corpus> (output to a file, not printed: new-compare.out)
+# exit 0; 2159 lines; stderr lines 0
+# new --compare exits 0: as-expected
+# new --compare, its summary lines:
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	formulas_read	260730
+#   summary	evaluated	260730
+#   summary	refused	0
+#   summary	unparsed	0
+#   summary	agree	260709
+#   summary	differ	21
+#   summary	read_is_evaluated_plus_refused_plus_unparsed	yes
+#   summary	evaluated_is_agree_plus_differ	yes
+#   summary	first_formulas_read	948
+#   summary	first_evaluated	944
+#   summary	first_refused	4
+#   summary	first_unparsed	0
+#   summary	first_member_out_of_grid	0
+#   summary	first_agree	807
+#   summary	first_differ	137
+#   summary	first_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	first_evaluated_is_agree_plus_differ	yes
+#   summary	second_formulas_read	297
+#   summary	second_evaluated	296
+#   summary	second_refused	1
+#   summary	second_unparsed	0
+#   summary	second_member_out_of_grid	0
+#   summary	second_agree	296
+#   summary	second_differ	0
+#   summary	second_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	second_evaluated_is_agree_plus_differ	yes
+#   summary	third_formulas_read	1181
+#   summary	third_evaluated	1179
+#   summary	third_refused	2
+#   summary	third_unparsed	0
+#   summary	third_member_out_of_grid	0
+#   summary	third_agree	1179
+#   summary	third_differ	0
+#   summary	third_read_is_evaluated_plus_refused_plus_unparsed_plus_moved	yes
+#   summary	third_evaluated_is_agree_plus_differ	yes
+#   summary	whole	yes
+# new --compare: cell lines written 263156
+$ CALC_SURVEY_CELLS=<run>/corpus/new-whole.cells <new calc-survey> --whole <corpus> (output to a file, not printed: new-whole.out)
+# exit 0; 1300 lines; stderr lines 0
+# new --whole exits 0: as-expected
+# new --whole, its summary lines:
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	whole_cells	263528
+#   summary	whole_edges	31118
+#   summary	cells_are_the_outcomes	yes
+#   summary	excel_cells_are_the_outcomes	yes
+#   summary	other_cells_are_the_outcomes	yes
+#   summary	absent_cells_are_the_outcomes	yes
+#   summary	producers_are_the_cells	yes
+#   summary	differ_is_the_sets	yes
+#   summary	cycle_cells_are_done_or_left	yes
+#   summary	excel_cycle_cells_are_done_or_left	yes
+#   summary	other_cycle_cells_are_done_or_left	yes
+#   summary	absent_cycle_cells_are_done_or_left	yes
+#   summary	cycle_left_is_refused_cycle	yes
+#   summary	kept_are_the_reasons	yes
+#   summary	whole	yes
+# new --whole: cell lines written 263528
+# the old --compare is part 5's record (P4b's compare.txt), byte for byte: as-expected
+# the old --whole is part 5's record (P4b's whole.txt), byte for byte: as-expected
+# the lines of --compare and --whole that differ between old and new, by count: compare 93, whole 36
+# each run's cell lines are its read cells (compare: formulas_read; whole: whole_cells): as-expected
+$ python3 -I -B <phase>/scripts/transitions.py <run>/corpus/old.cells <run>/corpus/new.cells <run>/corpus/keys
+compare cells: old 263156, new 263156, both 263156, old alone 0, new alone 0
+compare class agree -> agree: 262991
+compare class agree -> differ: 3
+compare class agree -> refused: 2
+compare class differ -> differ: 155
+compare class refused -> refused: 5
+compare agreed and now differ: 3
+compare agreed and now differ: workbook f3a462783621 functions -: 3
+compare newly refused: 2
+compare newly refused: from agree to refused.name_area: 2
+compare differed and now agree: 0
+compare outcome changed within its class: 0
+whole cells: old 263528, new 263528, both 263528, old alone 0, new alone 0
+whole class agree -> agree: 263043
+whole class agree -> differ: 3
+whole class agree -> refused: 2
+whole class differ -> differ: 172
+whole class other -> other: 307
+whole class refused -> refused: 1
+whole agreed and now differ: 3
+whole agreed and now differ: workbook f3a462783621 functions -: 3
+whole newly refused: 2
+whole newly refused: from agree to refused.name_area: 2
+whole differed and now agree: 0
+whole outcome changed within its class: 0
+# the join ran: as-expected
+# every cell is on both sides, for each mode (old alone 0, new alone 0): as-expected
+$ python3 -I -B <phase>/scripts/merged-cells.py <corpus> <run>/corpus/keys
+keys 6; formula read 6; not read 0; exactly a merged range 6
+exactly a merged range: compare workbook f3a462783621: 3
+exactly a merged range: whole workbook f3a462783621: 3
+# merged-cells.py ran: as-expected
+# cells that agreed and now differ, both modes: 6; of them exactly a merged range: 6
+# info: the files of corpus positions (<run>/corpus) stay in <run> and are not part of any record
+# ## the stage and its zip
+# the stage: <stage-root>/excel-check-m11-2026-12-15, the zip beside it
+# the stage and the zip are not there before this run: as-expected
+$ mkdir -m 700 <stage>; (umask 077; cp -r <run>/gen-1/. <stage>/; git show HEAD:<the opener and the comparison> > <stage>/<each>)
+# the stage was written: as-expected
+$ bash -c cd "$1" && find . -type f | sed "s#^\./##" | LC_ALL=C sort _ <stage-root>/excel-check-m11-2026-12-15 (output to a file, not printed: stage-files)
+# exit 0; 358 lines; stderr lines 0
+# the stage holds the set's 356 files and the two scripts: as-expected
+# every staged file is mode 600 and every staged directory 700: as-expected
+$ (cd <stage> && find . -type f ! -name excel-check-open.ps1 ! -name excel-check-compare.py | sort | xargs sha256sum) (output to a file, not printed: stage.sha)
+# exit 0; 356 lines; stderr lines 0
+# every staged file of the set is generation 1's, byte for byte: as-expected
+# the staged excel-check-open.ps1 is the repository's at HEAD: as-expected
+# the staged excel-check-compare.py is the repository's at HEAD: as-expected
+$ find <corpus> -maxdepth 1 -type f -exec sha256sum {} + | cut -c1-64 | sort > <run>/corpus.sha (sha256 alone)
+39
+# the corpus's 39 workbooks were hashed: as-expected
+# no staged file has the sha256 of a corpus workbook: as-expected
+# control: the same comparison finds a planted shared hash: as-expected
+$ python3 zipfile, stored (ZIP_STORED), every staged file under the folder name excel-check-m11-2026-12-15/, written to <stage>.zip (umask 077)
+# the zip was written: as-expected
+$ python3 -I -B -c '<read the zip back: entries, entries whose bytes are the staged file, stored, testzip>' <stage> <stage>.zip
+entries 358; entries whose bytes are the staged file's: 358; stored: 358; testzip: ok
+# the zip holds every staged file once, byte for byte, every entry stored, and tests clean: as-expected
+# the zip is mode 600: as-expected
+# the zip (never committed): <stage-root>/excel-check-m11-2026-12-15.zip, 1352822 bytes, sha256 6617b70b7dcb5c4429975f2fda6b811792fd72c5bc456a608f6393b3dcf3a505
+# ## the text scans, the privacy scan over 1e85fa0..HEAD, the tree at the end
+# the files the code commits wrote, planning's two documents left out (they are pinned by rule GN above):
+# crates/emend-calc/src/eval.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/aggregate.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/area.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/dates/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/names.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/names/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/numeric.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/numeric/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/eval/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/graph.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/graph/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/recalc.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# crates/emend-calc/src/recalc/book.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# scripts/excel-check-compare-test.py: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# scripts/excel-check-compare.py: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# scripts/excel-check-open.ps1: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/cells.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/compare.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/compare/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/compare/whole.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/harness/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/src/main.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/calc-survey/tests/fixtures/README.md: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/src/m11.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/src/m11/items.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# tools/excel-set/src/m11/tests.rs: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's manifest.tsv: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's edits.tsv: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's cases.tsv: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's results-emend.txt: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's checklist.txt: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# the stage's carried.tsv: no non-ASCII byte, no U+2014, no home path, no address: as-expected
+# m11p6-p3a-run.sh: no non-ASCII byte, no U+2014, no address: as-expected
+# transitions.py: no non-ASCII byte, no U+2014, no address: as-expected
+# merged-cells.py: no non-ASCII byte, no U+2014, no address: as-expected
+# control: the same pattern finds a planted address: as-expected
+$ scripts/privacy.sh --range 1e85fa0..HEAD
+privacy: 10 commit(s), 3722 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0 and prints PASS privacy: as-expected
+# it scanned 10 commits with 0 findings: as-expected
+$ git grep -c -F <U+2014> HEAD
+# the tree at HEAD holds no U+2014 (exit 1, no output): as-expected
+$ git status --porcelain
+# the tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+$ grep -r -l -F '<the NUL warning>' <run> --exclude-dir=target --exclude-dir=target-old --exclude-dir=old --exclude-dir=gen-1 --exclude-dir=gen-2 --exclude-dir=lo --exclude-dir=corpus
+# no output file of the run holds bash's NUL warning (grep exit 1, no line): as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-15T21:42:27Z
+# run log checks all as expected: yes
+# script exit status: 0

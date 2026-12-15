@@ -1,0 +1,1382 @@
+case	file	sheet	cell	phase	kind	value	class	flag
+F01a	functions.xlsx	F01	Z1	post	b	TRUE	written	set:3
+F01b	functions.xlsx	F01	Z2	post	b	FALSE	written	set:3
+F01c	functions.xlsx	F01	Z3	post	b	FALSE	written	set:3
+F02a	functions.xlsx	F02	Z1	post	n	2.0	written	set:3
+F03a	functions.xlsx	F03	Z1	post	b	FALSE	written	set:3
+F04a	functions.xlsx	F04	Z1	post	n	2.5	written	set:3
+F04b	functions.xlsx	F04	Z2	post	n	43845.0	written	set:3
+F05a	functions.xlsx	F05	Z1	post	n	2.0	written	set:3
+F05b	functions.xlsx	F05	Z2	post	n	-2.0	written	set:3
+F06a	functions.xlsx	F06	Z1	post	n	3.0	written	set:3
+F06b	functions.xlsx	F06	Z2	post	n	-3.0	written	set:3
+F07a	functions.xlsx	F07	Z1	post	n	3.5	written	set:3
+F08a	functions.xlsx	F08	Z1	post	n	1.0	written	set:3
+F09a	functions.xlsx	F09	Z1	post	n	-1.0	written	set:3
+F10a	functions.xlsx	F10	Z1	post	n	2.0	written	set:3
+F11a	functions.xlsx	F11	Z1	post	n	3.0	written	set:3
+F11b	functions.xlsx	F11	Z2	post	e	#NUM!	written	set:3
+F12a	functions.xlsx	F12	Z1	post	n	3.0	written	set:3
+F12b	functions.xlsx	F12	Z2	post	n	1.0	written	set:3
+F13a	functions.xlsx	F13	Z1	post	n	23.0	written	set:3
+F14a	functions.xlsx	F14	Z1	post	n	1.0	written	set:3
+F15a	functions.xlsx	F15	Z1	post	n	1.0	written	set:3
+F16a	functions.xlsx	F16	Z1	post	n	30.0	written	set:3
+F16b	functions.xlsx	F16	Z2	post	e	#DIV/0!	written	set:3
+F17a	functions.xlsx	F17	Z1	post	n	2.0	written	set:3
+F18a	functions.xlsx	F18	Z1	post	n	10.0	written	set:3
+F19a	functions.xlsx	F19	Z1	post	n	43876.0	written	set:3
+F19b	functions.xlsx	F19	Z2	post	n	43890.0	written	set:3
+F20a	functions.xlsx	F20	Z1	post	n	43890.0	written	set:3
+F21a	functions.xlsx	F21	Z1	post	n	22.0	written	set:3
+F22a	functions.xlsx	F22	Z1	post	n	43952.0	written	set:3
+F23a	functions.xlsx	F23	Z1	post	s	ab	written	set:3
+F24a	functions.xlsx	F24	Z1	post	n	3.0	written	set:3
+F24b	functions.xlsx	F24	Z2	post	n	3.0	written	set:3
+F25a	functions.xlsx	F25	Z1	post	s	STRASSE	written	set:3
+F26a	functions.xlsx	F26	Z1	post	s	a b	written	set:3
+F26b	functions.xlsx	F26	Z2	post	s	\u0009a	written	set:3
+F27a	functions.xlsx	F27	Z1	post	n	-40.21148036253776	written	set:3
+F28a	functions.xlsx	F28	Z1	post	n	0.5	written	set:3
+Ca	functions.xlsx	controls	Z1	post	s	y	written	set:3
+Cb	functions.xlsx	controls	Z2	post	n	7.0	written	set:3
+Cc	functions.xlsx	controls	Z3	post	b	TRUE	written	set:3
+Cd	functions.xlsx	controls	Z4	post	e	#N/A	written	set:3
+Ce	functions.xlsx	controls	Z5	post	b	TRUE	written	set:3
+Cf	functions.xlsx	controls	Z6	post	s	y	written	set:3
+Cg	functions.xlsx	controls	Z7	post	n	6.0	written	set:3
+Ch	functions.xlsx	controls	Z8	post	n	6.0	written	set:3
+Ci	functions.xlsx	controls	Z9	post	n	5.0	written	set:3
+Cj	functions.xlsx	controls	Z10	post	n	5.0	written	set:3
+Ck	functions.xlsx	controls	Z11	post	n	2.0	written	set:3
+Cl	functions.xlsx	controls	Z12	post	n	3.0	written	set:3
+Cm	functions.xlsx	controls	Z13	post	s	b	written	set:3
+Cn	functions.xlsx	controls	Z14	post	n	3.0	written	set:3
+Co	functions.xlsx	controls	Z15	post	n	2.0	written	set:3
+Cp	functions.xlsx	controls	Z16	post	n	43845.0	written	set:3
+Cq	functions.xlsx	controls	Z17	post	n	15.0	written	set:3
+Cr	functions.xlsx	controls	Z18	post	n	1.0	written	set:3
+Cs	functions.xlsx	controls	Z19	post	n	2020.0	written	set:3
+Ct	functions.xlsx	controls	Z20	post	n	4.0	written	set:3
+Cu	functions.xlsx	controls	Z21	post	n	0.0	written	set:3
+Cv	functions.xlsx	controls	Z22	post	s	abc	written	set:3
+Cw	functions.xlsx	controls	Z23	post	n	12.5	written	set:3
+Cx	functions.xlsx	controls	Z24	post	s	1234.50	written	set:3
+F04t001	functions.xlsx	F04 t-ev	Z1	post	n	43845.0	written	set:3
+F04t002	functions.xlsx	F04 t-ev	Z2	post	n	2.0	written	set:3
+F04t003	functions.xlsx	F04 t-ev	Z3	post	n	2.5	written	set:3
+F04t004	functions.xlsx	F04 t-ev	Z4	post	n	3.0	written	set:3
+F04t005	functions.xlsx	F04 t-ev	Z5	post	n	4.0	written	set:3
+F04t006	functions.xlsx	F04 t-ev	Z6	post	e	#VALUE!	written	set:3
+F04t007	functions.xlsx	F04 t-ev	Z7	post	n	1.0	written	set:3
+F04t008	functions.xlsx	F04 t-ev	Z8	post	e	#N/A	written	set:3
+F11t001	functions.xlsx	F11 t-ev	Z1	post	n	5.0	written	set:3
+F11t015	functions.xlsx	F11 t-ev	Z2	post	n	7.0	written	set:3
+F11t016	functions.xlsx	F11 t-ev	Z3	post	e	#VALUE!	written	set:3
+F02t001	functions.xlsx	F02 t-ev	Z1	post	b	TRUE	written	set:3
+F02t002	functions.xlsx	F02 t-ev	Z2	post	b	TRUE	written	set:3
+F02t003	functions.xlsx	F02 t-ev	Z3	post	n	2.0	written	set:3
+F03t001	functions.xlsx	F03 t-ev	Z1	post	b	FALSE	written	set:3
+F01t001	functions.xlsx	F01 t-ev	Z1	post	b	TRUE	written	set:3
+F01t002	functions.xlsx	F01 t-ev	Z2	post	b	FALSE	written	set:3
+F01t003	functions.xlsx	F01 t-ev	Z3	post	b	TRUE	written	set:3
+F01t004	functions.xlsx	F01 t-ev	Z4	post	b	FALSE	written	set:3
+F01t005	functions.xlsx	F01 t-ev	Z5	post	b	TRUE	written	set:3
+F01t006	functions.xlsx	F01 t-ev	Z6	post	e	#VALUE!	written	set:3
+F01t007	functions.xlsx	F01 t-ev	Z7	post	e	#VALUE!	written	set:3
+F01t008	functions.xlsx	F01 t-ev	Z8	post	e	#N/A	written	set:3
+F01x009	functions.xlsx	F01 t-functions	A5	post	e	#DIV/0!	written	set:3
+F01t010	functions.xlsx	F01 t-functions	Z1	post	b	TRUE	written	set:3
+F01t011	functions.xlsx	F01 t-functions	Z2	post	b	FALSE	written	set:3
+F01t012	functions.xlsx	F01 t-functions	C6	post	b	TRUE	written	set:3
+F01t013	functions.xlsx	F01 t-functions	C1	post	b	FALSE	written	set:3
+F01t014	functions.xlsx	F01 t-functions	C9	post	e	#VALUE!	written	set:3
+F04x009	functions.xlsx	F04 t-functions	A5	post	e	#DIV/0!	written	set:3
+F04t010	functions.xlsx	F04 t-functions	Z1	post	n	0.0	written	set:3
+F05t001	functions.xlsx	F05 t-ev	Z1	post	n	1.0	written	set:3
+F05t002	functions.xlsx	F05 t-ev	Z2	post	n	2.0	written	set:3
+F05t003	functions.xlsx	F05 t-ev	Z3	post	n	-2.0	written	set:3
+F05t004	functions.xlsx	F05 t-ev	Z4	post	n	-1.0	written	set:3
+F05t005	functions.xlsx	F05 t-ev	Z5	post	n	0.0	written	set:3
+F05t006	functions.xlsx	F05 t-ev	Z6	post	n	1.5	written	set:3
+F05t007	functions.xlsx	F05 t-ev	Z7	post	e	#DIV/0!	written	set:3
+F05t008	functions.xlsx	F05 t-ev	Z8	post	e	#DIV/0!	written	set:3
+F05t009	functions.xlsx	F05 t-ev	Z9	post	e	#N/A	written	set:3
+F05t010	functions.xlsx	F05 t-ev	Z10	post	e	#VALUE!	written	set:3
+F05t011	functions.xlsx	F05 t-ev	Z11	post	e	#N/A	written	set:3
+F05t012	functions.xlsx	F05 t-ev	Z12	post	n	6.0	written	set:3
+F05t013	functions.xlsx	F05 t-ev	Z13	post	n	0.0	written	set:3
+F05t014	functions.xlsx	F05 t-ev	Z14	post	n	1.0	written	set:3
+F07x001	functions.xlsx	F07 t-aggregate	B2	post	e	#N/A	written	set:3
+F07t002	functions.xlsx	F07 t-aggregate	Z1	post	e	#DIV/0!	written	set:3
+F07t003	functions.xlsx	F07 t-aggregate	Z2	post	n	3.5	written	set:3
+F07t005	functions.xlsx	F07 t-aggregate	Z3	post	n	4.0	written	set:3
+F08x001	functions.xlsx	F08 t-aggregate	B2	post	e	#N/A	written	set:3
+F08t002	functions.xlsx	F08 t-aggregate	Z1	post	n	0.0	written	set:3
+F08t003	functions.xlsx	F08 t-aggregate	Z2	post	n	1.0	written	set:3
+F08t004	functions.xlsx	F08 t-aggregate	Z3	post	n	-2.0	written	set:3
+F09x001	functions.xlsx	F09 t-aggregate	B2	post	e	#N/A	written	set:3
+F09t002	functions.xlsx	F09 t-aggregate	Z1	post	n	0.0	written	set:3
+F09t003	functions.xlsx	F09 t-aggregate	Z2	post	n	5.0	written	set:3
+F09t004	functions.xlsx	F09 t-ev	Z1	post	n	-1.0	written	set:3
+F08t005	functions.xlsx	F08 t-ev	Z1	post	n	1.0	written	set:3
+F08t006	functions.xlsx	F08 t-ev	Z2	post	n	0.0	written	set:3
+F07t004	functions.xlsx	F07 t-ev	Z1	post	n	0.5	written	set:3
+F10x001	functions.xlsx	F10 t-aggregate	B2	post	e	#N/A	written	set:3
+F10t002	functions.xlsx	F10 t-aggregate	Z1	post	n	1.0	written	set:3
+F10t003	functions.xlsx	F10 t-aggregate	Z2	post	n	5.0	written	set:3
+F10t004	functions.xlsx	F10 t-aggregate	Z3	post	n	3.0	written	set:3
+F10t007	functions.xlsx	F10 t-aggregate	Z4	post	n	4.0	written	set:3
+F10t005	functions.xlsx	F10 t-ev	Z1	post	n	3.0	written	set:3
+F10t006	functions.xlsx	F10 t-ev	Z2	post	n	2.0	written	set:3
+F11x002	functions.xlsx	F11 t-aggregate	B2	post	e	#N/A	written	set:3
+F11t003	functions.xlsx	F11 t-aggregate	Z1	post	e	#NUM!	written	set:3
+F11t004	functions.xlsx	F11 t-aggregate	Z2	post	n	5.0	written	set:3
+F11t005	functions.xlsx	F11 t-aggregate	Z3	post	n	5.0	written	set:3
+F11t006	functions.xlsx	F11 t-aggregate	Z4	post	n	3.0	written	set:3
+F11t007	functions.xlsx	F11 t-aggregate	Z5	post	n	1.0	written	set:3
+F11t008	functions.xlsx	F11 t-aggregate	Z6	post	e	#NUM!	written	set:3
+F11t009	functions.xlsx	F11 t-aggregate	Z7	post	n	3.0	written	set:3
+F11t010	functions.xlsx	F11 t-aggregate	Z8	post	n	5.0	written	set:3
+F11t011	functions.xlsx	F11 t-aggregate	Z9	post	e	#NUM!	written	set:3
+F11t012	functions.xlsx	F11 t-aggregate	Z10	post	e	#NUM!	written	set:3
+F11t013	functions.xlsx	F11 t-aggregate	Z11	post	e	#N/A	written	set:3
+F11t014	functions.xlsx	F11 t-aggregate	Z12	post	e	#VALUE!	written	set:3
+F13x001	functions.xlsx	F13 t-aggregate	B2	post	e	#N/A	written	set:3
+F13t002	functions.xlsx	F13 t-aggregate	Z1	post	n	23.0	written	set:3
+F13t003	functions.xlsx	F13 t-aggregate	Z2	post	n	5.0	written	set:3
+F13t004	functions.xlsx	F13 t-aggregate	Z3	post	e	#VALUE!	written	set:3
+F13t005	functions.xlsx	F13 t-aggregate	Z4	post	e	#VALUE!	written	set:3
+F13t006	functions.xlsx	F13 t-aggregate	Z5	post	n	54.0	written	set:3
+F13t007	functions.xlsx	F13 t-aggregate	Z6	post	n	5.0	written	set:3
+F13t011	functions.xlsx	F13 t-aggregate	Z7	post	e	#N/A	written	set:3
+F13t013	functions.xlsx	F13 t-aggregate	Z8	post	n	23.0	written	set:3
+F13t014	functions.xlsx	F13 t-aggregate	Z9	post	n	23.0	written	set:3
+F13t008	functions.xlsx	F13 t-ev	Z1	post	n	0.0	written	set:3
+F13t009	functions.xlsx	F13 t-ev	Z2	post	n	0.0	written	set:3
+F13t010	functions.xlsx	F13 t-ev	Z3	post	n	4.0	written	set:3
+F13t012	functions.xlsx	F13 t-ev	Z4	post	e	#VALUE!	written	set:3
+F15x001	functions.xlsx	F15 t-criteria	C1	post	e	#N/A	written	set:3
+F15t002	functions.xlsx	F15 t-criteria	Z1	post	n	1048568.0	written	set:3
+F15t003	functions.xlsx	F15 t-criteria	Z2	post	n	1.0	written	set:3
+F15t004	functions.xlsx	F15 t-criteria	Z3	post	n	4.0	written	set:3
+F15t005	functions.xlsx	F15 t-criteria	Z4	post	e	#VALUE!	written	set:3
+F16x001	functions.xlsx	F16 t-criteria	C1	post	e	#N/A	written	set:3
+F16t002	functions.xlsx	F16 t-criteria	Z1	post	n	25.0	written	set:3
+F16t003	functions.xlsx	F16 t-criteria	Z2	post	e	#DIV/0!	written	set:3
+F16t004	functions.xlsx	F16 t-criteria	Z3	post	n	70.0	written	set:3
+F14t045	functions.xlsx	F14 t-dated	Z1	post	n	1.0	written	set:3
+F14t046	functions.xlsx	F14 t-dated	Z2	post	n	1.0	written	set:3
+F14t047	functions.xlsx	F14 t-dated	Z3	post	n	2.0	written	set:3
+F14t048	functions.xlsx	F14 t-dated	Z4	post	n	1.0	written	set:3
+F14t049	functions.xlsx	F14 t-dated	Z5	post	n	2.0	written	set:3
+F14t050	functions.xlsx	F14 t-dated	Z6	post	n	1.0	written	set:3
+F14t051	functions.xlsx	F14 t-dated	Z7	post	n	1.0	written	set:3
+F14t052	functions.xlsx	F14 t-dated	Z8	post	n	1.0	written	set:3
+F19x001	functions.xlsx	F19 t-dates1900	A5	post	e	#DIV/0!	written	set:3
+F19t002	functions.xlsx	F19 t-dates1900	Z1	post	n	43890.0	written	set:3
+F19t003	functions.xlsx	F19 t-dates1900	Z2	post	e	#VALUE!	written	set:3
+F19t004	functions.xlsx	F19 t-dates1900	Z3	post	n	43876.0	written	set:3
+F19t005	functions.xlsx	F19 t-dates1900	Z4	post	n	43814.0	written	set:3
+F19t006	functions.xlsx	F19 t-dates1900	Z5	post	n	43845.0	written	set:3
+F19t007	functions.xlsx	F19 t-dates1900	Z6	post	n	44211.0	written	set:3
+F19t008	functions.xlsx	F19 t-dates1900	Z7	post	n	43876.0	written	set:3
+F19t009	functions.xlsx	F19 t-dates1900	Z8	post	n	43814.0	written	set:3
+F19t010	functions.xlsx	F19 t-dates1900	Z9	post	n	43890.0	written	set:3
+F19t011	functions.xlsx	F19 t-dates1900	Z10	post	n	44255.0	written	set:3
+F19t012	functions.xlsx	F19 t-dates1900	Z11	post	n	43951.0	written	set:3
+F19t013	functions.xlsx	F19 t-dates1900	Z12	post	n	43845.0	written	set:3
+F19t014	functions.xlsx	F19 t-dates1900	Z13	post	e	#NUM!	written	set:3
+F19t015	functions.xlsx	F19 t-dates1900	Z14	post	e	#NUM!	written	set:3
+F19t016	functions.xlsx	F19 t-dates1900	Z15	post	e	#NUM!	written	set:3
+F19t017	functions.xlsx	F19 t-dates1900	Z16	post	n	32.0	written	set:3
+F19t018	functions.xlsx	F19 t-dates1900	Z17	post	n	31.0	written	set:3
+F19t019	functions.xlsx	F19 t-dates1900	Z18	post	n	43876.0	written	set:3
+F19t020	functions.xlsx	F19 t-dates1900	Z19	post	n	1.0	written	set:3
+F19t021	functions.xlsx	F19 t-dates1900	Z20	post	n	60.0	written	set:3
+F19t022	functions.xlsx	F19 t-dates1900	Z21	post	n	89.0	written	set:3
+F19t023	functions.xlsx	F19 t-dates1900	Z22	post	n	31.0	written	set:3
+F21x001	functions.xlsx	F21 t-dates1900	A5	post	e	#DIV/0!	written	set:3
+F21t002	functions.xlsx	F21 t-dates1900	Z1	post	n	22.0	written	set:3
+F21t003	functions.xlsx	F21 t-dates1900	Z2	post	-		refused:date_text_not_read	set:3
+F21t004	functions.xlsx	F21 t-dates1900	Z3	post	n	5.0	written	set:3
+F21t005	functions.xlsx	F21 t-dates1900	Z4	post	n	5.0	written	set:3
+F21t006	functions.xlsx	F21 t-dates1900	Z5	post	n	-5.0	written	set:3
+F21t007	functions.xlsx	F21 t-dates1900	Z6	post	n	0.0	written	set:3
+F21t008	functions.xlsx	F21 t-dates1900	Z7	post	n	23.0	written	set:3
+F21t009	functions.xlsx	F21 t-dates1900	Z8	post	n	-23.0	written	set:3
+F21t010	functions.xlsx	F21 t-dates1900	Z9	post	n	1.0	written	set:3
+F21t011	functions.xlsx	F21 t-dates1900	Z10	post	n	0.0	written	set:3
+F21t012	functions.xlsx	F21 t-dates1900	Z11	post	n	0.0	written	set:3
+F21t013	functions.xlsx	F21 t-dates1900	Z12	post	n	23.0	written	set:3
+F21t014	functions.xlsx	F21 t-dates1900	Z13	post	e	#NUM!	written	set:3
+F21t015	functions.xlsx	F21 t-dates1900	Z14	post	e	#NUM!	written	set:3
+F21t016	functions.xlsx	F21 t-dates1900	Z15	post	e	#VALUE!	written	set:3
+F21t017	functions.xlsx	F21 t-dates1900	Z16	post	e	#DIV/0!	written	set:3
+F21t018	functions.xlsx	F21 t-dates1900	Z17	post	n	22.0	written	set:3
+F21t019	functions.xlsx	F21 t-dates1900	Z18	post	n	21.0	written	set:3
+F21t020	functions.xlsx	F21 t-dates1900	Z19	post	n	22.0	written	set:3
+F21t021	functions.xlsx	F21 t-dates1900	Z20	post	-		refused:union_operator	set:3
+F21t022	functions.xlsx	F21 t-dates1900	Z21	post	n	23.0	written	set:3
+F21t023	functions.xlsx	F21 t-dates1900	Z22	post	n	23.0	written	set:3
+F21t024	functions.xlsx	F21 t-dates1900	Z23	post	n	-21.0	written	set:3
+F21t025	functions.xlsx	F21 t-dates1900	Z24	post	e	#DIV/0!	written	set:3
+F21t026	functions.xlsx	F21 t-dates1900	Z25	post	e	#VALUE!	written	set:3
+F21t027	functions.xlsx	F21 t-dates1900	Z26	post	e	#VALUE!	written	set:3
+F21t028	functions.xlsx	F21 t-dates1900	Z27	post	n	23.0	written	set:3
+F21t029	functions.xlsx	F21 t-dates1900	Z28	post	e	#NUM!	written	set:3
+F21t030	functions.xlsx	F21 t-dates1900	Z29	post	n	23.0	written	set:3
+F21t031	functions.xlsx	F21 t-dates1900	Z30	post	n	23.0	written	set:3
+F21t032	functions.xlsx	F21 t-dates1900	Z31	post	n	2113190.0	written	set:3
+F20x001	functions.xlsx	F20 t-dates1900	A5	post	e	#DIV/0!	written	set:3
+F20t002	functions.xlsx	F20 t-dates1900	Z1	post	n	43861.0	written	set:3
+F20t003	functions.xlsx	F20 t-dates1900	Z2	post	n	43890.0	written	set:3
+F20t004	functions.xlsx	F20 t-dates1900	Z3	post	n	43830.0	written	set:3
+F20t005	functions.xlsx	F20 t-dates1900	Z4	post	n	44255.0	written	set:3
+F20t006	functions.xlsx	F20 t-dates1900	Z5	post	n	2958465.0	written	set:3
+F20t007	functions.xlsx	F20 t-dates1900	Z6	post	e	#NUM!	written	set:3
+F20t008	functions.xlsx	F20 t-dates1900	Z7	post	e	#NUM!	written	set:3
+F20t009	functions.xlsx	F20 t-dates1900	Z8	post	n	60.0	written	set:3
+F20t010	functions.xlsx	F20 t-dates1900	Z9	post	n	0.0	written	set:3
+F20t011	functions.xlsx	F20 t-dates1900	Z10	post	n	31.0	written	set:3
+F20t012	functions.xlsx	F20 t-dates1900	Z11	post	n	31.0	written	set:3
+F20t013	functions.xlsx	F20 t-dates1900	Z12	post	n	60.0	written	set:3
+F20t014	functions.xlsx	F20 t-dates1900	Z13	post	n	43890.0	written	set:3
+F20t015	functions.xlsx	F20 t-dates1900	Z14	post	n	31.0	written	set:3
+F20t016	functions.xlsx	F20 t-dates1900	Z15	post	n	43890.0	written	set:3
+F22x001	functions.xlsx	F22 t-dates1900	A5	post	e	#DIV/0!	written	set:3
+F22t002	functions.xlsx	F22 t-dates1900	Z1	post	n	43952.0	written	set:3
+F22t003	functions.xlsx	F22 t-dates1900	Z2	post	n	44104.0	written	set:3
+F22t004	functions.xlsx	F22 t-dates1900	Z3	post	n	1.0	written	set:3
+F22t005	functions.xlsx	F22 t-dates1900	Z4	post	n	59.0	written	set:3
+F22t006	functions.xlsx	F22 t-dates1900	Z5	post	n	60.0	written	set:3
+F22t007	functions.xlsx	F22 t-dates1900	Z6	post	n	61.0	written	set:3
+F22t008	functions.xlsx	F22 t-dates1900	Z7	post	n	2958465.0	written	set:3
+F22t009	functions.xlsx	F22 t-dates1900	Z8	post	e	#VALUE!	written	set:3
+F22t010	functions.xlsx	F22 t-dates1900	Z9	post	e	#VALUE!	written	set:3
+F22t011	functions.xlsx	F22 t-dates1900	Z10	post	e	#VALUE!	written	set:3
+F22t012	functions.xlsx	F22 t-dates1900	Z11	post	e	#DIV/0!	written	set:3
+F22t013	functions.xlsx	F22 t-dates1900	Z12	post	e	#VALUE!	written	set:3
+F23x001	functions.xlsx	F23 t-text1900	A5	post	e	#DIV/0!	written	set:3
+F23t002	functions.xlsx	F23 t-text1900	Z1	post	s	a	written	set:3
+F23t003	functions.xlsx	F23 t-text1900	Z2	post	s	ab	written	set:3
+F23t004	functions.xlsx	F23 t-text1900	Z3	post	s	abc	written	set:3
+F23t005	functions.xlsx	F23 t-text1900	Z4	post	s		written	set:3
+F23t006	functions.xlsx	F23 t-text1900	Z5	post	s	a	written	set:3
+F23t007	functions.xlsx	F23 t-text1900	Z6	post	e	#VALUE!	written	set:3
+F23t008	functions.xlsx	F23 t-text1900	Z7	post	s	ab	written	set:3
+F23t009	functions.xlsx	F23 t-text1900	Z8	post	s	12	written	set:3
+F23t010	functions.xlsx	F23 t-text1900	Z9	post	s	TR	written	set:3
+F23t011	functions.xlsx	F23 t-text1900	Z10	post	s		written	set:3
+F23t012	functions.xlsx	F23 t-text1900	Z11	post	s		written	set:3
+F23t013	functions.xlsx	F23 t-text1900	Z12	post	s	\uD83D\uDE00	written	set:3
+F23t014	functions.xlsx	F23 t-text1900	Z13	post	s	\uD83D\uDE00x	written	set:3
+F23t015	functions.xlsx	F23 t-text1900	Z14	post	e	#DIV/0!	written	set:3
+F23t016	functions.xlsx	F23 t-text1900	Z15	post	e	#N/A	written	set:3
+F23t017	functions.xlsx	F23 t-text1900	Z16	post	e	#N/A	written	set:3
+F24x001	functions.xlsx	F24 t-text1900	A5	post	e	#DIV/0!	written	set:3
+F24t002	functions.xlsx	F24 t-text1900	Z1	post	n	0.0	written	set:3
+F24t003	functions.xlsx	F24 t-text1900	Z2	post	n	3.0	written	set:3
+F24t004	functions.xlsx	F24 t-text1900	Z3	post	n	1.0	written	set:3
+F24t005	functions.xlsx	F24 t-text1900	Z4	post	n	3.0	written	set:3
+F24t006	functions.xlsx	F24 t-text1900	Z5	post	n	4.0	written	set:3
+F24t007	functions.xlsx	F24 t-text1900	Z6	post	n	17.0	written	set:3
+F24t008	functions.xlsx	F24 t-text1900	Z7	post	n	4.0	written	set:3
+F24t009	functions.xlsx	F24 t-text1900	Z8	post	n	0.0	written	set:3
+F24t010	functions.xlsx	F24 t-text1900	Z9	post	e	#DIV/0!	written	set:3
+F25x001	functions.xlsx	F25 t-text1900	A5	post	e	#DIV/0!	written	set:3
+F25t002	functions.xlsx	F25 t-text1900	Z1	post	s	STRASSE	written	set:3
+F25t003	functions.xlsx	F25 t-text1900	Z2	post	s	1.5	written	set:3
+F26x001	functions.xlsx	F26 t-text1900	A5	post	e	#DIV/0!	written	set:3
+F26t002	functions.xlsx	F26 t-text1900	Z1	post	s	a b	written	set:3
+F26t003	functions.xlsx	F26 t-text1900	Z2	post	s		written	set:3
+F26t004	functions.xlsx	F26 t-text1900	Z3	post	s	a\u00A0 b	written	set:3
+F26t005	functions.xlsx	F26 t-text1900	Z4	post	s	\u0009a	written	set:3
+F26t006	functions.xlsx	F26 t-text1900	Z5	post	s	12	written	set:3
+F27x001	functions.xlsx	F27 t-numeric	B5	post	e	#DIV/0!	written	set:3
+F27t002	functions.xlsx	F27 t-numeric	Z1	post	n	-40.21148036253776	written	set:3
+F27t003	functions.xlsx	F27 t-numeric	Z2	post	n	-36.5558912386707	written	set:3
+F27t004	functions.xlsx	F27 t-numeric	Z3	post	n	-36.5558912386707	written	set:3
+F27t005	functions.xlsx	F27 t-numeric	Z4	post	n	-40.21148036253776	written	set:3
+F27t006	functions.xlsx	F27 t-numeric	Z5	post	n	-25.0	written	set:3
+F27t007	functions.xlsx	F27 t-numeric	Z6	post	n	-30.0	written	set:3
+F27t008	functions.xlsx	F27 t-numeric	Z7	post	n	-30.0	written	set:3
+F27t009	functions.xlsx	F27 t-numeric	Z8	post	e	#NUM!	written	set:3
+F27t010	functions.xlsx	F27 t-numeric	Z9	post	e	#NUM!	written	set:3
+F27t011	functions.xlsx	F27 t-numeric	Z10	post	e	#NUM!	written	set:3
+F27t012	functions.xlsx	F27 t-numeric	Z11	post	n	753.8006096161577	written	set:3
+F27t013	functions.xlsx	F27 t-numeric	Z12	post	n	750.4237029528699	written	set:3
+F27t014	functions.xlsx	F27 t-numeric	Z13	post	n	100.00000065	written	set:3
+F27t015	functions.xlsx	F27 t-numeric	Z14	post	n	100.0	written	set:3
+F27t016	functions.xlsx	F27 t-numeric	Z15	post	e	#NUM!	written	set:3
+F27t017	functions.xlsx	F27 t-numeric	Z16	post	n	-0.0	written	set:3
+F27t018	functions.xlsx	F27 t-numeric	Z17	post	n	-25.0	written	set:3
+F27t019	functions.xlsx	F27 t-numeric	Z18	post	n	-100.0	written	set:3
+F27t020	functions.xlsx	F27 t-numeric	Z19	post	e	#VALUE!	written	set:3
+F27t021	functions.xlsx	F27 t-numeric	Z20	post	e	#N/A	written	set:3
+F27t022	functions.xlsx	F27 t-numeric	Z21	post	e	#DIV/0!	written	set:3
+F27t023	functions.xlsx	F27 t-numeric	Z22	post	-		refused:date_text_not_read	set:3
+F28x001	functions.xlsx	F28 t-numeric	B5	post	e	#DIV/0!	written	set:3
+F28t002	functions.xlsx	F28 t-numeric	Z1	post	n	0.5	written	set:3
+F28t003	functions.xlsx	F28 t-numeric	Z2	post	n	2.0	written	set:3
+F28t004	functions.xlsx	F28 t-numeric	Z3	post	n	0.5	written	set:3
+F28t005	functions.xlsx	F28 t-numeric	Z4	post	n	0.5	written	set:3
+F28t006	functions.xlsx	F28 t-numeric	Z5	post	n	0.5	written	set:3
+F28t007	functions.xlsx	F28 t-numeric	Z6	post	e	#N/A	written	set:3
+F28t008	functions.xlsx	F28 t-numeric	Z7	post	e	#DIV/0!	written	set:3
+F28t009	functions.xlsx	F28 t-numeric	Z8	post	e	#DIV/0!	written	set:3
+F28t010	functions.xlsx	F28 t-numeric	Z9	post	e	#DIV/0!	written	set:3
+F28t011	functions.xlsx	F28 t-numeric	Z10	post	e	#DIV/0!	written	set:3
+F28t012	functions.xlsx	F28 t-numeric	Z11	post	e	#DIV/0!	written	set:3
+F28t013	functions.xlsx	F28 t-numeric	Z12	post	n	0.5	written	set:3
+F28t014	functions.xlsx	F28 t-numeric	Z13	post	n	0.5	written	set:3
+F17t001	functions.xlsx	F17 t-lookup	Z1	post	n	5.0	written	set:3
+F17t002	functions.xlsx	F17 t-lookup	Z2	post	n	1048576.0	written	set:3
+F17t003	functions.xlsx	F17 t-lookup	Z3	post	n	3.0	written	set:3
+F17t004	functions.xlsx	F17 t-lookup	Z4	post	n	1.0	written	set:3
+F17t005	functions.xlsx	F17 t-lookup	Z5	post	e	#N/A	written	set:3
+R44a	functions-1904.xlsx	R44	Z1	post	n	42369.0	written	untouched
+R44b	functions-1904.xlsx	R44	Z2	post	e	#NUM!	written	untouched
+F20w001	functions-1904.xlsx	F20 t-dates1904	A5	post	e	#DIV/0!	written	untouched
+F20v002	functions-1904.xlsx	F20 t-dates1904	Z1	post	n	59.0	written	untouched
+F20v003	functions-1904.xlsx	F20 t-dates1904	Z2	post	n	42428.0	written	untouched
+F19w001	functions-1904.xlsx	F19 t-dates1904	A5	post	e	#DIV/0!	written	untouched
+F19v002	functions-1904.xlsx	F19 t-dates1904	Z1	post	n	42414.0	written	untouched
+F21w001	functions-1904.xlsx	F21 t-dates1904	A5	post	e	#DIV/0!	written	untouched
+F21v002	functions-1904.xlsx	F21 t-dates1904	Z1	post	n	23.0	written	untouched
+F22w001	functions-1904.xlsx	F22 t-dates1904	A5	post	e	#DIV/0!	written	untouched
+F22v002	functions-1904.xlsx	F22 t-dates1904	Z1	post	n	42383.0	written	untouched
+F22v003	functions-1904.xlsx	F22 t-dates1904	Z2	post	n	0.0	written	untouched
+F22v004	functions-1904.xlsx	F22 t-dates1904	Z3	post	e	#VALUE!	written	untouched
+F22v005	functions-1904.xlsx	F22 t-dates1904	Z4	post	e	#VALUE!	written	untouched
+R1a	rules.xlsx	R1	Z1	post	n	2.68	written	set:21
+R1b	rules.xlsx	R1	Z2	post	n	1300.0	written	set:21
+R1c	rules.xlsx	R1	Z3	post	n	0.3	written	set:21
+R1d	rules.xlsx	R1	Z4	post	n	0.0	written	set:21
+R2a	rules.xlsx	R2	Z1	post	n	1.0	written	set:21
+R2b	rules.xlsx	R2	Z2	post	e	#DIV/0!	written	set:21
+R3a	rules.xlsx	R3	Z1	post	b	TRUE	written	set:21
+R3b	rules.xlsx	R3	Z2	post	b	FALSE	written	set:21
+R3c	rules.xlsx	R3	Z3	post	e	#VALUE!	written	set:21
+R3d	rules.xlsx	R3	Z4	post	e	#N/A	written	set:21
+R3e	rules.xlsx	R3	Z5	post	b	TRUE	written	set:21
+R4a	rules.xlsx	R4	Z1	post	b	FALSE	written	set:21
+R4b	rules.xlsx	R4	Z2	post	e	#VALUE!	written	set:21
+R5a	rules.xlsx	R5	Z1	post	b	FALSE	written	set:21
+R5b	rules.xlsx	R5	Z2	post	n	0.0	written	set:21
+R6a	rules.xlsx	R6	Z1	post	s	b	written	set:21
+R6b	rules.xlsx	R6	Z2	post	s	b	written	set:21
+R6c	rules.xlsx	R6	Z3	post	e	#VALUE!	written	set:21
+R6d	rules.xlsx	R6	Z4	post	n	0.0	written	set:21
+R7a	rules.xlsx	R7	Z1	post	n	0.0	written	set:21
+R7b	rules.xlsx	R7	Z2	post	s	x	written	set:21
+R8a	rules.xlsx	R8	B2	post	b	TRUE	written	set:21
+R8b	rules.xlsx	R8	B5	post	b	FALSE	written	set:21
+R10a	rules.xlsx	R10	B2	post	n	7.0	written	set:21
+R10b	rules.xlsx	R10	B5	post	e	#VALUE!	written	set:21
+R10c	rules.xlsx	R10	D1	post	e	#VALUE!	written	set:21
+R10d	rules.xlsx	R10	Z1	post	n	7.0	written	set:21
+R11a	rules.xlsx	R11	Z1	post	n	9.0	written	set:21
+R11b	rules.xlsx	R11	Z2	post	-		refused:range_operator	set:21
+R11c	rules.xlsx	R11	Z3	post	e	#VALUE!	written	set:21
+R12a	rules.xlsx	R12	Z1	post	-		kept:other_function	set:21
+R12b	rules.xlsx	R12	Z2	post	-		kept:other_function	set:21
+R12c	rules.xlsx	R12	A1	post	-		kept:other_function	set:21
+R12d	rules.xlsx	R12	B1	post	-		stale	set:21
+R12e	rules.xlsx	R12	Z3	post	n	1.0	written	set:21
+R13a	rules.xlsx	R13	A1	post	e	#DIV/0!	written	set:21
+R13b	rules.xlsx	R13	B1	post	e	#N/A	written	set:21
+R13c	rules.xlsx	R13	Z1	post	e	#DIV/0!	written	set:21
+R15a	rules.xlsx	R15	Z1	post	n	3.0	written	set:21
+R15b	rules.xlsx	R15	Z2	post	n	7.0	written	set:21
+R15c	rules.xlsx	R15	Z3	post	-		refused:array_argument	set:21
+R18a	rules.xlsx	R18	Z1	post	n	3.0	written	set:21
+R18b	rules.xlsx	R18	Z2	post	n	0.0	written	set:21
+R18c	rules.xlsx	R18	Z3	post	e	#VALUE!	written	set:21
+R19a	rules.xlsx	R19	Z1	post	n	1.0	written	set:21
+R19b	rules.xlsx	R19	Z2	post	-		refused:date_text_not_read	set:21
+R20a	rules.xlsx	R20	Z1	post	n	3.0	written	set:21
+R21a	rules.xlsx	R21	Z1	post	n	1.0	written	set:21
+R22a	rules.xlsx	R22	Z1	post	n	1.0	written	set:21
+R23a	rules.xlsx	R23	A1	post	e	#N/A	written	set:21
+R23b	rules.xlsx	R23	Z1	post	n	1.0	written	set:21
+R23c	rules.xlsx	R23	Z2	post	n	1.0	written	set:21
+R24a	rules.xlsx	R24	A2	post	s		written	set:21
+R24b	rules.xlsx	R24	Z1	post	n	2.0	written	set:21
+R25a	rules.xlsx	R25	A2	post	s		written	set:21
+R25b	rules.xlsx	R25	Z1	post	n	1.0	written	set:21
+R25c	rules.xlsx	R25	Z2	post	n	2.0	written	set:21
+R26a	rules.xlsx	R26	A2	post	s		written	set:21
+R26b	rules.xlsx	R26	Z1	post	n	1.0	written	set:21
+R27a	rules.xlsx	R27	C2	post	n	1.0	written	set:21
+R27b	rules.xlsx	R27	Z1	post	n	1.0	written	set:21
+R29a	rules.xlsx	R29	C1	post	n	1048573.0	written	set:21
+R30a	rules.xlsx	R30	Z1	post	n	1.0	written	set:21
+R30b	rules.xlsx	R30	Z2	post	n	2.0	written	set:21
+R31a	rules.xlsx	R31	Z1	post	n	20.0	written	set:21
+R31b	rules.xlsx	R31	Z2	post	n	20.0	written	set:21
+R32a	rules.xlsx	R32	Z1	post	n	2.0	written	set:21
+R33a	rules.xlsx	R33	Z1	post	n	2.0	written	set:21
+R33b	rules.xlsx	R33	Z2	post	n	1.0	written	set:21
+R34a	rules.xlsx	R34	Z1	post	n	2.0	written	set:21
+R34b	rules.xlsx	R34	Z2	post	e	#N/A	written	set:21
+R34c	rules.xlsx	R34	Z3	post	e	#N/A	written	set:21
+R35a	rules.xlsx	R35	Z1	post	n	7.0	written	set:21
+R35b	rules.xlsx	R35	Z2	post	e	#VALUE!	written	set:21
+R35c	rules.xlsx	R35	Z3	post	e	#REF!	written	set:21
+R35d	rules.xlsx	R35	Z4	post	n	7.0	written	set:21
+R36a	rules.xlsx	R36	Z1	post	n	0.0	written	set:21
+R36b	rules.xlsx	R36	Z2	post	n	2.0	written	set:21
+R38a	rules.xlsx	R38	Z1	post	n	2.0	written	set:21
+R38b	rules.xlsx	R38	Z2	post	n	2.0	written	set:21
+R39a	rules.xlsx	R39	Z1	post	n	1.0	written	set:21
+R40a	rules.xlsx	R40	Z1	post	-		refused:array_argument	set:21
+R40b	rules.xlsx	R40	Z2	post	n	-6.0	written	set:21
+R43a	rules.xlsx	R43	Z1	post	n	43800.0	written	set:21
+R45a	rules.xlsx	R45	Z1	post	n	60.0	written	set:21
+R46a	rules.xlsx	R46	Z1	post	n	31.0	written	set:21
+R47a	rules.xlsx	R47	Z1	post	n	43876.0	written	set:21
+R47b	rules.xlsx	R47	Z2	post	n	5.0	written	set:21
+R48a	rules.xlsx	R48	Z1	post	e	#VALUE!	written	set:21
+R48b	rules.xlsx	R48	Z2	post	e	#NUM!	written	set:21
+R48c	rules.xlsx	R48	Z3	post	n	22.0	written	set:21
+R49a	rules.xlsx	R49	Z1	post	n	60.0	written	set:21
+R50a	rules.xlsx	R50	Z1	post	-		refused:date_text_not_read	set:21
+R50b	rules.xlsx	R50	Z2	post	e	#VALUE!	written	set:21
+R50c	rules.xlsx	R50	Z3	post	-		refused:date_text_not_read	set:21
+R51a	rules.xlsx	R51	Z1	post	s		written	set:21
+R52a	rules.xlsx	R52	Z1	post	e	#VALUE!	written	set:21
+R52b	rules.xlsx	R52	Z2	post	n	0.0	written	set:21
+R53a	rules.xlsx	R53	Z1	post	s	5.0	written	set:21
+R53b	rules.xlsx	R53	Z2	post	s	abc	written	set:21
+R53c	rules.xlsx	R53	Z3	post	-		refused:format_code_not_read	set:21
+R53d	rules.xlsx	R53	Z4	post	s	TRUE	written	set:21
+R53e	rules.xlsx	R53	Z5	post	s	0	written	set:21
+R54a	rules.xlsx	R54	Z1	post	s	29%	written	set:21
+R54b	rules.xlsx	R54	Z2	post	s	0.333333333	written	set:21
+R55a	rules.xlsx	R55	Z1	post	-		refused:format_code_not_read	set:21
+R55b	rules.xlsx	R55	Z2	post	s	03 00	written	set:21
+R55c	rules.xlsx	R55	Z3	post	s	12:00:00	written	set:21
+R56a	rules.xlsx	R56	Z1	post	e	#NUM!	written	set:21
+R56b	rules.xlsx	R56	Z2	post	n	-0.0	written	set:21
+R57a	rules.xlsx	R57	Z1	post	n	-36.5558912386707	written	set:21
+R57b	rules.xlsx	R57	Z2	post	n	-36.5558912386707	written	set:21
+R58a	rules.xlsx	R58	Z1	post	n	0.5	written	set:21
+R58b	rules.xlsx	R58	Z2	post	e	#N/A	written	set:21
+R59a	rules.xlsx	R59	Z1	post	-		refused:format_code_not_read	set:21
+R60a	rules.xlsx	R60	Z1	post	s	2020-01-16	written	set:21
+R60b	rules.xlsx	R60	Z2	post	-		refused:format_code_not_read	set:21
+R61a	rules.xlsx	R61	Z1	post	n	753.8006096161577	written	set:21
+R62a	rules.xlsx	R62	Z1	post	n	1.0	written	set:21
+R62b	rules.xlsx	R62	Z2	post	-		refused:date_text_not_read	set:21
+R73a	rules.xlsx	R73	Z1	post	-		refused:date_text_not_read	set:21
+R73b	rules.xlsx	R73	Z2	post	-		refused:date_text_not_read	set:21
+R73c	rules.xlsx	R73	Z3	post	-		refused:date_text_not_read	set:21
+R74a	rules.xlsx	R74	Z1	post	b	TRUE	written	set:21
+R74b	rules.xlsx	R74	Z2	post	b	TRUE	written	set:21
+R75a	rules.xlsx	R75	Z1	post	-		refused:date_text_not_read	set:21
+R75b	rules.xlsx	R75	Z2	post	-		refused:date_text_not_read	set:21
+R75c	rules.xlsx	R75	Z3	post	-		refused:date_text_not_read	set:21
+R87a	rules.xlsx	R87	Z1	post	s	x0.333333333333333	written	set:21
+R87b	rules.xlsx	R87	Z2	post	s	x1E+15	written	set:21
+R87c	rules.xlsx	R87	Z3	post	s	x0	written	set:21
+R87d	rules.xlsx	R87	Z4	post	n	1.5	written	set:21
+R87e	rules.xlsx	R87	Z5	post	n	100.0	written	set:21
+R87f	rules.xlsx	R87	Z6	post	n	0.5	written	set:21
+R87g	rules.xlsx	R87	Z7	post	e	#VALUE!	written	set:21
+R87h	rules.xlsx	R87	Z8	post	e	#VALUE!	written	set:21
+R87i	rules.xlsx	R87	Z9	post	b	TRUE	written	set:21
+R87j	rules.xlsx	R87	Z10	post	b	TRUE	written	set:21
+R87k	rules.xlsx	R87	Z11	post	b	FALSE	written	set:21
+R87l	rules.xlsx	R87	Z12	post	b	FALSE	written	set:21
+R87m	rules.xlsx	R87	Z13	post	e	#VALUE!	written	set:21
+R63a	names-tables.xlsx	Sheet1	J10	post	n	1.0	written	set:3
+R63b	names-tables.xlsx	Sheet1	J11	post	-		refused:name	set:3
+R63c	names-tables.xlsx	Sheet1	J12	post	n	1.0	written	set:3
+R64a	names-tables.xlsx	Sheet1	J13	post	e	#NAME?	written	set:3
+R65a	names-tables.xlsx	Sheet1	J14	post	-		refused:table	set:3
+R66a	names-tables.xlsx	Sheet1	D3	post	e	#VALUE!	written	set:3
+R69a	names-tables.xlsx	Sheet1	J15	post	n	4.0	written	set:3
+R69b	names-tables.xlsx	Sheet1	J16	post	n	21.0	written	set:3
+R70a	names-tables.xlsx	Sheet1	H2	post	n	7.0	written	set:3
+R71a	names-tables.xlsx	Sheet1	J1	post	e	#NAME?	written	set:3
+R72a	names-tables.xlsx	Sheet1	F2	post	-		refused:name_area	set:3
+R76a	names-tables.xlsx	Sheet1	J20	post	n	4.0	written	set:3
+R76b	names-tables.xlsx	Sheet1	J21	post	n	3.0	written	set:3
+R76c	names-tables.xlsx	Sheet1	J22	post	n	21.0	written	set:3
+R76d	names-tables.xlsx	Sheet1	J23	post	n	21.0	written	set:3
+R76e	names-tables.xlsx	Sheet1	J24	post	n	81.0	written	set:3
+R41a	names-tables.xlsx	Sheet1	D5	post	e	#VALUE!	written	set:3
+R41b	names-tables.xlsx	Sheet1	C2	post	e	#VALUE!	written	set:3
+R41c	names-tables.xlsx	Sheet1	D6	post	e	#VALUE!	written	set:3
+R67a	names-tables.xlsx	Sheet2	B3	post	e	#VALUE!	written	set:3
+R71b	names-tables.xlsx	Sheet2	J1	post	e	#NAME?	written	set:3
+R42a	rules-filter.xlsx	filtered	E1	post	n	7.0	written	untouched
+R42b	rules-filter.xlsx	filtered	E2	post	n	7.0	written	untouched
+R42ah	rules-filter.xlsx	hand	E1	post	n	10.0	written	untouched
+R42bh	rules-filter.xlsx	hand	E2	post	n	7.0	written	untouched
+R9x	eye-R9.xlsx	Sheet1	Z1	post	-		refused:argument_count	set:1
+R38cx	eye-R38c.xlsx	Sheet1	Z1	post	e	#VALUE!	written	untouched
+R86ex	eye-R86-error.xlsx	Sheet1	Z1	post	-		kept:unparsed	set:1
+R86nx	eye-R86-number.xlsx	Sheet1	Z1	post	e	#NUM!	written	untouched
+R68a	eye-R68.xlsx	Sheet1	Z1	post	e	#REF!	written	untouched
+R79c	cycle-R79c.xlsx	Sheet1	C5	post	-		refused:cycle	set:1
+R79d	cycle-R79d.xlsx	Sheet1	A1	post	-		refused:cycle	set:2
+R79d2	cycle-R79d.xlsx	Sheet1	B1	post	-		refused:cycle	set:2
+R79f	cycle-R79f.xlsx	Sheet1	A1	post	n	3.0	written	set:2
+R79f2	cycle-R79f.xlsx	Sheet1	A2	post	n	3.0	written	set:2
+R79f3	cycle-R79f.xlsx	Sheet1	A3	post	-		refused:cycle	set:2
+R79f4	cycle-R79f.xlsx	Sheet1	C1	post	-		stale	set:2
+R82a	prompt-R82.xlsx	Sheet1	B1	post	-		kept:other_function	set:1
+R83b	prompt-R83.xlsx	Sheet1	C1	pre	n	6.0	given	untouched
+R83b	prompt-R83.xlsx	Sheet1	C1	post	n	6.0	cached	untouched
+R83a	prompt-R83.xlsx	Sheet1	B1	post	n	10.0	written	untouched
+G1a	recalc-chain.xlsx	Sheet1	B1	pre	n	10.0	written	untouched
+G1a	recalc-chain.xlsx	Sheet1	B1	post	n	12.0	written	untouched
+G1b	recalc-chain.xlsx	Sheet1	C1	pre	n	11.0	written	untouched
+G1b	recalc-chain.xlsx	Sheet1	C1	post	n	13.0	written	untouched
+G1c	recalc-chain.xlsx	Sheet1	D1	pre	n	121.0	written	untouched
+G1c	recalc-chain.xlsx	Sheet1	D1	post	n	169.0	written	untouched
+G1d	recalc-chain.xlsx	Sheet1	E1	pre	n	1.0	written	untouched
+G1d	recalc-chain.xlsx	Sheet1	E1	post	n	1.0	cached	untouched
+G2a	recalc-name.xlsx	Sheet1	B1	pre	n	50.0	written	untouched
+G2a	recalc-name.xlsx	Sheet1	B1	post	n	25.0	written	untouched
+G3a	recalc-table.xlsx	Sheet1	D1	pre	n	6.0	written	untouched
+G3a	recalc-table.xlsx	Sheet1	D1	post	n	12.0	written	untouched
+G3b	recalc-table.xlsx	Sheet1	D2	pre	n	140.0	written	untouched
+G3b	recalc-table.xlsx	Sheet1	D2	post	n	260.0	written	untouched
+R42s1	recalc-shared.xlsx	Sheet1	B1	pre	n	2.0	written	untouched
+R42s1	recalc-shared.xlsx	Sheet1	B1	post	n	2.0	cached	untouched
+R42s2	recalc-shared.xlsx	Sheet1	B2	pre	n	10.0	written	untouched
+R42s2	recalc-shared.xlsx	Sheet1	B2	post	n	12.0	written	untouched
+R42s3	recalc-shared.xlsx	Sheet1	B3	pre	n	14.0	written	untouched
+R42s3	recalc-shared.xlsx	Sheet1	B3	post	n	14.0	cached	untouched
+G4a	recalc-cycle.xlsx	Sheet1	A2	pre	n	2.0	written	untouched
+G4a	recalc-cycle.xlsx	Sheet1	A2	post	n	11.0	written	untouched
+G4b	recalc-cycle.xlsx	Sheet1	A3	pre	n	3.0	written	untouched
+G4b	recalc-cycle.xlsx	Sheet1	A3	post	n	12.0	written	untouched
+G4c	recalc-cycle.xlsx	Sheet1	A4	pre	n	4.0	written	untouched
+G4c	recalc-cycle.xlsx	Sheet1	A4	post	n	13.0	written	untouched
+G4d	recalc-cycle.xlsx	Sheet1	A5	pre	n	5.0	written	untouched
+G4d	recalc-cycle.xlsx	Sheet1	A5	post	n	14.0	written	untouched
+G5a	recalc-nocache.xlsx	Sheet1	B1	pre	-		uncached	untouched
+G5a	recalc-nocache.xlsx	Sheet1	B1	post	n	12.0	written	untouched
+G5b	recalc-nocache.xlsx	Sheet1	C1	pre	n	11.0	written	untouched
+G5b	recalc-nocache.xlsx	Sheet1	C1	post	n	13.0	written	untouched
+G6a	recalc-chain-dropped.xlsx	Sheet1	B1	pre	n	10.0	given	untouched
+G6a	recalc-chain-dropped.xlsx	Sheet1	B1	post	n	10.0	cached	untouched
+G6b	recalc-chain-dropped.xlsx	Sheet1	C1	pre	n	11.0	given	untouched
+G6b	recalc-chain-dropped.xlsx	Sheet1	C1	post	n	3.0	edited	untouched
+R77a	recalc-R77.xlsx	Sheet1	B1	pre	n	2.0	written	untouched
+R77a	recalc-R77.xlsx	Sheet1	B1	post	n	10.0	written	untouched
+R77b	recalc-R77.xlsx	Sheet1	C1	pre	n	3.0	written	untouched
+R77b	recalc-R77.xlsx	Sheet1	C1	post	n	11.0	written	untouched
+R78b	recalc-R78.xlsx	Sheet1	B1	pre	-		refused:today_not_given	set:2
+R78b	recalc-R78.xlsx	Sheet1	B1	post	-		refused:today_not_given	set:2
+R78a	recalc-R78.xlsx	Sheet1	A1	pre	-		stale	set:2
+R78a	recalc-R78.xlsx	Sheet1	A1	post	-		stale	set:2
+R80a	recalc-R80.xlsx	Sheet1	B1	pre	-		kept:other_function	set:1
+R80a	recalc-R80.xlsx	Sheet1	B1	post	-		kept:other_function	set:1
+R80b	recalc-R80.xlsx	Sheet1	C1	pre	n	10.0	written	set:1
+R80b	recalc-R80.xlsx	Sheet1	C1	post	n	12.0	written	set:1
+R80c	recalc-R80.xlsx	Sheet1	D1	pre	n	6.0	written	set:1
+R80c	recalc-R80.xlsx	Sheet1	D1	post	n	7.0	written	set:1
+R81a	recalc-R81.xlsx	Sheet1	B1	pre	n	1.0	written	untouched
+R81a	recalc-R81.xlsx	Sheet1	B1	post	n	0.0	written	untouched
+R79a	recalc-R79.xlsx	Sheet1	B1	pre	n	6.0	written	untouched
+R79a	recalc-R79.xlsx	Sheet1	B1	post	n	7.0	written	untouched
+R79b	recalc-R79.xlsx	Sheet1	A2	pre	n	1.0	written	untouched
+R79b	recalc-R79.xlsx	Sheet1	A2	post	n	2.0	written	untouched
+R79b2	recalc-R79.xlsx	Sheet1	A3	pre	n	2.0	written	untouched
+R79b2	recalc-R79.xlsx	Sheet1	A3	post	n	3.0	written	untouched
+R79b3	recalc-R79.xlsx	Sheet1	A4	pre	n	3.0	written	untouched
+R79b3	recalc-R79.xlsx	Sheet1	A4	post	n	4.0	written	untouched
+R79b4	recalc-R79.xlsx	Sheet1	A5	pre	n	4.0	written	untouched
+R79b4	recalc-R79.xlsx	Sheet1	A5	post	n	5.0	written	untouched
+R79e	recalc-R79.xlsx	Sheet1	D1	pre	n	1.0	written	untouched
+R79e	recalc-R79.xlsx	Sheet1	D1	post	n	1.0	written	untouched
+R84p001	recalc-R84.xlsx	Sheet1	B4	pre	n	753.7704587978058	written	untouched
+R84p001	recalc-R84.xlsx	Sheet1	B4	post	n	753.8006096161577	written	untouched
+R84p002	recalc-R84.xlsx	Sheet1	B6	pre	n	25000.0	written	untouched
+R84p002	recalc-R84.xlsx	Sheet1	B6	post	n	25001.0	written	untouched
+R84p003	recalc-R84.xlsx	Sheet1	C6	pre	n	112.49999999999999	written	untouched
+R84p003	recalc-R84.xlsx	Sheet1	C6	post	n	112.5045	written	untouched
+R84p004	recalc-R84.xlsx	Sheet1	D6	pre	n	641.2704587978058	written	untouched
+R84p004	recalc-R84.xlsx	Sheet1	D6	post	n	641.2961096161577	written	untouched
+R84p005	recalc-R84.xlsx	Sheet1	E6	pre	n	24358.729541202196	written	untouched
+R84p005	recalc-R84.xlsx	Sheet1	E6	post	n	24359.703890383844	written	untouched
+R84p006	recalc-R84.xlsx	Sheet1	B7	pre	n	24358.729541202196	written	untouched
+R84p006	recalc-R84.xlsx	Sheet1	B7	post	n	24359.703890383844	written	untouched
+R84p007	recalc-R84.xlsx	Sheet1	C7	pre	n	109.61428293540988	written	untouched
+R84p007	recalc-R84.xlsx	Sheet1	C7	post	n	109.61866750672729	written	untouched
+R84p008	recalc-R84.xlsx	Sheet1	D7	pre	n	644.1561758623959	written	untouched
+R84p008	recalc-R84.xlsx	Sheet1	D7	post	n	644.1819421094303	written	untouched
+R84p009	recalc-R84.xlsx	Sheet1	E7	pre	n	23714.5733653398	written	untouched
+R84p009	recalc-R84.xlsx	Sheet1	E7	post	n	23715.521948274414	written	untouched
+R84p010	recalc-R84.xlsx	Sheet1	B8	pre	n	23714.5733653398	written	untouched
+R84p010	recalc-R84.xlsx	Sheet1	B8	post	n	23715.521948274414	written	untouched
+R84p011	recalc-R84.xlsx	Sheet1	C8	pre	n	106.71558014402909	written	untouched
+R84p011	recalc-R84.xlsx	Sheet1	C8	post	n	106.71984876723485	written	untouched
+R84p012	recalc-R84.xlsx	Sheet1	D8	pre	n	647.0548786537767	written	untouched
+R84p012	recalc-R84.xlsx	Sheet1	D8	post	n	647.0807608489229	written	untouched
+R84p013	recalc-R84.xlsx	Sheet1	E8	pre	n	23067.51848668602	written	untouched
+R84p013	recalc-R84.xlsx	Sheet1	E8	post	n	23068.44118742549	written	untouched
+R84p014	recalc-R84.xlsx	Sheet1	B9	pre	n	23067.51848668602	written	untouched
+R84p014	recalc-R84.xlsx	Sheet1	B9	post	n	23068.44118742549	written	untouched
+R84p015	recalc-R84.xlsx	Sheet1	C9	pre	n	103.80383319008709	written	untouched
+R84p015	recalc-R84.xlsx	Sheet1	C9	post	n	103.8079853434147	written	untouched
+R84p016	recalc-R84.xlsx	Sheet1	D9	pre	n	649.9666256077187	written	untouched
+R84p016	recalc-R84.xlsx	Sheet1	D9	post	n	649.992624272743	written	untouched
+R84p017	recalc-R84.xlsx	Sheet1	E9	pre	n	22417.551861078304	written	untouched
+R84p017	recalc-R84.xlsx	Sheet1	E9	post	n	22418.44856315275	written	untouched
+R84p018	recalc-R84.xlsx	Sheet1	B10	pre	n	22417.551861078304	written	untouched
+R84p018	recalc-R84.xlsx	Sheet1	B10	post	n	22418.44856315275	written	untouched
+R84p019	recalc-R84.xlsx	Sheet1	C10	pre	n	100.87898337485235	written	untouched
+R84p019	recalc-R84.xlsx	Sheet1	C10	post	n	100.88301853418737	written	untouched
+R84p020	recalc-R84.xlsx	Sheet1	D10	pre	n	652.8914754229534	written	untouched
+R84p020	recalc-R84.xlsx	Sheet1	D10	post	n	652.9175910819703	written	untouched
+R84p021	recalc-R84.xlsx	Sheet1	E10	pre	n	21764.660385655352	written	untouched
+R84p021	recalc-R84.xlsx	Sheet1	E10	post	n	21765.53097207078	written	untouched
+R84p022	recalc-R84.xlsx	Sheet1	B11	pre	n	21764.660385655352	written	untouched
+R84p022	recalc-R84.xlsx	Sheet1	B11	post	n	21765.53097207078	written	untouched
+R84p023	recalc-R84.xlsx	Sheet1	C11	pre	n	97.94097173544908	written	untouched
+R84p023	recalc-R84.xlsx	Sheet1	C11	post	n	97.9448893743185	written	untouched
+R84p024	recalc-R84.xlsx	Sheet1	D11	pre	n	655.8294870623566	written	untouched
+R84p024	recalc-R84.xlsx	Sheet1	D11	post	n	655.8557202418392	written	untouched
+R84p025	recalc-R84.xlsx	Sheet1	E11	pre	n	21108.830898592994	written	untouched
+R84p025	recalc-R84.xlsx	Sheet1	E11	post	n	21109.675251828943	written	untouched
+R84p026	recalc-R84.xlsx	Sheet1	B12	pre	n	21108.830898592994	written	untouched
+R84p026	recalc-R84.xlsx	Sheet1	B12	post	n	21109.675251828943	written	untouched
+R84p027	recalc-R84.xlsx	Sheet1	C12	pre	n	94.98973904366846	written	untouched
+R84p027	recalc-R84.xlsx	Sheet1	C12	post	n	94.99353863323023	written	untouched
+R84p028	recalc-R84.xlsx	Sheet1	D12	pre	n	658.7807197541373	written	untouched
+R84p028	recalc-R84.xlsx	Sheet1	D12	post	n	658.8070709829274	written	untouched
+R84p029	recalc-R84.xlsx	Sheet1	E12	pre	n	20450.050178838857	written	untouched
+R84p029	recalc-R84.xlsx	Sheet1	E12	post	n	20450.868180846017	written	untouched
+R84p030	recalc-R84.xlsx	Sheet1	B13	pre	n	20450.050178838857	written	untouched
+R84p030	recalc-R84.xlsx	Sheet1	B13	post	n	20450.868180846017	written	untouched
+R84p031	recalc-R84.xlsx	Sheet1	C13	pre	n	92.02522580477485	written	untouched
+R84p031	recalc-R84.xlsx	Sheet1	C13	post	n	92.02890681380707	written	untouched
+R84p032	recalc-R84.xlsx	Sheet1	D13	pre	n	661.7452329930309	written	untouched
+R84p032	recalc-R84.xlsx	Sheet1	D13	post	n	661.7717028023505	written	untouched
+R84p033	recalc-R84.xlsx	Sheet1	E13	pre	n	19788.304945845826	written	untouched
+R84p033	recalc-R84.xlsx	Sheet1	E13	post	n	19789.096478043666	written	untouched
+R84p034	recalc-R84.xlsx	Sheet1	B14	pre	n	19788.304945845826	written	untouched
+R84p034	recalc-R84.xlsx	Sheet1	B14	post	n	19789.096478043666	written	untouched
+R84p035	recalc-R84.xlsx	Sheet1	C14	pre	n	89.04737225630622	written	untouched
+R84p035	recalc-R84.xlsx	Sheet1	C14	post	n	89.05093415119649	written	untouched
+R84p036	recalc-R84.xlsx	Sheet1	D14	pre	n	664.7230865414996	written	untouched
+R84p036	recalc-R84.xlsx	Sheet1	D14	post	n	664.7496754649612	written	untouched
+R84p037	recalc-R84.xlsx	Sheet1	E14	pre	n	19123.581859304326	written	untouched
+R84p037	recalc-R84.xlsx	Sheet1	E14	post	n	19124.346802578704	written	untouched
+R84p038	recalc-R84.xlsx	Sheet1	B15	pre	n	19123.581859304326	written	untouched
+R84p038	recalc-R84.xlsx	Sheet1	B15	post	n	19124.346802578704	written	untouched
+R84p039	recalc-R84.xlsx	Sheet1	C15	pre	n	86.05611836686946	written	untouched
+R84p039	recalc-R84.xlsx	Sheet1	C15	post	n	86.05956061160417	written	untouched
+R84p040	recalc-R84.xlsx	Sheet1	D15	pre	n	667.7143404309363	written	untouched
+R84p040	recalc-R84.xlsx	Sheet1	D15	post	n	667.7410490045535	written	untouched
+R84p041	recalc-R84.xlsx	Sheet1	E15	pre	n	18455.86751887339	written	untouched
+R84p041	recalc-R84.xlsx	Sheet1	E15	post	n	18456.60575357415	written	untouched
+R84p042	recalc-R84.xlsx	Sheet1	B16	pre	n	18455.86751887339	written	untouched
+R84p042	recalc-R84.xlsx	Sheet1	B16	post	n	18456.60575357415	written	untouched
+R84p043	recalc-R84.xlsx	Sheet1	C16	pre	n	83.05140383493026	written	untouched
+R84p043	recalc-R84.xlsx	Sheet1	C16	post	n	83.05472589108366	written	untouched
+R84p044	recalc-R84.xlsx	Sheet1	D16	pre	n	670.7190549628755	written	untouched
+R84p044	recalc-R84.xlsx	Sheet1	D16	post	n	670.745883725074	written	untouched
+R84p045	recalc-R84.xlsx	Sheet1	E16	pre	n	17785.148463910515	written	untouched
+R84p045	recalc-R84.xlsx	Sheet1	E16	post	n	17785.859869849075	written	untouched
+R84p046	recalc-R84.xlsx	Sheet1	B17	pre	n	17785.148463910515	written	untouched
+R84p046	recalc-R84.xlsx	Sheet1	B17	post	n	17785.859869849075	written	untouched
+R84p047	recalc-R84.xlsx	Sheet1	C17	pre	n	80.0331680875973	written	untouched
+R84p047	recalc-R84.xlsx	Sheet1	C17	post	n	80.03636941432083	written	untouched
+R84p048	recalc-R84.xlsx	Sheet1	D17	pre	n	673.7372907102084	written	untouched
+R84p048	recalc-R84.xlsx	Sheet1	D17	post	n	673.7642402018369	written	untouched
+R84p049	recalc-R84.xlsx	Sheet1	E17	pre	n	17111.411173200308	written	untouched
+R84p049	recalc-R84.xlsx	Sheet1	E17	post	n	17112.09562964724	written	untouched
+R84p050	recalc-R84.xlsx	Sheet1	B18	pre	n	17111.411173200308	written	untouched
+R84p050	recalc-R84.xlsx	Sheet1	B18	post	n	17112.09562964724	written	untouched
+R84p051	recalc-R84.xlsx	Sheet1	C18	pre	n	77.00135027940138	written	untouched
+R84p051	recalc-R84.xlsx	Sheet1	C18	post	n	77.00443033341257	written	untouched
+R84p052	recalc-R84.xlsx	Sheet1	D18	pre	n	676.7691085184044	written	untouched
+R84p052	recalc-R84.xlsx	Sheet1	D18	post	n	676.7961792827451	written	untouched
+R84p053	recalc-R84.xlsx	Sheet1	E18	pre	n	16434.642064681902	written	untouched
+R84p053	recalc-R84.xlsx	Sheet1	E18	post	n	16435.299450364495	written	untouched
+R84p054	recalc-R84.xlsx	Sheet1	B19	pre	n	16434.642064681902	written	untouched
+R84p054	recalc-R84.xlsx	Sheet1	B19	post	n	16435.299450364495	written	untouched
+R84p055	recalc-R84.xlsx	Sheet1	C19	pre	n	73.95588929106856	written	untouched
+R84p055	recalc-R84.xlsx	Sheet1	C19	post	n	73.95884752664023	written	untouched
+R84p056	recalc-R84.xlsx	Sheet1	D19	pre	n	679.8145695067371	written	untouched
+R84p056	recalc-R84.xlsx	Sheet1	D19	post	n	679.8417620895175	written	untouched
+R84p057	recalc-R84.xlsx	Sheet1	E19	pre	n	15754.827495175165	written	untouched
+R84p057	recalc-R84.xlsx	Sheet1	E19	post	n	15755.457688274977	written	untouched
+R84p058	recalc-R84.xlsx	Sheet1	B20	pre	n	15754.827495175165	written	untouched
+R84p058	recalc-R84.xlsx	Sheet1	B20	post	n	15755.457688274977	written	untouched
+R84p059	recalc-R84.xlsx	Sheet1	C20	pre	n	70.89672372828824	written	untouched
+R84p059	recalc-R84.xlsx	Sheet1	C20	post	n	70.89955959723738	written	untouched
+R84p060	recalc-R84.xlsx	Sheet1	D20	pre	n	682.8737350695176	written	untouched
+R84p060	recalc-R84.xlsx	Sheet1	D20	post	n	682.9010500189203	written	untouched
+R84p061	recalc-R84.xlsx	Sheet1	E20	pre	n	15071.953760105647	written	untouched
+R84p061	recalc-R84.xlsx	Sheet1	E20	post	n	15072.556638256057	written	untouched
+R84p062	recalc-R84.xlsx	Sheet1	B21	pre	n	15071.953760105647	written	untouched
+R84p062	recalc-R84.xlsx	Sheet1	B21	post	n	15072.556638256057	written	untouched
+R84p063	recalc-R84.xlsx	Sheet1	C21	pre	n	67.8237919204754	written	untouched
+R84p063	recalc-R84.xlsx	Sheet1	C21	post	n	67.82650487215226	written	untouched
+R84p064	recalc-R84.xlsx	Sheet1	D21	pre	n	685.9466668773304	written	untouched
+R84p064	recalc-R84.xlsx	Sheet1	D21	post	n	685.9741047440054	written	untouched
+R84p065	recalc-R84.xlsx	Sheet1	E21	pre	n	14386.007093228316	written	untouched
+R84p065	recalc-R84.xlsx	Sheet1	E21	post	n	14386.582533512052	written	untouched
+R84p066	recalc-R84.xlsx	Sheet1	B22	pre	n	14386.007093228316	written	untouched
+R84p066	recalc-R84.xlsx	Sheet1	B22	post	n	14386.582533512052	written	untouched
+R84p067	recalc-R84.xlsx	Sheet1	C22	pre	n	64.73703191952741	written	untouched
+R84p067	recalc-R84.xlsx	Sheet1	C22	post	n	64.73962140080423	written	untouched
+R84p068	recalc-R84.xlsx	Sheet1	D22	pre	n	689.0334268782783	written	untouched
+R84p068	recalc-R84.xlsx	Sheet1	D22	post	n	689.0609882153534	written	untouched
+R84p069	recalc-R84.xlsx	Sheet1	E22	pre	n	13696.973666350037	written	untouched
+R84p069	recalc-R84.xlsx	Sheet1	E22	post	n	13697.521545296699	written	untouched
+R84p070	recalc-R84.xlsx	Sheet1	B23	pre	n	13696.973666350037	written	untouched
+R84p070	recalc-R84.xlsx	Sheet1	B23	post	n	13697.521545296699	written	untouched
+R84p071	recalc-R84.xlsx	Sheet1	C23	pre	n	61.63638149857516	written	untouched
+R84p071	recalc-R84.xlsx	Sheet1	C23	post	n	61.63884695383514	written	untouched
+R84p072	recalc-R84.xlsx	Sheet1	D23	pre	n	692.1340772992306	written	untouched
+R84p072	recalc-R84.xlsx	Sheet1	D23	post	n	692.1617626623225	written	untouched
+R84p073	recalc-R84.xlsx	Sheet1	E23	pre	n	13004.839589050807	written	untouched
+R84p073	recalc-R84.xlsx	Sheet1	E23	post	n	13005.359782634376	written	untouched
+R84p074	recalc-R84.xlsx	Sheet1	B24	pre	n	13004.839589050807	written	untouched
+R84p074	recalc-R84.xlsx	Sheet1	B24	post	n	13005.359782634376	written	untouched
+R84p075	recalc-R84.xlsx	Sheet1	C24	pre	n	58.52177815072863	written	untouched
+R84p075	recalc-R84.xlsx	Sheet1	C24	post	n	58.52411902185469	written	untouched
+R84p076	recalc-R84.xlsx	Sheet1	D24	pre	n	695.2486806470771	written	untouched
+R84p076	recalc-R84.xlsx	Sheet1	D24	post	n	695.2764905943029	written	untouched
+R84p077	recalc-R84.xlsx	Sheet1	E24	pre	n	12309.59090840373	written	untouched
+R84p077	recalc-R84.xlsx	Sheet1	E24	post	n	12310.083292040074	written	untouched
+R84p078	recalc-R84.xlsx	Sheet1	B25	pre	n	12309.59090840373	written	untouched
+R84p078	recalc-R84.xlsx	Sheet1	B25	post	n	12310.083292040074	written	untouched
+R84p079	recalc-R84.xlsx	Sheet1	C25	pre	n	55.393159087816784	written	untouched
+R84p079	recalc-R84.xlsx	Sheet1	C25	post	n	55.39537481418033	written	untouched
+R84p080	recalc-R84.xlsx	Sheet1	D25	pre	n	698.377299709989	written	untouched
+R84p080	recalc-R84.xlsx	Sheet1	D25	post	n	698.4052348019774	written	untouched
+R84p081	recalc-R84.xlsx	Sheet1	E25	pre	n	11611.21360869374	written	untouched
+R84p081	recalc-R84.xlsx	Sheet1	E25	post	n	11611.678057238096	written	untouched
+R84p082	recalc-R84.xlsx	Sheet1	B26	pre	n	11611.21360869374	written	untouched
+R84p082	recalc-R84.xlsx	Sheet1	B26	post	n	11611.678057238096	written	untouched
+R84p083	recalc-R84.xlsx	Sheet1	C26	pre	n	52.250461239121826	written	untouched
+R84p083	recalc-R84.xlsx	Sheet1	C26	post	n	52.252551257571426	written	untouched
+R84p084	recalc-R84.xlsx	Sheet1	D26	pre	n	701.5199975586839	written	untouched
+R84p084	recalc-R84.xlsx	Sheet1	D26	post	n	701.5480583585862	written	untouched
+R84p085	recalc-R84.xlsx	Sheet1	E26	pre	n	10909.693611135057	written	untouched
+R84p085	recalc-R84.xlsx	Sheet1	E26	post	n	10910.129998879509	written	untouched
+R84p086	recalc-R84.xlsx	Sheet1	B27	pre	n	10909.693611135057	written	untouched
+R84p086	recalc-R84.xlsx	Sheet1	B27	post	n	10910.129998879509	written	untouched
+R84p087	recalc-R84.xlsx	Sheet1	C27	pre	n	49.09362125010775	written	untouched
+R84p087	recalc-R84.xlsx	Sheet1	C27	post	n	49.09558499495779	written	untouched
+R84p088	recalc-R84.xlsx	Sheet1	D27	pre	n	704.676837547698	written	untouched
+R84p088	recalc-R84.xlsx	Sheet1	D27	post	n	704.7050246211999	written	untouched
+R84p089	recalc-R84.xlsx	Sheet1	E27	pre	n	10205.016773587358	written	untouched
+R84p089	recalc-R84.xlsx	Sheet1	E27	post	n	10205.424974258309	written	untouched
+R84p090	recalc-R84.xlsx	Sheet1	B28	pre	n	10205.016773587358	written	untouched
+R84p090	recalc-R84.xlsx	Sheet1	B28	post	n	10205.424974258309	written	untouched
+R84p091	recalc-R84.xlsx	Sheet1	C28	pre	n	45.922575481143106	written	untouched
+R84p091	recalc-R84.xlsx	Sheet1	C28	post	n	45.92441238416239	written	untouched
+R84p092	recalc-R84.xlsx	Sheet1	D28	pre	n	707.8478833166627	written	untouched
+R84p092	recalc-R84.xlsx	Sheet1	D28	post	n	707.8761972319953	written	untouched
+R84p093	recalc-R84.xlsx	Sheet1	E28	pre	n	9497.168890270696	written	untouched
+R84p093	recalc-R84.xlsx	Sheet1	E28	post	n	9497.548777026313	written	untouched
+R84p094	recalc-R84.xlsx	Sheet1	B29	pre	n	9497.168890270696	written	untouched
+R84p094	recalc-R84.xlsx	Sheet1	B29	post	n	9497.548777026313	written	untouched
+R84p095	recalc-R84.xlsx	Sheet1	C29	pre	n	42.73726000621813	written	untouched
+R84p095	recalc-R84.xlsx	Sheet1	C29	post	n	42.73896949661841	written	untouched
+R84p096	recalc-R84.xlsx	Sheet1	D29	pre	n	711.0331987915877	written	untouched
+R84p096	recalc-R84.xlsx	Sheet1	D29	post	n	711.0616401195392	written	untouched
+R84p097	recalc-R84.xlsx	Sheet1	E29	pre	n	8786.135691479109	written	untouched
+R84p097	recalc-R84.xlsx	Sheet1	E29	post	n	8786.487136906775	written	untouched
+R84p098	recalc-R84.xlsx	Sheet1	B30	pre	n	8786.135691479109	written	untouched
+R84p098	recalc-R84.xlsx	Sheet1	B30	post	n	8786.487136906775	written	untouched
+R84p099	recalc-R84.xlsx	Sheet1	C30	pre	n	39.537610611655985	written	untouched
+R84p099	recalc-R84.xlsx	Sheet1	C30	post	n	39.539192116080486	written	untouched
+R84p100	recalc-R84.xlsx	Sheet1	D30	pre	n	714.2328481861498	written	untouched
+R84p100	recalc-R84.xlsx	Sheet1	D30	post	n	714.2614175000772	written	untouched
+R84p101	recalc-R84.xlsx	Sheet1	E30	pre	n	8071.902843292959	written	untouched
+R84p101	recalc-R84.xlsx	Sheet1	E30	post	n	8072.225719406698	written	untouched
+R84p102	recalc-R84.xlsx	Sheet1	B31	pre	n	8071.902843292959	written	untouched
+R84p102	recalc-R84.xlsx	Sheet1	B31	post	n	8072.225719406698	written	untouched
+R84p103	recalc-R84.xlsx	Sheet1	C31	pre	n	36.323562794818315	written	untouched
+R84p103	recalc-R84.xlsx	Sheet1	C31	post	n	36.32501573733014	written	untouched
+R84p104	recalc-R84.xlsx	Sheet1	D31	pre	n	717.4468960029874	written	untouched
+R84p104	recalc-R84.xlsx	Sheet1	D31	post	n	717.4755938788276	written	untouched
+R84p105	recalc-R84.xlsx	Sheet1	E31	pre	n	7354.455947289972	written	untouched
+R84p105	recalc-R84.xlsx	Sheet1	E31	post	n	7354.75012552787	written	untouched
+R84p106	recalc-R84.xlsx	Sheet1	B32	pre	n	7354.455947289972	written	untouched
+R84p106	recalc-R84.xlsx	Sheet1	B32	post	n	7354.75012552787	written	untouched
+R84p107	recalc-R84.xlsx	Sheet1	C32	pre	n	33.09505176280487	written	untouched
+R84p107	recalc-R84.xlsx	Sheet1	C32	post	n	33.096375564875416	written	untouched
+R84p108	recalc-R84.xlsx	Sheet1	D32	pre	n	720.675407035001	written	untouched
+R84p108	recalc-R84.xlsx	Sheet1	D32	post	n	720.7042340512822	written	untouched
+R84p109	recalc-R84.xlsx	Sheet1	E32	pre	n	6633.780540254971	written	untouched
+R84p109	recalc-R84.xlsx	Sheet1	E32	post	n	6634.045891476588	written	untouched
+R84p110	recalc-R84.xlsx	Sheet1	B33	pre	n	6633.780540254971	written	untouched
+R84p110	recalc-R84.xlsx	Sheet1	B33	post	n	6634.045891476588	written	untouched
+R84p111	recalc-R84.xlsx	Sheet1	C33	pre	n	29.85201243114737	written	untouched
+R84p111	recalc-R84.xlsx	Sheet1	C33	post	n	29.853206511644643	written	untouched
+R84p112	recalc-R84.xlsx	Sheet1	D33	pre	n	723.9184463666584	written	untouched
+R84p112	recalc-R84.xlsx	Sheet1	D33	post	n	723.947403104513	written	untouched
+R84p113	recalc-R84.xlsx	Sheet1	E33	pre	n	5909.862093888312	written	untouched
+R84p113	recalc-R84.xlsx	Sheet1	E33	post	n	5910.098488372075	written	untouched
+R84p114	recalc-R84.xlsx	Sheet1	B34	pre	n	5909.862093888312	written	untouched
+R84p114	recalc-R84.xlsx	Sheet1	B34	post	n	5910.098488372075	written	untouched
+R84p115	recalc-R84.xlsx	Sheet1	C34	pre	n	26.594379422497404	written	untouched
+R84p115	recalc-R84.xlsx	Sheet1	C34	post	n	26.595443197674335	written	untouched
+R84p116	recalc-R84.xlsx	Sheet1	D34	pre	n	727.1760793753084	written	untouched
+R84p116	recalc-R84.xlsx	Sheet1	D34	post	n	727.2051664184834	written	untouched
+R84p117	recalc-R84.xlsx	Sheet1	E34	pre	n	5182.686014513004	written	untouched
+R84p117	recalc-R84.xlsx	Sheet1	E34	post	n	5182.893321953591	written	untouched
+R84p118	recalc-R84.xlsx	Sheet1	B35	pre	n	5182.686014513004	written	untouched
+R84p118	recalc-R84.xlsx	Sheet1	B35	post	n	5182.893321953591	written	untouched
+R84p119	recalc-R84.xlsx	Sheet1	C35	pre	n	23.322087065308516	written	untouched
+R84p119	recalc-R84.xlsx	Sheet1	C35	post	n	23.32301994879116	written	untouched
+R84p120	recalc-R84.xlsx	Sheet1	D35	pre	n	730.4483717324972	written	untouched
+R84p120	recalc-R84.xlsx	Sheet1	D35	post	n	730.4775896673665	written	untouched
+R84p121	recalc-R84.xlsx	Sheet1	E35	pre	n	4452.237642780507	written	untouched
+R84p121	recalc-R84.xlsx	Sheet1	E35	post	n	4452.415732286225	written	untouched
+R84p122	recalc-R84.xlsx	Sheet1	B36	pre	n	4452.237642780507	written	untouched
+R84p122	recalc-R84.xlsx	Sheet1	B36	post	n	4452.415732286225	written	untouched
+R84p123	recalc-R84.xlsx	Sheet1	C36	pre	n	20.035069392512277	written	untouched
+R84p123	recalc-R84.xlsx	Sheet1	C36	post	n	20.03587079528801	written	untouched
+R84p124	recalc-R84.xlsx	Sheet1	D36	pre	n	733.7353894052935	written	untouched
+R84p124	recalc-R84.xlsx	Sheet1	D36	post	n	733.7647388208696	written	untouched
+R84p125	recalc-R84.xlsx	Sheet1	E36	pre	n	3718.502253375213	written	untouched
+R84p125	recalc-R84.xlsx	Sheet1	E36	post	n	3718.650993465355	written	untouched
+R84p126	recalc-R84.xlsx	Sheet1	B37	pre	n	3718.502253375213	written	untouched
+R84p126	recalc-R84.xlsx	Sheet1	B37	post	n	3718.650993465355	written	untouched
+R84p127	recalc-R84.xlsx	Sheet1	C37	pre	n	16.733260140188456	written	untouched
+R84p127	recalc-R84.xlsx	Sheet1	C37	post	n	16.733929470594095	written	untouched
+R84p128	recalc-R84.xlsx	Sheet1	D37	pre	n	737.0371986576173	written	untouched
+R84p128	recalc-R84.xlsx	Sheet1	D37	post	n	737.0666801455635	written	untouched
+R84p129	recalc-R84.xlsx	Sheet1	E37	pre	n	2981.4650547175956	written	untouched
+R84p129	recalc-R84.xlsx	Sheet1	E37	post	n	2981.5843133197914	written	untouched
+R84p130	recalc-R84.xlsx	Sheet1	B38	pre	n	2981.4650547175956	written	untouched
+R84p130	recalc-R84.xlsx	Sheet1	B38	post	n	2981.5843133197914	written	untouched
+R84p131	recalc-R84.xlsx	Sheet1	C38	pre	n	13.41659274622918	written	untouched
+R84p131	recalc-R84.xlsx	Sheet1	C38	post	n	13.41712940993906	written	untouched
+R84p132	recalc-R84.xlsx	Sheet1	D38	pre	n	740.3538660515766	written	untouched
+R84p132	recalc-R84.xlsx	Sheet1	D38	post	n	740.3834802062186	written	untouched
+R84p133	recalc-R84.xlsx	Sheet1	E38	pre	n	2241.111188666019	written	untouched
+R84p133	recalc-R84.xlsx	Sheet1	E38	post	n	2241.200833113573	written	untouched
+R84p134	recalc-R84.xlsx	Sheet1	B39	pre	n	2241.111188666019	written	untouched
+R84p134	recalc-R84.xlsx	Sheet1	B39	post	n	2241.200833113573	written	untouched
+R84p135	recalc-R84.xlsx	Sheet1	C39	pre	n	10.085000348997086	written	untouched
+R84p135	recalc-R84.xlsx	Sheet1	C39	post	n	10.085403749011078	written	untouched
+R84p136	recalc-R84.xlsx	Sheet1	D39	pre	n	743.6854584488086	written	untouched
+R84p136	recalc-R84.xlsx	Sheet1	D39	post	n	743.7152058671466	written	untouched
+R84p137	recalc-R84.xlsx	Sheet1	E39	pre	n	1497.4257302172105	written	untouched
+R84p137	recalc-R84.xlsx	Sheet1	E39	post	n	1497.4856272464265	written	untouched
+R84p138	recalc-R84.xlsx	Sheet1	B40	pre	n	1497.4257302172105	written	untouched
+R84p138	recalc-R84.xlsx	Sheet1	B40	post	n	1497.4856272464265	written	untouched
+R84p139	recalc-R84.xlsx	Sheet1	C40	pre	n	6.7384157859774465	written	untouched
+R84p139	recalc-R84.xlsx	Sheet1	C40	post	n	6.7386853226089185	written	untouched
+R84p140	recalc-R84.xlsx	Sheet1	D40	pre	n	747.0320430118284	written	untouched
+R84p140	recalc-R84.xlsx	Sheet1	D40	post	n	747.0619242935487	written	untouched
+R84p141	recalc-R84.xlsx	Sheet1	E40	pre	n	750.3936872053821	written	untouched
+R84p141	recalc-R84.xlsx	Sheet1	E40	post	n	750.4237029528778	written	untouched
+R84p142	recalc-R84.xlsx	Sheet1	B41	pre	n	750.3936872053821	written	untouched
+R84p142	recalc-R84.xlsx	Sheet1	B41	post	n	750.4237029528778	written	untouched
+R84p143	recalc-R84.xlsx	Sheet1	C41	pre	n	3.376771592424219	written	untouched
+R84p143	recalc-R84.xlsx	Sheet1	C41	post	n	3.37690666328795	written	untouched
+R84p144	recalc-R84.xlsx	Sheet1	D41	pre	n	750.3936872053815	written	untouched
+R84p144	recalc-R84.xlsx	Sheet1	D41	post	n	750.4237029528697	written	untouched
+R84p145	recalc-R84.xlsx	Sheet1	E41	pre	n	5.684341886080801e-13	written	untouched
+R84p145	recalc-R84.xlsx	Sheet1	E41	post	n	8.071765478234738e-12	written	untouched
+R84q001	recalc-R84.xlsx	Sheet2	B6	pre	n	25000.0	written	untouched
+R84q001	recalc-R84.xlsx	Sheet2	B6	post	n	25001.0	written	untouched
+R84q002	recalc-R84.xlsx	Sheet2	C6	pre	n	112.49999999999999	written	untouched
+R84q002	recalc-R84.xlsx	Sheet2	C6	post	n	112.5045	written	untouched
+R84q003	recalc-R84.xlsx	Sheet2	D6	pre	n	641.2704587978058	written	untouched
+R84q003	recalc-R84.xlsx	Sheet2	D6	post	n	641.2659587978058	written	untouched
+R84q004	recalc-R84.xlsx	Sheet2	E6	pre	n	24358.729541202196	written	untouched
+R84q004	recalc-R84.xlsx	Sheet2	E6	post	n	24359.734041202195	written	untouched
+R84q005	recalc-R84.xlsx	Sheet2	B7	pre	n	24358.729541202196	written	untouched
+R84q005	recalc-R84.xlsx	Sheet2	B7	post	n	24359.734041202195	written	untouched
+R84q006	recalc-R84.xlsx	Sheet2	C7	pre	n	109.61428293540988	written	untouched
+R84q006	recalc-R84.xlsx	Sheet2	C7	post	n	109.61880318540987	written	untouched
+R84q007	recalc-R84.xlsx	Sheet2	D7	pre	n	644.1561758623959	written	untouched
+R84q007	recalc-R84.xlsx	Sheet2	D7	post	n	644.1516556123959	written	untouched
+R84q008	recalc-R84.xlsx	Sheet2	E7	pre	n	23714.5733653398	written	untouched
+R84q008	recalc-R84.xlsx	Sheet2	E7	post	n	23715.582385589798	written	untouched
+R84q009	recalc-R84.xlsx	Sheet2	B8	pre	n	23714.5733653398	written	untouched
+R84q009	recalc-R84.xlsx	Sheet2	B8	post	n	23715.582385589798	written	untouched
+R84q010	recalc-R84.xlsx	Sheet2	C8	pre	n	106.71558014402909	written	untouched
+R84q010	recalc-R84.xlsx	Sheet2	C8	post	n	106.72012073515408	written	untouched
+R84q011	recalc-R84.xlsx	Sheet2	D8	pre	n	647.0548786537767	written	untouched
+R84q011	recalc-R84.xlsx	Sheet2	D8	post	n	647.0503380626517	written	untouched
+R84q012	recalc-R84.xlsx	Sheet2	E8	pre	n	23067.51848668602	written	untouched
+R84q012	recalc-R84.xlsx	Sheet2	E8	post	n	23068.532047527147	written	untouched
+R84q013	recalc-R84.xlsx	Sheet2	B9	pre	n	23067.51848668602	written	untouched
+R84q013	recalc-R84.xlsx	Sheet2	B9	post	n	23068.532047527147	written	untouched
+R84q014	recalc-R84.xlsx	Sheet2	C9	pre	n	103.80383319008709	written	untouched
+R84q014	recalc-R84.xlsx	Sheet2	C9	post	n	103.80839421387215	written	untouched
+R84q015	recalc-R84.xlsx	Sheet2	D9	pre	n	649.9666256077187	written	untouched
+R84q015	recalc-R84.xlsx	Sheet2	D9	post	n	649.9620645839336	written	untouched
+R84q016	recalc-R84.xlsx	Sheet2	E9	pre	n	22417.551861078304	written	untouched
+R84q016	recalc-R84.xlsx	Sheet2	E9	post	n	22418.569982943212	written	untouched
+R84q017	recalc-R84.xlsx	Sheet2	B10	pre	n	22417.551861078304	written	untouched
+R84q017	recalc-R84.xlsx	Sheet2	B10	post	n	22418.569982943212	written	untouched
+R84q018	recalc-R84.xlsx	Sheet2	C10	pre	n	100.87898337485235	written	untouched
+R84q018	recalc-R84.xlsx	Sheet2	C10	post	n	100.88356492324445	written	untouched
+R84q019	recalc-R84.xlsx	Sheet2	D10	pre	n	652.8914754229534	written	untouched
+R84q019	recalc-R84.xlsx	Sheet2	D10	post	n	652.8868938745613	written	untouched
+R84q020	recalc-R84.xlsx	Sheet2	E10	pre	n	21764.660385655352	written	untouched
+R84q020	recalc-R84.xlsx	Sheet2	E10	post	n	21765.68308906865	written	untouched
+R84q021	recalc-R84.xlsx	Sheet2	B11	pre	n	21764.660385655352	written	untouched
+R84q021	recalc-R84.xlsx	Sheet2	B11	post	n	21765.68308906865	written	untouched
+R84q022	recalc-R84.xlsx	Sheet2	C11	pre	n	97.94097173544908	written	untouched
+R84q022	recalc-R84.xlsx	Sheet2	C11	post	n	97.94557390080892	written	untouched
+R84q023	recalc-R84.xlsx	Sheet2	D11	pre	n	655.8294870623566	written	untouched
+R84q023	recalc-R84.xlsx	Sheet2	D11	post	n	655.8248848969969	written	untouched
+R84q024	recalc-R84.xlsx	Sheet2	E11	pre	n	21108.830898592994	written	untouched
+R84q024	recalc-R84.xlsx	Sheet2	E11	post	n	21109.858204171655	written	untouched
+R84q025	recalc-R84.xlsx	Sheet2	B12	pre	n	21108.830898592994	written	untouched
+R84q025	recalc-R84.xlsx	Sheet2	B12	post	n	21109.858204171655	written	untouched
+R84q026	recalc-R84.xlsx	Sheet2	C12	pre	n	94.98973904366846	written	untouched
+R84q026	recalc-R84.xlsx	Sheet2	C12	post	n	94.99436191877244	written	untouched
+R84q027	recalc-R84.xlsx	Sheet2	D12	pre	n	658.7807197541373	written	untouched
+R84q027	recalc-R84.xlsx	Sheet2	D12	post	n	658.7760968790333	written	untouched
+R84q028	recalc-R84.xlsx	Sheet2	E12	pre	n	20450.050178838857	written	untouched
+R84q028	recalc-R84.xlsx	Sheet2	E12	post	n	20451.082107292623	written	untouched
+R84q029	recalc-R84.xlsx	Sheet2	B13	pre	n	20450.050178838857	written	untouched
+R84q029	recalc-R84.xlsx	Sheet2	B13	post	n	20451.082107292623	written	untouched
+R84q030	recalc-R84.xlsx	Sheet2	C13	pre	n	92.02522580477485	written	untouched
+R84q030	recalc-R84.xlsx	Sheet2	C13	post	n	92.02986948281679	written	untouched
+R84q031	recalc-R84.xlsx	Sheet2	D13	pre	n	661.7452329930309	written	untouched
+R84q031	recalc-R84.xlsx	Sheet2	D13	post	n	661.7405893149889	written	untouched
+R84q032	recalc-R84.xlsx	Sheet2	E13	pre	n	19788.304945845826	written	untouched
+R84q032	recalc-R84.xlsx	Sheet2	E13	post	n	19789.341517977635	written	untouched
+R84q033	recalc-R84.xlsx	Sheet2	B14	pre	n	19788.304945845826	written	untouched
+R84q033	recalc-R84.xlsx	Sheet2	B14	post	n	19789.341517977635	written	untouched
+R84q034	recalc-R84.xlsx	Sheet2	C14	pre	n	89.04737225630622	written	untouched
+R84q034	recalc-R84.xlsx	Sheet2	C14	post	n	89.05203683089935	written	untouched
+R84q035	recalc-R84.xlsx	Sheet2	D14	pre	n	664.7230865414996	written	untouched
+R84q035	recalc-R84.xlsx	Sheet2	D14	post	n	664.7184219669064	written	untouched
+R84q036	recalc-R84.xlsx	Sheet2	E14	pre	n	19123.581859304326	written	untouched
+R84q036	recalc-R84.xlsx	Sheet2	E14	post	n	19124.623096010728	written	untouched
+R84q037	recalc-R84.xlsx	Sheet2	B15	pre	n	19123.581859304326	written	untouched
+R84q037	recalc-R84.xlsx	Sheet2	B15	post	n	19124.623096010728	written	untouched
+R84q038	recalc-R84.xlsx	Sheet2	C15	pre	n	86.05611836686946	written	untouched
+R84q038	recalc-R84.xlsx	Sheet2	C15	post	n	86.06080393204827	written	untouched
+R84q039	recalc-R84.xlsx	Sheet2	D15	pre	n	667.7143404309363	written	untouched
+R84q039	recalc-R84.xlsx	Sheet2	D15	post	n	667.7096548657574	written	untouched
+R84q040	recalc-R84.xlsx	Sheet2	E15	pre	n	18455.86751887339	written	untouched
+R84q040	recalc-R84.xlsx	Sheet2	E15	post	n	18456.91344114497	written	untouched
+R84q041	recalc-R84.xlsx	Sheet2	B16	pre	n	18455.86751887339	written	untouched
+R84q041	recalc-R84.xlsx	Sheet2	B16	post	n	18456.91344114497	written	untouched
+R84q042	recalc-R84.xlsx	Sheet2	C16	pre	n	83.05140383493026	written	untouched
+R84q042	recalc-R84.xlsx	Sheet2	C16	post	n	83.05611048515236	written	untouched
+R84q043	recalc-R84.xlsx	Sheet2	D16	pre	n	670.7190549628755	written	untouched
+R84q043	recalc-R84.xlsx	Sheet2	D16	post	n	670.7143483126534	written	untouched
+R84q044	recalc-R84.xlsx	Sheet2	E16	pre	n	17785.148463910515	written	untouched
+R84q044	recalc-R84.xlsx	Sheet2	E16	post	n	17786.199092832318	written	untouched
+R84q045	recalc-R84.xlsx	Sheet2	B17	pre	n	17785.148463910515	written	untouched
+R84q045	recalc-R84.xlsx	Sheet2	B17	post	n	17786.199092832318	written	untouched
+R84q046	recalc-R84.xlsx	Sheet2	C17	pre	n	80.0331680875973	written	untouched
+R84q046	recalc-R84.xlsx	Sheet2	C17	post	n	80.03789591774542	written	untouched
+R84q047	recalc-R84.xlsx	Sheet2	D17	pre	n	673.7372907102084	written	untouched
+R84q047	recalc-R84.xlsx	Sheet2	D17	post	n	673.7325628800603	written	untouched
+R84q048	recalc-R84.xlsx	Sheet2	E17	pre	n	17111.411173200308	written	untouched
+R84q048	recalc-R84.xlsx	Sheet2	E17	post	n	17112.466529952257	written	untouched
+R84q049	recalc-R84.xlsx	Sheet2	B18	pre	n	17111.411173200308	written	untouched
+R84q049	recalc-R84.xlsx	Sheet2	B18	post	n	17112.466529952257	written	untouched
+R84q050	recalc-R84.xlsx	Sheet2	C18	pre	n	77.00135027940138	written	untouched
+R84q050	recalc-R84.xlsx	Sheet2	C18	post	n	77.00609938478514	written	untouched
+R84q051	recalc-R84.xlsx	Sheet2	D18	pre	n	676.7691085184044	written	untouched
+R84q051	recalc-R84.xlsx	Sheet2	D18	post	n	676.7643594130207	written	untouched
+R84q052	recalc-R84.xlsx	Sheet2	E18	pre	n	16434.642064681902	written	untouched
+R84q052	recalc-R84.xlsx	Sheet2	E18	post	n	16435.702170539236	written	untouched
+R84q053	recalc-R84.xlsx	Sheet2	B19	pre	n	16434.642064681902	written	untouched
+R84q053	recalc-R84.xlsx	Sheet2	B19	post	n	16435.702170539236	written	untouched
+R84q054	recalc-R84.xlsx	Sheet2	C19	pre	n	73.95588929106856	written	untouched
+R84q054	recalc-R84.xlsx	Sheet2	C19	post	n	73.96065976742656	written	untouched
+R84q055	recalc-R84.xlsx	Sheet2	D19	pre	n	679.8145695067371	written	untouched
+R84q055	recalc-R84.xlsx	Sheet2	D19	post	n	679.8097990303792	written	untouched
+R84q056	recalc-R84.xlsx	Sheet2	E19	pre	n	15754.827495175165	written	untouched
+R84q056	recalc-R84.xlsx	Sheet2	E19	post	n	15755.892371508857	written	untouched
+R84q057	recalc-R84.xlsx	Sheet2	B20	pre	n	15754.827495175165	written	untouched
+R84q057	recalc-R84.xlsx	Sheet2	B20	post	n	15755.892371508857	written	untouched
+R84q058	recalc-R84.xlsx	Sheet2	C20	pre	n	70.89672372828824	written	untouched
+R84q058	recalc-R84.xlsx	Sheet2	C20	post	n	70.90151567178985	written	untouched
+R84q059	recalc-R84.xlsx	Sheet2	D20	pre	n	682.8737350695176	written	untouched
+R84q059	recalc-R84.xlsx	Sheet2	D20	post	n	682.8689431260159	written	untouched
+R84q060	recalc-R84.xlsx	Sheet2	E20	pre	n	15071.953760105647	written	untouched
+R84q060	recalc-R84.xlsx	Sheet2	E20	post	n	15073.023428382841	written	untouched
+R84q061	recalc-R84.xlsx	Sheet2	B21	pre	n	15071.953760105647	written	untouched
+R84q061	recalc-R84.xlsx	Sheet2	B21	post	n	15073.023428382841	written	untouched
+R84q062	recalc-R84.xlsx	Sheet2	C21	pre	n	67.8237919204754	written	untouched
+R84q062	recalc-R84.xlsx	Sheet2	C21	post	n	67.82860542772278	written	untouched
+R84q063	recalc-R84.xlsx	Sheet2	D21	pre	n	685.9466668773304	written	untouched
+R84q063	recalc-R84.xlsx	Sheet2	D21	post	n	685.941853370083	written	untouched
+R84q064	recalc-R84.xlsx	Sheet2	E21	pre	n	14386.007093228316	written	untouched
+R84q064	recalc-R84.xlsx	Sheet2	E21	post	n	14387.081575012759	written	untouched
+R84q065	recalc-R84.xlsx	Sheet2	B22	pre	n	14386.007093228316	written	untouched
+R84q065	recalc-R84.xlsx	Sheet2	B22	post	n	14387.081575012759	written	untouched
+R84q066	recalc-R84.xlsx	Sheet2	C22	pre	n	64.73703191952741	written	untouched
+R84q066	recalc-R84.xlsx	Sheet2	C22	post	n	64.74186708755741	written	untouched
+R84q067	recalc-R84.xlsx	Sheet2	D22	pre	n	689.0334268782783	written	untouched
+R84q067	recalc-R84.xlsx	Sheet2	D22	post	n	689.0285917102483	written	untouched
+R84q068	recalc-R84.xlsx	Sheet2	E22	pre	n	13696.973666350037	written	untouched
+R84q068	recalc-R84.xlsx	Sheet2	E22	post	n	13698.05298330251	written	untouched
+R84q069	recalc-R84.xlsx	Sheet2	B23	pre	n	13696.973666350037	written	untouched
+R84q069	recalc-R84.xlsx	Sheet2	B23	post	n	13698.05298330251	written	untouched
+R84q070	recalc-R84.xlsx	Sheet2	C23	pre	n	61.63638149857516	written	untouched
+R84q070	recalc-R84.xlsx	Sheet2	C23	post	n	61.64123842486129	written	untouched
+R84q071	recalc-R84.xlsx	Sheet2	D23	pre	n	692.1340772992306	written	untouched
+R84q071	recalc-R84.xlsx	Sheet2	D23	post	n	692.1292203729445	written	untouched
+R84q072	recalc-R84.xlsx	Sheet2	E23	pre	n	13004.839589050807	written	untouched
+R84q072	recalc-R84.xlsx	Sheet2	E23	post	n	13005.923762929566	written	untouched
+R84q073	recalc-R84.xlsx	Sheet2	B24	pre	n	13004.839589050807	written	untouched
+R84q073	recalc-R84.xlsx	Sheet2	B24	post	n	13005.923762929566	written	untouched
+R84q074	recalc-R84.xlsx	Sheet2	C24	pre	n	58.52177815072863	written	untouched
+R84q074	recalc-R84.xlsx	Sheet2	C24	post	n	58.52665693318304	written	untouched
+R84q075	recalc-R84.xlsx	Sheet2	D24	pre	n	695.2486806470771	written	untouched
+R84q075	recalc-R84.xlsx	Sheet2	D24	post	n	695.2438018646227	written	untouched
+R84q076	recalc-R84.xlsx	Sheet2	E24	pre	n	12309.59090840373	written	untouched
+R84q076	recalc-R84.xlsx	Sheet2	E24	post	n	12310.679961064943	written	untouched
+R84q077	recalc-R84.xlsx	Sheet2	B25	pre	n	12309.59090840373	written	untouched
+R84q077	recalc-R84.xlsx	Sheet2	B25	post	n	12310.679961064943	written	untouched
+R84q078	recalc-R84.xlsx	Sheet2	C25	pre	n	55.393159087816784	written	untouched
+R84q078	recalc-R84.xlsx	Sheet2	C25	post	n	55.39805982479224	written	untouched
+R84q079	recalc-R84.xlsx	Sheet2	D25	pre	n	698.377299709989	written	untouched
+R84q079	recalc-R84.xlsx	Sheet2	D25	post	n	698.3723989730136	written	untouched
+R84q080	recalc-R84.xlsx	Sheet2	E25	pre	n	11611.21360869374	written	untouched
+R84q080	recalc-R84.xlsx	Sheet2	E25	post	n	11612.30756209193	written	untouched
+R84q081	recalc-R84.xlsx	Sheet2	B26	pre	n	11611.21360869374	written	untouched
+R84q081	recalc-R84.xlsx	Sheet2	B26	post	n	11612.30756209193	written	untouched
+R84q082	recalc-R84.xlsx	Sheet2	C26	pre	n	52.250461239121826	written	untouched
+R84q082	recalc-R84.xlsx	Sheet2	C26	post	n	52.25538402941368	written	untouched
+R84q083	recalc-R84.xlsx	Sheet2	D26	pre	n	701.5199975586839	written	untouched
+R84q083	recalc-R84.xlsx	Sheet2	D26	post	n	701.5150747683921	written	untouched
+R84q084	recalc-R84.xlsx	Sheet2	E26	pre	n	10909.693611135057	written	untouched
+R84q084	recalc-R84.xlsx	Sheet2	E26	post	n	10910.792487323537	written	untouched
+R84q085	recalc-R84.xlsx	Sheet2	B27	pre	n	10909.693611135057	written	untouched
+R84q085	recalc-R84.xlsx	Sheet2	B27	post	n	10910.792487323537	written	untouched
+R84q086	recalc-R84.xlsx	Sheet2	C27	pre	n	49.09362125010775	written	untouched
+R84q086	recalc-R84.xlsx	Sheet2	C27	post	n	49.098566192955914	written	untouched
+R84q087	recalc-R84.xlsx	Sheet2	D27	pre	n	704.676837547698	written	untouched
+R84q087	recalc-R84.xlsx	Sheet2	D27	post	n	704.6718926048499	written	untouched
+R84q088	recalc-R84.xlsx	Sheet2	E27	pre	n	10205.016773587358	written	untouched
+R84q088	recalc-R84.xlsx	Sheet2	E27	post	n	10206.120594718686	written	untouched
+R84q089	recalc-R84.xlsx	Sheet2	B28	pre	n	10205.016773587358	written	untouched
+R84q089	recalc-R84.xlsx	Sheet2	B28	post	n	10206.120594718686	written	untouched
+R84q090	recalc-R84.xlsx	Sheet2	C28	pre	n	45.922575481143106	written	untouched
+R84q090	recalc-R84.xlsx	Sheet2	C28	post	n	45.92754267623408	written	untouched
+R84q091	recalc-R84.xlsx	Sheet2	D28	pre	n	707.8478833166627	written	untouched
+R84q091	recalc-R84.xlsx	Sheet2	D28	post	n	707.8429161215716	written	untouched
+R84q092	recalc-R84.xlsx	Sheet2	E28	pre	n	9497.168890270696	written	untouched
+R84q092	recalc-R84.xlsx	Sheet2	E28	post	n	9498.277678597115	written	untouched
+R84q093	recalc-R84.xlsx	Sheet2	B29	pre	n	9497.168890270696	written	untouched
+R84q093	recalc-R84.xlsx	Sheet2	B29	post	n	9498.277678597115	written	untouched
+R84q094	recalc-R84.xlsx	Sheet2	C29	pre	n	42.73726000621813	written	untouched
+R84q094	recalc-R84.xlsx	Sheet2	C29	post	n	42.74224955368701	written	untouched
+R84q095	recalc-R84.xlsx	Sheet2	D29	pre	n	711.0331987915877	written	untouched
+R84q095	recalc-R84.xlsx	Sheet2	D29	post	n	711.0282092441188	written	untouched
+R84q096	recalc-R84.xlsx	Sheet2	E29	pre	n	8786.135691479109	written	untouched
+R84q096	recalc-R84.xlsx	Sheet2	E29	post	n	8787.249469352995	written	untouched
+R84q097	recalc-R84.xlsx	Sheet2	B30	pre	n	8786.135691479109	written	untouched
+R84q097	recalc-R84.xlsx	Sheet2	B30	post	n	8787.249469352995	written	untouched
+R84q098	recalc-R84.xlsx	Sheet2	C30	pre	n	39.537610611655985	written	untouched
+R84q098	recalc-R84.xlsx	Sheet2	C30	post	n	39.54262261208847	written	untouched
+R84q099	recalc-R84.xlsx	Sheet2	D30	pre	n	714.2328481861498	written	untouched
+R84q099	recalc-R84.xlsx	Sheet2	D30	post	n	714.2278361857173	written	untouched
+R84q100	recalc-R84.xlsx	Sheet2	E30	pre	n	8071.902843292959	written	untouched
+R84q100	recalc-R84.xlsx	Sheet2	E30	post	n	8073.021633167278	written	untouched
+R84q101	recalc-R84.xlsx	Sheet2	B31	pre	n	8071.902843292959	written	untouched
+R84q101	recalc-R84.xlsx	Sheet2	B31	post	n	8073.021633167278	written	untouched
+R84q102	recalc-R84.xlsx	Sheet2	C31	pre	n	36.323562794818315	written	untouched
+R84q102	recalc-R84.xlsx	Sheet2	C31	post	n	36.328597349252746	written	untouched
+R84q103	recalc-R84.xlsx	Sheet2	D31	pre	n	717.4468960029874	written	untouched
+R84q103	recalc-R84.xlsx	Sheet2	D31	post	n	717.441861448553	written	untouched
+R84q104	recalc-R84.xlsx	Sheet2	E31	pre	n	7354.455947289972	written	untouched
+R84q104	recalc-R84.xlsx	Sheet2	E31	post	n	7355.579771718725	written	untouched
+R84q105	recalc-R84.xlsx	Sheet2	B32	pre	n	7354.455947289972	written	untouched
+R84q105	recalc-R84.xlsx	Sheet2	B32	post	n	7355.579771718725	written	untouched
+R84q106	recalc-R84.xlsx	Sheet2	C32	pre	n	33.09505176280487	written	untouched
+R84q106	recalc-R84.xlsx	Sheet2	C32	post	n	33.10010897273426	written	untouched
+R84q107	recalc-R84.xlsx	Sheet2	D32	pre	n	720.675407035001	written	untouched
+R84q107	recalc-R84.xlsx	Sheet2	D32	post	n	720.6703498250715	written	untouched
+R84q108	recalc-R84.xlsx	Sheet2	E32	pre	n	6633.780540254971	written	untouched
+R84q108	recalc-R84.xlsx	Sheet2	E32	post	n	6634.909421893653	written	untouched
+R84q109	recalc-R84.xlsx	Sheet2	B33	pre	n	6633.780540254971	written	untouched
+R84q109	recalc-R84.xlsx	Sheet2	B33	post	n	6634.909421893653	written	untouched
+R84q110	recalc-R84.xlsx	Sheet2	C33	pre	n	29.85201243114737	written	untouched
+R84q110	recalc-R84.xlsx	Sheet2	C33	post	n	29.857092398521438	written	untouched
+R84q111	recalc-R84.xlsx	Sheet2	D33	pre	n	723.9184463666584	written	untouched
+R84q111	recalc-R84.xlsx	Sheet2	D33	post	n	723.9133663992843	written	untouched
+R84q112	recalc-R84.xlsx	Sheet2	E33	pre	n	5909.862093888312	written	untouched
+R84q112	recalc-R84.xlsx	Sheet2	E33	post	n	5910.996055494369	written	untouched
+R84q113	recalc-R84.xlsx	Sheet2	B34	pre	n	5909.862093888312	written	untouched
+R84q113	recalc-R84.xlsx	Sheet2	B34	post	n	5910.996055494369	written	untouched
+R84q114	recalc-R84.xlsx	Sheet2	C34	pre	n	26.594379422497404	written	untouched
+R84q114	recalc-R84.xlsx	Sheet2	C34	post	n	26.59948224972466	written	untouched
+R84q115	recalc-R84.xlsx	Sheet2	D34	pre	n	727.1760793753084	written	untouched
+R84q115	recalc-R84.xlsx	Sheet2	D34	post	n	727.1709765480811	written	untouched
+R84q116	recalc-R84.xlsx	Sheet2	E34	pre	n	5182.686014513004	written	untouched
+R84q116	recalc-R84.xlsx	Sheet2	E34	post	n	5183.825078946288	written	untouched
+R84q117	recalc-R84.xlsx	Sheet2	B35	pre	n	5182.686014513004	written	untouched
+R84q117	recalc-R84.xlsx	Sheet2	B35	post	n	5183.825078946288	written	untouched
+R84q118	recalc-R84.xlsx	Sheet2	C35	pre	n	23.322087065308516	written	untouched
+R84q118	recalc-R84.xlsx	Sheet2	C35	post	n	23.327212855258296	written	untouched
+R84q119	recalc-R84.xlsx	Sheet2	D35	pre	n	730.4483717324972	written	untouched
+R84q119	recalc-R84.xlsx	Sheet2	D35	post	n	730.4432459425475	written	untouched
+R84q120	recalc-R84.xlsx	Sheet2	E35	pre	n	4452.237642780507	written	untouched
+R84q120	recalc-R84.xlsx	Sheet2	E35	post	n	4453.381833003741	written	untouched
+R84q121	recalc-R84.xlsx	Sheet2	B36	pre	n	4452.237642780507	written	untouched
+R84q121	recalc-R84.xlsx	Sheet2	B36	post	n	4453.381833003741	written	untouched
+R84q122	recalc-R84.xlsx	Sheet2	C36	pre	n	20.035069392512277	written	untouched
+R84q122	recalc-R84.xlsx	Sheet2	C36	post	n	20.040218248516833	written	untouched
+R84q123	recalc-R84.xlsx	Sheet2	D36	pre	n	733.7353894052935	written	untouched
+R84q123	recalc-R84.xlsx	Sheet2	D36	post	n	733.730240549289	written	untouched
+R84q124	recalc-R84.xlsx	Sheet2	E36	pre	n	3718.502253375213	written	untouched
+R84q124	recalc-R84.xlsx	Sheet2	E36	post	n	3719.651592454452	written	untouched
+R84q125	recalc-R84.xlsx	Sheet2	B37	pre	n	3718.502253375213	written	untouched
+R84q125	recalc-R84.xlsx	Sheet2	B37	post	n	3719.651592454452	written	untouched
+R84q126	recalc-R84.xlsx	Sheet2	C37	pre	n	16.733260140188456	written	untouched
+R84q126	recalc-R84.xlsx	Sheet2	C37	post	n	16.738432166045033	written	untouched
+R84q127	recalc-R84.xlsx	Sheet2	D37	pre	n	737.0371986576173	written	untouched
+R84q127	recalc-R84.xlsx	Sheet2	D37	post	n	737.0320266317607	written	untouched
+R84q128	recalc-R84.xlsx	Sheet2	E37	pre	n	2981.4650547175956	written	untouched
+R84q128	recalc-R84.xlsx	Sheet2	E37	post	n	2982.619565822691	written	untouched
+R84q129	recalc-R84.xlsx	Sheet2	B38	pre	n	2981.4650547175956	written	untouched
+R84q129	recalc-R84.xlsx	Sheet2	B38	post	n	2982.619565822691	written	untouched
+R84q130	recalc-R84.xlsx	Sheet2	C38	pre	n	13.41659274622918	written	untouched
+R84q130	recalc-R84.xlsx	Sheet2	C38	post	n	13.421788046202108	written	untouched
+R84q131	recalc-R84.xlsx	Sheet2	D38	pre	n	740.3538660515766	written	untouched
+R84q131	recalc-R84.xlsx	Sheet2	D38	post	n	740.3486707516037	written	untouched
+R84q132	recalc-R84.xlsx	Sheet2	E38	pre	n	2241.111188666019	written	untouched
+R84q132	recalc-R84.xlsx	Sheet2	E38	post	n	2242.2708950710876	written	untouched
+R84q133	recalc-R84.xlsx	Sheet2	B39	pre	n	2241.111188666019	written	untouched
+R84q133	recalc-R84.xlsx	Sheet2	B39	post	n	2242.2708950710876	written	untouched
+R84q134	recalc-R84.xlsx	Sheet2	C39	pre	n	10.085000348997086	written	untouched
+R84q134	recalc-R84.xlsx	Sheet2	C39	post	n	10.090219027819893	written	untouched
+R84q135	recalc-R84.xlsx	Sheet2	D39	pre	n	743.6854584488086	written	untouched
+R84q135	recalc-R84.xlsx	Sheet2	D39	post	n	743.6802397699859	written	untouched
+R84q136	recalc-R84.xlsx	Sheet2	E39	pre	n	1497.4257302172105	written	untouched
+R84q136	recalc-R84.xlsx	Sheet2	E39	post	n	1498.5906553011018	written	untouched
+R84q137	recalc-R84.xlsx	Sheet2	B40	pre	n	1497.4257302172105	written	untouched
+R84q137	recalc-R84.xlsx	Sheet2	B40	post	n	1498.5906553011018	written	untouched
+R84q138	recalc-R84.xlsx	Sheet2	C40	pre	n	6.7384157859774465	written	untouched
+R84q138	recalc-R84.xlsx	Sheet2	C40	post	n	6.743657948854958	written	untouched
+R84q139	recalc-R84.xlsx	Sheet2	D40	pre	n	747.0320430118284	written	untouched
+R84q139	recalc-R84.xlsx	Sheet2	D40	post	n	747.0268008489508	written	untouched
+R84q140	recalc-R84.xlsx	Sheet2	E40	pre	n	750.3936872053821	written	untouched
+R84q140	recalc-R84.xlsx	Sheet2	E40	post	n	751.5638544521511	written	untouched
+R84q141	recalc-R84.xlsx	Sheet2	B41	pre	n	750.3936872053821	written	untouched
+R84q141	recalc-R84.xlsx	Sheet2	B41	post	n	751.5638544521511	written	untouched
+R84q142	recalc-R84.xlsx	Sheet2	C41	pre	n	3.376771592424219	written	untouched
+R84q142	recalc-R84.xlsx	Sheet2	C41	post	n	3.3820373450346795	written	untouched
+R84q143	recalc-R84.xlsx	Sheet2	D41	pre	n	750.3936872053815	written	untouched
+R84q143	recalc-R84.xlsx	Sheet2	D41	post	n	750.3884214527711	written	untouched
+R84q144	recalc-R84.xlsx	Sheet2	E41	pre	n	5.684341886080801e-13	written	untouched
+R84q144	recalc-R84.xlsx	Sheet2	E41	post	n	1.1754329993799502	written	untouched
+R85a	recalc-R84.xlsx	Sheet3	E2	pre	n	5.551115123125783e-17	written	untouched
+R85a	recalc-R84.xlsx	Sheet3	E2	post	n	5.551115123125783e-17	cached	untouched
+R85b	recalc-R84.xlsx	Sheet3	E3	pre	n	5.551115123125783e-17	written	untouched
+R85b	recalc-R84.xlsx	Sheet3	E3	post	n	5.551115123125783e-17	cached	untouched
+R85c	recalc-R84.xlsx	Sheet3	E4	pre	n	2.7755575615628914e-17	written	untouched
+R85c	recalc-R84.xlsx	Sheet3	E4	post	n	2.7755575615628914e-17	cached	untouched
+R85d	recalc-R84.xlsx	Sheet3	E5	pre	n	-5.551115123125783e-17	written	untouched
+R85d	recalc-R84.xlsx	Sheet3	E5	post	n	-5.551115123125783e-17	cached	untouched
+R85e	recalc-R84.xlsx	Sheet3	E6	pre	n	-2.7755575615628914e-17	written	untouched
+R85e	recalc-R84.xlsx	Sheet3	E6	post	n	-2.7755575615628914e-17	cached	untouched
+R85f	recalc-R84.xlsx	Sheet3	E7	pre	n	-2.7755575615628914e-17	written	untouched
+R85f	recalc-R84.xlsx	Sheet3	E7	post	n	-2.7755575615628914e-17	cached	untouched
+R85g	recalc-R84.xlsx	Sheet3	E8	pre	n	8.326672684688674e-17	written	untouched
+R85g	recalc-R84.xlsx	Sheet3	E8	post	n	8.326672684688674e-17	cached	untouched
+R85h	recalc-R84.xlsx	Sheet3	E9	pre	n	-1.1102230246251565e-16	written	untouched
+R85h	recalc-R84.xlsx	Sheet3	E9	post	n	-1.1102230246251565e-16	cached	untouched
+R85i	recalc-R84.xlsx	Sheet3	E10	pre	n	-5.689893001203927e-15	written	untouched
+R85i	recalc-R84.xlsx	Sheet3	E10	post	n	-5.689893001203927e-15	cached	untouched
+R85j	recalc-R84.xlsx	Sheet3	E11	pre	n	5.551115123125783e-17	written	untouched
+R85j	recalc-R84.xlsx	Sheet3	E11	post	n	5.551115123125783e-17	cached	untouched
+R85k	recalc-R84.xlsx	Sheet3	E12	pre	n	5.551115123125783e-17	written	untouched
+R85k	recalc-R84.xlsx	Sheet3	E12	post	n	5.551115123125783e-17	cached	untouched
+R85l	recalc-R84.xlsx	Sheet3	E13	pre	n	2.7755575615628914e-17	written	untouched
+R85l	recalc-R84.xlsx	Sheet3	E13	post	n	2.7755575615628914e-17	cached	untouched
+R85m	recalc-R84.xlsx	Sheet3	E14	pre	n	-2.7755575615628914e-17	written	untouched
+R85m	recalc-R84.xlsx	Sheet3	E14	post	n	-2.7755575615628914e-17	cached	untouched
+R85n	recalc-R84.xlsx	Sheet3	E15	pre	n	-5.551115123125783e-17	written	untouched
+R85n	recalc-R84.xlsx	Sheet3	E15	post	n	-5.551115123125783e-17	cached	untouched
+F06t001	probe-F06t001.xlsx	F06 t-ev	Z1	post	n	3.0	written	untouched
+F06t002	probe-F06t002.xlsx	F06 t-ev	Z2	post	n	-3.0	written	untouched
+F06t003	probe-F06t003.xlsx	F06 t-ev	Z3	post	n	2.0	written	untouched
+F06t004	probe-F06t004.xlsx	F06 t-ev	Z4	post	n	1.01	written	untouched
+F06t005	probe-F06t005.xlsx	F06 t-ev	Z5	post	n	2.68	written	untouched
+F06t006	probe-F06t006.xlsx	F06 t-ev	Z6	post	n	-2.68	written	untouched
+F06t007	probe-F06t007.xlsx	F06 t-ev	Z7	post	n	1234.6	written	untouched
+F06t008	probe-F06t008.xlsx	F06 t-ev	Z8	post	n	1300.0	written	untouched
+F06t009	probe-F06t009.xlsx	F06 t-ev	Z9	post	n	1200.0	written	untouched
+F06t010	probe-F06t010.xlsx	F06 t-ev	Z10	post	n	-1300.0	written	untouched
+F06t011	probe-F06t011.xlsx	F06 t-ev	Z11	post	n	0.0	written	untouched
+F06t012	probe-F06t012.xlsx	F06 t-ev	Z12	post	n	10.0	written	untouched
+F06t013	probe-F06t013.xlsx	F06 t-ev	Z13	post	n	0.0	written	untouched
+F06t014	probe-F06t014.xlsx	F06 t-ev	Z14	post	n	1000.0	written	untouched
+F06t015	probe-F06t015.xlsx	F06 t-ev	Z15	post	n	1.3	written	untouched
+F06t016	probe-F06t016.xlsx	F06 t-ev	Z16	post	n	130.0	written	untouched
+F06t017	probe-F06t017.xlsx	F06 t-ev	Z17	post	n	0.3333333333333333	written	untouched
+F06t018	probe-F06t018.xlsx	F06 t-ev	Z18	post	n	0.3333333333333333	written	untouched
+F06t019	probe-F06t019.xlsx	F06 t-ev	Z19	post	n	0.0	written	untouched
+F06t020	probe-F06t020.xlsx	F06 t-ev	Z20	post	n	0.0	written	untouched
+F06t021	probe-F06t021.xlsx	F06 t-ev	Z21	post	e	#VALUE!	written	untouched
+F06t022	probe-F06t022.xlsx	F06 t-ev	Z22	post	e	#N/A	written	untouched
+F06t023	probe-F06t023.xlsx	F06 t-ev	Z23	post	n	2.0	written	untouched
+F06t024	probe-F06t024.xlsx	F06 t-ev	Z24	post	e	#NUM!	written	untouched
+F12x001	probe-F12x001.xlsx	F12 t-aggregate	B2	post	e	#N/A	written	untouched
+F12t002	probe-F12t002.xlsx	F12 t-aggregate	Z1	post	n	1.0	written	untouched
+F12t003	probe-F12t003.xlsx	F12 t-aggregate	Z2	post	n	3.0	written	untouched
+F12t004	probe-F12t004.xlsx	F12 t-aggregate	Z3	post	n	4.0	written	untouched
+F12t005	probe-F12t005.xlsx	F12 t-aggregate	Z4	post	n	1.0	written	untouched
+F12t006	probe-F12t006.xlsx	F12 t-aggregate	Z5	post	n	3.0	written	untouched
+F12t007	probe-F12t007.xlsx	F12 t-aggregate	Z6	post	n	2.0	written	untouched
+F12t008	probe-F12t008.xlsx	F12 t-aggregate	Z7	post	e	#N/A	written	untouched
+F12t009	probe-F12t009.xlsx	F12 t-aggregate	Z8	post	n	3.0	written	untouched
+F12t010	probe-F12t010.xlsx	F12 t-aggregate	Z9	post	e	#VALUE!	written	untouched
+F12t011	probe-F12t011.xlsx	F12 t-aggregate	Z10	post	e	#N/A	written	untouched
+F12t012	probe-F12t012.xlsx	F12 t-aggregate	Z11	post	e	#DIV/0!	written	untouched
+F14x001	probe-F14x001.xlsx	F14 t-criteria	C1	post	e	#N/A	written	untouched
+F14t002	probe-F14t002.xlsx	F14 t-criteria	Z1	post	n	2.0	written	untouched
+F14t003	probe-F14t003.xlsx	F14 t-criteria	Z2	post	n	2.0	written	untouched
+F14t004	probe-F14t004.xlsx	F14 t-criteria	Z3	post	n	1.0	written	untouched
+F14t005	probe-F14t005.xlsx	F14 t-criteria	Z4	post	n	2.0	written	untouched
+F14t006	probe-F14t006.xlsx	F14 t-criteria	Z5	post	n	0.0	written	untouched
+F14t007	probe-F14t007.xlsx	F14 t-criteria	Z6	post	n	1.0	written	untouched
+F14t008	probe-F14t008.xlsx	F14 t-criteria	Z7	post	n	2.0	written	untouched
+F14t009	probe-F14t009.xlsx	F14 t-criteria	Z8	post	n	2.0	written	untouched
+F14t010	probe-F14t010.xlsx	F14 t-criteria	Z9	post	n	1.0	written	untouched
+F14t011	probe-F14t011.xlsx	F14 t-criteria	Z10	post	n	1.0	written	untouched
+F14t012	probe-F14t012.xlsx	F14 t-criteria	Z11	post	n	2.0	written	untouched
+F14t013	probe-F14t013.xlsx	F14 t-criteria	Z12	post	n	6.0	written	untouched
+F14t014	probe-F14t014.xlsx	F14 t-criteria	Z13	post	n	0.0	written	untouched
+F14t015	probe-F14t015.xlsx	F14 t-criteria	Z14	post	n	1.0	written	untouched
+F14t016	probe-F14t016.xlsx	F14 t-criteria	Z15	post	n	1.0	written	untouched
+F14t017	probe-F14t017.xlsx	F14 t-criteria	Z16	post	n	1.0	written	untouched
+F14t018	probe-F14t018.xlsx	F14 t-criteria	Z17	post	n	7.0	written	untouched
+F14t019	probe-F14t019.xlsx	F14 t-criteria	Z18	post	n	3.0	written	untouched
+F14t020	probe-F14t020.xlsx	F14 t-criteria	Z19	post	n	2.0	written	untouched
+F14t021	probe-F14t021.xlsx	F14 t-criteria	Z20	post	n	1.0	written	untouched
+F14t022	probe-F14t022.xlsx	F14 t-criteria	Z21	post	n	2.0	written	untouched
+F14t023	probe-F14t023.xlsx	F14 t-criteria	Z22	post	n	1.0	written	untouched
+F14t024	probe-F14t024.xlsx	F14 t-criteria	Z23	post	n	1.0	written	untouched
+F14t025	probe-F14t025.xlsx	F14 t-criteria	Z24	post	n	7.0	written	untouched
+F14t026	probe-F14t026.xlsx	F14 t-criteria	Z25	post	n	1.0	written	untouched
+F14t027	probe-F14t027.xlsx	F14 t-criteria	Z26	post	n	1.0	written	untouched
+F14t028	probe-F14t028.xlsx	F14 t-criteria	Z27	post	n	1.0	written	untouched
+F14t029	probe-F14t029.xlsx	F14 t-criteria	Z28	post	n	1.0	written	untouched
+F14t030	probe-F14t030.xlsx	F14 t-criteria	Z29	post	n	1.0	written	untouched
+F14t031	probe-F14t031.xlsx	F14 t-criteria	Z30	post	n	2.0	written	untouched
+F14t032	probe-F14t032.xlsx	F14 t-criteria	Z31	post	n	1.0	written	untouched
+F14t033	probe-F14t033.xlsx	F14 t-criteria	Z32	post	n	0.0	written	untouched
+F14t034	probe-F14t034.xlsx	F14 t-criteria	Z33	post	n	1.0	written	untouched
+F14t035	probe-F14t035.xlsx	F14 t-criteria	Z34	post	n	4.0	written	untouched
+F14t036	probe-F14t036.xlsx	F14 t-criteria	Z35	post	n	7.0	written	untouched
+F14t037	probe-F14t037.xlsx	F14 t-criteria	Z36	post	n	2.0	written	untouched
+F14t038	probe-F14t038.xlsx	F14 t-criteria	Z37	post	n	1.0	written	untouched
+F14t039	probe-F14t039.xlsx	F14 t-criteria	Z38	post	n	7.0	written	untouched
+F14t040	probe-F14t040.xlsx	F14 t-criteria	Z39	post	n	0.0	written	untouched
+F14t041	probe-F14t041.xlsx	F14 t-criteria	Z40	post	n	14.0	written	untouched
+F14t042	probe-F14t042.xlsx	F14 t-criteria	Z41	post	n	18.0	written	untouched
+F14t043	probe-F14t043.xlsx	F14 t-criteria	Z42	post	n	1048569.0	written	untouched
+F14t044	probe-F14t044.xlsx	F14 t-criteria	Z43	post	e	#VALUE!	written	untouched
+F18t001	probe-F18t001.xlsx	F18 t-lookup	Z1	post	s	c	written	untouched
+F18t002	probe-F18t002.xlsx	F18 t-lookup	Z2	post	n	10.0	written	untouched
+F18t003	probe-F18t003.xlsx	F18 t-lookup	Z3	post	n	90.0	written	untouched
+F18t004	probe-F18t004.xlsx	F18 t-lookup	Z4	post	n	90.0	written	untouched
+F18t005	probe-F18t005.xlsx	F18 t-lookup	Z5	post	n	50.0	written	untouched
+F18t006	probe-F18t006.xlsx	F18 t-lookup	Z6	post	n	30.0	written	untouched
+F18t007	probe-F18t007.xlsx	F18 t-lookup	Z7	post	n	4.0	written	untouched
+F18t008	probe-F18t008.xlsx	F18 t-lookup	Z8	post	n	50.0	written	untouched
+F18t009	probe-F18t009.xlsx	F18 t-lookup	Z9	post	e	#REF!	written	untouched
+F18t010	probe-F18t010.xlsx	F18 t-lookup	Z10	post	n	50.0	written	untouched
+F18t011	probe-F18t011.xlsx	F18 t-lookup	Z11	post	n	120.0	written	untouched
+F18t012	probe-F18t012.xlsx	F18 t-lookup	Z12	post	n	60.0	written	untouched
+F18t013	probe-F18t013.xlsx	F18 t-lookup	Z13	post	e	#REF!	written	untouched
+F18t014	probe-F18t014.xlsx	F18 t-lookup	Z14	post	e	#REF!	written	untouched
+F18t015	probe-F18t015.xlsx	F18 t-lookup	Z15	post	n	10.0	written	untouched
+F18t016	probe-F18t016.xlsx	F18 t-lookup	Z16	post	e	#REF!	written	untouched
+F18t017	probe-F18t017.xlsx	F18 t-lookup	Z17	post	n	10.0	written	untouched
+F18t018	probe-F18t018.xlsx	F18 t-lookup	Z18	post	e	#REF!	written	untouched
+F18t019	probe-F18t019.xlsx	F18 t-lookup	Z19	post	n	10.0	written	untouched
+F18t020	probe-F18t020.xlsx	F18 t-lookup	Z20	post	e	#REF!	written	untouched
+F18t021	probe-F18t021.xlsx	F18 t-lookup	Z21	post	n	1048575.0	written	untouched
+F18t022	probe-F18t022.xlsx	F18 t-lookup	Z22	post	n	1048576.0	written	untouched
+F18t023	probe-F18t023.xlsx	F18 t-lookup	Z23	post	e	#REF!	written	untouched
+F18t024	probe-F18t024.xlsx	F18 t-lookup	Z24	post	n	16384.0	written	untouched
+F18t025	probe-F18t025.xlsx	F18 t-lookup	Z25	post	e	#REF!	written	untouched
+F18t026	probe-F18t026.xlsx	F18 t-lookup	Z26	post	e	#REF!	written	untouched
+F18t027	probe-F18t027.xlsx	F18 t-lookup	Z27	post	e	#REF!	written	untouched
+F18t028	probe-F18t028.xlsx	F18 t-lookup	Z28	post	s	c	written	untouched
+F18t029	probe-F18t029.xlsx	F18 t-lookup	Z29	post	e	#VALUE!	written	untouched
+F18t030	probe-F18t030.xlsx	F18 t-lookup	Z30	post	e	#N/A	written	untouched
+F18t031	probe-F18t031.xlsx	F18 t-lookup	Z31	post	e	#N/A	written	untouched
+F18t032	probe-F18t032.xlsx	F18 t-lookup	Z32	post	e	#DIV/0!	written	untouched
+R14a	probe-R14a.xlsx	R14	Z1	post	n	0.5	written	untouched
+R14b	probe-R14b.xlsx	R14	Z2	post	n	2.0	written	untouched
+R14c	probe-R14c.xlsx	R14	Z3	post	n	4.0	written	untouched
+R14d	probe-R14d.xlsx	R14	Z4	post	e	#VALUE!	written	untouched
+R16a	probe-R16a.xlsx	R16	Z1	post	n	3.0	written	untouched
+R16b	probe-R16b.xlsx	R16	Z2	post	e	#VALUE!	written	untouched
+R16c	probe-R16c.xlsx	R16	Z3	post	e	#N/A	written	untouched
+R17a	probe-R17a.xlsx	R17	Z1	post	e	#VALUE!	written	untouched
+R17b	probe-R17b.xlsx	R17	Z2	post	n	4.0	written	untouched
+R17c	probe-R17c.xlsx	R17	Z3	post	n	0.0	written	untouched
+R17d	probe-R17d.xlsx	R17	Z4	post	e	#DIV/0!	written	untouched
+R17e	probe-R17e.xlsx	R17	Z5	post	e	#VALUE!	written	untouched
+R17f	probe-R17f.xlsx	R17	Z6	post	n	1.0	written	untouched
+R28a	probe-R28a.xlsx	R28	Z1	post	e	#VALUE!	written	untouched
+R28b	probe-R28b.xlsx	R28	Z2	post	e	#VALUE!	written	untouched
+R37a	probe-R37a.xlsx	R37	Z1	post	e	#REF!	written	untouched
+R37b	probe-R37b.xlsx	R37	Z2	post	n	50.0	written	untouched
+R37c	probe-R37c.xlsx	R37	Z3	post	e	#VALUE!	written	untouched
+R86a	probe-R86a.xlsx	R86	Z1	post	e	#NUM!	written	untouched
+R86b	probe-R86b.xlsx	R86	Z2	post	e	#DIV/0!	written	untouched
+R86c	probe-R86c.xlsx	R86	Z3	post	e	#NUM!	written	untouched
+R86d	probe-R86d.xlsx	R86	Z4	post	s	a	written	untouched
+R86e	probe-R86e.xlsx	R86	Z5	post	e	#VALUE!	written	untouched
+R86f	probe-R86f.xlsx	R86	Z6	post	n	0.0	written	untouched
+R86g	probe-R86g.xlsx	R86	Z7	post	e	#REF!	written	untouched
+R41d	probe-R41.xlsx	Sheet1	D5	post	e	#VALUE!	written	untouched
+R41e	probe-R41.xlsx	Sheet2	D5	post	e	#VALUE!	written	untouched
+R71c	probe-R71.xlsx	Sheet1	A1	post	n	10.0	written	untouched
+R71d	probe-R71.xlsx	Sheet2	A1	post	n	10.0	written	untouched
+R72b	probe-R72.xlsx	Sheet1	F2	post	n	2.0	written	untouched
+R72c	probe-R72.xlsx	Sheet1	F5	post	e	#VALUE!	written	untouched
+R85p01	probe-R85.xlsx	Sheet1	C1	post	n	2.220446049250313e-16	written	untouched
+R85p02	probe-R85.xlsx	Sheet1	C2	post	n	4.440892098500626e-16	written	untouched
+R85p03	probe-R85.xlsx	Sheet1	C3	post	n	8.881784197001252e-16	written	untouched
+R85p04	probe-R85.xlsx	Sheet1	C4	post	n	1.7763568394002505e-15	written	untouched
+R85p05	probe-R85.xlsx	Sheet1	C5	post	n	3.552713678800501e-15	written	untouched
+R85p06	probe-R85.xlsx	Sheet1	C6	post	n	7.105427357601002e-15	written	untouched
+R85p07	probe-R85.xlsx	Sheet1	C7	post	n	1.4210854715202004e-14	written	untouched
+R85p08	probe-R85.xlsx	Sheet1	C8	post	n	2.842170943040401e-14	written	untouched
+R85p09	probe-R85.xlsx	Sheet1	C9	post	n	2.2737367544323206e-13	written	untouched
+R85p10	probe-R85.xlsx	Sheet1	C10	post	n	4.547473508864641e-13	written	untouched
+R85p11	probe-R85.xlsx	Sheet1	C11	post	n	9.094947017729282e-13	written	untouched
+R85p12	probe-R85.xlsx	Sheet1	C12	post	n	1.8189894035458565e-12	written	untouched
+R85p13	probe-R85.xlsx	Sheet1	C13	post	n	3.637978807091713e-12	written	untouched
+R85p14	probe-R85.xlsx	Sheet1	C14	post	n	7.275957614183426e-12	written	untouched
+R85p15	probe-R85.xlsx	Sheet1	C15	post	n	1.4551915228366852e-11	written	untouched
+R85p16	probe-R85.xlsx	Sheet1	C16	post	n	2.9103830456733704e-11	written	untouched
+R85p17	probe-R85.xlsx	Sheet1	C17	post	n	2.117582368135751e-22	written	untouched
+R85p18	probe-R85.xlsx	Sheet1	C18	post	n	4.235164736271502e-22	written	untouched
+R85p19	probe-R85.xlsx	Sheet1	C19	post	n	8.470329472543003e-22	written	untouched
+R85p20	probe-R85.xlsx	Sheet1	C20	post	n	1.6940658945086007e-21	written	untouched
+R85p21	probe-R85.xlsx	Sheet1	C21	post	n	3.3881317890172014e-21	written	untouched
+R85p22	probe-R85.xlsx	Sheet1	C22	post	n	6.776263578034403e-21	written	untouched
+R85p23	probe-R85.xlsx	Sheet1	C23	post	n	1.3552527156068805e-20	written	untouched
+R85p24	probe-R85.xlsx	Sheet1	C24	post	n	2.710505431213761e-20	written	untouched
+R85p25	probe-R85.xlsx	Sheet1	D1	post	n	2.220446049250313e-16	written	untouched
+R85p26	probe-R85.xlsx	Sheet1	D2	post	n	2.220446049250313e-16	written	untouched
+R85p27	probe-R85.xlsx	Sheet1	D3	post	n	2.220446049250313e-16	written	untouched
+R85p28	probe-R85.xlsx	Sheet1	D4	post	n	-2.220446049250313e-16	written	untouched
+R85p29	probe-R85.xlsx	Sheet1	D5	post	n	2.220446049250313e-16	written	untouched
+R85p30	probe-R85.xlsx	Sheet1	D6	post	n	2.220446049250313e-16	written	untouched
+R66b	probe-R66b.xlsx	Sheet1	D3	post	n	7.0	written	untouched
+R66c	probe-R66c.xlsx	Sheet1	D3	post	e	#VALUE!	written	untouched
+R66d	probe-R66d.xlsx	Sheet1	A6	post	e	#VALUE!	written	untouched
+R67b	probe-R67b.xlsx	Sheet2	B3	post	e	#VALUE!	written	untouched
+R66e	probe-R66e.xlsx	Sheet1	C3	post	n	7.0	written	untouched
+R66f	probe-R66f.xlsx	Sheet1	C3	post	n	7.0	written	untouched
