@@ -105,6 +105,11 @@
 //! workbook calls it and agrees (ruling I 11). Exit status 0 when every
 //! workbook was read, every graph was built and the outcomes add up to the
 //! cells read; 1 when not; 2 on a usage or directory error.
+//!
+//! With the environment variable `CALC_SURVEY_CELLS` naming a file,
+//! `--compare` and `--whole` also write each cell's outcome to it, for a
+//! join of two runs (`cells`; `specs/0066` ruling G 10). Nothing more is
+//! printed.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -113,6 +118,7 @@ mod functions;
 mod analyse;
 mod book;
 mod byfunction;
+mod cells;
 mod compare;
 mod graph;
 mod harness;
@@ -447,6 +453,7 @@ fn main() -> ExitCode {
         let books: Vec<_> = paths
             .into_iter()
             .map(|(id, path)| {
+                cells::begin(&id);
                 let result = File::open(&path)
                     .map_err(|_| ())
                     .and_then(|f| compare::book(BufReader::new(f)));
@@ -491,6 +498,7 @@ fn main() -> ExitCode {
         let books: Vec<_> = paths
             .into_iter()
             .map(|(id, path)| {
+                cells::begin(&id);
                 let result = File::open(&path)
                     .map_err(|_| ())
                     .and_then(|f| compare::whole::book(BufReader::new(f)));
@@ -510,6 +518,7 @@ fn main() -> ExitCode {
             .collect();
         print(&books, other_files, &mut out)
     };
+    cells::flush();
     if whole {
         ExitCode::SUCCESS
     } else {

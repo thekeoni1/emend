@@ -1059,6 +1059,14 @@ fn count_one(c: &Candidate, set: &str, producer: &str, values: &Book, counts: &m
         add(counts, &format!("diag.{set}.{k}"), *n);
     }
     let outcome = outcome(&local);
+    crate::cells::cell(
+        "compare",
+        set,
+        &c.own,
+        c.at,
+        &outcome,
+        c.functions.iter().map(String::as_str),
+    );
     add(counts, &format!("by.{set}.{producer}.read"), 1);
     if outcome.starts_with("agree.") || outcome == "differ" {
         add(counts, &format!("by.{set}.{producer}.evaluated"), 1);

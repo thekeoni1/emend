@@ -737,6 +737,14 @@ impl Run<'_> {
     fn record(&mut self, v: usize, state: State, out: String) {
         let counts = &mut *self.counts;
         let producer = self.producer;
+        crate::cells::cell(
+            "whole",
+            "whole",
+            &self.cells[v].own,
+            self.cells[v].at,
+            &out,
+            self.functions_of[v].iter().copied(),
+        );
         add(counts, "whole.read", 1);
         add(counts, &format!("whole.{out}"), 1);
         add(counts, &format!("by.whole.{producer}.read"), 1);
