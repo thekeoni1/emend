@@ -242,8 +242,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | --- | --- | --- |
 | P1 | doc commit (this spec, `specs/0065`, `ROADMAP.md`); the list; a stop; the list's record | DONE 2026-12-14 (doc 17163a1, record 52d303d, local; 28 functions, 87 rules, 15 owed texts, 30 limits; rulings A and B) |
 | P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | DONE 2026-12-14 (docs 9e035ae, d362aaa, 3afd4fa; code c177528 to e2aaa36; record ab76df2, local; 28 workbooks, 1003 cases, 18 edits; rulings C to E) |
-| P3 | after the maintainer's check: the record, the comparison, the gate items | round 1 came back 2026-12-15: 614 of 1003 cases unread, a second round needed (ruling F); briefed |
-| P3a | the fixes that follow Excel, the set generated again, the second round | not started |
+| P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
+| P3a | the fixes that follow Excel, the set generated again, the second round | briefed 2026-12-15 (ruling G) |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
 | P5 | the two publications verified | not started |
@@ -735,3 +735,97 @@ eye 5, every other class 0; gate 0.
     P3's stop report the implementing session may send P3a's
     design note (no code): the cause of each item of 7, read
     from the code and the set, and the plan for items 4 to 6.
+
+## Planning verification of P3 (2026-12-15)
+
+Read from primaries. Doc commit 01d0893 holds this spec and
+`ROADMAP.md` with the hashes briefed. Record 1e85fa0 (local,
+13 files under `records/logs/m11p6-p3`): the seven files equal
+the stage's byte for byte and carry ruling F's hashes; the rows
+file (9b7b0c4e) equals planning's own run byte for byte; the
+log (e29641e1) ends with 0 not as expected, 0 FINDING, exit 0,
+and holds the comparison's two lines with ruling F's figures,
+the 8 controls and the privacy pass. The driver (a199c2de)
+pushes nothing and builds nothing. The independent check
+(b4e7cfce) was read in full; its points (a), (b) and (d) were
+mended before the commit. On its point (e): an interpreter
+line naming `env` is not a path of this machine and stays.
+The design note for P3a (ace919c3, 316 lines, outside the
+tree) was read in full.
+
+## Planning ruling G: P3a (2026-12-15)
+
+The maintainer decided four things on 2026-12-15, each as
+planning recommended: one parse-only check of the changed
+opener on the Windows host is allowed, once; R41 follows round
+1; R72 is refused and reported; a fix made after round 2 is
+proven by tests that hold round 2's values.
+
+1. Ruling F 7 is corrected by the design note. Of R84's 12
+   `pre` cases, 10 come from PMT, whose value is one unit in
+   the last place above Excel's, and 2 (the last cell of each
+   sheet) from R85's cause. Of the 28 `after_pre_differ` rows,
+   15 are R84's and 13 R85's.
+2. PMT (R84). The fix of the design note is made: numerator
+   and denominator divided by the growth. Tests hold Excel's
+   two values of round 1 bit for bit, on the host and on the
+   32-bit target. It is not claimed exact beyond the cases
+   Excel has read. Round 2 reads the 28 PMT cases round 1 did
+   not. A case that still differs is named for the maintainer.
+3. R41. The merged-range rule of `specs/0063` ruling O 2 is
+   removed, by the maintainer's decision. Ordinary implicit
+   intersection applies. Tests: R41a and R41b give `#VALUE!`,
+   R41c is unchanged. The three corpus cells that then differ
+   are stated in the limits. Round 2 probes the corpus's shape
+   in fiction, in both modes. If Excel gives the top-left cell
+   there, planning returns to the maintainer.
+4. R71. A name inside a name's text is looked up in the scope
+   of the name that holds it: for a workbook name, the
+   workbook's names alone. Tests hold round 1's `#NAME?` and a
+   workbook name inside a workbook name. The sheet-name half
+   is a guess until round 2's probe: it is built as the note
+   proposes, and corrected under item 9 if the probe differs.
+5. R72. By the maintainer's decision: inside a name's text, an
+   area of more than one cell that an operator or a function's
+   one-value place would reduce to one value is refused under
+   a new counted class. The cell keeps its cached value and is
+   reported. A name whose whole text is a reference keeps its
+   present reading; round 2 probes it from inside and outside
+   the area's rows. The limit is stated in the documents.
+6. R85, and R66 with R67: no fix before round 2. Round 2
+   carries the probes of the design note. For R85 the inputs
+   are written as exact doubles, and the generator's test
+   proves each stored input reads back as the double meant.
+   For R66 and R67 the probes separate the two readings: the
+   short form refused on load, or a rule of position.
+7. The set of round 2: the 1003 cases; the 137 cases of the
+   ten sheets each in a probe workbook of its own; the five
+   `eye` files; the new probes of items 3 to 6. The generator
+   prints each count. Its test proves no probe reads a cell
+   that holds another case's formula.
+8. The opener and the comparison change as the design note's
+   sections c and d say: the repair retry; the `--edits`
+   argument and the class `created`; the cycle rule; the
+   classes `repaired` and `not_loaded`. Each comparison change
+   has its planted controls. The parse-only check is made once,
+   on the opener's final text, before the logged run, in the
+   form of ruling E 2. The implementing session asks the
+   maintainer in its own session before the call: planning's
+   message is not that word.
+9. Fixes after round 2 (R85, R66, R67, and any correction to
+   items 2 to 5). By the maintainer's decision each is proven
+   by tests holding the values Excel gave in round 2 for the
+   same formula and inputs. There is no third round unless a
+   fix cannot be tied to a case round 2 read. Planning asks
+   the maintainer before a limit is stated in place of such a
+   fix, and about a formula Excel does not load (F 10).
+10. The corpus. P3a's logged run repeats the agreement measure
+    of part 5 at the new code and prints, by count alone, what
+    items 2 to 5 changed: cells that agreed and now differ,
+    cells that differed and now agree, cells newly refused.
+    Planning expects the three cells of item 3 among the first.
+    Any other cell that now differs is a finding at the stop.
+11. P3a's order: the doc commit; the code; one dry run; a stop;
+    planning's word; the parse check; the logged run with the
+    stage and its zip; the independent check; the record,
+    local. Then the maintainer's second round.
