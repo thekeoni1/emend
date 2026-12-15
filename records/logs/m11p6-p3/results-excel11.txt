@@ -1,0 +1,1342 @@
+case	file	sheet	cell	phase	kind	value	formula	formula2	hasarray	hasspill	message
+F01a	functions.xlsx	F01	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F01b	functions.xlsx	F01	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F01c	functions.xlsx	F01	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F02a	functions.xlsx	F02	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F03a	functions.xlsx	F03	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F04a	functions.xlsx	F04	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F04b	functions.xlsx	F04	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F05a	functions.xlsx	F05	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F05b	functions.xlsx	F05	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F06a	functions.xlsx	F06	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F06b	functions.xlsx	F06	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F07a	functions.xlsx	F07	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F08a	functions.xlsx	F08	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F09a	functions.xlsx	F09	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F10a	functions.xlsx	F10	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F11a	functions.xlsx	F11	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F11b	functions.xlsx	F11	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F12a	functions.xlsx	F12	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F12b	functions.xlsx	F12	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F13a	functions.xlsx	F13	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F14a	functions.xlsx	F14	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F15a	functions.xlsx	F15	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F16a	functions.xlsx	F16	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F16b	functions.xlsx	F16	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F17a	functions.xlsx	F17	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F18a	functions.xlsx	F18	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F19a	functions.xlsx	F19	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F19b	functions.xlsx	F19	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F20a	functions.xlsx	F20	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F21a	functions.xlsx	F21	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F22a	functions.xlsx	F22	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F23a	functions.xlsx	F23	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F24a	functions.xlsx	F24	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F24b	functions.xlsx	F24	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F25a	functions.xlsx	F25	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F26a	functions.xlsx	F26	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F26b	functions.xlsx	F26	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F27a	functions.xlsx	F27	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F28a	functions.xlsx	F28	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+Ca	functions.xlsx	controls	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+Cb	functions.xlsx	controls	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+Cc	functions.xlsx	controls	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+Cd	functions.xlsx	controls	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+Ce	functions.xlsx	controls	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+Cf	functions.xlsx	controls	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+Cg	functions.xlsx	controls	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+Ch	functions.xlsx	controls	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+Ci	functions.xlsx	controls	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+Cj	functions.xlsx	controls	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+Ck	functions.xlsx	controls	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+Cl	functions.xlsx	controls	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+Cm	functions.xlsx	controls	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+Cn	functions.xlsx	controls	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+Co	functions.xlsx	controls	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+Cp	functions.xlsx	controls	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+Cq	functions.xlsx	controls	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+Cr	functions.xlsx	controls	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+Cs	functions.xlsx	controls	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+Ct	functions.xlsx	controls	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+Cu	functions.xlsx	controls	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+Cv	functions.xlsx	controls	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+Cw	functions.xlsx	controls	Z23	-	open-error						Unable to get the Open property of the Workbooks class
+Cx	functions.xlsx	controls	Z24	-	open-error						Unable to get the Open property of the Workbooks class
+F04t001	functions.xlsx	F04 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F04t002	functions.xlsx	F04 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F04t003	functions.xlsx	F04 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F04t004	functions.xlsx	F04 t-ev	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F04t005	functions.xlsx	F04 t-ev	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F04t006	functions.xlsx	F04 t-ev	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F04t007	functions.xlsx	F04 t-ev	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F04t008	functions.xlsx	F04 t-ev	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F11t001	functions.xlsx	F11 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F11t015	functions.xlsx	F11 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F11t016	functions.xlsx	F11 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F02t001	functions.xlsx	F02 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F02t002	functions.xlsx	F02 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F02t003	functions.xlsx	F02 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F03t001	functions.xlsx	F03 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F01t001	functions.xlsx	F01 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F01t002	functions.xlsx	F01 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F01t003	functions.xlsx	F01 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F01t004	functions.xlsx	F01 t-ev	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F01t005	functions.xlsx	F01 t-ev	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F01t006	functions.xlsx	F01 t-ev	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F01t007	functions.xlsx	F01 t-ev	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F01t008	functions.xlsx	F01 t-ev	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F01x009	functions.xlsx	F01 t-functions	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F01t010	functions.xlsx	F01 t-functions	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F01t011	functions.xlsx	F01 t-functions	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F01t012	functions.xlsx	F01 t-functions	C6	-	open-error						Unable to get the Open property of the Workbooks class
+F01t013	functions.xlsx	F01 t-functions	C1	-	open-error						Unable to get the Open property of the Workbooks class
+F01t014	functions.xlsx	F01 t-functions	C9	-	open-error						Unable to get the Open property of the Workbooks class
+F04x009	functions.xlsx	F04 t-functions	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F04t010	functions.xlsx	F04 t-functions	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F05t001	functions.xlsx	F05 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F05t002	functions.xlsx	F05 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F05t003	functions.xlsx	F05 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F05t004	functions.xlsx	F05 t-ev	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F05t005	functions.xlsx	F05 t-ev	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F05t006	functions.xlsx	F05 t-ev	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F05t007	functions.xlsx	F05 t-ev	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F05t008	functions.xlsx	F05 t-ev	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F05t009	functions.xlsx	F05 t-ev	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F05t010	functions.xlsx	F05 t-ev	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F05t011	functions.xlsx	F05 t-ev	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F05t012	functions.xlsx	F05 t-ev	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F05t013	functions.xlsx	F05 t-ev	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F05t014	functions.xlsx	F05 t-ev	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F06t001	functions.xlsx	F06 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F06t002	functions.xlsx	F06 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F06t003	functions.xlsx	F06 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F06t004	functions.xlsx	F06 t-ev	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F06t005	functions.xlsx	F06 t-ev	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F06t006	functions.xlsx	F06 t-ev	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F06t007	functions.xlsx	F06 t-ev	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F06t008	functions.xlsx	F06 t-ev	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F06t009	functions.xlsx	F06 t-ev	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F06t010	functions.xlsx	F06 t-ev	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F06t011	functions.xlsx	F06 t-ev	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F06t012	functions.xlsx	F06 t-ev	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F06t013	functions.xlsx	F06 t-ev	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F06t014	functions.xlsx	F06 t-ev	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F06t015	functions.xlsx	F06 t-ev	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F06t016	functions.xlsx	F06 t-ev	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F06t017	functions.xlsx	F06 t-ev	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F06t018	functions.xlsx	F06 t-ev	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F06t019	functions.xlsx	F06 t-ev	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F06t020	functions.xlsx	F06 t-ev	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F06t021	functions.xlsx	F06 t-ev	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F06t022	functions.xlsx	F06 t-ev	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F06t023	functions.xlsx	F06 t-ev	Z23	-	open-error						Unable to get the Open property of the Workbooks class
+F06t024	functions.xlsx	F06 t-ev	Z24	-	open-error						Unable to get the Open property of the Workbooks class
+F07x001	functions.xlsx	F07 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F07t002	functions.xlsx	F07 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F07t003	functions.xlsx	F07 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F07t005	functions.xlsx	F07 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F08x001	functions.xlsx	F08 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F08t002	functions.xlsx	F08 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F08t003	functions.xlsx	F08 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F08t004	functions.xlsx	F08 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F09x001	functions.xlsx	F09 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F09t002	functions.xlsx	F09 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F09t003	functions.xlsx	F09 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F09t004	functions.xlsx	F09 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F08t005	functions.xlsx	F08 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F08t006	functions.xlsx	F08 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F07t004	functions.xlsx	F07 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F10x001	functions.xlsx	F10 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F10t002	functions.xlsx	F10 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F10t003	functions.xlsx	F10 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F10t004	functions.xlsx	F10 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F10t007	functions.xlsx	F10 t-aggregate	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F10t005	functions.xlsx	F10 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F10t006	functions.xlsx	F10 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F11x002	functions.xlsx	F11 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F11t003	functions.xlsx	F11 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F11t004	functions.xlsx	F11 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F11t005	functions.xlsx	F11 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F11t006	functions.xlsx	F11 t-aggregate	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F11t007	functions.xlsx	F11 t-aggregate	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F11t008	functions.xlsx	F11 t-aggregate	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F11t009	functions.xlsx	F11 t-aggregate	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F11t010	functions.xlsx	F11 t-aggregate	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F11t011	functions.xlsx	F11 t-aggregate	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F11t012	functions.xlsx	F11 t-aggregate	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F11t013	functions.xlsx	F11 t-aggregate	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F11t014	functions.xlsx	F11 t-aggregate	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F12x001	functions.xlsx	F12 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F12t002	functions.xlsx	F12 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F12t003	functions.xlsx	F12 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F12t004	functions.xlsx	F12 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F12t005	functions.xlsx	F12 t-aggregate	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F12t006	functions.xlsx	F12 t-aggregate	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F12t007	functions.xlsx	F12 t-aggregate	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F12t008	functions.xlsx	F12 t-aggregate	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F12t009	functions.xlsx	F12 t-aggregate	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F12t010	functions.xlsx	F12 t-aggregate	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F12t011	functions.xlsx	F12 t-aggregate	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F12t012	functions.xlsx	F12 t-aggregate	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F13x001	functions.xlsx	F13 t-aggregate	B2	-	open-error						Unable to get the Open property of the Workbooks class
+F13t002	functions.xlsx	F13 t-aggregate	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F13t003	functions.xlsx	F13 t-aggregate	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F13t004	functions.xlsx	F13 t-aggregate	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F13t005	functions.xlsx	F13 t-aggregate	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F13t006	functions.xlsx	F13 t-aggregate	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F13t007	functions.xlsx	F13 t-aggregate	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F13t011	functions.xlsx	F13 t-aggregate	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F13t013	functions.xlsx	F13 t-aggregate	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F13t014	functions.xlsx	F13 t-aggregate	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F13t008	functions.xlsx	F13 t-ev	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F13t009	functions.xlsx	F13 t-ev	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F13t010	functions.xlsx	F13 t-ev	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F13t012	functions.xlsx	F13 t-ev	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F14x001	functions.xlsx	F14 t-criteria	C1	-	open-error						Unable to get the Open property of the Workbooks class
+F14t002	functions.xlsx	F14 t-criteria	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F14t003	functions.xlsx	F14 t-criteria	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F14t004	functions.xlsx	F14 t-criteria	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F14t005	functions.xlsx	F14 t-criteria	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F14t006	functions.xlsx	F14 t-criteria	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F14t007	functions.xlsx	F14 t-criteria	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F14t008	functions.xlsx	F14 t-criteria	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F14t009	functions.xlsx	F14 t-criteria	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F14t010	functions.xlsx	F14 t-criteria	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F14t011	functions.xlsx	F14 t-criteria	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F14t012	functions.xlsx	F14 t-criteria	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F14t013	functions.xlsx	F14 t-criteria	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F14t014	functions.xlsx	F14 t-criteria	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F14t015	functions.xlsx	F14 t-criteria	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F14t016	functions.xlsx	F14 t-criteria	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F14t017	functions.xlsx	F14 t-criteria	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F14t018	functions.xlsx	F14 t-criteria	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F14t019	functions.xlsx	F14 t-criteria	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F14t020	functions.xlsx	F14 t-criteria	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F14t021	functions.xlsx	F14 t-criteria	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F14t022	functions.xlsx	F14 t-criteria	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F14t023	functions.xlsx	F14 t-criteria	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F14t024	functions.xlsx	F14 t-criteria	Z23	-	open-error						Unable to get the Open property of the Workbooks class
+F14t025	functions.xlsx	F14 t-criteria	Z24	-	open-error						Unable to get the Open property of the Workbooks class
+F14t026	functions.xlsx	F14 t-criteria	Z25	-	open-error						Unable to get the Open property of the Workbooks class
+F14t027	functions.xlsx	F14 t-criteria	Z26	-	open-error						Unable to get the Open property of the Workbooks class
+F14t028	functions.xlsx	F14 t-criteria	Z27	-	open-error						Unable to get the Open property of the Workbooks class
+F14t029	functions.xlsx	F14 t-criteria	Z28	-	open-error						Unable to get the Open property of the Workbooks class
+F14t030	functions.xlsx	F14 t-criteria	Z29	-	open-error						Unable to get the Open property of the Workbooks class
+F14t031	functions.xlsx	F14 t-criteria	Z30	-	open-error						Unable to get the Open property of the Workbooks class
+F14t032	functions.xlsx	F14 t-criteria	Z31	-	open-error						Unable to get the Open property of the Workbooks class
+F14t033	functions.xlsx	F14 t-criteria	Z32	-	open-error						Unable to get the Open property of the Workbooks class
+F14t034	functions.xlsx	F14 t-criteria	Z33	-	open-error						Unable to get the Open property of the Workbooks class
+F14t035	functions.xlsx	F14 t-criteria	Z34	-	open-error						Unable to get the Open property of the Workbooks class
+F14t036	functions.xlsx	F14 t-criteria	Z35	-	open-error						Unable to get the Open property of the Workbooks class
+F14t037	functions.xlsx	F14 t-criteria	Z36	-	open-error						Unable to get the Open property of the Workbooks class
+F14t038	functions.xlsx	F14 t-criteria	Z37	-	open-error						Unable to get the Open property of the Workbooks class
+F14t039	functions.xlsx	F14 t-criteria	Z38	-	open-error						Unable to get the Open property of the Workbooks class
+F14t040	functions.xlsx	F14 t-criteria	Z39	-	open-error						Unable to get the Open property of the Workbooks class
+F14t041	functions.xlsx	F14 t-criteria	Z40	-	open-error						Unable to get the Open property of the Workbooks class
+F14t042	functions.xlsx	F14 t-criteria	Z41	-	open-error						Unable to get the Open property of the Workbooks class
+F14t043	functions.xlsx	F14 t-criteria	Z42	-	open-error						Unable to get the Open property of the Workbooks class
+F14t044	functions.xlsx	F14 t-criteria	Z43	-	open-error						Unable to get the Open property of the Workbooks class
+F15x001	functions.xlsx	F15 t-criteria	C1	-	open-error						Unable to get the Open property of the Workbooks class
+F15t002	functions.xlsx	F15 t-criteria	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F15t003	functions.xlsx	F15 t-criteria	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F15t004	functions.xlsx	F15 t-criteria	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F15t005	functions.xlsx	F15 t-criteria	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F16x001	functions.xlsx	F16 t-criteria	C1	-	open-error						Unable to get the Open property of the Workbooks class
+F16t002	functions.xlsx	F16 t-criteria	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F16t003	functions.xlsx	F16 t-criteria	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F16t004	functions.xlsx	F16 t-criteria	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F14t045	functions.xlsx	F14 t-dated	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F14t046	functions.xlsx	F14 t-dated	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F14t047	functions.xlsx	F14 t-dated	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F14t048	functions.xlsx	F14 t-dated	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F14t049	functions.xlsx	F14 t-dated	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F14t050	functions.xlsx	F14 t-dated	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F14t051	functions.xlsx	F14 t-dated	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F14t052	functions.xlsx	F14 t-dated	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F19x001	functions.xlsx	F19 t-dates1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F19t002	functions.xlsx	F19 t-dates1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F19t003	functions.xlsx	F19 t-dates1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F19t004	functions.xlsx	F19 t-dates1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F19t005	functions.xlsx	F19 t-dates1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F19t006	functions.xlsx	F19 t-dates1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F19t007	functions.xlsx	F19 t-dates1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F19t008	functions.xlsx	F19 t-dates1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F19t009	functions.xlsx	F19 t-dates1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F19t010	functions.xlsx	F19 t-dates1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F19t011	functions.xlsx	F19 t-dates1900	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F19t012	functions.xlsx	F19 t-dates1900	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F19t013	functions.xlsx	F19 t-dates1900	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F19t014	functions.xlsx	F19 t-dates1900	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F19t015	functions.xlsx	F19 t-dates1900	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F19t016	functions.xlsx	F19 t-dates1900	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F19t017	functions.xlsx	F19 t-dates1900	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F19t018	functions.xlsx	F19 t-dates1900	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F19t019	functions.xlsx	F19 t-dates1900	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F19t020	functions.xlsx	F19 t-dates1900	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F19t021	functions.xlsx	F19 t-dates1900	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F19t022	functions.xlsx	F19 t-dates1900	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F19t023	functions.xlsx	F19 t-dates1900	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F21x001	functions.xlsx	F21 t-dates1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F21t002	functions.xlsx	F21 t-dates1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F21t003	functions.xlsx	F21 t-dates1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F21t004	functions.xlsx	F21 t-dates1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F21t005	functions.xlsx	F21 t-dates1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F21t006	functions.xlsx	F21 t-dates1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F21t007	functions.xlsx	F21 t-dates1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F21t008	functions.xlsx	F21 t-dates1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F21t009	functions.xlsx	F21 t-dates1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F21t010	functions.xlsx	F21 t-dates1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F21t011	functions.xlsx	F21 t-dates1900	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F21t012	functions.xlsx	F21 t-dates1900	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F21t013	functions.xlsx	F21 t-dates1900	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F21t014	functions.xlsx	F21 t-dates1900	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F21t015	functions.xlsx	F21 t-dates1900	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F21t016	functions.xlsx	F21 t-dates1900	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F21t017	functions.xlsx	F21 t-dates1900	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F21t018	functions.xlsx	F21 t-dates1900	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F21t019	functions.xlsx	F21 t-dates1900	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F21t020	functions.xlsx	F21 t-dates1900	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F21t021	functions.xlsx	F21 t-dates1900	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F21t022	functions.xlsx	F21 t-dates1900	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F21t023	functions.xlsx	F21 t-dates1900	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F21t024	functions.xlsx	F21 t-dates1900	Z23	-	open-error						Unable to get the Open property of the Workbooks class
+F21t025	functions.xlsx	F21 t-dates1900	Z24	-	open-error						Unable to get the Open property of the Workbooks class
+F21t026	functions.xlsx	F21 t-dates1900	Z25	-	open-error						Unable to get the Open property of the Workbooks class
+F21t027	functions.xlsx	F21 t-dates1900	Z26	-	open-error						Unable to get the Open property of the Workbooks class
+F21t028	functions.xlsx	F21 t-dates1900	Z27	-	open-error						Unable to get the Open property of the Workbooks class
+F21t029	functions.xlsx	F21 t-dates1900	Z28	-	open-error						Unable to get the Open property of the Workbooks class
+F21t030	functions.xlsx	F21 t-dates1900	Z29	-	open-error						Unable to get the Open property of the Workbooks class
+F21t031	functions.xlsx	F21 t-dates1900	Z30	-	open-error						Unable to get the Open property of the Workbooks class
+F21t032	functions.xlsx	F21 t-dates1900	Z31	-	open-error						Unable to get the Open property of the Workbooks class
+F20x001	functions.xlsx	F20 t-dates1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F20t002	functions.xlsx	F20 t-dates1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F20t003	functions.xlsx	F20 t-dates1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F20t004	functions.xlsx	F20 t-dates1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F20t005	functions.xlsx	F20 t-dates1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F20t006	functions.xlsx	F20 t-dates1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F20t007	functions.xlsx	F20 t-dates1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F20t008	functions.xlsx	F20 t-dates1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F20t009	functions.xlsx	F20 t-dates1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F20t010	functions.xlsx	F20 t-dates1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F20t011	functions.xlsx	F20 t-dates1900	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F20t012	functions.xlsx	F20 t-dates1900	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F20t013	functions.xlsx	F20 t-dates1900	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F20t014	functions.xlsx	F20 t-dates1900	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F20t015	functions.xlsx	F20 t-dates1900	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F20t016	functions.xlsx	F20 t-dates1900	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F22x001	functions.xlsx	F22 t-dates1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F22t002	functions.xlsx	F22 t-dates1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F22t003	functions.xlsx	F22 t-dates1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F22t004	functions.xlsx	F22 t-dates1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F22t005	functions.xlsx	F22 t-dates1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F22t006	functions.xlsx	F22 t-dates1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F22t007	functions.xlsx	F22 t-dates1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F22t008	functions.xlsx	F22 t-dates1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F22t009	functions.xlsx	F22 t-dates1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F22t010	functions.xlsx	F22 t-dates1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F22t011	functions.xlsx	F22 t-dates1900	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F22t012	functions.xlsx	F22 t-dates1900	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F22t013	functions.xlsx	F22 t-dates1900	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F23x001	functions.xlsx	F23 t-text1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F23t002	functions.xlsx	F23 t-text1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F23t003	functions.xlsx	F23 t-text1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F23t004	functions.xlsx	F23 t-text1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F23t005	functions.xlsx	F23 t-text1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F23t006	functions.xlsx	F23 t-text1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F23t007	functions.xlsx	F23 t-text1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F23t008	functions.xlsx	F23 t-text1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F23t009	functions.xlsx	F23 t-text1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F23t010	functions.xlsx	F23 t-text1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F23t011	functions.xlsx	F23 t-text1900	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F23t012	functions.xlsx	F23 t-text1900	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F23t013	functions.xlsx	F23 t-text1900	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F23t014	functions.xlsx	F23 t-text1900	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F23t015	functions.xlsx	F23 t-text1900	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F23t016	functions.xlsx	F23 t-text1900	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F23t017	functions.xlsx	F23 t-text1900	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F24x001	functions.xlsx	F24 t-text1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F24t002	functions.xlsx	F24 t-text1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F24t003	functions.xlsx	F24 t-text1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F24t004	functions.xlsx	F24 t-text1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F24t005	functions.xlsx	F24 t-text1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F24t006	functions.xlsx	F24 t-text1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F24t007	functions.xlsx	F24 t-text1900	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F24t008	functions.xlsx	F24 t-text1900	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F24t009	functions.xlsx	F24 t-text1900	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F24t010	functions.xlsx	F24 t-text1900	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F25x001	functions.xlsx	F25 t-text1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F25t002	functions.xlsx	F25 t-text1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F25t003	functions.xlsx	F25 t-text1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F26x001	functions.xlsx	F26 t-text1900	A5	-	open-error						Unable to get the Open property of the Workbooks class
+F26t002	functions.xlsx	F26 t-text1900	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F26t003	functions.xlsx	F26 t-text1900	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F26t004	functions.xlsx	F26 t-text1900	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F26t005	functions.xlsx	F26 t-text1900	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F26t006	functions.xlsx	F26 t-text1900	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F27x001	functions.xlsx	F27 t-numeric	B5	-	open-error						Unable to get the Open property of the Workbooks class
+F27t002	functions.xlsx	F27 t-numeric	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F27t003	functions.xlsx	F27 t-numeric	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F27t004	functions.xlsx	F27 t-numeric	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F27t005	functions.xlsx	F27 t-numeric	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F27t006	functions.xlsx	F27 t-numeric	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F27t007	functions.xlsx	F27 t-numeric	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F27t008	functions.xlsx	F27 t-numeric	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F27t009	functions.xlsx	F27 t-numeric	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F27t010	functions.xlsx	F27 t-numeric	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F27t011	functions.xlsx	F27 t-numeric	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F27t012	functions.xlsx	F27 t-numeric	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F27t013	functions.xlsx	F27 t-numeric	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F27t014	functions.xlsx	F27 t-numeric	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F27t015	functions.xlsx	F27 t-numeric	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F27t016	functions.xlsx	F27 t-numeric	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F27t017	functions.xlsx	F27 t-numeric	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F27t018	functions.xlsx	F27 t-numeric	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F27t019	functions.xlsx	F27 t-numeric	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F27t020	functions.xlsx	F27 t-numeric	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F27t021	functions.xlsx	F27 t-numeric	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F27t022	functions.xlsx	F27 t-numeric	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F27t023	functions.xlsx	F27 t-numeric	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F28x001	functions.xlsx	F28 t-numeric	B5	-	open-error						Unable to get the Open property of the Workbooks class
+F28t002	functions.xlsx	F28 t-numeric	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F28t003	functions.xlsx	F28 t-numeric	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F28t004	functions.xlsx	F28 t-numeric	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F28t005	functions.xlsx	F28 t-numeric	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F28t006	functions.xlsx	F28 t-numeric	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F28t007	functions.xlsx	F28 t-numeric	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F28t008	functions.xlsx	F28 t-numeric	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F28t009	functions.xlsx	F28 t-numeric	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F28t010	functions.xlsx	F28 t-numeric	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F28t011	functions.xlsx	F28 t-numeric	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F28t012	functions.xlsx	F28 t-numeric	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F28t013	functions.xlsx	F28 t-numeric	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F28t014	functions.xlsx	F28 t-numeric	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F17t001	functions.xlsx	F17 t-lookup	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F17t002	functions.xlsx	F17 t-lookup	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F17t003	functions.xlsx	F17 t-lookup	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F17t004	functions.xlsx	F17 t-lookup	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F17t005	functions.xlsx	F17 t-lookup	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F18t001	functions.xlsx	F18 t-lookup	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+F18t002	functions.xlsx	F18 t-lookup	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+F18t003	functions.xlsx	F18 t-lookup	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+F18t004	functions.xlsx	F18 t-lookup	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+F18t005	functions.xlsx	F18 t-lookup	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+F18t006	functions.xlsx	F18 t-lookup	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+F18t007	functions.xlsx	F18 t-lookup	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+F18t008	functions.xlsx	F18 t-lookup	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+F18t009	functions.xlsx	F18 t-lookup	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+F18t010	functions.xlsx	F18 t-lookup	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+F18t011	functions.xlsx	F18 t-lookup	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+F18t012	functions.xlsx	F18 t-lookup	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+F18t013	functions.xlsx	F18 t-lookup	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+F18t014	functions.xlsx	F18 t-lookup	Z14	-	open-error						Unable to get the Open property of the Workbooks class
+F18t015	functions.xlsx	F18 t-lookup	Z15	-	open-error						Unable to get the Open property of the Workbooks class
+F18t016	functions.xlsx	F18 t-lookup	Z16	-	open-error						Unable to get the Open property of the Workbooks class
+F18t017	functions.xlsx	F18 t-lookup	Z17	-	open-error						Unable to get the Open property of the Workbooks class
+F18t018	functions.xlsx	F18 t-lookup	Z18	-	open-error						Unable to get the Open property of the Workbooks class
+F18t019	functions.xlsx	F18 t-lookup	Z19	-	open-error						Unable to get the Open property of the Workbooks class
+F18t020	functions.xlsx	F18 t-lookup	Z20	-	open-error						Unable to get the Open property of the Workbooks class
+F18t021	functions.xlsx	F18 t-lookup	Z21	-	open-error						Unable to get the Open property of the Workbooks class
+F18t022	functions.xlsx	F18 t-lookup	Z22	-	open-error						Unable to get the Open property of the Workbooks class
+F18t023	functions.xlsx	F18 t-lookup	Z23	-	open-error						Unable to get the Open property of the Workbooks class
+F18t024	functions.xlsx	F18 t-lookup	Z24	-	open-error						Unable to get the Open property of the Workbooks class
+F18t025	functions.xlsx	F18 t-lookup	Z25	-	open-error						Unable to get the Open property of the Workbooks class
+F18t026	functions.xlsx	F18 t-lookup	Z26	-	open-error						Unable to get the Open property of the Workbooks class
+F18t027	functions.xlsx	F18 t-lookup	Z27	-	open-error						Unable to get the Open property of the Workbooks class
+F18t028	functions.xlsx	F18 t-lookup	Z28	-	open-error						Unable to get the Open property of the Workbooks class
+F18t029	functions.xlsx	F18 t-lookup	Z29	-	open-error						Unable to get the Open property of the Workbooks class
+F18t030	functions.xlsx	F18 t-lookup	Z30	-	open-error						Unable to get the Open property of the Workbooks class
+F18t031	functions.xlsx	F18 t-lookup	Z31	-	open-error						Unable to get the Open property of the Workbooks class
+F18t032	functions.xlsx	F18 t-lookup	Z32	-	open-error						Unable to get the Open property of the Workbooks class
+R44a	functions-1904.xlsx	R44	Z1	post	n	42369	=DATE(120,1,1)	=DATE(120,1,1)	False	False	
+R44b	functions-1904.xlsx	R44	Z2	post	e	#NUM!	=DATE(1903,12,31)	=DATE(1903,12,31)	False	False	
+F20w001	functions-1904.xlsx	F20 t-dates1904	A5	post	e	#DIV/0!	=1/0	=1/0	False	False	
+F20v002	functions-1904.xlsx	F20 t-dates1904	Z1	post	n	59	=EOMONTH(0,1)	=EOMONTH(0,1)	False	False	
+F20v003	functions-1904.xlsx	F20 t-dates1904	Z2	post	n	42428	=EOMONTH(42383,1)	=EOMONTH(42383,1)	False	False	
+F19w001	functions-1904.xlsx	F19 t-dates1904	A5	post	e	#DIV/0!	=1/0	=1/0	False	False	
+F19v002	functions-1904.xlsx	F19 t-dates1904	Z1	post	n	42414	=EDATE(42383,1)	=EDATE(42383,1)	False	False	
+F21w001	functions-1904.xlsx	F21 t-dates1904	A5	post	e	#DIV/0!	=1/0	=1/0	False	False	
+F21v002	functions-1904.xlsx	F21 t-dates1904	Z1	post	n	23	=NETWORKDAYS(42369,42399)	=NETWORKDAYS(42369,42399)	False	False	
+F22w001	functions-1904.xlsx	F22 t-dates1904	A5	post	e	#DIV/0!	=1/0	=1/0	False	False	
+F22v002	functions-1904.xlsx	F22 t-dates1904	Z1	post	n	42383	=DATEVALUE("2020-01-15")	=DATEVALUE("2020-01-15")	False	False	
+F22v003	functions-1904.xlsx	F22 t-dates1904	Z2	post	n	0	=DATEVALUE("1904-01-01")	=DATEVALUE("1904-01-01")	False	False	
+F22v004	functions-1904.xlsx	F22 t-dates1904	Z3	post	e	#VALUE!	=DATEVALUE("1900-02-29")	=DATEVALUE("1900-02-29")	False	False	
+F22v005	functions-1904.xlsx	F22 t-dates1904	Z4	post	e	#VALUE!	=DATEVALUE("1903-12-31")	=DATEVALUE("1903-12-31")	False	False	
+R1a	rules.xlsx	R1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R1b	rules.xlsx	R1	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R1c	rules.xlsx	R1	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R1d	rules.xlsx	R1	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R2a	rules.xlsx	R2	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R2b	rules.xlsx	R2	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R3a	rules.xlsx	R3	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R3b	rules.xlsx	R3	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R3c	rules.xlsx	R3	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R3d	rules.xlsx	R3	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R3e	rules.xlsx	R3	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+R4a	rules.xlsx	R4	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R4b	rules.xlsx	R4	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R5a	rules.xlsx	R5	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R5b	rules.xlsx	R5	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R6a	rules.xlsx	R6	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R6b	rules.xlsx	R6	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R6c	rules.xlsx	R6	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R6d	rules.xlsx	R6	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R7a	rules.xlsx	R7	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R7b	rules.xlsx	R7	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R8a	rules.xlsx	R8	B2	-	open-error						Unable to get the Open property of the Workbooks class
+R8b	rules.xlsx	R8	B5	-	open-error						Unable to get the Open property of the Workbooks class
+R10a	rules.xlsx	R10	B2	-	open-error						Unable to get the Open property of the Workbooks class
+R10b	rules.xlsx	R10	B5	-	open-error						Unable to get the Open property of the Workbooks class
+R10c	rules.xlsx	R10	D1	-	open-error						Unable to get the Open property of the Workbooks class
+R10d	rules.xlsx	R10	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R11a	rules.xlsx	R11	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R11b	rules.xlsx	R11	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R11c	rules.xlsx	R11	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R12a	rules.xlsx	R12	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R12b	rules.xlsx	R12	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R12c	rules.xlsx	R12	A1	-	open-error						Unable to get the Open property of the Workbooks class
+R12d	rules.xlsx	R12	B1	-	open-error						Unable to get the Open property of the Workbooks class
+R12e	rules.xlsx	R12	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R13a	rules.xlsx	R13	A1	-	open-error						Unable to get the Open property of the Workbooks class
+R13b	rules.xlsx	R13	B1	-	open-error						Unable to get the Open property of the Workbooks class
+R13c	rules.xlsx	R13	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R14a	rules.xlsx	R14	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R14b	rules.xlsx	R14	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R14c	rules.xlsx	R14	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R14d	rules.xlsx	R14	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R15a	rules.xlsx	R15	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R15b	rules.xlsx	R15	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R15c	rules.xlsx	R15	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R16a	rules.xlsx	R16	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R16b	rules.xlsx	R16	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R16c	rules.xlsx	R16	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R17a	rules.xlsx	R17	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R17b	rules.xlsx	R17	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R17c	rules.xlsx	R17	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R17d	rules.xlsx	R17	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R17e	rules.xlsx	R17	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+R17f	rules.xlsx	R17	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+R18a	rules.xlsx	R18	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R18b	rules.xlsx	R18	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R18c	rules.xlsx	R18	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R19a	rules.xlsx	R19	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R19b	rules.xlsx	R19	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R20a	rules.xlsx	R20	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R21a	rules.xlsx	R21	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R22a	rules.xlsx	R22	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R23a	rules.xlsx	R23	A1	-	open-error						Unable to get the Open property of the Workbooks class
+R23b	rules.xlsx	R23	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R23c	rules.xlsx	R23	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R24a	rules.xlsx	R24	A2	-	open-error						Unable to get the Open property of the Workbooks class
+R24b	rules.xlsx	R24	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R25a	rules.xlsx	R25	A2	-	open-error						Unable to get the Open property of the Workbooks class
+R25b	rules.xlsx	R25	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R25c	rules.xlsx	R25	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R26a	rules.xlsx	R26	A2	-	open-error						Unable to get the Open property of the Workbooks class
+R26b	rules.xlsx	R26	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R27a	rules.xlsx	R27	C2	-	open-error						Unable to get the Open property of the Workbooks class
+R27b	rules.xlsx	R27	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R28a	rules.xlsx	R28	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R28b	rules.xlsx	R28	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R29a	rules.xlsx	R29	C1	-	open-error						Unable to get the Open property of the Workbooks class
+R30a	rules.xlsx	R30	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R30b	rules.xlsx	R30	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R31a	rules.xlsx	R31	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R31b	rules.xlsx	R31	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R32a	rules.xlsx	R32	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R33a	rules.xlsx	R33	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R33b	rules.xlsx	R33	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R34a	rules.xlsx	R34	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R34b	rules.xlsx	R34	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R34c	rules.xlsx	R34	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R35a	rules.xlsx	R35	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R35b	rules.xlsx	R35	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R35c	rules.xlsx	R35	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R35d	rules.xlsx	R35	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R36a	rules.xlsx	R36	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R36b	rules.xlsx	R36	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R37a	rules.xlsx	R37	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R37b	rules.xlsx	R37	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R37c	rules.xlsx	R37	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R38a	rules.xlsx	R38	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R38b	rules.xlsx	R38	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R39a	rules.xlsx	R39	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R40a	rules.xlsx	R40	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R40b	rules.xlsx	R40	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R43a	rules.xlsx	R43	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R45a	rules.xlsx	R45	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R46a	rules.xlsx	R46	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R47a	rules.xlsx	R47	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R47b	rules.xlsx	R47	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R48a	rules.xlsx	R48	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R48b	rules.xlsx	R48	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R48c	rules.xlsx	R48	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R49a	rules.xlsx	R49	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R50a	rules.xlsx	R50	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R50b	rules.xlsx	R50	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R50c	rules.xlsx	R50	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R51a	rules.xlsx	R51	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R52a	rules.xlsx	R52	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R52b	rules.xlsx	R52	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R53a	rules.xlsx	R53	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R53b	rules.xlsx	R53	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R53c	rules.xlsx	R53	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R53d	rules.xlsx	R53	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R53e	rules.xlsx	R53	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+R54a	rules.xlsx	R54	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R54b	rules.xlsx	R54	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R55a	rules.xlsx	R55	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R55b	rules.xlsx	R55	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R55c	rules.xlsx	R55	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R56a	rules.xlsx	R56	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R56b	rules.xlsx	R56	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R57a	rules.xlsx	R57	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R57b	rules.xlsx	R57	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R58a	rules.xlsx	R58	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R58b	rules.xlsx	R58	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R59a	rules.xlsx	R59	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R60a	rules.xlsx	R60	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R60b	rules.xlsx	R60	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R61a	rules.xlsx	R61	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R62a	rules.xlsx	R62	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R62b	rules.xlsx	R62	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R73a	rules.xlsx	R73	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R73b	rules.xlsx	R73	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R73c	rules.xlsx	R73	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R74a	rules.xlsx	R74	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R74b	rules.xlsx	R74	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R75a	rules.xlsx	R75	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R75b	rules.xlsx	R75	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R75c	rules.xlsx	R75	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R86a	rules.xlsx	R86	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R86b	rules.xlsx	R86	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R86c	rules.xlsx	R86	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R86d	rules.xlsx	R86	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R86e	rules.xlsx	R86	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+R86f	rules.xlsx	R86	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+R86g	rules.xlsx	R86	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+R87a	rules.xlsx	R87	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R87b	rules.xlsx	R87	Z2	-	open-error						Unable to get the Open property of the Workbooks class
+R87c	rules.xlsx	R87	Z3	-	open-error						Unable to get the Open property of the Workbooks class
+R87d	rules.xlsx	R87	Z4	-	open-error						Unable to get the Open property of the Workbooks class
+R87e	rules.xlsx	R87	Z5	-	open-error						Unable to get the Open property of the Workbooks class
+R87f	rules.xlsx	R87	Z6	-	open-error						Unable to get the Open property of the Workbooks class
+R87g	rules.xlsx	R87	Z7	-	open-error						Unable to get the Open property of the Workbooks class
+R87h	rules.xlsx	R87	Z8	-	open-error						Unable to get the Open property of the Workbooks class
+R87i	rules.xlsx	R87	Z9	-	open-error						Unable to get the Open property of the Workbooks class
+R87j	rules.xlsx	R87	Z10	-	open-error						Unable to get the Open property of the Workbooks class
+R87k	rules.xlsx	R87	Z11	-	open-error						Unable to get the Open property of the Workbooks class
+R87l	rules.xlsx	R87	Z12	-	open-error						Unable to get the Open property of the Workbooks class
+R87m	rules.xlsx	R87	Z13	-	open-error						Unable to get the Open property of the Workbooks class
+R63a	names-tables.xlsx	Sheet1	J10	post	n	1	=Nest2	=@Nest2	False	False	
+R63b	names-tables.xlsx	Sheet1	J11	post	n	1	=Nest1	=@Nest1	False	False	
+R63c	names-tables.xlsx	Sheet1	J12	post	n	1	=IF(TRUE,1,Loop)	=@IF(TRUE,1,Loop)	False	False	
+R64a	names-tables.xlsx	Sheet1	J13	post	e	#NAME?	=SUM(Sheet1!Sales)	=SUM(Sheet1!Sales)	False	False	
+R65a	names-tables.xlsx	Sheet1	J14	post	n	4	=ROWS(Sales[[#Headers],[#Data]])	=ROWS(Sales[[#Headers],[#Data]])	False	False	
+R66a	names-tables.xlsx	Sheet1	D3	post	e	#REF!	=#REF!	=#REF!	False	False	
+R69a	names-tables.xlsx	Sheet1	J15	post	n	4	=Rate*2	=Rate*2	False	False	
+R69b	names-tables.xlsx	Sheet1	J16	post	n	21	=SUM(Sales[Qty])	=SUM(Sales[Qty])	False	False	
+R70a	names-tables.xlsx	Sheet1	H2	post	n	7	=PrevCol	=PrevCol	False	False	
+R71a	names-tables.xlsx	Sheet1	J1	post	e	#NAME?	=Y	=@Y	False	False	
+R72a	names-tables.xlsx	Sheet1	F2	post	n	2	=Dbl	=@Dbl	False	False	
+R76a	names-tables.xlsx	Sheet1	J20	post	n	4	=ROWS(Sales[#All])	=ROWS(Sales[#All])	False	False	
+R76b	names-tables.xlsx	Sheet1	J21	post	n	3	=ROWS(Sales[#Data])	=ROWS(Sales[#Data])	False	False	
+R76c	names-tables.xlsx	Sheet1	J22	post	n	21	=SUM(Sales[[#Data],[Qty]])	=SUM(Sales[[#Data],[Qty]])	False	False	
+R76d	names-tables.xlsx	Sheet1	J23	post	n	21	=SUM(Sales[[#All],[Qty]])	=SUM(Sales[[#All],[Qty]])	False	False	
+R76e	names-tables.xlsx	Sheet1	J24	post	n	81	=SUM(Sales[[Qty]:[Price]])	=SUM(Sales[[Qty]:[Price]])	False	False	
+R41a	names-tables.xlsx	Sheet1	D5	post	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	False	False	
+R41b	names-tables.xlsx	Sheet1	C2	post	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	False	False	
+R41c	names-tables.xlsx	Sheet1	D6	post	e	#VALUE!	=Sheet2!A1:B3	=@Sheet2!A1:B3	False	False	
+R67a	names-tables.xlsx	Sheet2	B3	post	e	#REF!	=#REF!	=#REF!	False	False	
+R71b	names-tables.xlsx	Sheet2	J1	post	e	#NAME?	=Y	=@Y	False	False	
+R42a	rules-filter.xlsx	filtered	E1	post	n	7	=SUBTOTAL(9,C1:C4)	=SUBTOTAL(9,C1:C4)	False	False	
+R42b	rules-filter.xlsx	filtered	E2	post	n	7	=SUBTOTAL(109,C1:C4)	=SUBTOTAL(109,C1:C4)	False	False	
+R42ah	rules-filter.xlsx	hand	E1	post	n	10	=SUBTOTAL(9,C1:C4)	=SUBTOTAL(9,C1:C4)	False	False	
+R42bh	rules-filter.xlsx	hand	E2	post	n	7	=SUBTOTAL(109,C1:C4)	=SUBTOTAL(109,C1:C4)	False	False	
+R9x	eye-R9.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R38cx	eye-R38c.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R86ex	eye-R86-error.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R86nx	eye-R86-number.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R68a	eye-R68.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class
+R79c	cycle-R79c.xlsx	Sheet1	C5	post	s	not computed	=SUM(C1:C5)	=SUM(C1:C5)	False	False	
+R79d	cycle-R79d.xlsx	Sheet1	A1	post	s	not computed	=B1	=B1	False	False	
+R79d2	cycle-R79d.xlsx	Sheet1	B1	post	s	not computed	=A1	=A1	False	False	
+R79f	cycle-R79f.xlsx	Sheet1	A1	post	n	3	=INDEX(A1:A2,2)	=INDEX(A1:A2,2)	False	False	
+R79f2	cycle-R79f.xlsx	Sheet1	A2	post	n	3	=3*1	=3*1	False	False	
+R79f3	cycle-R79f.xlsx	Sheet1	A3	post	s	not computed	=A3+1	=A3+1	False	False	
+R79f4	cycle-R79f.xlsx	Sheet1	C1	post	s	not computed	=A3*2	=A3*2	False	False	
+R82a	prompt-R82.xlsx	Sheet1	B1	pre	empty				False	False	
+R82a	prompt-R82.xlsx	Sheet1	B1	post	n	5	=INDIRECT("A1")	=@INDIRECT("A1")	False	False	
+R83b	prompt-R83.xlsx	Sheet1	C1	pre	n	6	=A1+1	=A1+1	False	False	
+R83a	prompt-R83.xlsx	Sheet1	B1	pre	empty				False	False	
+R83b	prompt-R83.xlsx	Sheet1	C1	post	n	6	=A1+1	=A1+1	False	False	
+R83a	prompt-R83.xlsx	Sheet1	B1	post	n	10	=A1*2	=A1*2	False	False	
+G1a	recalc-chain.xlsx	Sheet1	B1	pre	n	10	=A1*2	=A1*2	False	False	
+G1b	recalc-chain.xlsx	Sheet1	C1	pre	n	11	=B1+1	=B1+1	False	False	
+G1c	recalc-chain.xlsx	Sheet1	D1	pre	n	121	=C1*C1	=C1*C1	False	False	
+G1d	recalc-chain.xlsx	Sheet1	E1	pre	n	1	=A2+1	=A2+1	False	False	
+G1a	recalc-chain.xlsx	Sheet1	B1	post	n	12	=A1*2	=A1*2	False	False	
+G1b	recalc-chain.xlsx	Sheet1	C1	post	n	13	=B1+1	=B1+1	False	False	
+G1c	recalc-chain.xlsx	Sheet1	D1	post	n	169	=C1*C1	=C1*C1	False	False	
+G1d	recalc-chain.xlsx	Sheet1	E1	post	n	1	=A2+1	=A2+1	False	False	
+G2a	recalc-name.xlsx	Sheet1	B1	pre	n	50	=A1*Rate	=A1*Rate	False	False	
+G2a	recalc-name.xlsx	Sheet1	B1	post	n	25	=A1*Rate	=A1*Rate	False	False	
+G3a	recalc-table.xlsx	Sheet1	D1	pre	n	6	=SUM(Sales[Qty])	=SUM(Sales[Qty])	False	False	
+G3b	recalc-table.xlsx	Sheet1	D2	pre	n	140	=SUMPRODUCT(Sales[Qty],Sales[Price])	=SUMPRODUCT(Sales[Qty],Sales[Price])	False	False	
+G3a	recalc-table.xlsx	Sheet1	D1	post	n	12	=SUM(Sales[Qty])	=SUM(Sales[Qty])	False	False	
+G3b	recalc-table.xlsx	Sheet1	D2	post	n	260	=SUMPRODUCT(Sales[Qty],Sales[Price])	=SUMPRODUCT(Sales[Qty],Sales[Price])	False	False	
+R42s1	recalc-shared.xlsx	Sheet1	B1	pre	n	2	=A1*2	=A1*2	False	False	
+R42s2	recalc-shared.xlsx	Sheet1	B2	pre	n	10	=A2*2	=A2*2	False	False	
+R42s3	recalc-shared.xlsx	Sheet1	B3	pre	n	14	=A3*2	=A3*2	False	False	
+R42s1	recalc-shared.xlsx	Sheet1	B1	post	n	2	=A1*2	=A1*2	False	False	
+R42s2	recalc-shared.xlsx	Sheet1	B2	post	n	12	=A2*2	=A2*2	False	False	
+R42s3	recalc-shared.xlsx	Sheet1	B3	post	n	14	=A3*2	=A3*2	False	False	
+G4a	recalc-cycle.xlsx	Sheet1	A2	pre	n	2	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4b	recalc-cycle.xlsx	Sheet1	A3	pre	n	3	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4c	recalc-cycle.xlsx	Sheet1	A4	pre	n	4	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4d	recalc-cycle.xlsx	Sheet1	A5	pre	n	5	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4a	recalc-cycle.xlsx	Sheet1	A2	post	n	11	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4b	recalc-cycle.xlsx	Sheet1	A3	post	n	12	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4c	recalc-cycle.xlsx	Sheet1	A4	post	n	13	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4d	recalc-cycle.xlsx	Sheet1	A5	post	n	14	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G5a	recalc-nocache.xlsx	Sheet1	B1	pre	n	10	=A1*2	=A1*2	False	False	
+G5b	recalc-nocache.xlsx	Sheet1	C1	pre	n	11	=B1+1	=B1+1	False	False	
+G5a	recalc-nocache.xlsx	Sheet1	B1	post	n	12	=A1*2	=A1*2	False	False	
+G5b	recalc-nocache.xlsx	Sheet1	C1	post	n	13	=B1+1	=B1+1	False	False	
+G6a	recalc-chain-dropped.xlsx	Sheet1	B1	pre	n	10	=A1*2	=A1*2	False	False	
+G6b	recalc-chain-dropped.xlsx	Sheet1	C1	pre	n	11	=B1+1	=B1+1	False	False	
+G6a	recalc-chain-dropped.xlsx	Sheet1	B1	post	n	10	=A1*2	=A1*2	False	False	
+G6b	recalc-chain-dropped.xlsx	Sheet1	C1	post	n	3	3	3	False	False	
+R77a	recalc-R77.xlsx	Sheet1	B1	pre	n	2	=A1*2	=A1*2	False	False	
+R77b	recalc-R77.xlsx	Sheet1	C1	pre	n	3	=OFFSET(B1,0,0)+1	=OFFSET(B1,0,0)+1	False	False	
+R77a	recalc-R77.xlsx	Sheet1	B1	post	n	10	=A1*2	=A1*2	False	False	
+R77b	recalc-R77.xlsx	Sheet1	C1	post	n	11	=OFFSET(B1,0,0)+1	=OFFSET(B1,0,0)+1	False	False	
+R78b	recalc-R78.xlsx	Sheet1	B1	pre	n	46370	=TODAY()	=TODAY()	False	False	
+R78a	recalc-R78.xlsx	Sheet1	A1	pre	n	1	=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	False	False	
+R78b	recalc-R78.xlsx	Sheet1	B1	post	n	46370	=TODAY()	=TODAY()	False	False	
+R78a	recalc-R78.xlsx	Sheet1	A1	post	n	1	=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	False	False	
+R80a	recalc-R80.xlsx	Sheet1	B1	pre	n	10	=INDIRECT("A1")*2	=@INDIRECT("A1")*2	False	False	
+R80b	recalc-R80.xlsx	Sheet1	C1	pre	n	10	=OFFSET(A1,0,0)*2	=OFFSET(A1,0,0)*2	False	False	
+R80c	recalc-R80.xlsx	Sheet1	D1	pre	n	6	=N+1	=@N+1	False	False	
+R80a	recalc-R80.xlsx	Sheet1	B1	post	n	12	=INDIRECT("A1")*2	=@INDIRECT("A1")*2	False	False	
+R80b	recalc-R80.xlsx	Sheet1	C1	post	n	12	=OFFSET(A1,0,0)*2	=OFFSET(A1,0,0)*2	False	False	
+R80c	recalc-R80.xlsx	Sheet1	D1	post	n	7	=N+1	=@N+1	False	False	
+R81a	recalc-R81.xlsx	Sheet1	B1	pre	n	1	=IF(C1>0,A1,1)	=IF(C1>0,A1,1)	False	False	
+R81a	recalc-R81.xlsx	Sheet1	B1	post	n	0	=IF(C1>0,A1,1)	=IF(C1>0,A1,1)	False	False	
+R79a	recalc-R79.xlsx	Sheet1	B1	pre	n	6	=INDEX(B1:B3,3)	=INDEX(B1:B3,3)	False	False	
+R79b	recalc-R79.xlsx	Sheet1	A2	pre	n	1	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b2	recalc-R79.xlsx	Sheet1	A3	pre	n	2	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b3	recalc-R79.xlsx	Sheet1	A4	pre	n	3	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b4	recalc-R79.xlsx	Sheet1	A5	pre	n	4	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79e	recalc-R79.xlsx	Sheet1	D1	pre	n	1	=IF(TRUE,1,D1)	=IF(TRUE,1,D1)	False	False	
+R79a	recalc-R79.xlsx	Sheet1	B1	post	n	7	=INDEX(B1:B3,3)	=INDEX(B1:B3,3)	False	False	
+R79b	recalc-R79.xlsx	Sheet1	A2	post	n	2	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b2	recalc-R79.xlsx	Sheet1	A3	post	n	3	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b3	recalc-R79.xlsx	Sheet1	A4	post	n	4	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b4	recalc-R79.xlsx	Sheet1	A5	post	n	5	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79e	recalc-R79.xlsx	Sheet1	D1	post	n	1	=IF(TRUE,1,D1)	=IF(TRUE,1,D1)	False	False	
+R84p001	recalc-R84.xlsx	Sheet1	B4	pre	n	753.77045879780576	=PMT(B1,B2,-B3)	=PMT(B1,B2,-B3)	False	False	
+R84p002	recalc-R84.xlsx	Sheet1	B6	pre	n	25000	=B3	=B3	False	False	
+R84p003	recalc-R84.xlsx	Sheet1	C6	pre	n	112.49999999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84p004	recalc-R84.xlsx	Sheet1	D6	pre	n	641.27045879780576	=$B$4-C6	=$B$4-C6	False	False	
+R84p005	recalc-R84.xlsx	Sheet1	E6	pre	n	24358.729541202196	=B6-D6	=B6-D6	False	False	
+R84p006	recalc-R84.xlsx	Sheet1	B7	pre	n	24358.729541202196	=E6	=E6	False	False	
+R84p007	recalc-R84.xlsx	Sheet1	C7	pre	n	109.61428293540988	=B7*$B$1	=B7*$B$1	False	False	
+R84p008	recalc-R84.xlsx	Sheet1	D7	pre	n	644.15617586239591	=$B$4-C7	=$B$4-C7	False	False	
+R84p009	recalc-R84.xlsx	Sheet1	E7	pre	n	23714.573365339798	=B7-D7	=B7-D7	False	False	
+R84p010	recalc-R84.xlsx	Sheet1	B8	pre	n	23714.573365339798	=E7	=E7	False	False	
+R84p011	recalc-R84.xlsx	Sheet1	C8	pre	n	106.71558014402909	=B8*$B$1	=B8*$B$1	False	False	
+R84p012	recalc-R84.xlsx	Sheet1	D8	pre	n	647.05487865377665	=$B$4-C8	=$B$4-C8	False	False	
+R84p013	recalc-R84.xlsx	Sheet1	E8	pre	n	23067.518486686022	=B8-D8	=B8-D8	False	False	
+R84p014	recalc-R84.xlsx	Sheet1	B9	pre	n	23067.518486686022	=E8	=E8	False	False	
+R84p015	recalc-R84.xlsx	Sheet1	C9	pre	n	103.80383319008709	=B9*$B$1	=B9*$B$1	False	False	
+R84p016	recalc-R84.xlsx	Sheet1	D9	pre	n	649.9666256077187	=$B$4-C9	=$B$4-C9	False	False	
+R84p017	recalc-R84.xlsx	Sheet1	E9	pre	n	22417.551861078304	=B9-D9	=B9-D9	False	False	
+R84p018	recalc-R84.xlsx	Sheet1	B10	pre	n	22417.551861078304	=E9	=E9	False	False	
+R84p019	recalc-R84.xlsx	Sheet1	C10	pre	n	100.87898337485235	=B10*$B$1	=B10*$B$1	False	False	
+R84p020	recalc-R84.xlsx	Sheet1	D10	pre	n	652.89147542295336	=$B$4-C10	=$B$4-C10	False	False	
+R84p021	recalc-R84.xlsx	Sheet1	E10	pre	n	21764.660385655352	=B10-D10	=B10-D10	False	False	
+R84p022	recalc-R84.xlsx	Sheet1	B11	pre	n	21764.660385655352	=E10	=E10	False	False	
+R84p023	recalc-R84.xlsx	Sheet1	C11	pre	n	97.940971735449082	=B11*$B$1	=B11*$B$1	False	False	
+R84p024	recalc-R84.xlsx	Sheet1	D11	pre	n	655.82948706235663	=$B$4-C11	=$B$4-C11	False	False	
+R84p025	recalc-R84.xlsx	Sheet1	E11	pre	n	21108.830898592994	=B11-D11	=B11-D11	False	False	
+R84p026	recalc-R84.xlsx	Sheet1	B12	pre	n	21108.830898592994	=E11	=E11	False	False	
+R84p027	recalc-R84.xlsx	Sheet1	C12	pre	n	94.989739043668465	=B12*$B$1	=B12*$B$1	False	False	
+R84p028	recalc-R84.xlsx	Sheet1	D12	pre	n	658.78071975413729	=$B$4-C12	=$B$4-C12	False	False	
+R84p029	recalc-R84.xlsx	Sheet1	E12	pre	n	20450.050178838857	=B12-D12	=B12-D12	False	False	
+R84p030	recalc-R84.xlsx	Sheet1	B13	pre	n	20450.050178838857	=E12	=E12	False	False	
+R84p031	recalc-R84.xlsx	Sheet1	C13	pre	n	92.025225804774848	=B13*$B$1	=B13*$B$1	False	False	
+R84p032	recalc-R84.xlsx	Sheet1	D13	pre	n	661.74523299303087	=$B$4-C13	=$B$4-C13	False	False	
+R84p033	recalc-R84.xlsx	Sheet1	E13	pre	n	19788.304945845826	=B13-D13	=B13-D13	False	False	
+R84p034	recalc-R84.xlsx	Sheet1	B14	pre	n	19788.304945845826	=E13	=E13	False	False	
+R84p035	recalc-R84.xlsx	Sheet1	C14	pre	n	89.047372256306218	=B14*$B$1	=B14*$B$1	False	False	
+R84p036	recalc-R84.xlsx	Sheet1	D14	pre	n	664.72308654149958	=$B$4-C14	=$B$4-C14	False	False	
+R84p037	recalc-R84.xlsx	Sheet1	E14	pre	n	19123.581859304326	=B14-D14	=B14-D14	False	False	
+R84p038	recalc-R84.xlsx	Sheet1	B15	pre	n	19123.581859304326	=E14	=E14	False	False	
+R84p039	recalc-R84.xlsx	Sheet1	C15	pre	n	86.056118366869455	=B15*$B$1	=B15*$B$1	False	False	
+R84p040	recalc-R84.xlsx	Sheet1	D15	pre	n	667.71434043093632	=$B$4-C15	=$B$4-C15	False	False	
+R84p041	recalc-R84.xlsx	Sheet1	E15	pre	n	18455.867518873391	=B15-D15	=B15-D15	False	False	
+R84p042	recalc-R84.xlsx	Sheet1	B16	pre	n	18455.867518873391	=E15	=E15	False	False	
+R84p043	recalc-R84.xlsx	Sheet1	C16	pre	n	83.051403834930255	=B16*$B$1	=B16*$B$1	False	False	
+R84p044	recalc-R84.xlsx	Sheet1	D16	pre	n	670.71905496287548	=$B$4-C16	=$B$4-C16	False	False	
+R84p045	recalc-R84.xlsx	Sheet1	E16	pre	n	17785.148463910515	=B16-D16	=B16-D16	False	False	
+R84p046	recalc-R84.xlsx	Sheet1	B17	pre	n	17785.148463910515	=E16	=E16	False	False	
+R84p047	recalc-R84.xlsx	Sheet1	C17	pre	n	80.033168087597303	=B17*$B$1	=B17*$B$1	False	False	
+R84p048	recalc-R84.xlsx	Sheet1	D17	pre	n	673.73729071020841	=$B$4-C17	=$B$4-C17	False	False	
+R84p049	recalc-R84.xlsx	Sheet1	E17	pre	n	17111.411173200308	=B17-D17	=B17-D17	False	False	
+R84p050	recalc-R84.xlsx	Sheet1	B18	pre	n	17111.411173200308	=E17	=E17	False	False	
+R84p051	recalc-R84.xlsx	Sheet1	C18	pre	n	77.001350279401379	=B18*$B$1	=B18*$B$1	False	False	
+R84p052	recalc-R84.xlsx	Sheet1	D18	pre	n	676.76910851840444	=$B$4-C18	=$B$4-C18	False	False	
+R84p053	recalc-R84.xlsx	Sheet1	E18	pre	n	16434.642064681902	=B18-D18	=B18-D18	False	False	
+R84p054	recalc-R84.xlsx	Sheet1	B19	pre	n	16434.642064681902	=E18	=E18	False	False	
+R84p055	recalc-R84.xlsx	Sheet1	C19	pre	n	73.955889291068559	=B19*$B$1	=B19*$B$1	False	False	
+R84p056	recalc-R84.xlsx	Sheet1	D19	pre	n	679.81456950673714	=$B$4-C19	=$B$4-C19	False	False	
+R84p057	recalc-R84.xlsx	Sheet1	E19	pre	n	15754.827495175165	=B19-D19	=B19-D19	False	False	
+R84p058	recalc-R84.xlsx	Sheet1	B20	pre	n	15754.827495175165	=E19	=E19	False	False	
+R84p059	recalc-R84.xlsx	Sheet1	C20	pre	n	70.896723728288237	=B20*$B$1	=B20*$B$1	False	False	
+R84p060	recalc-R84.xlsx	Sheet1	D20	pre	n	682.87373506951758	=$B$4-C20	=$B$4-C20	False	False	
+R84p061	recalc-R84.xlsx	Sheet1	E20	pre	n	15071.953760105647	=B20-D20	=B20-D20	False	False	
+R84p062	recalc-R84.xlsx	Sheet1	B21	pre	n	15071.953760105647	=E20	=E20	False	False	
+R84p063	recalc-R84.xlsx	Sheet1	C21	pre	n	67.823791920475401	=B21*$B$1	=B21*$B$1	False	False	
+R84p064	recalc-R84.xlsx	Sheet1	D21	pre	n	685.94666687733036	=$B$4-C21	=$B$4-C21	False	False	
+R84p065	recalc-R84.xlsx	Sheet1	E21	pre	n	14386.007093228316	=B21-D21	=B21-D21	False	False	
+R84p066	recalc-R84.xlsx	Sheet1	B22	pre	n	14386.007093228316	=E21	=E21	False	False	
+R84p067	recalc-R84.xlsx	Sheet1	C22	pre	n	64.737031919527411	=B22*$B$1	=B22*$B$1	False	False	
+R84p068	recalc-R84.xlsx	Sheet1	D22	pre	n	689.03342687827831	=$B$4-C22	=$B$4-C22	False	False	
+R84p069	recalc-R84.xlsx	Sheet1	E22	pre	n	13696.973666350037	=B22-D22	=B22-D22	False	False	
+R84p070	recalc-R84.xlsx	Sheet1	B23	pre	n	13696.973666350037	=E22	=E22	False	False	
+R84p071	recalc-R84.xlsx	Sheet1	C23	pre	n	61.636381498575162	=B23*$B$1	=B23*$B$1	False	False	
+R84p072	recalc-R84.xlsx	Sheet1	D23	pre	n	692.13407729923063	=$B$4-C23	=$B$4-C23	False	False	
+R84p073	recalc-R84.xlsx	Sheet1	E23	pre	n	13004.839589050807	=B23-D23	=B23-D23	False	False	
+R84p074	recalc-R84.xlsx	Sheet1	B24	pre	n	13004.839589050807	=E23	=E23	False	False	
+R84p075	recalc-R84.xlsx	Sheet1	C24	pre	n	58.521778150728629	=B24*$B$1	=B24*$B$1	False	False	
+R84p076	recalc-R84.xlsx	Sheet1	D24	pre	n	695.24868064707709	=$B$4-C24	=$B$4-C24	False	False	
+R84p077	recalc-R84.xlsx	Sheet1	E24	pre	n	12309.59090840373	=B24-D24	=B24-D24	False	False	
+R84p078	recalc-R84.xlsx	Sheet1	B25	pre	n	12309.59090840373	=E24	=E24	False	False	
+R84p079	recalc-R84.xlsx	Sheet1	C25	pre	n	55.393159087816784	=B25*$B$1	=B25*$B$1	False	False	
+R84p080	recalc-R84.xlsx	Sheet1	D25	pre	n	698.37729970998896	=$B$4-C25	=$B$4-C25	False	False	
+R84p081	recalc-R84.xlsx	Sheet1	E25	pre	n	11611.213608693741	=B25-D25	=B25-D25	False	False	
+R84p082	recalc-R84.xlsx	Sheet1	B26	pre	n	11611.213608693741	=E25	=E25	False	False	
+R84p083	recalc-R84.xlsx	Sheet1	C26	pre	n	52.250461239121826	=B26*$B$1	=B26*$B$1	False	False	
+R84p084	recalc-R84.xlsx	Sheet1	D26	pre	n	701.51999755868394	=$B$4-C26	=$B$4-C26	False	False	
+R84p085	recalc-R84.xlsx	Sheet1	E26	pre	n	10909.693611135057	=B26-D26	=B26-D26	False	False	
+R84p086	recalc-R84.xlsx	Sheet1	B27	pre	n	10909.693611135057	=E26	=E26	False	False	
+R84p087	recalc-R84.xlsx	Sheet1	C27	pre	n	49.093621250107752	=B27*$B$1	=B27*$B$1	False	False	
+R84p088	recalc-R84.xlsx	Sheet1	D27	pre	n	704.67683754769803	=$B$4-C27	=$B$4-C27	False	False	
+R84p089	recalc-R84.xlsx	Sheet1	E27	pre	n	10205.016773587358	=B27-D27	=B27-D27	False	False	
+R84p090	recalc-R84.xlsx	Sheet1	B28	pre	n	10205.016773587358	=E27	=E27	False	False	
+R84p091	recalc-R84.xlsx	Sheet1	C28	pre	n	45.922575481143106	=B28*$B$1	=B28*$B$1	False	False	
+R84p092	recalc-R84.xlsx	Sheet1	D28	pre	n	707.84788331666266	=$B$4-C28	=$B$4-C28	False	False	
+R84p093	recalc-R84.xlsx	Sheet1	E28	pre	n	9497.1688902706956	=B28-D28	=B28-D28	False	False	
+R84p094	recalc-R84.xlsx	Sheet1	B29	pre	n	9497.1688902706956	=E28	=E28	False	False	
+R84p095	recalc-R84.xlsx	Sheet1	C29	pre	n	42.737260006218129	=B29*$B$1	=B29*$B$1	False	False	
+R84p096	recalc-R84.xlsx	Sheet1	D29	pre	n	711.03319879158767	=$B$4-C29	=$B$4-C29	False	False	
+R84p097	recalc-R84.xlsx	Sheet1	E29	pre	n	8786.1356914791086	=B29-D29	=B29-D29	False	False	
+R84p098	recalc-R84.xlsx	Sheet1	B30	pre	n	8786.1356914791086	=E29	=E29	False	False	
+R84p099	recalc-R84.xlsx	Sheet1	C30	pre	n	39.537610611655985	=B30*$B$1	=B30*$B$1	False	False	
+R84p100	recalc-R84.xlsx	Sheet1	D30	pre	n	714.23284818614979	=$B$4-C30	=$B$4-C30	False	False	
+R84p101	recalc-R84.xlsx	Sheet1	E30	pre	n	8071.902843292959	=B30-D30	=B30-D30	False	False	
+R84p102	recalc-R84.xlsx	Sheet1	B31	pre	n	8071.902843292959	=E30	=E30	False	False	
+R84p103	recalc-R84.xlsx	Sheet1	C31	pre	n	36.323562794818315	=B31*$B$1	=B31*$B$1	False	False	
+R84p104	recalc-R84.xlsx	Sheet1	D31	pre	n	717.44689600298739	=$B$4-C31	=$B$4-C31	False	False	
+R84p105	recalc-R84.xlsx	Sheet1	E31	pre	n	7354.4559472899718	=B31-D31	=B31-D31	False	False	
+R84p106	recalc-R84.xlsx	Sheet1	B32	pre	n	7354.4559472899718	=E31	=E31	False	False	
+R84p107	recalc-R84.xlsx	Sheet1	C32	pre	n	33.095051762804871	=B32*$B$1	=B32*$B$1	False	False	
+R84p108	recalc-R84.xlsx	Sheet1	D32	pre	n	720.67540703500094	=$B$4-C32	=$B$4-C32	False	False	
+R84p109	recalc-R84.xlsx	Sheet1	E32	pre	n	6633.7805402549711	=B32-D32	=B32-D32	False	False	
+R84p110	recalc-R84.xlsx	Sheet1	B33	pre	n	6633.7805402549711	=E32	=E32	False	False	
+R84p111	recalc-R84.xlsx	Sheet1	C33	pre	n	29.852012431147369	=B33*$B$1	=B33*$B$1	False	False	
+R84p112	recalc-R84.xlsx	Sheet1	D33	pre	n	723.91844636665837	=$B$4-C33	=$B$4-C33	False	False	
+R84p113	recalc-R84.xlsx	Sheet1	E33	pre	n	5909.8620938883123	=B33-D33	=B33-D33	False	False	
+R84p114	recalc-R84.xlsx	Sheet1	B34	pre	n	5909.8620938883123	=E33	=E33	False	False	
+R84p115	recalc-R84.xlsx	Sheet1	C34	pre	n	26.594379422497404	=B34*$B$1	=B34*$B$1	False	False	
+R84p116	recalc-R84.xlsx	Sheet1	D34	pre	n	727.1760793753084	=$B$4-C34	=$B$4-C34	False	False	
+R84p117	recalc-R84.xlsx	Sheet1	E34	pre	n	5182.686014513004	=B34-D34	=B34-D34	False	False	
+R84p118	recalc-R84.xlsx	Sheet1	B35	pre	n	5182.686014513004	=E34	=E34	False	False	
+R84p119	recalc-R84.xlsx	Sheet1	C35	pre	n	23.322087065308516	=B35*$B$1	=B35*$B$1	False	False	
+R84p120	recalc-R84.xlsx	Sheet1	D35	pre	n	730.44837173249721	=$B$4-C35	=$B$4-C35	False	False	
+R84p121	recalc-R84.xlsx	Sheet1	E35	pre	n	4452.2376427805066	=B35-D35	=B35-D35	False	False	
+R84p122	recalc-R84.xlsx	Sheet1	B36	pre	n	4452.2376427805066	=E35	=E35	False	False	
+R84p123	recalc-R84.xlsx	Sheet1	C36	pre	n	20.035069392512277	=B36*$B$1	=B36*$B$1	False	False	
+R84p124	recalc-R84.xlsx	Sheet1	D36	pre	n	733.73538940529352	=$B$4-C36	=$B$4-C36	False	False	
+R84p125	recalc-R84.xlsx	Sheet1	E36	pre	n	3718.5022533752131	=B36-D36	=B36-D36	False	False	
+R84p126	recalc-R84.xlsx	Sheet1	B37	pre	n	3718.5022533752131	=E36	=E36	False	False	
+R84p127	recalc-R84.xlsx	Sheet1	C37	pre	n	16.733260140188456	=B37*$B$1	=B37*$B$1	False	False	
+R84p128	recalc-R84.xlsx	Sheet1	D37	pre	n	737.0371986576173	=$B$4-C37	=$B$4-C37	False	False	
+R84p129	recalc-R84.xlsx	Sheet1	E37	pre	n	2981.4650547175956	=B37-D37	=B37-D37	False	False	
+R84p130	recalc-R84.xlsx	Sheet1	B38	pre	n	2981.4650547175956	=E37	=E37	False	False	
+R84p131	recalc-R84.xlsx	Sheet1	C38	pre	n	13.416592746229179	=B38*$B$1	=B38*$B$1	False	False	
+R84p132	recalc-R84.xlsx	Sheet1	D38	pre	n	740.35386605157657	=$B$4-C38	=$B$4-C38	False	False	
+R84p133	recalc-R84.xlsx	Sheet1	E38	pre	n	2241.1111886660192	=B38-D38	=B38-D38	False	False	
+R84p134	recalc-R84.xlsx	Sheet1	B39	pre	n	2241.1111886660192	=E38	=E38	False	False	
+R84p135	recalc-R84.xlsx	Sheet1	C39	pre	n	10.085000348997086	=B39*$B$1	=B39*$B$1	False	False	
+R84p136	recalc-R84.xlsx	Sheet1	D39	pre	n	743.68545844880862	=$B$4-C39	=$B$4-C39	False	False	
+R84p137	recalc-R84.xlsx	Sheet1	E39	pre	n	1497.4257302172105	=B39-D39	=B39-D39	False	False	
+R84p138	recalc-R84.xlsx	Sheet1	B40	pre	n	1497.4257302172105	=E39	=E39	False	False	
+R84p139	recalc-R84.xlsx	Sheet1	C40	pre	n	6.7384157859774465	=B40*$B$1	=B40*$B$1	False	False	
+R84p140	recalc-R84.xlsx	Sheet1	D40	pre	n	747.03204301182836	=$B$4-C40	=$B$4-C40	False	False	
+R84p141	recalc-R84.xlsx	Sheet1	E40	pre	n	750.39368720538209	=B40-D40	=B40-D40	False	False	
+R84p142	recalc-R84.xlsx	Sheet1	B41	pre	n	750.39368720538209	=E40	=E40	False	False	
+R84p143	recalc-R84.xlsx	Sheet1	C41	pre	n	3.3767715924242192	=B41*$B$1	=B41*$B$1	False	False	
+R84p144	recalc-R84.xlsx	Sheet1	D41	pre	n	750.39368720538153	=$B$4-C41	=$B$4-C41	False	False	
+R84p145	recalc-R84.xlsx	Sheet1	E41	pre	n	0	=B41-D41	=B41-D41	False	False	
+R84q001	recalc-R84.xlsx	Sheet2	B6	pre	n	25000	=B3	=B3	False	False	
+R84q002	recalc-R84.xlsx	Sheet2	C6	pre	n	112.49999999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84q003	recalc-R84.xlsx	Sheet2	D6	pre	n	641.27045879780587	=$B$4-C6	=$B$4-C6	False	False	
+R84q004	recalc-R84.xlsx	Sheet2	E6	pre	n	24358.729541202196	=B6-D6	=B6-D6	False	False	
+R84q005	recalc-R84.xlsx	Sheet2	B7	pre	n	24358.729541202196	=E6	=E6	False	False	
+R84q006	recalc-R84.xlsx	Sheet2	C7	pre	n	109.61428293540988	=B7*$B$1	=B7*$B$1	False	False	
+R84q007	recalc-R84.xlsx	Sheet2	D7	pre	n	644.15617586239603	=$B$4-C7	=$B$4-C7	False	False	
+R84q008	recalc-R84.xlsx	Sheet2	E7	pre	n	23714.573365339798	=B7-D7	=B7-D7	False	False	
+R84q009	recalc-R84.xlsx	Sheet2	B8	pre	n	23714.573365339798	=E7	=E7	False	False	
+R84q010	recalc-R84.xlsx	Sheet2	C8	pre	n	106.71558014402909	=B8*$B$1	=B8*$B$1	False	False	
+R84q011	recalc-R84.xlsx	Sheet2	D8	pre	n	647.05487865377677	=$B$4-C8	=$B$4-C8	False	False	
+R84q012	recalc-R84.xlsx	Sheet2	E8	pre	n	23067.518486686022	=B8-D8	=B8-D8	False	False	
+R84q013	recalc-R84.xlsx	Sheet2	B9	pre	n	23067.518486686022	=E8	=E8	False	False	
+R84q014	recalc-R84.xlsx	Sheet2	C9	pre	n	103.80383319008709	=B9*$B$1	=B9*$B$1	False	False	
+R84q015	recalc-R84.xlsx	Sheet2	D9	pre	n	649.96662560771881	=$B$4-C9	=$B$4-C9	False	False	
+R84q016	recalc-R84.xlsx	Sheet2	E9	pre	n	22417.551861078304	=B9-D9	=B9-D9	False	False	
+R84q017	recalc-R84.xlsx	Sheet2	B10	pre	n	22417.551861078304	=E9	=E9	False	False	
+R84q018	recalc-R84.xlsx	Sheet2	C10	pre	n	100.87898337485235	=B10*$B$1	=B10*$B$1	False	False	
+R84q019	recalc-R84.xlsx	Sheet2	D10	pre	n	652.89147542295348	=$B$4-C10	=$B$4-C10	False	False	
+R84q020	recalc-R84.xlsx	Sheet2	E10	pre	n	21764.660385655352	=B10-D10	=B10-D10	False	False	
+R84q021	recalc-R84.xlsx	Sheet2	B11	pre	n	21764.660385655352	=E10	=E10	False	False	
+R84q022	recalc-R84.xlsx	Sheet2	C11	pre	n	97.940971735449082	=B11*$B$1	=B11*$B$1	False	False	
+R84q023	recalc-R84.xlsx	Sheet2	D11	pre	n	655.82948706235675	=$B$4-C11	=$B$4-C11	False	False	
+R84q024	recalc-R84.xlsx	Sheet2	E11	pre	n	21108.830898592994	=B11-D11	=B11-D11	False	False	
+R84q025	recalc-R84.xlsx	Sheet2	B12	pre	n	21108.830898592994	=E11	=E11	False	False	
+R84q026	recalc-R84.xlsx	Sheet2	C12	pre	n	94.989739043668465	=B12*$B$1	=B12*$B$1	False	False	
+R84q027	recalc-R84.xlsx	Sheet2	D12	pre	n	658.78071975413741	=$B$4-C12	=$B$4-C12	False	False	
+R84q028	recalc-R84.xlsx	Sheet2	E12	pre	n	20450.050178838857	=B12-D12	=B12-D12	False	False	
+R84q029	recalc-R84.xlsx	Sheet2	B13	pre	n	20450.050178838857	=E12	=E12	False	False	
+R84q030	recalc-R84.xlsx	Sheet2	C13	pre	n	92.025225804774848	=B13*$B$1	=B13*$B$1	False	False	
+R84q031	recalc-R84.xlsx	Sheet2	D13	pre	n	661.74523299303098	=$B$4-C13	=$B$4-C13	False	False	
+R84q032	recalc-R84.xlsx	Sheet2	E13	pre	n	19788.304945845826	=B13-D13	=B13-D13	False	False	
+R84q033	recalc-R84.xlsx	Sheet2	B14	pre	n	19788.304945845826	=E13	=E13	False	False	
+R84q034	recalc-R84.xlsx	Sheet2	C14	pre	n	89.047372256306218	=B14*$B$1	=B14*$B$1	False	False	
+R84q035	recalc-R84.xlsx	Sheet2	D14	pre	n	664.7230865414997	=$B$4-C14	=$B$4-C14	False	False	
+R84q036	recalc-R84.xlsx	Sheet2	E14	pre	n	19123.581859304326	=B14-D14	=B14-D14	False	False	
+R84q037	recalc-R84.xlsx	Sheet2	B15	pre	n	19123.581859304326	=E14	=E14	False	False	
+R84q038	recalc-R84.xlsx	Sheet2	C15	pre	n	86.056118366869455	=B15*$B$1	=B15*$B$1	False	False	
+R84q039	recalc-R84.xlsx	Sheet2	D15	pre	n	667.71434043093643	=$B$4-C15	=$B$4-C15	False	False	
+R84q040	recalc-R84.xlsx	Sheet2	E15	pre	n	18455.867518873391	=B15-D15	=B15-D15	False	False	
+R84q041	recalc-R84.xlsx	Sheet2	B16	pre	n	18455.867518873391	=E15	=E15	False	False	
+R84q042	recalc-R84.xlsx	Sheet2	C16	pre	n	83.051403834930255	=B16*$B$1	=B16*$B$1	False	False	
+R84q043	recalc-R84.xlsx	Sheet2	D16	pre	n	670.71905496287559	=$B$4-C16	=$B$4-C16	False	False	
+R84q044	recalc-R84.xlsx	Sheet2	E16	pre	n	17785.148463910515	=B16-D16	=B16-D16	False	False	
+R84q045	recalc-R84.xlsx	Sheet2	B17	pre	n	17785.148463910515	=E16	=E16	False	False	
+R84q046	recalc-R84.xlsx	Sheet2	C17	pre	n	80.033168087597303	=B17*$B$1	=B17*$B$1	False	False	
+R84q047	recalc-R84.xlsx	Sheet2	D17	pre	n	673.73729071020853	=$B$4-C17	=$B$4-C17	False	False	
+R84q048	recalc-R84.xlsx	Sheet2	E17	pre	n	17111.411173200308	=B17-D17	=B17-D17	False	False	
+R84q049	recalc-R84.xlsx	Sheet2	B18	pre	n	17111.411173200308	=E17	=E17	False	False	
+R84q050	recalc-R84.xlsx	Sheet2	C18	pre	n	77.001350279401379	=B18*$B$1	=B18*$B$1	False	False	
+R84q051	recalc-R84.xlsx	Sheet2	D18	pre	n	676.76910851840444	=$B$4-C18	=$B$4-C18	False	False	
+R84q052	recalc-R84.xlsx	Sheet2	E18	pre	n	16434.642064681902	=B18-D18	=B18-D18	False	False	
+R84q053	recalc-R84.xlsx	Sheet2	B19	pre	n	16434.642064681902	=E18	=E18	False	False	
+R84q054	recalc-R84.xlsx	Sheet2	C19	pre	n	73.955889291068559	=B19*$B$1	=B19*$B$1	False	False	
+R84q055	recalc-R84.xlsx	Sheet2	D19	pre	n	679.81456950673737	=$B$4-C19	=$B$4-C19	False	False	
+R84q056	recalc-R84.xlsx	Sheet2	E19	pre	n	15754.827495175165	=B19-D19	=B19-D19	False	False	
+R84q057	recalc-R84.xlsx	Sheet2	B20	pre	n	15754.827495175165	=E19	=E19	False	False	
+R84q058	recalc-R84.xlsx	Sheet2	C20	pre	n	70.896723728288237	=B20*$B$1	=B20*$B$1	False	False	
+R84q059	recalc-R84.xlsx	Sheet2	D20	pre	n	682.87373506951758	=$B$4-C20	=$B$4-C20	False	False	
+R84q060	recalc-R84.xlsx	Sheet2	E20	pre	n	15071.953760105647	=B20-D20	=B20-D20	False	False	
+R84q061	recalc-R84.xlsx	Sheet2	B21	pre	n	15071.953760105647	=E20	=E20	False	False	
+R84q062	recalc-R84.xlsx	Sheet2	C21	pre	n	67.823791920475401	=B21*$B$1	=B21*$B$1	False	False	
+R84q063	recalc-R84.xlsx	Sheet2	D21	pre	n	685.94666687733047	=$B$4-C21	=$B$4-C21	False	False	
+R84q064	recalc-R84.xlsx	Sheet2	E21	pre	n	14386.007093228316	=B21-D21	=B21-D21	False	False	
+R84q065	recalc-R84.xlsx	Sheet2	B22	pre	n	14386.007093228316	=E21	=E21	False	False	
+R84q066	recalc-R84.xlsx	Sheet2	C22	pre	n	64.737031919527411	=B22*$B$1	=B22*$B$1	False	False	
+R84q067	recalc-R84.xlsx	Sheet2	D22	pre	n	689.03342687827842	=$B$4-C22	=$B$4-C22	False	False	
+R84q068	recalc-R84.xlsx	Sheet2	E22	pre	n	13696.973666350037	=B22-D22	=B22-D22	False	False	
+R84q069	recalc-R84.xlsx	Sheet2	B23	pre	n	13696.973666350037	=E22	=E22	False	False	
+R84q070	recalc-R84.xlsx	Sheet2	C23	pre	n	61.636381498575162	=B23*$B$1	=B23*$B$1	False	False	
+R84q071	recalc-R84.xlsx	Sheet2	D23	pre	n	692.13407729923074	=$B$4-C23	=$B$4-C23	False	False	
+R84q072	recalc-R84.xlsx	Sheet2	E23	pre	n	13004.839589050807	=B23-D23	=B23-D23	False	False	
+R84q073	recalc-R84.xlsx	Sheet2	B24	pre	n	13004.839589050807	=E23	=E23	False	False	
+R84q074	recalc-R84.xlsx	Sheet2	C24	pre	n	58.521778150728629	=B24*$B$1	=B24*$B$1	False	False	
+R84q075	recalc-R84.xlsx	Sheet2	D24	pre	n	695.24868064707721	=$B$4-C24	=$B$4-C24	False	False	
+R84q076	recalc-R84.xlsx	Sheet2	E24	pre	n	12309.59090840373	=B24-D24	=B24-D24	False	False	
+R84q077	recalc-R84.xlsx	Sheet2	B25	pre	n	12309.59090840373	=E24	=E24	False	False	
+R84q078	recalc-R84.xlsx	Sheet2	C25	pre	n	55.393159087816784	=B25*$B$1	=B25*$B$1	False	False	
+R84q079	recalc-R84.xlsx	Sheet2	D25	pre	n	698.37729970998907	=$B$4-C25	=$B$4-C25	False	False	
+R84q080	recalc-R84.xlsx	Sheet2	E25	pre	n	11611.213608693741	=B25-D25	=B25-D25	False	False	
+R84q081	recalc-R84.xlsx	Sheet2	B26	pre	n	11611.213608693741	=E25	=E25	False	False	
+R84q082	recalc-R84.xlsx	Sheet2	C26	pre	n	52.250461239121826	=B26*$B$1	=B26*$B$1	False	False	
+R84q083	recalc-R84.xlsx	Sheet2	D26	pre	n	701.51999755868405	=$B$4-C26	=$B$4-C26	False	False	
+R84q084	recalc-R84.xlsx	Sheet2	E26	pre	n	10909.693611135057	=B26-D26	=B26-D26	False	False	
+R84q085	recalc-R84.xlsx	Sheet2	B27	pre	n	10909.693611135057	=E26	=E26	False	False	
+R84q086	recalc-R84.xlsx	Sheet2	C27	pre	n	49.093621250107752	=B27*$B$1	=B27*$B$1	False	False	
+R84q087	recalc-R84.xlsx	Sheet2	D27	pre	n	704.67683754769814	=$B$4-C27	=$B$4-C27	False	False	
+R84q088	recalc-R84.xlsx	Sheet2	E27	pre	n	10205.016773587358	=B27-D27	=B27-D27	False	False	
+R84q089	recalc-R84.xlsx	Sheet2	B28	pre	n	10205.016773587358	=E27	=E27	False	False	
+R84q090	recalc-R84.xlsx	Sheet2	C28	pre	n	45.922575481143106	=B28*$B$1	=B28*$B$1	False	False	
+R84q091	recalc-R84.xlsx	Sheet2	D28	pre	n	707.84788331666277	=$B$4-C28	=$B$4-C28	False	False	
+R84q092	recalc-R84.xlsx	Sheet2	E28	pre	n	9497.1688902706956	=B28-D28	=B28-D28	False	False	
+R84q093	recalc-R84.xlsx	Sheet2	B29	pre	n	9497.1688902706956	=E28	=E28	False	False	
+R84q094	recalc-R84.xlsx	Sheet2	C29	pre	n	42.737260006218129	=B29*$B$1	=B29*$B$1	False	False	
+R84q095	recalc-R84.xlsx	Sheet2	D29	pre	n	711.03319879158778	=$B$4-C29	=$B$4-C29	False	False	
+R84q096	recalc-R84.xlsx	Sheet2	E29	pre	n	8786.1356914791086	=B29-D29	=B29-D29	False	False	
+R84q097	recalc-R84.xlsx	Sheet2	B30	pre	n	8786.1356914791086	=E29	=E29	False	False	
+R84q098	recalc-R84.xlsx	Sheet2	C30	pre	n	39.537610611655985	=B30*$B$1	=B30*$B$1	False	False	
+R84q099	recalc-R84.xlsx	Sheet2	D30	pre	n	714.23284818614991	=$B$4-C30	=$B$4-C30	False	False	
+R84q100	recalc-R84.xlsx	Sheet2	E30	pre	n	8071.902843292959	=B30-D30	=B30-D30	False	False	
+R84q101	recalc-R84.xlsx	Sheet2	B31	pre	n	8071.902843292959	=E30	=E30	False	False	
+R84q102	recalc-R84.xlsx	Sheet2	C31	pre	n	36.323562794818315	=B31*$B$1	=B31*$B$1	False	False	
+R84q103	recalc-R84.xlsx	Sheet2	D31	pre	n	717.44689600298761	=$B$4-C31	=$B$4-C31	False	False	
+R84q104	recalc-R84.xlsx	Sheet2	E31	pre	n	7354.4559472899709	=B31-D31	=B31-D31	False	False	
+R84q105	recalc-R84.xlsx	Sheet2	B32	pre	n	7354.4559472899709	=E31	=E31	False	False	
+R84q106	recalc-R84.xlsx	Sheet2	C32	pre	n	33.095051762804864	=B32*$B$1	=B32*$B$1	False	False	
+R84q107	recalc-R84.xlsx	Sheet2	D32	pre	n	720.67540703500106	=$B$4-C32	=$B$4-C32	False	False	
+R84q108	recalc-R84.xlsx	Sheet2	E32	pre	n	6633.7805402549702	=B32-D32	=B32-D32	False	False	
+R84q109	recalc-R84.xlsx	Sheet2	B33	pre	n	6633.7805402549702	=E32	=E32	False	False	
+R84q110	recalc-R84.xlsx	Sheet2	C33	pre	n	29.852012431147365	=B33*$B$1	=B33*$B$1	False	False	
+R84q111	recalc-R84.xlsx	Sheet2	D33	pre	n	723.91844636665849	=$B$4-C33	=$B$4-C33	False	False	
+R84q112	recalc-R84.xlsx	Sheet2	E33	pre	n	5909.8620938883114	=B33-D33	=B33-D33	False	False	
+R84q113	recalc-R84.xlsx	Sheet2	B34	pre	n	5909.8620938883114	=E33	=E33	False	False	
+R84q114	recalc-R84.xlsx	Sheet2	C34	pre	n	26.594379422497401	=B34*$B$1	=B34*$B$1	False	False	
+R84q115	recalc-R84.xlsx	Sheet2	D34	pre	n	727.17607937530852	=$B$4-C34	=$B$4-C34	False	False	
+R84q116	recalc-R84.xlsx	Sheet2	E34	pre	n	5182.6860145130031	=B34-D34	=B34-D34	False	False	
+R84q117	recalc-R84.xlsx	Sheet2	B35	pre	n	5182.6860145130031	=E34	=E34	False	False	
+R84q118	recalc-R84.xlsx	Sheet2	C35	pre	n	23.322087065308512	=B35*$B$1	=B35*$B$1	False	False	
+R84q119	recalc-R84.xlsx	Sheet2	D35	pre	n	730.44837173249732	=$B$4-C35	=$B$4-C35	False	False	
+R84q120	recalc-R84.xlsx	Sheet2	E35	pre	n	4452.2376427805057	=B35-D35	=B35-D35	False	False	
+R84q121	recalc-R84.xlsx	Sheet2	B36	pre	n	4452.2376427805057	=E35	=E35	False	False	
+R84q122	recalc-R84.xlsx	Sheet2	C36	pre	n	20.035069392512273	=B36*$B$1	=B36*$B$1	False	False	
+R84q123	recalc-R84.xlsx	Sheet2	D36	pre	n	733.73538940529363	=$B$4-C36	=$B$4-C36	False	False	
+R84q124	recalc-R84.xlsx	Sheet2	E36	pre	n	3718.5022533752121	=B36-D36	=B36-D36	False	False	
+R84q125	recalc-R84.xlsx	Sheet2	B37	pre	n	3718.5022533752121	=E36	=E36	False	False	
+R84q126	recalc-R84.xlsx	Sheet2	C37	pre	n	16.733260140188452	=B37*$B$1	=B37*$B$1	False	False	
+R84q127	recalc-R84.xlsx	Sheet2	D37	pre	n	737.03719865761741	=$B$4-C37	=$B$4-C37	False	False	
+R84q128	recalc-R84.xlsx	Sheet2	E37	pre	n	2981.4650547175947	=B37-D37	=B37-D37	False	False	
+R84q129	recalc-R84.xlsx	Sheet2	B38	pre	n	2981.4650547175947	=E37	=E37	False	False	
+R84q130	recalc-R84.xlsx	Sheet2	C38	pre	n	13.416592746229176	=B38*$B$1	=B38*$B$1	False	False	
+R84q131	recalc-R84.xlsx	Sheet2	D38	pre	n	740.35386605157669	=$B$4-C38	=$B$4-C38	False	False	
+R84q132	recalc-R84.xlsx	Sheet2	E38	pre	n	2241.1111886660183	=B38-D38	=B38-D38	False	False	
+R84q133	recalc-R84.xlsx	Sheet2	B39	pre	n	2241.1111886660183	=E38	=E38	False	False	
+R84q134	recalc-R84.xlsx	Sheet2	C39	pre	n	10.085000348997081	=B39*$B$1	=B39*$B$1	False	False	
+R84q135	recalc-R84.xlsx	Sheet2	D39	pre	n	743.68545844880884	=$B$4-C39	=$B$4-C39	False	False	
+R84q136	recalc-R84.xlsx	Sheet2	E39	pre	n	1497.4257302172095	=B39-D39	=B39-D39	False	False	
+R84q137	recalc-R84.xlsx	Sheet2	B40	pre	n	1497.4257302172095	=E39	=E39	False	False	
+R84q138	recalc-R84.xlsx	Sheet2	C40	pre	n	6.7384157859774421	=B40*$B$1	=B40*$B$1	False	False	
+R84q139	recalc-R84.xlsx	Sheet2	D40	pre	n	747.03204301182848	=$B$4-C40	=$B$4-C40	False	False	
+R84q140	recalc-R84.xlsx	Sheet2	E40	pre	n	750.39368720538107	=B40-D40	=B40-D40	False	False	
+R84q141	recalc-R84.xlsx	Sheet2	B41	pre	n	750.39368720538107	=E40	=E40	False	False	
+R84q142	recalc-R84.xlsx	Sheet2	C41	pre	n	3.3767715924242148	=B41*$B$1	=B41*$B$1	False	False	
+R84q143	recalc-R84.xlsx	Sheet2	D41	pre	n	750.39368720538164	=$B$4-C41	=$B$4-C41	False	False	
+R84q144	recalc-R84.xlsx	Sheet2	E41	pre	n	0	=B41-D41	=B41-D41	False	False	
+R85a	recalc-R84.xlsx	Sheet3	E2	pre	n	0	=0.1+0.2-0.3	=0.1+0.2-0.3	False	False	
+R85b	recalc-R84.xlsx	Sheet3	E3	pre	n	0	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	False	False	
+R85c	recalc-R84.xlsx	Sheet3	E4	pre	n	0	=0.1+(0.2-0.3)	=0.1+(0.2-0.3)	False	False	
+R85d	recalc-R84.xlsx	Sheet3	E5	pre	n	0	=0.3-(0.1+0.2)	=0.3-(0.1+0.2)	False	False	
+R85e	recalc-R84.xlsx	Sheet3	E6	pre	n	0	=0.3-0.1-0.2	=0.3-0.1-0.2	False	False	
+R85f	recalc-R84.xlsx	Sheet3	E7	pre	n	0	=1-0.9-0.1	=1-0.9-0.1	False	False	
+R85g	recalc-R84.xlsx	Sheet3	E8	pre	n	0	=1.1-1-0.1	=1.1-1-0.1	False	False	
+R85h	recalc-R84.xlsx	Sheet3	E9	pre	n	0	=0.7+0.1-0.8	=0.7+0.1-0.8	False	False	
+R85i	recalc-R84.xlsx	Sheet3	E10	pre	n	-5.6898930012039273E-15	=100.1-100-0.1	=100.1-100-0.1	False	False	
+R85j	recalc-R84.xlsx	Sheet3	E11	pre	n	0	=A1+B1-C1	=A1+B1-C1	False	False	
+R85k	recalc-R84.xlsx	Sheet3	E12	pre	n	0	=(A1+B1)-C1	=(A1+B1)-C1	False	False	
+R85l	recalc-R84.xlsx	Sheet3	E13	pre	n	0	=A1+(B1-C1)	=A1+(B1-C1)	False	False	
+R85m	recalc-R84.xlsx	Sheet3	E14	pre	n	0	=C1-A1-B1	=C1-A1-B1	False	False	
+R85n	recalc-R84.xlsx	Sheet3	E15	pre	n	0	=C1-(A1+B1)	=C1-(A1+B1)	False	False	
+R84p001	recalc-R84.xlsx	Sheet1	B4	post	n	753.80060961615766	=PMT(B1,B2,-B3)	=PMT(B1,B2,-B3)	False	False	
+R84p002	recalc-R84.xlsx	Sheet1	B6	post	n	25001	=B3	=B3	False	False	
+R84p003	recalc-R84.xlsx	Sheet1	C6	post	n	112.50449999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84p004	recalc-R84.xlsx	Sheet1	D6	post	n	641.29610961615765	=$B$4-C6	=$B$4-C6	False	False	
+R84p005	recalc-R84.xlsx	Sheet1	E6	post	n	24359.703890383844	=B6-D6	=B6-D6	False	False	
+R84p006	recalc-R84.xlsx	Sheet1	B7	post	n	24359.703890383844	=E6	=E6	False	False	
+R84p007	recalc-R84.xlsx	Sheet1	C7	post	n	109.61866750672729	=B7*$B$1	=B7*$B$1	False	False	
+R84p008	recalc-R84.xlsx	Sheet1	D7	post	n	644.18194210943034	=$B$4-C7	=$B$4-C7	False	False	
+R84p009	recalc-R84.xlsx	Sheet1	E7	post	n	23715.521948274414	=B7-D7	=B7-D7	False	False	
+R84p010	recalc-R84.xlsx	Sheet1	B8	post	n	23715.521948274414	=E7	=E7	False	False	
+R84p011	recalc-R84.xlsx	Sheet1	C8	post	n	106.71984876723485	=B8*$B$1	=B8*$B$1	False	False	
+R84p012	recalc-R84.xlsx	Sheet1	D8	post	n	647.08076084892286	=$B$4-C8	=$B$4-C8	False	False	
+R84p013	recalc-R84.xlsx	Sheet1	E8	post	n	23068.441187425491	=B8-D8	=B8-D8	False	False	
+R84p014	recalc-R84.xlsx	Sheet1	B9	post	n	23068.441187425491	=E8	=E8	False	False	
+R84p015	recalc-R84.xlsx	Sheet1	C9	post	n	103.8079853434147	=B9*$B$1	=B9*$B$1	False	False	
+R84p016	recalc-R84.xlsx	Sheet1	D9	post	n	649.992624272743	=$B$4-C9	=$B$4-C9	False	False	
+R84p017	recalc-R84.xlsx	Sheet1	E9	post	n	22418.44856315275	=B9-D9	=B9-D9	False	False	
+R84p018	recalc-R84.xlsx	Sheet1	B10	post	n	22418.44856315275	=E9	=E9	False	False	
+R84p019	recalc-R84.xlsx	Sheet1	C10	post	n	100.88301853418737	=B10*$B$1	=B10*$B$1	False	False	
+R84p020	recalc-R84.xlsx	Sheet1	D10	post	n	652.91759108197027	=$B$4-C10	=$B$4-C10	False	False	
+R84p021	recalc-R84.xlsx	Sheet1	E10	post	n	21765.530972070781	=B10-D10	=B10-D10	False	False	
+R84p022	recalc-R84.xlsx	Sheet1	B11	post	n	21765.530972070781	=E10	=E10	False	False	
+R84p023	recalc-R84.xlsx	Sheet1	C11	post	n	97.944889374318507	=B11*$B$1	=B11*$B$1	False	False	
+R84p024	recalc-R84.xlsx	Sheet1	D11	post	n	655.85572024183921	=$B$4-C11	=$B$4-C11	False	False	
+R84p025	recalc-R84.xlsx	Sheet1	E11	post	n	21109.675251828943	=B11-D11	=B11-D11	False	False	
+R84p026	recalc-R84.xlsx	Sheet1	B12	post	n	21109.675251828943	=E11	=E11	False	False	
+R84p027	recalc-R84.xlsx	Sheet1	C12	post	n	94.99353863323023	=B12*$B$1	=B12*$B$1	False	False	
+R84p028	recalc-R84.xlsx	Sheet1	D12	post	n	658.80707098292737	=$B$4-C12	=$B$4-C12	False	False	
+R84p029	recalc-R84.xlsx	Sheet1	E12	post	n	20450.868180846017	=B12-D12	=B12-D12	False	False	
+R84p030	recalc-R84.xlsx	Sheet1	B13	post	n	20450.868180846017	=E12	=E12	False	False	
+R84p031	recalc-R84.xlsx	Sheet1	C13	post	n	92.028906813807069	=B13*$B$1	=B13*$B$1	False	False	
+R84p032	recalc-R84.xlsx	Sheet1	D13	post	n	661.77170280235055	=$B$4-C13	=$B$4-C13	False	False	
+R84p033	recalc-R84.xlsx	Sheet1	E13	post	n	19789.096478043666	=B13-D13	=B13-D13	False	False	
+R84p034	recalc-R84.xlsx	Sheet1	B14	post	n	19789.096478043666	=E13	=E13	False	False	
+R84p035	recalc-R84.xlsx	Sheet1	C14	post	n	89.050934151196486	=B14*$B$1	=B14*$B$1	False	False	
+R84p036	recalc-R84.xlsx	Sheet1	D14	post	n	664.74967546496123	=$B$4-C14	=$B$4-C14	False	False	
+R84p037	recalc-R84.xlsx	Sheet1	E14	post	n	19124.346802578704	=B14-D14	=B14-D14	False	False	
+R84p038	recalc-R84.xlsx	Sheet1	B15	post	n	19124.346802578704	=E14	=E14	False	False	
+R84p039	recalc-R84.xlsx	Sheet1	C15	post	n	86.059560611604169	=B15*$B$1	=B15*$B$1	False	False	
+R84p040	recalc-R84.xlsx	Sheet1	D15	post	n	667.74104900455347	=$B$4-C15	=$B$4-C15	False	False	
+R84p041	recalc-R84.xlsx	Sheet1	E15	post	n	18456.605753574149	=B15-D15	=B15-D15	False	False	
+R84p042	recalc-R84.xlsx	Sheet1	B16	post	n	18456.605753574149	=E15	=E15	False	False	
+R84p043	recalc-R84.xlsx	Sheet1	C16	post	n	83.054725891083663	=B16*$B$1	=B16*$B$1	False	False	
+R84p044	recalc-R84.xlsx	Sheet1	D16	post	n	670.74588372507401	=$B$4-C16	=$B$4-C16	False	False	
+R84p045	recalc-R84.xlsx	Sheet1	E16	post	n	17785.859869849075	=B16-D16	=B16-D16	False	False	
+R84p046	recalc-R84.xlsx	Sheet1	B17	post	n	17785.859869849075	=E16	=E16	False	False	
+R84p047	recalc-R84.xlsx	Sheet1	C17	post	n	80.036369414320831	=B17*$B$1	=B17*$B$1	False	False	
+R84p048	recalc-R84.xlsx	Sheet1	D17	post	n	673.76424020183686	=$B$4-C17	=$B$4-C17	False	False	
+R84p049	recalc-R84.xlsx	Sheet1	E17	post	n	17112.09562964724	=B17-D17	=B17-D17	False	False	
+R84p050	recalc-R84.xlsx	Sheet1	B18	post	n	17112.09562964724	=E17	=E17	False	False	
+R84p051	recalc-R84.xlsx	Sheet1	C18	post	n	77.004430333412571	=B18*$B$1	=B18*$B$1	False	False	
+R84p052	recalc-R84.xlsx	Sheet1	D18	post	n	676.79617928274513	=$B$4-C18	=$B$4-C18	False	False	
+R84p053	recalc-R84.xlsx	Sheet1	E18	post	n	16435.299450364495	=B18-D18	=B18-D18	False	False	
+R84p054	recalc-R84.xlsx	Sheet1	B19	post	n	16435.299450364495	=E18	=E18	False	False	
+R84p055	recalc-R84.xlsx	Sheet1	C19	post	n	73.958847526640227	=B19*$B$1	=B19*$B$1	False	False	
+R84p056	recalc-R84.xlsx	Sheet1	D19	post	n	679.84176208951749	=$B$4-C19	=$B$4-C19	False	False	
+R84p057	recalc-R84.xlsx	Sheet1	E19	post	n	15755.457688274977	=B19-D19	=B19-D19	False	False	
+R84p058	recalc-R84.xlsx	Sheet1	B20	post	n	15755.457688274977	=E19	=E19	False	False	
+R84p059	recalc-R84.xlsx	Sheet1	C20	post	n	70.899559597237385	=B20*$B$1	=B20*$B$1	False	False	
+R84p060	recalc-R84.xlsx	Sheet1	D20	post	n	682.90105001892027	=$B$4-C20	=$B$4-C20	False	False	
+R84p061	recalc-R84.xlsx	Sheet1	E20	post	n	15072.556638256057	=B20-D20	=B20-D20	False	False	
+R84p062	recalc-R84.xlsx	Sheet1	B21	post	n	15072.556638256057	=E20	=E20	False	False	
+R84p063	recalc-R84.xlsx	Sheet1	C21	post	n	67.826504872152256	=B21*$B$1	=B21*$B$1	False	False	
+R84p064	recalc-R84.xlsx	Sheet1	D21	post	n	685.97410474400544	=$B$4-C21	=$B$4-C21	False	False	
+R84p065	recalc-R84.xlsx	Sheet1	E21	post	n	14386.582533512052	=B21-D21	=B21-D21	False	False	
+R84p066	recalc-R84.xlsx	Sheet1	B22	post	n	14386.582533512052	=E21	=E21	False	False	
+R84p067	recalc-R84.xlsx	Sheet1	C22	post	n	64.739621400804225	=B22*$B$1	=B22*$B$1	False	False	
+R84p068	recalc-R84.xlsx	Sheet1	D22	post	n	689.0609882153534	=$B$4-C22	=$B$4-C22	False	False	
+R84p069	recalc-R84.xlsx	Sheet1	E22	post	n	13697.521545296699	=B22-D22	=B22-D22	False	False	
+R84p070	recalc-R84.xlsx	Sheet1	B23	post	n	13697.521545296699	=E22	=E22	False	False	
+R84p071	recalc-R84.xlsx	Sheet1	C23	post	n	61.638846953835142	=B23*$B$1	=B23*$B$1	False	False	
+R84p072	recalc-R84.xlsx	Sheet1	D23	post	n	692.16176266232253	=$B$4-C23	=$B$4-C23	False	False	
+R84p073	recalc-R84.xlsx	Sheet1	E23	post	n	13005.359782634376	=B23-D23	=B23-D23	False	False	
+R84p074	recalc-R84.xlsx	Sheet1	B24	post	n	13005.359782634376	=E23	=E23	False	False	
+R84p075	recalc-R84.xlsx	Sheet1	C24	post	n	58.524119021854688	=B24*$B$1	=B24*$B$1	False	False	
+R84p076	recalc-R84.xlsx	Sheet1	D24	post	n	695.27649059430291	=$B$4-C24	=$B$4-C24	False	False	
+R84p077	recalc-R84.xlsx	Sheet1	E24	post	n	12310.083292040074	=B24-D24	=B24-D24	False	False	
+R84p078	recalc-R84.xlsx	Sheet1	B25	post	n	12310.083292040074	=E24	=E24	False	False	
+R84p079	recalc-R84.xlsx	Sheet1	C25	post	n	55.395374814180329	=B25*$B$1	=B25*$B$1	False	False	
+R84p080	recalc-R84.xlsx	Sheet1	D25	post	n	698.40523480197737	=$B$4-C25	=$B$4-C25	False	False	
+R84p081	recalc-R84.xlsx	Sheet1	E25	post	n	11611.678057238096	=B25-D25	=B25-D25	False	False	
+R84p082	recalc-R84.xlsx	Sheet1	B26	post	n	11611.678057238096	=E25	=E25	False	False	
+R84p083	recalc-R84.xlsx	Sheet1	C26	post	n	52.252551257571426	=B26*$B$1	=B26*$B$1	False	False	
+R84p084	recalc-R84.xlsx	Sheet1	D26	post	n	701.54805835858622	=$B$4-C26	=$B$4-C26	False	False	
+R84p085	recalc-R84.xlsx	Sheet1	E26	post	n	10910.129998879509	=B26-D26	=B26-D26	False	False	
+R84p086	recalc-R84.xlsx	Sheet1	B27	post	n	10910.129998879509	=E26	=E26	False	False	
+R84p087	recalc-R84.xlsx	Sheet1	C27	post	n	49.09558499495779	=B27*$B$1	=B27*$B$1	False	False	
+R84p088	recalc-R84.xlsx	Sheet1	D27	post	n	704.70502462119987	=$B$4-C27	=$B$4-C27	False	False	
+R84p089	recalc-R84.xlsx	Sheet1	E27	post	n	10205.424974258309	=B27-D27	=B27-D27	False	False	
+R84p090	recalc-R84.xlsx	Sheet1	B28	post	n	10205.424974258309	=E27	=E27	False	False	
+R84p091	recalc-R84.xlsx	Sheet1	C28	post	n	45.924412384162387	=B28*$B$1	=B28*$B$1	False	False	
+R84p092	recalc-R84.xlsx	Sheet1	D28	post	n	707.87619723199532	=$B$4-C28	=$B$4-C28	False	False	
+R84p093	recalc-R84.xlsx	Sheet1	E28	post	n	9497.5487770263135	=B28-D28	=B28-D28	False	False	
+R84p094	recalc-R84.xlsx	Sheet1	B29	post	n	9497.5487770263135	=E28	=E28	False	False	
+R84p095	recalc-R84.xlsx	Sheet1	C29	post	n	42.738969496618409	=B29*$B$1	=B29*$B$1	False	False	
+R84p096	recalc-R84.xlsx	Sheet1	D29	post	n	711.06164011953922	=$B$4-C29	=$B$4-C29	False	False	
+R84p097	recalc-R84.xlsx	Sheet1	E29	post	n	8786.487136906775	=B29-D29	=B29-D29	False	False	
+R84p098	recalc-R84.xlsx	Sheet1	B30	post	n	8786.487136906775	=E29	=E29	False	False	
+R84p099	recalc-R84.xlsx	Sheet1	C30	post	n	39.539192116080486	=B30*$B$1	=B30*$B$1	False	False	
+R84p100	recalc-R84.xlsx	Sheet1	D30	post	n	714.26141750007719	=$B$4-C30	=$B$4-C30	False	False	
+R84p101	recalc-R84.xlsx	Sheet1	E30	post	n	8072.2257194066979	=B30-D30	=B30-D30	False	False	
+R84p102	recalc-R84.xlsx	Sheet1	B31	post	n	8072.2257194066979	=E30	=E30	False	False	
+R84p103	recalc-R84.xlsx	Sheet1	C31	post	n	36.325015737330141	=B31*$B$1	=B31*$B$1	False	False	
+R84p104	recalc-R84.xlsx	Sheet1	D31	post	n	717.47559387882757	=$B$4-C31	=$B$4-C31	False	False	
+R84p105	recalc-R84.xlsx	Sheet1	E31	post	n	7354.7501255278703	=B31-D31	=B31-D31	False	False	
+R84p106	recalc-R84.xlsx	Sheet1	B32	post	n	7354.7501255278703	=E31	=E31	False	False	
+R84p107	recalc-R84.xlsx	Sheet1	C32	post	n	33.096375564875416	=B32*$B$1	=B32*$B$1	False	False	
+R84p108	recalc-R84.xlsx	Sheet1	D32	post	n	720.70423405128224	=$B$4-C32	=$B$4-C32	False	False	
+R84p109	recalc-R84.xlsx	Sheet1	E32	post	n	6634.0458914765877	=B32-D32	=B32-D32	False	False	
+R84p110	recalc-R84.xlsx	Sheet1	B33	post	n	6634.0458914765877	=E32	=E32	False	False	
+R84p111	recalc-R84.xlsx	Sheet1	C33	post	n	29.853206511644643	=B33*$B$1	=B33*$B$1	False	False	
+R84p112	recalc-R84.xlsx	Sheet1	D33	post	n	723.947403104513	=$B$4-C33	=$B$4-C33	False	False	
+R84p113	recalc-R84.xlsx	Sheet1	E33	post	n	5910.0984883720748	=B33-D33	=B33-D33	False	False	
+R84p114	recalc-R84.xlsx	Sheet1	B34	post	n	5910.0984883720748	=E33	=E33	False	False	
+R84p115	recalc-R84.xlsx	Sheet1	C34	post	n	26.595443197674335	=B34*$B$1	=B34*$B$1	False	False	
+R84p116	recalc-R84.xlsx	Sheet1	D34	post	n	727.20516641848337	=$B$4-C34	=$B$4-C34	False	False	
+R84p117	recalc-R84.xlsx	Sheet1	E34	post	n	5182.8933219535911	=B34-D34	=B34-D34	False	False	
+R84p118	recalc-R84.xlsx	Sheet1	B35	post	n	5182.8933219535911	=E34	=E34	False	False	
+R84p119	recalc-R84.xlsx	Sheet1	C35	post	n	23.32301994879116	=B35*$B$1	=B35*$B$1	False	False	
+R84p120	recalc-R84.xlsx	Sheet1	D35	post	n	730.47758966736649	=$B$4-C35	=$B$4-C35	False	False	
+R84p121	recalc-R84.xlsx	Sheet1	E35	post	n	4452.4157322862247	=B35-D35	=B35-D35	False	False	
+R84p122	recalc-R84.xlsx	Sheet1	B36	post	n	4452.4157322862247	=E35	=E35	False	False	
+R84p123	recalc-R84.xlsx	Sheet1	C36	post	n	20.035870795288009	=B36*$B$1	=B36*$B$1	False	False	
+R84p124	recalc-R84.xlsx	Sheet1	D36	post	n	733.76473882086964	=$B$4-C36	=$B$4-C36	False	False	
+R84p125	recalc-R84.xlsx	Sheet1	E36	post	n	3718.650993465355	=B36-D36	=B36-D36	False	False	
+R84p126	recalc-R84.xlsx	Sheet1	B37	post	n	3718.650993465355	=E36	=E36	False	False	
+R84p127	recalc-R84.xlsx	Sheet1	C37	post	n	16.733929470594095	=B37*$B$1	=B37*$B$1	False	False	
+R84p128	recalc-R84.xlsx	Sheet1	D37	post	n	737.06668014556351	=$B$4-C37	=$B$4-C37	False	False	
+R84p129	recalc-R84.xlsx	Sheet1	E37	post	n	2981.5843133197914	=B37-D37	=B37-D37	False	False	
+R84p130	recalc-R84.xlsx	Sheet1	B38	post	n	2981.5843133197914	=E37	=E37	False	False	
+R84p131	recalc-R84.xlsx	Sheet1	C38	post	n	13.41712940993906	=B38*$B$1	=B38*$B$1	False	False	
+R84p132	recalc-R84.xlsx	Sheet1	D38	post	n	740.38348020621856	=$B$4-C38	=$B$4-C38	False	False	
+R84p133	recalc-R84.xlsx	Sheet1	E38	post	n	2241.200833113573	=B38-D38	=B38-D38	False	False	
+R84p134	recalc-R84.xlsx	Sheet1	B39	post	n	2241.200833113573	=E38	=E38	False	False	
+R84p135	recalc-R84.xlsx	Sheet1	C39	post	n	10.085403749011078	=B39*$B$1	=B39*$B$1	False	False	
+R84p136	recalc-R84.xlsx	Sheet1	D39	post	n	743.71520586714655	=$B$4-C39	=$B$4-C39	False	False	
+R84p137	recalc-R84.xlsx	Sheet1	E39	post	n	1497.4856272464265	=B39-D39	=B39-D39	False	False	
+R84p138	recalc-R84.xlsx	Sheet1	B40	post	n	1497.4856272464265	=E39	=E39	False	False	
+R84p139	recalc-R84.xlsx	Sheet1	C40	post	n	6.7386853226089185	=B40*$B$1	=B40*$B$1	False	False	
+R84p140	recalc-R84.xlsx	Sheet1	D40	post	n	747.06192429354871	=$B$4-C40	=$B$4-C40	False	False	
+R84p141	recalc-R84.xlsx	Sheet1	E40	post	n	750.42370295287776	=B40-D40	=B40-D40	False	False	
+R84p142	recalc-R84.xlsx	Sheet1	B41	post	n	750.42370295287776	=E40	=E40	False	False	
+R84p143	recalc-R84.xlsx	Sheet1	C41	post	n	3.3769066632879499	=B41*$B$1	=B41*$B$1	False	False	
+R84p144	recalc-R84.xlsx	Sheet1	D41	post	n	750.42370295286969	=$B$4-C41	=$B$4-C41	False	False	
+R84p145	recalc-R84.xlsx	Sheet1	E41	post	n	8.0717654782347381E-12	=B41-D41	=B41-D41	False	False	
+R84q001	recalc-R84.xlsx	Sheet2	B6	post	n	25001	=B3	=B3	False	False	
+R84q002	recalc-R84.xlsx	Sheet2	C6	post	n	112.50449999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84q003	recalc-R84.xlsx	Sheet2	D6	post	n	641.26595879780587	=$B$4-C6	=$B$4-C6	False	False	
+R84q004	recalc-R84.xlsx	Sheet2	E6	post	n	24359.734041202195	=B6-D6	=B6-D6	False	False	
+R84q005	recalc-R84.xlsx	Sheet2	B7	post	n	24359.734041202195	=E6	=E6	False	False	
+R84q006	recalc-R84.xlsx	Sheet2	C7	post	n	109.61880318540987	=B7*$B$1	=B7*$B$1	False	False	
+R84q007	recalc-R84.xlsx	Sheet2	D7	post	n	644.15165561239598	=$B$4-C7	=$B$4-C7	False	False	
+R84q008	recalc-R84.xlsx	Sheet2	E7	post	n	23715.582385589798	=B7-D7	=B7-D7	False	False	
+R84q009	recalc-R84.xlsx	Sheet2	B8	post	n	23715.582385589798	=E7	=E7	False	False	
+R84q010	recalc-R84.xlsx	Sheet2	C8	post	n	106.72012073515408	=B8*$B$1	=B8*$B$1	False	False	
+R84q011	recalc-R84.xlsx	Sheet2	D8	post	n	647.0503380626518	=$B$4-C8	=$B$4-C8	False	False	
+R84q012	recalc-R84.xlsx	Sheet2	E8	post	n	23068.532047527147	=B8-D8	=B8-D8	False	False	
+R84q013	recalc-R84.xlsx	Sheet2	B9	post	n	23068.532047527147	=E8	=E8	False	False	
+R84q014	recalc-R84.xlsx	Sheet2	C9	post	n	103.80839421387215	=B9*$B$1	=B9*$B$1	False	False	
+R84q015	recalc-R84.xlsx	Sheet2	D9	post	n	649.96206458393374	=$B$4-C9	=$B$4-C9	False	False	
+R84q016	recalc-R84.xlsx	Sheet2	E9	post	n	22418.569982943212	=B9-D9	=B9-D9	False	False	
+R84q017	recalc-R84.xlsx	Sheet2	B10	post	n	22418.569982943212	=E9	=E9	False	False	
+R84q018	recalc-R84.xlsx	Sheet2	C10	post	n	100.88356492324445	=B10*$B$1	=B10*$B$1	False	False	
+R84q019	recalc-R84.xlsx	Sheet2	D10	post	n	652.88689387456145	=$B$4-C10	=$B$4-C10	False	False	
+R84q020	recalc-R84.xlsx	Sheet2	E10	post	n	21765.683089068651	=B10-D10	=B10-D10	False	False	
+R84q021	recalc-R84.xlsx	Sheet2	B11	post	n	21765.683089068651	=E10	=E10	False	False	
+R84q022	recalc-R84.xlsx	Sheet2	C11	post	n	97.945573900808924	=B11*$B$1	=B11*$B$1	False	False	
+R84q023	recalc-R84.xlsx	Sheet2	D11	post	n	655.82488489699699	=$B$4-C11	=$B$4-C11	False	False	
+R84q024	recalc-R84.xlsx	Sheet2	E11	post	n	21109.858204171655	=B11-D11	=B11-D11	False	False	
+R84q025	recalc-R84.xlsx	Sheet2	B12	post	n	21109.858204171655	=E11	=E11	False	False	
+R84q026	recalc-R84.xlsx	Sheet2	C12	post	n	94.994361918772441	=B12*$B$1	=B12*$B$1	False	False	
+R84q027	recalc-R84.xlsx	Sheet2	D12	post	n	658.77609687903339	=$B$4-C12	=$B$4-C12	False	False	
+R84q028	recalc-R84.xlsx	Sheet2	E12	post	n	20451.082107292623	=B12-D12	=B12-D12	False	False	
+R84q029	recalc-R84.xlsx	Sheet2	B13	post	n	20451.082107292623	=E12	=E12	False	False	
+R84q030	recalc-R84.xlsx	Sheet2	C13	post	n	92.029869482816792	=B13*$B$1	=B13*$B$1	False	False	
+R84q031	recalc-R84.xlsx	Sheet2	D13	post	n	661.74058931498905	=$B$4-C13	=$B$4-C13	False	False	
+R84q032	recalc-R84.xlsx	Sheet2	E13	post	n	19789.341517977635	=B13-D13	=B13-D13	False	False	
+R84q033	recalc-R84.xlsx	Sheet2	B14	post	n	19789.341517977635	=E13	=E13	False	False	
+R84q034	recalc-R84.xlsx	Sheet2	C14	post	n	89.052036830899354	=B14*$B$1	=B14*$B$1	False	False	
+R84q035	recalc-R84.xlsx	Sheet2	D14	post	n	664.71842196690648	=$B$4-C14	=$B$4-C14	False	False	
+R84q036	recalc-R84.xlsx	Sheet2	E14	post	n	19124.623096010728	=B14-D14	=B14-D14	False	False	
+R84q037	recalc-R84.xlsx	Sheet2	B15	post	n	19124.623096010728	=E14	=E14	False	False	
+R84q038	recalc-R84.xlsx	Sheet2	C15	post	n	86.060803932048273	=B15*$B$1	=B15*$B$1	False	False	
+R84q039	recalc-R84.xlsx	Sheet2	D15	post	n	667.70965486575756	=$B$4-C15	=$B$4-C15	False	False	
+R84q040	recalc-R84.xlsx	Sheet2	E15	post	n	18456.91344114497	=B15-D15	=B15-D15	False	False	
+R84q041	recalc-R84.xlsx	Sheet2	B16	post	n	18456.91344114497	=E15	=E15	False	False	
+R84q042	recalc-R84.xlsx	Sheet2	C16	post	n	83.05611048515236	=B16*$B$1	=B16*$B$1	False	False	
+R84q043	recalc-R84.xlsx	Sheet2	D16	post	n	670.71434831265356	=$B$4-C16	=$B$4-C16	False	False	
+R84q044	recalc-R84.xlsx	Sheet2	E16	post	n	17786.199092832318	=B16-D16	=B16-D16	False	False	
+R84q045	recalc-R84.xlsx	Sheet2	B17	post	n	17786.199092832318	=E16	=E16	False	False	
+R84q046	recalc-R84.xlsx	Sheet2	C17	post	n	80.037895917745416	=B17*$B$1	=B17*$B$1	False	False	
+R84q047	recalc-R84.xlsx	Sheet2	D17	post	n	673.73256288006041	=$B$4-C17	=$B$4-C17	False	False	
+R84q048	recalc-R84.xlsx	Sheet2	E17	post	n	17112.466529952257	=B17-D17	=B17-D17	False	False	
+R84q049	recalc-R84.xlsx	Sheet2	B18	post	n	17112.466529952257	=E17	=E17	False	False	
+R84q050	recalc-R84.xlsx	Sheet2	C18	post	n	77.006099384785145	=B18*$B$1	=B18*$B$1	False	False	
+R84q051	recalc-R84.xlsx	Sheet2	D18	post	n	676.76435941302077	=$B$4-C18	=$B$4-C18	False	False	
+R84q052	recalc-R84.xlsx	Sheet2	E18	post	n	16435.702170539236	=B18-D18	=B18-D18	False	False	
+R84q053	recalc-R84.xlsx	Sheet2	B19	post	n	16435.702170539236	=E18	=E18	False	False	
+R84q054	recalc-R84.xlsx	Sheet2	C19	post	n	73.960659767426563	=B19*$B$1	=B19*$B$1	False	False	
+R84q055	recalc-R84.xlsx	Sheet2	D19	post	n	679.80979903037928	=$B$4-C19	=$B$4-C19	False	False	
+R84q056	recalc-R84.xlsx	Sheet2	E19	post	n	15755.892371508857	=B19-D19	=B19-D19	False	False	
+R84q057	recalc-R84.xlsx	Sheet2	B20	post	n	15755.892371508857	=E19	=E19	False	False	
+R84q058	recalc-R84.xlsx	Sheet2	C20	post	n	70.901515671789852	=B20*$B$1	=B20*$B$1	False	False	
+R84q059	recalc-R84.xlsx	Sheet2	D20	post	n	682.86894312601601	=$B$4-C20	=$B$4-C20	False	False	
+R84q060	recalc-R84.xlsx	Sheet2	E20	post	n	15073.023428382841	=B20-D20	=B20-D20	False	False	
+R84q061	recalc-R84.xlsx	Sheet2	B21	post	n	15073.023428382841	=E20	=E20	False	False	
+R84q062	recalc-R84.xlsx	Sheet2	C21	post	n	67.828605427722778	=B21*$B$1	=B21*$B$1	False	False	
+R84q063	recalc-R84.xlsx	Sheet2	D21	post	n	685.94185337008309	=$B$4-C21	=$B$4-C21	False	False	
+R84q064	recalc-R84.xlsx	Sheet2	E21	post	n	14387.081575012759	=B21-D21	=B21-D21	False	False	
+R84q065	recalc-R84.xlsx	Sheet2	B22	post	n	14387.081575012759	=E21	=E21	False	False	
+R84q066	recalc-R84.xlsx	Sheet2	C22	post	n	64.741867087557409	=B22*$B$1	=B22*$B$1	False	False	
+R84q067	recalc-R84.xlsx	Sheet2	D22	post	n	689.02859171024852	=$B$4-C22	=$B$4-C22	False	False	
+R84q068	recalc-R84.xlsx	Sheet2	E22	post	n	13698.05298330251	=B22-D22	=B22-D22	False	False	
+R84q069	recalc-R84.xlsx	Sheet2	B23	post	n	13698.05298330251	=E22	=E22	False	False	
+R84q070	recalc-R84.xlsx	Sheet2	C23	post	n	61.641238424861292	=B23*$B$1	=B23*$B$1	False	False	
+R84q071	recalc-R84.xlsx	Sheet2	D23	post	n	692.12922037294459	=$B$4-C23	=$B$4-C23	False	False	
+R84q072	recalc-R84.xlsx	Sheet2	E23	post	n	13005.923762929566	=B23-D23	=B23-D23	False	False	
+R84q073	recalc-R84.xlsx	Sheet2	B24	post	n	13005.923762929566	=E23	=E23	False	False	
+R84q074	recalc-R84.xlsx	Sheet2	C24	post	n	58.526656933183041	=B24*$B$1	=B24*$B$1	False	False	
+R84q075	recalc-R84.xlsx	Sheet2	D24	post	n	695.24380186462281	=$B$4-C24	=$B$4-C24	False	False	
+R84q076	recalc-R84.xlsx	Sheet2	E24	post	n	12310.679961064943	=B24-D24	=B24-D24	False	False	
+R84q077	recalc-R84.xlsx	Sheet2	B25	post	n	12310.679961064943	=E24	=E24	False	False	
+R84q078	recalc-R84.xlsx	Sheet2	C25	post	n	55.398059824792242	=B25*$B$1	=B25*$B$1	False	False	
+R84q079	recalc-R84.xlsx	Sheet2	D25	post	n	698.37239897301367	=$B$4-C25	=$B$4-C25	False	False	
+R84q080	recalc-R84.xlsx	Sheet2	E25	post	n	11612.30756209193	=B25-D25	=B25-D25	False	False	
+R84q081	recalc-R84.xlsx	Sheet2	B26	post	n	11612.30756209193	=E25	=E25	False	False	
+R84q082	recalc-R84.xlsx	Sheet2	C26	post	n	52.255384029413683	=B26*$B$1	=B26*$B$1	False	False	
+R84q083	recalc-R84.xlsx	Sheet2	D26	post	n	701.5150747683922	=$B$4-C26	=$B$4-C26	False	False	
+R84q084	recalc-R84.xlsx	Sheet2	E26	post	n	10910.792487323537	=B26-D26	=B26-D26	False	False	
+R84q085	recalc-R84.xlsx	Sheet2	B27	post	n	10910.792487323537	=E26	=E26	False	False	
+R84q086	recalc-R84.xlsx	Sheet2	C27	post	n	49.098566192955914	=B27*$B$1	=B27*$B$1	False	False	
+R84q087	recalc-R84.xlsx	Sheet2	D27	post	n	704.67189260484997	=$B$4-C27	=$B$4-C27	False	False	
+R84q088	recalc-R84.xlsx	Sheet2	E27	post	n	10206.120594718686	=B27-D27	=B27-D27	False	False	
+R84q089	recalc-R84.xlsx	Sheet2	B28	post	n	10206.120594718686	=E27	=E27	False	False	
+R84q090	recalc-R84.xlsx	Sheet2	C28	post	n	45.927542676234083	=B28*$B$1	=B28*$B$1	False	False	
+R84q091	recalc-R84.xlsx	Sheet2	D28	post	n	707.84291612157176	=$B$4-C28	=$B$4-C28	False	False	
+R84q092	recalc-R84.xlsx	Sheet2	E28	post	n	9498.2776785971146	=B28-D28	=B28-D28	False	False	
+R84q093	recalc-R84.xlsx	Sheet2	B29	post	n	9498.2776785971146	=E28	=E28	False	False	
+R84q094	recalc-R84.xlsx	Sheet2	C29	post	n	42.74224955368701	=B29*$B$1	=B29*$B$1	False	False	
+R84q095	recalc-R84.xlsx	Sheet2	D29	post	n	711.0282092441189	=$B$4-C29	=$B$4-C29	False	False	
+R84q096	recalc-R84.xlsx	Sheet2	E29	post	n	8787.2494693529952	=B29-D29	=B29-D29	False	False	
+R84q097	recalc-R84.xlsx	Sheet2	B30	post	n	8787.2494693529952	=E29	=E29	False	False	
+R84q098	recalc-R84.xlsx	Sheet2	C30	post	n	39.542622612088472	=B30*$B$1	=B30*$B$1	False	False	
+R84q099	recalc-R84.xlsx	Sheet2	D30	post	n	714.22783618571736	=$B$4-C30	=$B$4-C30	False	False	
+R84q100	recalc-R84.xlsx	Sheet2	E30	post	n	8073.0216331672782	=B30-D30	=B30-D30	False	False	
+R84q101	recalc-R84.xlsx	Sheet2	B31	post	n	8073.0216331672782	=E30	=E30	False	False	
+R84q102	recalc-R84.xlsx	Sheet2	C31	post	n	36.328597349252746	=B31*$B$1	=B31*$B$1	False	False	
+R84q103	recalc-R84.xlsx	Sheet2	D31	post	n	717.44186144855314	=$B$4-C31	=$B$4-C31	False	False	
+R84q104	recalc-R84.xlsx	Sheet2	E31	post	n	7355.5797717187252	=B31-D31	=B31-D31	False	False	
+R84q105	recalc-R84.xlsx	Sheet2	B32	post	n	7355.5797717187252	=E31	=E31	False	False	
+R84q106	recalc-R84.xlsx	Sheet2	C32	post	n	33.100108972734262	=B32*$B$1	=B32*$B$1	False	False	
+R84q107	recalc-R84.xlsx	Sheet2	D32	post	n	720.67034982507164	=$B$4-C32	=$B$4-C32	False	False	
+R84q108	recalc-R84.xlsx	Sheet2	E32	post	n	6634.9094218936534	=B32-D32	=B32-D32	False	False	
+R84q109	recalc-R84.xlsx	Sheet2	B33	post	n	6634.9094218936534	=E32	=E32	False	False	
+R84q110	recalc-R84.xlsx	Sheet2	C33	post	n	29.857092398521438	=B33*$B$1	=B33*$B$1	False	False	
+R84q111	recalc-R84.xlsx	Sheet2	D33	post	n	723.91336639928443	=$B$4-C33	=$B$4-C33	False	False	
+R84q112	recalc-R84.xlsx	Sheet2	E33	post	n	5910.9960554943691	=B33-D33	=B33-D33	False	False	
+R84q113	recalc-R84.xlsx	Sheet2	B34	post	n	5910.9960554943691	=E33	=E33	False	False	
+R84q114	recalc-R84.xlsx	Sheet2	C34	post	n	26.599482249724659	=B34*$B$1	=B34*$B$1	False	False	
+R84q115	recalc-R84.xlsx	Sheet2	D34	post	n	727.17097654808117	=$B$4-C34	=$B$4-C34	False	False	
+R84q116	recalc-R84.xlsx	Sheet2	E34	post	n	5183.8250789462882	=B34-D34	=B34-D34	False	False	
+R84q117	recalc-R84.xlsx	Sheet2	B35	post	n	5183.8250789462882	=E34	=E34	False	False	
+R84q118	recalc-R84.xlsx	Sheet2	C35	post	n	23.327212855258296	=B35*$B$1	=B35*$B$1	False	False	
+R84q119	recalc-R84.xlsx	Sheet2	D35	post	n	730.44324594254761	=$B$4-C35	=$B$4-C35	False	False	
+R84q120	recalc-R84.xlsx	Sheet2	E35	post	n	4453.3818330037402	=B35-D35	=B35-D35	False	False	
+R84q121	recalc-R84.xlsx	Sheet2	B36	post	n	4453.3818330037402	=E35	=E35	False	False	
+R84q122	recalc-R84.xlsx	Sheet2	C36	post	n	20.04021824851683	=B36*$B$1	=B36*$B$1	False	False	
+R84q123	recalc-R84.xlsx	Sheet2	D36	post	n	733.73024054928908	=$B$4-C36	=$B$4-C36	False	False	
+R84q124	recalc-R84.xlsx	Sheet2	E36	post	n	3719.651592454451	=B36-D36	=B36-D36	False	False	
+R84q125	recalc-R84.xlsx	Sheet2	B37	post	n	3719.651592454451	=E36	=E36	False	False	
+R84q126	recalc-R84.xlsx	Sheet2	C37	post	n	16.73843216604503	=B37*$B$1	=B37*$B$1	False	False	
+R84q127	recalc-R84.xlsx	Sheet2	D37	post	n	737.0320266317608	=$B$4-C37	=$B$4-C37	False	False	
+R84q128	recalc-R84.xlsx	Sheet2	E37	post	n	2982.6195658226902	=B37-D37	=B37-D37	False	False	
+R84q129	recalc-R84.xlsx	Sheet2	B38	post	n	2982.6195658226902	=E37	=E37	False	False	
+R84q130	recalc-R84.xlsx	Sheet2	C38	post	n	13.421788046202105	=B38*$B$1	=B38*$B$1	False	False	
+R84q131	recalc-R84.xlsx	Sheet2	D38	post	n	740.34867075160378	=$B$4-C38	=$B$4-C38	False	False	
+R84q132	recalc-R84.xlsx	Sheet2	E38	post	n	2242.2708950710867	=B38-D38	=B38-D38	False	False	
+R84q133	recalc-R84.xlsx	Sheet2	B39	post	n	2242.2708950710867	=E38	=E38	False	False	
+R84q134	recalc-R84.xlsx	Sheet2	C39	post	n	10.09021902781989	=B39*$B$1	=B39*$B$1	False	False	
+R84q135	recalc-R84.xlsx	Sheet2	D39	post	n	743.68023976998597	=$B$4-C39	=$B$4-C39	False	False	
+R84q136	recalc-R84.xlsx	Sheet2	E39	post	n	1498.5906553011007	=B39-D39	=B39-D39	False	False	
+R84q137	recalc-R84.xlsx	Sheet2	B40	post	n	1498.5906553011007	=E39	=E39	False	False	
+R84q138	recalc-R84.xlsx	Sheet2	C40	post	n	6.7436579488549526	=B40*$B$1	=B40*$B$1	False	False	
+R84q139	recalc-R84.xlsx	Sheet2	D40	post	n	747.02680084895087	=$B$4-C40	=$B$4-C40	False	False	
+R84q140	recalc-R84.xlsx	Sheet2	E40	post	n	751.56385445214983	=B40-D40	=B40-D40	False	False	
+R84q141	recalc-R84.xlsx	Sheet2	B41	post	n	751.56385445214983	=E40	=E40	False	False	
+R84q142	recalc-R84.xlsx	Sheet2	C41	post	n	3.3820373450346741	=B41*$B$1	=B41*$B$1	False	False	
+R84q143	recalc-R84.xlsx	Sheet2	D41	post	n	750.38842145277124	=$B$4-C41	=$B$4-C41	False	False	
+R84q144	recalc-R84.xlsx	Sheet2	E41	post	n	1.1754329993785859	=B41-D41	=B41-D41	False	False	
+R85a	recalc-R84.xlsx	Sheet3	E2	post	n	0	=0.1+0.2-0.3	=0.1+0.2-0.3	False	False	
+R85b	recalc-R84.xlsx	Sheet3	E3	post	n	0	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	False	False	
+R85c	recalc-R84.xlsx	Sheet3	E4	post	n	0	=0.1+(0.2-0.3)	=0.1+(0.2-0.3)	False	False	
+R85d	recalc-R84.xlsx	Sheet3	E5	post	n	0	=0.3-(0.1+0.2)	=0.3-(0.1+0.2)	False	False	
+R85e	recalc-R84.xlsx	Sheet3	E6	post	n	0	=0.3-0.1-0.2	=0.3-0.1-0.2	False	False	
+R85f	recalc-R84.xlsx	Sheet3	E7	post	n	0	=1-0.9-0.1	=1-0.9-0.1	False	False	
+R85g	recalc-R84.xlsx	Sheet3	E8	post	n	0	=1.1-1-0.1	=1.1-1-0.1	False	False	
+R85h	recalc-R84.xlsx	Sheet3	E9	post	n	0	=0.7+0.1-0.8	=0.7+0.1-0.8	False	False	
+R85i	recalc-R84.xlsx	Sheet3	E10	post	n	-5.6898930012039273E-15	=100.1-100-0.1	=100.1-100-0.1	False	False	
+R85j	recalc-R84.xlsx	Sheet3	E11	post	n	0	=A1+B1-C1	=A1+B1-C1	False	False	
+R85k	recalc-R84.xlsx	Sheet3	E12	post	n	0	=(A1+B1)-C1	=(A1+B1)-C1	False	False	
+R85l	recalc-R84.xlsx	Sheet3	E13	post	n	0	=A1+(B1-C1)	=A1+(B1-C1)	False	False	
+R85m	recalc-R84.xlsx	Sheet3	E14	post	n	0	=C1-A1-B1	=C1-A1-B1	False	False	
+R85n	recalc-R84.xlsx	Sheet3	E15	post	n	0	=C1-(A1+B1)	=C1-(A1+B1)	False	False	

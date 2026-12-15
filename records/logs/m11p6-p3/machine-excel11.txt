@@ -1,0 +1,10 @@
+version	16.0
+build	17932
+os	Windows (64-bit) NT 10.00
+culture	en-US
+system_locale	en-US
+decimal_separator	.
+list_separator	,
+iteration	False
+calculation_found	xlCalculationAutomatic
+mode	excel11

@@ -1,0 +1,890 @@
+# M11 part 6 P3, run log (specs/0066-excel-check-and-release-0-3-0.md, P3, ruling F)
+# run started 2026-12-15T18:39:56Z
+# root: <run> stands for this run's directory under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/m11p6-p3
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <stage> stands for the stage directory excel-check-m11-2026-12-14 under the corpus's work directory; its zip is <stage>.zip
+# root: <dest> stands for the directory the record's files are written in
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3-run.sh record 01d08930bc1b623cccb4169716fd5d9bd49fd496 <stage> <dest>
+# info: <dest> is <repo>/records/logs/m11p6-p3
+# script sha256: a199c2de4b19e885666c9d00f395b7eeaa3318e06b80a69cef4060460739866a
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 11 part 6 P3 (specs/0066-excel-check-and-release-0-3-0.md, "The
+#     # maintainer's check and the record (P3)", "P3: the maintainer's steps" and
+#     # planning's ruling F), the record of round 1. It pushes nothing, builds
+#     # nothing and changes nothing in the stage: it reads <repo> and the stage,
+#     # writes under <run>, and copies the seven files brought back and the
+#     # comparison's rows file into <dest>.
+#     #
+#     # Usage: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3-run.sh record <head> <stage> <dest>
+#     #
+#     # <stage> is the stage directory P2 wrote (excel-check-m11-2026-12-14), its
+#     # zip beside it, with the seven files the maintainer brought back. <dest> is
+#     # the directory the record's files are written in: the record directory
+#     # records/logs/m11p6-p3 for the logged run, a directory under <run> for a dry
+#     # run. It must not exist.
+#     #
+#     # It covers ruling F 11 and planning's brief: the doc commit on ab76df2 by
+#     # rule GN; the stage's files still the zip's, byte for byte, and beside them
+#     # exactly the seven files brought back, each hashed against ruling F's table
+#     # (a planted copy differing by one byte is caught); the stage's tables the P2
+#     # record's, its two scripts the repository's at HEAD; each brought-back file
+#     # scanned (ASCII but for CR, no U+2014, no home path, no Windows user path, no
+#     # address) and printed in full but for the two results files; the seven copied
+#     # into <dest>; the comparison's own test and set11-controls; the comparison
+#     # in mode set11 from the tree at HEAD with --read11, its rows file into <dest>;
+#     # its two printed lines against planning's figures (ruling F's text) figure by
+#     # figure, with a planted control that the assertion fails on a changed
+#     # results file; the rows file recounted by class; every excel11 row outside
+#     # the agreeing classes and the open errors printed in full (the set is
+#     # generated and fictional), the open errors counted by file; the stage
+#     # unchanged, the privacy scan over ab76df2..HEAD, the tree at the end.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output; every line the script prints begins "# ". A check
+#     # prints "# <what>: as-expected" or "# <what>: no"; a control "# control:
+#     # <what>: ..."; "# FINDING: ..." is a result to report, not a failure of the
+#     # script; "# info: ..." gates nothing. The roots <run>, <phase>, <repo>,
+#     # <stage>, <dest> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GIT_PAGER=cat
+#     
+#     USAGE="usage: RUN_DIR=<run> m11p6-p3-run.sh record <head> <stage> <dest>"
+#     [ "$#" -eq 4 ] && [ "$1" = record ] || { echo "$USAGE" >&2; exit 2; }
+#     HEAD_ARG=$2
+#     STAGE=$(readlink -f "$3")
+#     [ -d "$STAGE" ] || { echo "the stage is not a directory" >&2; exit 2; }
+#     DEST=$(readlink -m "$4")
+#     [ ! -e "$DEST" ] || { echo "the destination exists; it is written once" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p6-p3
+#     RUN=${RUN_DIR:?RUN_DIR names the run directory}
+#     [ ! -e "$RUN" ] || { echo "the run directory exists; each is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN STAGE DEST
+#     SELF=$(readlink -f "$0")
+#     readonly ZIP="$STAGE.zip"
+#     readonly STAGE_NAME=${STAGE##*/}
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE=ab76df23b699c0405d0ea604e62a1b084e582677
+#     readonly AT='@'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     readonly WINUSER_RE='[A-Za-z]:\\+(Users|Documents and Settings)\\'
+#     readonly DOC_SUBJECT="M11 part 6 P3: commit planning docs (0066 ruling E, P2 verification, P3 steps, ruling F; ROADMAP)"
+#     readonly DOC_FILES="ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md "
+#     readonly GN="ROADMAP.md 6e2a753a8cf19fa7fd409e879e0cf737248fa46741d63b120f124ffcaf0192c2|specs/0066-excel-check-and-release-0-3-0.md afbd524da29ebb870ed3f1cb2847e296db1d372b00a915df64f7ec5398a52028"
+#     # Ruling F's table: the seven files brought back.
+#     readonly BACK=(
+#       "results-read11.txt 65c88c90bfe62461c27ec6cb652cdbe1da29b6cda461df0df69a74220dd98926"
+#       "results-excel11.txt b8bd1abc5b44bfeeb47e519ec7d44860439260fea029a9bd03b9d120311558f3"
+#       "cycles-read11.txt 34e03d285176fe4f93982c8163fc8c7da0a38d4c91389cd2dc5905dfa0425e29"
+#       "cycles-excel11.txt 05256956ab564a52a5a89930e5a8b991aa5c807135ceb827deab8880e58a4dac"
+#       "machine-read11.txt 459f9811c5cbdb61dd39e917c753e90ff5753c3b8beda59f1317e1a0ee33d47c"
+#       "machine-excel11.txt b0c4b97e600191d65849a32ade94d079c44c7d719347e53ef746a252b6d8b3bc"
+#       "checklist-filled.txt a9015184934600e2b53f658474660be53343f1ec9ccf85b95cdd02117059ff7f"
+#     )
+#     # The stage's tables and the P2 record's copies of them.
+#     readonly TABLES="manifest.tsv:stage-manifest.txt cases.tsv:stage-cases.txt edits.tsv:stage-edits.txt carried.tsv:stage-carried.txt results-emend.txt:stage-results-emend.txt checklist.txt:stage-checklist.txt"
+#     # Planning's figures (ruling F's text), as the comparison prints them.
+#     readonly CLASSES="same_double digits_15 same differ_value differ_kind missing error not_calculated control_differ recalc_differ pre_differ array refused after_pre_differ eye"
+#     readonly WANT_EXCEL="rows 1341|same_double 511|digits_15 125|same 9|differ_value 3|differ_kind 4|missing 2|error 614|not_calculated 5|control_differ 0|recalc_differ 0|pre_differ 25|array 0|refused 10|after_pre_differ 28|eye 5|gate 653"
+#     readonly WANT_READ="rows 1003|same_double 360|digits_15 0|same 13|differ_value 0|differ_kind 0|missing 0|error 614|not_calculated 0|control_differ 0|recalc_differ 0|pre_differ 0|array 0|refused 11|after_pre_differ 0|eye 5|gate 0"
+#     readonly ROWS_NAME=rows-set11.txt
+#     EMDASH=$(printf '\342\200\224')
+#     readonly EMDASH
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local desc=$1; shift; if "$@"; then ok "$desc"; else bad "$desc"; fi; }
+#     accept() { local desc=$1; shift; if "$@"; then ok "control: $desc"; else bad "control: $desc"; fi; }
+#     not() { ! "$@"; }
+#     same() { [ "$1" = "$2" ]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     sha_of() { if [ -f "$1" ]; then sha256sum <"$1" | cut -d' ' -f1; else echo missing; fi; }
+#     # Bytes outside tab, LF, CR and printable ASCII.
+#     nonascii_bytes() { tr -d '\t\n\r -~' <"$1" | wc -c | tr -d ' '; }
+#     cr_bytes() { tr -cd '\r' <"$1" | wc -c | tr -d ' '; }
+#     text_clean() {
+#       [ "$(nonascii_bytes "$1")" = 0 ] && ! grep -q -F "$EMDASH" "$1" && ! grep -q -F "/home/" "$1" &&
+#         ! grep -q -E "$WINUSER_RE" "$1" && ! grep -q -E "$EMAIL_RE" "$1"
+#     }
+#     trailers_ok() {
+#       [ "$(grep -c '^Co-Authored-By:' "$1")" = 1 ] &&
+#         [ "$(grep -c '^Claude-Session:' "$1")" = 0 ] &&
+#         [ "$(sed -e '/^$/d' "$1" | tail -n 1)" = "$COAUTH" ]
+#     }
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     # fig <printed file> <source> <key>: the figure the comparison printed.
+#     fig() {
+#       grep "^$2 rows " "$1" | sed -e "s/^$2 //" -e 's/; /\n/g' -e 's/, /\n/g' | awk -v k="$3" '$1 == k { print $2 }'
+#     }
+#     # figs_match <printed file> <source> <want>: every figure as wanted, and no other key.
+#     figs_match() {
+#       local printed=$1 src=$2 want=$3 pair key val n
+#       n=$(grep "^$src rows " "$printed" | sed -e "s/^$src //" -e 's/; /\n/g' -e 's/, /\n/g' | grep -c .)
+#       [ "$n" = 17 ] || return 1
+#       IFS='|' read -r -a pairs <<<"$want"
+#       for pair in "${pairs[@]}"; do
+#         key=${pair% *}; val=${pair#* }
+#         [ "$(fig "$printed" "$src" "$key")" = "$val" ] || return 1
+#       done
+#     }
+#     # The stage's listing: every file's sha256 and relative path, sorted.
+#     listing() { (cd "$STAGE" && find . -type f -printf '%P\n' | sort | while IFS= read -r p; do printf '%s  %s\n' "$(sha256sum <"$p" | cut -d' ' -f1)" "$p"; done); }
+#     
+#     header() {
+#       note "M11 part 6 P3, run log (specs/0066-excel-check-and-release-0-3-0.md, P3, ruling F)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <run> stands for this run's directory under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m11p6-p3"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <stage> stands for the stage directory $STAGE_NAME under the corpus's work directory; its zip is <stage>.zip"
+#       note "root: <dest> stands for the directory the record's files are written in"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p3-run.sh record $HEAD_ARG <stage> <dest>"
+#       case "$DEST" in
+#         "$REPO"/*) note "info: <dest> is <repo>/${DEST#"$REPO"/}" ;;
+#         "$RUN"/*) note "info: <dest> is <run>/${DEST#"$RUN"/}" ;;
+#         *) note "info: <dest> is outside <repo> and <run>" ;;
+#       esac
+#       note "script sha256: $(sha_of "$SELF")"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       run "$RUN/toolchain" bash -c 'python3 --version; git --version'
+#       SHOW="df -BG --output=avail <home>"
+#       run "$RUN/df" df -BG --output=avail "$HOME"
+#       note "info: this phase builds nothing; no cargo command runs"
+#     }
+#     
+#     commits() {
+#       note "## HEAD and the doc commit on ab76df2"
+#       TOP=$(git rev-parse --verify "$HEAD_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       check "HEAD is the argument" same "$(git rev-parse HEAD)" "$TOP"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       run "$RUN/range" git log --format='%H %P %s' "$BASE..$TOP"
+#       check "one commit on ab76df2, its parent ab76df2" same "$(cat "$RUN/range")" "$TOP $BASE $DOC_SUBJECT"
+#       git show -s --format=%B "$TOP" >"$RUN/msg"
+#       run "$RUN/files" git diff-tree --no-commit-id --name-only -r "$TOP"
+#       check "the doc commit touches the two docs alone" same "$(tr '\n' ' ' <"$RUN/files")" "$DOC_FILES"
+#       local pair f h
+#       IFS='|' read -r -a pairs <<<"$GN"
+#       for pair in "${pairs[@]}"; do
+#         f=${pair% *}; h=${pair#* }
+#         check "$f at HEAD has the brief's sha256 $h" same "$(git show "$TOP:$f" | sha256sum | cut -d' ' -f1)" "$h"
+#         check "the message names $f's sha256 (rule GN)" gn_ok "$TOP" "$f"
+#       done
+#       check "the message ends with the Co-Authored-By line alone" trailers_ok "$RUN/msg"
+#       check "the message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg")" 0
+#       check "<dest> does not exist at the start" not test -e "$DEST"
+#     }
+#     
+#     stage_run() {
+#       note "## the stage, its zip, the files brought back"
+#       listing >"$RUN/stage-before"
+#       note "info: the stage holds $(wc -l <"$RUN/stage-before") files"
+#       SHOW="python3 -I -B -c '<the zip check>' <stage>.zip <stage>"
+#       run "$RUN/zipcheck" python3 -I -B -c '
+#     import sys, zipfile, os
+#     z = zipfile.ZipFile(sys.argv[1]); root = sys.argv[2]; name = os.path.basename(root)
+#     n = same = 0
+#     names = []
+#     for i in z.infolist():
+#         if i.is_dir(): continue
+#         n += 1
+#         rel = i.filename[len(name) + 1:] if i.filename.startswith(name + "/") else None
+#         names.append(rel)
+#         if rel is not None and os.path.isfile(os.path.join(root, rel)):
+#             with open(os.path.join(root, rel), "rb") as f:
+#                 same += f.read() == z.read(i)
+#     print("entries %d; under %s/: %d; entries whose bytes are the stage file'"'"'s: %d; testzip: %s" % (n, name, sum(r is not None for r in names), same, "ok" if z.testzip() is None else "bad"))
+#     for r in sorted(r for r in names if r is not None): print("entry " + r)
+#     ' "$ZIP" "$STAGE"
+#       local nz
+#       nz=$(grep -c '^entry ' "$RUN/zipcheck")
+#       check "every zip entry is under the stage's name and is the stage file, byte for byte; the zip tests clean" same "$(head -n 1 "$RUN/zipcheck")" "entries $nz; under $STAGE_NAME/: $nz; entries whose bytes are the stage file's: $nz; testzip: ok"
+#       check "the zip holds 64 entries (P2's stage)" same "$nz" 64
+#       { sed -n 's/^entry //p' "$RUN/zipcheck"; for e in "${BACK[@]}"; do echo "${e%% *}"; done; } | sort >"$RUN/want-names"
+#       cut -c67- "$RUN/stage-before" >"$RUN/have-names"
+#       check "the stage holds the zip's files and the seven brought back, nothing else" cmp -s "$RUN/want-names" "$RUN/have-names"
+#       local e f h
+#       for e in "${BACK[@]}"; do
+#         f=${e%% *}; h=${e#* }
+#         check "$f has ruling F's sha256 $h" same "$(sha_of "$STAGE/$f")" "$h"
+#       done
+#       mkdir -p "$RUN/planted"
+#       cp "$STAGE/checklist-filled.txt" "$RUN/planted/checklist-filled.txt"
+#       printf 'x' >>"$RUN/planted/checklist-filled.txt"
+#       accept "a copy of checklist-filled.txt with one byte added fails the same hash check" not same "$(sha_of "$RUN/planted/checklist-filled.txt")" "${BACK[6]#* }"
+#       local t s r
+#       for t in $TABLES; do
+#         s=${t%%:*}; r=${t#*:}
+#         check "the stage's $s is records/logs/m11p6-p2/$r at HEAD, byte for byte" same "$(sha_of "$STAGE/$s")" "$(git show "$TOP:records/logs/m11p6-p2/$r" | sha256sum | cut -d' ' -f1)"
+#       done
+#       for s in excel-check-compare.py excel-check-open.ps1; do
+#         check "the stage's $s is scripts/$s at HEAD" same "$(sha_of "$STAGE/$s")" "$(git show "$TOP:scripts/$s" | sha256sum | cut -d' ' -f1)"
+#       done
+#       note "## each file brought back"
+#       for e in "${BACK[@]}"; do
+#         f=${e%% *}
+#         note "info: $f: $(bytes_of "$STAGE/$f") bytes, $(wc -l <"$STAGE/$f" | tr -d ' ') lines, $(cr_bytes "$STAGE/$f") CR bytes"
+#         check "$f: ASCII but for CR, no U+2014, no home path, no Windows user path, no address" text_clean "$STAGE/$f"
+#       done
+#       for f in results-read11.txt results-excel11.txt; do
+#         check "$f's header is the opener's" same "$(head -n 1 "$STAGE/$f" | tr -d '\r')" "$(printf 'case\tfile\tsheet\tcell\tphase\tkind\tvalue\tformula\tformula2\thasarray\thasspill\tmessage')"
+#       done
+#       for f in machine-read11.txt machine-excel11.txt cycles-read11.txt cycles-excel11.txt checklist-filled.txt; do
+#         SHOW="cat <stage>/$f"
+#         run "$RUN/show-$f" cat "$STAGE/$f"
+#       done
+#     }
+#     
+#     copy_run() {
+#       note "## the seven files into <dest>"
+#       mkdir -p "$DEST" || { bad "<dest> is made"; return 1; }
+#       local e f h
+#       for e in "${BACK[@]}"; do
+#         f=${e%% *}; h=${e#* }
+#         cp "$STAGE/$f" "$DEST/$f"
+#         check "<dest>/$f has ruling F's sha256" same "$(sha_of "$DEST/$f")" "$h"
+#       done
+#     }
+#     
+#     compare_run() {
+#       note "## the comparison's own test and its controls"
+#       SHOW="python3 -I -B scripts/excel-check-compare-test.py"
+#       run "$RUN/test-compare" python3 -I -B scripts/excel-check-compare-test.py
+#       check "the comparison's test exits 0, PASS, 46 ok and no FAIL" same "$RC $(tail -n 1 "$RUN/test-compare") $(grep -c '^ok ' "$RUN/test-compare") $(grep -c '^FAIL ' "$RUN/test-compare")" "0 excel-check-compare-test: PASS 46 0"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11-controls <stage>/results-emend.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv"
+#       run "$RUN/controls" python3 -I -B scripts/excel-check-compare.py set11-controls "$STAGE/results-emend.txt" --manifest "$STAGE/manifest.tsv" --cases "$STAGE/cases.tsv"
+#       check "set11-controls exits 0 with eight controls, each yes" same "$RC $(grep -c '^control [1-8] .*: yes$' "$RUN/controls") $(grep -c ': no$' "$RUN/controls")" "0 8 0"
+#       note "## the comparison, mode set11, from the tree at HEAD"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11 <stage>/results-emend.txt <stage>/results-excel11.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv --out <dest>/$ROWS_NAME --read11 <stage>/results-read11.txt"
+#       run "$RUN/compare" python3 -I -B scripts/excel-check-compare.py set11 "$STAGE/results-emend.txt" "$STAGE/results-excel11.txt" --manifest "$STAGE/manifest.tsv" --cases "$STAGE/cases.tsv" --out "$DEST/$ROWS_NAME" --read11 "$STAGE/results-read11.txt"
+#       check "the comparison exits 0 and prints two lines" same "$RC $(wc -l <"$RUN/compare" | tr -d ' ')" "0 2"
+#       local pair key val
+#       IFS='|' read -r -a pairs <<<"$WANT_EXCEL"
+#       for pair in "${pairs[@]}"; do
+#         key=${pair% *}; val=${pair#* }
+#         check "excel11 $key $val (ruling F)" same "$(fig "$RUN/compare" excel11 "$key")" "$val"
+#       done
+#       IFS='|' read -r -a pairs <<<"$WANT_READ"
+#       for pair in "${pairs[@]}"; do
+#         key=${pair% *}; val=${pair#* }
+#         check "read11 $key $val (ruling F)" same "$(fig "$RUN/compare" read11 "$key")" "$val"
+#       done
+#       check "each line holds rows, the fifteen classes and gate, no other key" eval 'figs_match "$RUN/compare" excel11 "$WANT_EXCEL" && figs_match "$RUN/compare" read11 "$WANT_READ"'
+#       # Control: the same assertion over a results file with one agreeing row removed.
+#       mkdir -p "$RUN/planted-compare"
+#       awk -v skip=0 'NR > 1 && skip == 0 && $0 ~ /^R/ && $6 == "n" { skip = 1; next } { print }' FS='\t' "$STAGE/results-excel11.txt" >"$RUN/planted-compare/results-excel11.txt"
+#       SHOW="python3 -I -B scripts/excel-check-compare.py set11 <stage>/results-emend.txt <run>/planted-compare/results-excel11.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv --out <run>/planted-compare/rows.txt --read11 <stage>/results-read11.txt"
+#       run "$RUN/planted-compare/printed" python3 -I -B scripts/excel-check-compare.py set11 "$STAGE/results-emend.txt" "$RUN/planted-compare/results-excel11.txt" --manifest "$STAGE/manifest.tsv" --cases "$STAGE/cases.tsv" --out "$RUN/planted-compare/rows.txt" --read11 "$STAGE/results-read11.txt"
+#       accept "a copy of results-excel11.txt with one number row removed: $(( $(wc -l <"$STAGE/results-excel11.txt") - $(wc -l <"$RUN/planted-compare/results-excel11.txt") )) line fewer, and the figure assertion fails on it" eval '[ "$(( $(wc -l <"$STAGE/results-excel11.txt") - $(wc -l <"$RUN/planted-compare/results-excel11.txt") ))" = 1 ] && ! figs_match "$RUN/planted-compare/printed" excel11 "$WANT_EXCEL"'
+#       note "## the rows file"
+#       local rows=$DEST/$ROWS_NAME
+#       note "info: <dest>/$ROWS_NAME: $(bytes_of "$rows") bytes, sha256 $(sha_of "$rows")"
+#       check "the rows file holds a header and 1341 + 1003 rows" same "$(wc -l <"$rows" | tr -d ' ')" 2345
+#       check "its header is set11's" same "$(head -n 1 "$rows")" "$(printf 'source\tcase\titem\tfile\tsheet\tcell\tphase\tclass\tgate\temend_kind\temend_value\temend_class\texcel_kind\texcel_value\texcel_formula\texcel_formula2\tnote')"
+#       check "<dest>/$ROWS_NAME: ASCII, no U+2014, no home path, no Windows user path, no address" text_clean "$rows"
+#       awk -F '\t' 'NR > 1 { c[$1 " " $8]++; if ($9 == "yes") g[$1]++; n[$1]++ } END { for (k in c) print k, c[k]; for (s in n) print s, "rows", n[s]; for (s in n) print s, "gate", g[s] + 0 }' "$rows" | sort >"$RUN/recount"
+#       SHOW="awk '<count rows by source and class, and gate yes>' <dest>/$ROWS_NAME | sort"
+#       run "$RUN/recount-shown" cat "$RUN/recount"
+#       local src k want
+#       for src in excel11 read11; do
+#         for k in rows $CLASSES gate; do
+#           want=$(fig "$RUN/compare" "$src" "$k")
+#           check "the rows file's $src $k is the printed $want" same "$(awk -v s="$src" -v k="$k" '$1 == s && $2 == k { print $3 }' "$RUN/recount")" "$( [ "$want" = 0 ] && [ "$k" != rows ] && [ "$k" != gate ] && echo "" || echo "$want")"
+#         done
+#       done
+#       note "## the excel11 rows outside same_double, digits_15, same and error, in full"
+#       SHOW="awk -F '\\t' '\$1 == \"excel11\" && \$8 !~ /^(same_double|digits_15|same|error)\$/' <dest>/$ROWS_NAME"
+#       run "$RUN/apart" awk -F '\t' '$1 == "excel11" && $8 !~ /^(same_double|digits_15|same|error)$/' "$rows"
+#       check "they are 3 + 4 + 2 + 5 + 25 + 10 + 28 + 5 = 82 rows" same "$(wc -l <"$RUN/apart" | tr -d ' ')" 82
+#       note "## the read11 rows outside same_double and same and error, in full"
+#       SHOW="awk -F '\\t' '\$1 == \"read11\" && \$8 !~ /^(same_double|same|error)\$/' <dest>/$ROWS_NAME"
+#       run "$RUN/apart-read" awk -F '\t' '$1 == "read11" && $8 !~ /^(same_double|same|error)$/' "$rows"
+#       check "they are 11 + 5 = 16 rows" same "$(wc -l <"$RUN/apart-read" | tr -d ' ')" 16
+#       note "## the error rows by source, file and note"
+#       SHOW="awk -F '\\t' '\$8 == \"error\" { print \$1, \$4, \$17 }' <dest>/$ROWS_NAME | sort | uniq -c"
+#       run "$RUN/errors" bash -c 'awk -F "\t" '"'"'$8 == "error" { print $1 "\t" $4 "\t" $17 }'"'"' "$1" | sort | uniq -c' _ "$rows"
+#       check "error rows: functions.xlsx 448 and rules.xlsx 166 in each source, no other file" same "$(awk -F '\t' '$8 == "error" { c[$1 " " $4]++ } END { for (k in c) print k, c[k] }' "$rows" | sort | tr '\n' ' ')" "excel11 functions.xlsx 448 excel11 rules.xlsx 166 read11 functions.xlsx 448 read11 rules.xlsx 166 "
+#     }
+#     
+#     scans() {
+#       note "## the end: the stage, the privacy scan over ab76df2..HEAD, the tree"
+#       listing >"$RUN/stage-after"
+#       check "the stage is unchanged, file by file" cmp -s "$RUN/stage-before" "$RUN/stage-after"
+#       SHOW="scripts/privacy.sh --range ab76df2..HEAD"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE..$TOP"
+#       check "the privacy scan exits 0 and prints PASS privacy" same "$RC:$(tail -n 1 "$RUN/privacy")" "0:PASS privacy"
+#       check "it scanned 1 commit with 0 findings" grep -q -E '^privacy: 1 commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$' "$RUN/privacy"
+#       SHOW="git grep -c -F '<U+2014>' HEAD"
+#       run "$RUN/emdash" git grep -c -F "$EMDASH" "$TOP"
+#       check "the tree at HEAD holds no U+2014 (exit 1, no output)" same "$RC:$(bytes_of "$RUN/emdash")" "1:0"
+#       run "$RUN/status-end" git status --porcelain
+#       case "$DEST" in
+#         "$REPO"/*) check "the tree at the end: <dest> alone is new" same "$(cat "$RUN/status-end")" "?? ${DEST#"$REPO"/}/" ;;
+#         *) check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status-end")" 0 ;;
+#       esac
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$TOP"
+#       check "no target directory was made under <run>" not test -e "$RUN/target"
+#       SHOW="ls <dest>"
+#       run "$RUN/dest-list" ls "$DEST"
+#       check "<dest> holds the seven files and the rows file" same "$(tr '\n' ' ' <"$RUN/dest-list")" "checklist-filled.txt cycles-excel11.txt cycles-read11.txt machine-excel11.txt machine-read11.txt results-excel11.txt results-read11.txt $ROWS_NAME "
+#     }
+#     
+#     main() {
+#       header
+#       commits || return 1
+#       stage_run
+#       copy_run || return 1
+#       compare_run
+#       scans
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$DEST#<dest>#g" -e "s#$RUN#<run>#g" -e "s#$STAGE#<stage>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     exit "${PIPESTATUS[0]}"
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+$ bash -c python3 --version; git --version
+Python 3.14.4
+git version 2.53.0
+$ df -BG --output=avail <home>
+Avail
+ 165G
+# info: this phase builds nothing; no cargo command runs
+# ## HEAD and the doc commit on ab76df2
+# HEAD is the argument: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+$ git log --format=%H %P %s ab76df23b699c0405d0ea604e62a1b084e582677..01d08930bc1b623cccb4169716fd5d9bd49fd496
+01d08930bc1b623cccb4169716fd5d9bd49fd496 ab76df23b699c0405d0ea604e62a1b084e582677 M11 part 6 P3: commit planning docs (0066 ruling E, P2 verification, P3 steps, ruling F; ROADMAP)
+# one commit on ab76df2, its parent ab76df2: as-expected
+$ git diff-tree --no-commit-id --name-only -r 01d08930bc1b623cccb4169716fd5d9bd49fd496
+ROADMAP.md
+specs/0066-excel-check-and-release-0-3-0.md
+# the doc commit touches the two docs alone: as-expected
+# ROADMAP.md at HEAD has the brief's sha256 6e2a753a8cf19fa7fd409e879e0cf737248fa46741d63b120f124ffcaf0192c2: as-expected
+# the message names ROADMAP.md's sha256 (rule GN): as-expected
+# specs/0066-excel-check-and-release-0-3-0.md at HEAD has the brief's sha256 afbd524da29ebb870ed3f1cb2847e296db1d372b00a915df64f7ec5398a52028: as-expected
+# the message names specs/0066-excel-check-and-release-0-3-0.md's sha256 (rule GN): as-expected
+# the message ends with the Co-Authored-By line alone: as-expected
+# the message: no non-ASCII byte: as-expected
+# <dest> does not exist at the start: as-expected
+# ## the stage, its zip, the files brought back
+# info: the stage holds 71 files
+$ python3 -I -B -c '<the zip check>' <stage>.zip <stage>
+entries 64; under excel-check-m11-2026-12-14/: 64; entries whose bytes are the stage file's: 64; testzip: ok
+entry carried.tsv
+entry cases.tsv
+entry checklist.txt
+entry edits.tsv
+entry excel-check-compare.py
+entry excel-check-open.ps1
+entry files/input/cycle-R79c.xlsx
+entry files/input/cycle-R79d.xlsx
+entry files/input/cycle-R79f.xlsx
+entry files/input/eye-R38c.xlsx
+entry files/input/eye-R68.xlsx
+entry files/input/eye-R86-error.xlsx
+entry files/input/eye-R86-number.xlsx
+entry files/input/eye-R9.xlsx
+entry files/input/functions-1904.xlsx
+entry files/input/functions.xlsx
+entry files/input/names-tables.xlsx
+entry files/input/prompt-R82.xlsx
+entry files/input/prompt-R83.xlsx
+entry files/input/recalc-R77.xlsx
+entry files/input/recalc-R78.xlsx
+entry files/input/recalc-R79.xlsx
+entry files/input/recalc-R80.xlsx
+entry files/input/recalc-R81.xlsx
+entry files/input/recalc-R84.xlsx
+entry files/input/recalc-chain-dropped.xlsx
+entry files/input/recalc-chain.xlsx
+entry files/input/recalc-cycle.xlsx
+entry files/input/recalc-name.xlsx
+entry files/input/recalc-nocache.xlsx
+entry files/input/recalc-shared.xlsx
+entry files/input/recalc-table.xlsx
+entry files/input/rules-filter.xlsx
+entry files/input/rules.xlsx
+entry files/output/cycle-R79c.xlsx
+entry files/output/cycle-R79d.xlsx
+entry files/output/cycle-R79f.xlsx
+entry files/output/eye-R38c.xlsx
+entry files/output/eye-R68.xlsx
+entry files/output/eye-R86-error.xlsx
+entry files/output/eye-R86-number.xlsx
+entry files/output/eye-R9.xlsx
+entry files/output/functions-1904.xlsx
+entry files/output/functions.xlsx
+entry files/output/names-tables.xlsx
+entry files/output/prompt-R82.xlsx
+entry files/output/prompt-R83.xlsx
+entry files/output/recalc-R77.xlsx
+entry files/output/recalc-R78.xlsx
+entry files/output/recalc-R79.xlsx
+entry files/output/recalc-R80.xlsx
+entry files/output/recalc-R81.xlsx
+entry files/output/recalc-R84.xlsx
+entry files/output/recalc-chain-dropped.xlsx
+entry files/output/recalc-chain.xlsx
+entry files/output/recalc-cycle.xlsx
+entry files/output/recalc-name.xlsx
+entry files/output/recalc-nocache.xlsx
+entry files/output/recalc-shared.xlsx
+entry files/output/recalc-table.xlsx
+entry files/output/rules-filter.xlsx
+entry files/output/rules.xlsx
+entry manifest.tsv
+entry results-emend.txt
+# every zip entry is under the stage's name and is the stage file, byte for byte; the zip tests clean: as-expected
+# the zip holds 64 entries (P2's stage): as-expected
+# the stage holds the zip's files and the seven brought back, nothing else: as-expected
+# results-read11.txt has ruling F's sha256 65c88c90bfe62461c27ec6cb652cdbe1da29b6cda461df0df69a74220dd98926: as-expected
+# results-excel11.txt has ruling F's sha256 b8bd1abc5b44bfeeb47e519ec7d44860439260fea029a9bd03b9d120311558f3: as-expected
+# cycles-read11.txt has ruling F's sha256 34e03d285176fe4f93982c8163fc8c7da0a38d4c91389cd2dc5905dfa0425e29: as-expected
+# cycles-excel11.txt has ruling F's sha256 05256956ab564a52a5a89930e5a8b991aa5c807135ceb827deab8880e58a4dac: as-expected
+# machine-read11.txt has ruling F's sha256 459f9811c5cbdb61dd39e917c753e90ff5753c3b8beda59f1317e1a0ee33d47c: as-expected
+# machine-excel11.txt has ruling F's sha256 b0c4b97e600191d65849a32ade94d079c44c7d719347e53ef746a252b6d8b3bc: as-expected
+# checklist-filled.txt has ruling F's sha256 a9015184934600e2b53f658474660be53343f1ec9ccf85b95cdd02117059ff7f: as-expected
+# control: a copy of checklist-filled.txt with one byte added fails the same hash check: as-expected
+# the stage's manifest.tsv is records/logs/m11p6-p2/stage-manifest.txt at HEAD, byte for byte: as-expected
+# the stage's cases.tsv is records/logs/m11p6-p2/stage-cases.txt at HEAD, byte for byte: as-expected
+# the stage's edits.tsv is records/logs/m11p6-p2/stage-edits.txt at HEAD, byte for byte: as-expected
+# the stage's carried.tsv is records/logs/m11p6-p2/stage-carried.txt at HEAD, byte for byte: as-expected
+# the stage's results-emend.txt is records/logs/m11p6-p2/stage-results-emend.txt at HEAD, byte for byte: as-expected
+# the stage's checklist.txt is records/logs/m11p6-p2/stage-checklist.txt at HEAD, byte for byte: as-expected
+# the stage's excel-check-compare.py is scripts/excel-check-compare.py at HEAD: as-expected
+# the stage's excel-check-open.ps1 is scripts/excel-check-open.ps1 at HEAD: as-expected
+# ## each file brought back
+# info: results-read11.txt: 102093 bytes, 1004 lines, 1004 CR bytes
+# results-read11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: results-excel11.txt: 132047 bytes, 1342 lines, 1342 CR bytes
+# results-excel11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: cycles-read11.txt: 95 bytes, 4 lines, 4 CR bytes
+# cycles-read11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: cycles-excel11.txt: 101 bytes, 4 lines, 4 CR bytes
+# cycles-excel11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: machine-read11.txt: 204 bytes, 10 lines, 10 CR bytes
+# machine-read11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: machine-excel11.txt: 205 bytes, 10 lines, 10 CR bytes
+# machine-excel11.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# info: checklist-filled.txt: 3575 bytes, 36 lines, 0 CR bytes
+# checklist-filled.txt: ASCII but for CR, no U+2014, no home path, no Windows user path, no address: as-expected
+# results-read11.txt's header is the opener's: as-expected
+# results-excel11.txt's header is the opener's: as-expected
+$ cat <stage>/machine-read11.txt
+version	16.0
+build	17932
+os	Windows (64-bit) NT 10.00
+culture	en-US
+system_locale	en-US
+decimal_separator	.
+list_separator	,
+iteration	False
+calculation_found	xlCalculationAutomatic
+mode	read11
+$ cat <stage>/machine-excel11.txt
+version	16.0
+build	17932
+os	Windows (64-bit) NT 10.00
+culture	en-US
+system_locale	en-US
+decimal_separator	.
+list_separator	,
+iteration	False
+calculation_found	xlCalculationAutomatic
+mode	excel11
+$ cat <stage>/cycles-read11.txt
+file	sheet	address
+cycle-R79c.xlsx	Sheet1	
+cycle-R79d.xlsx	Sheet1	
+cycle-R79f.xlsx	Sheet1	
+$ cat <stage>/cycles-excel11.txt
+file	sheet	address
+cycle-R79c.xlsx	Sheet1	C5
+cycle-R79d.xlsx	Sheet1	A1
+cycle-R79f.xlsx	Sheet1	A3
+$ cat <stage>/checklist-filled.txt
+eye-R9.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R38c.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R86-error.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R86-number.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R68.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Feature: AutoFilter from /xl/tables/table1.xml part (Table)
+Removed Feature: Table from /xl/tables/table1.xml part (Table)"
+cycle-R79c.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "transcribe this so i can copy and paste
+
+There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+cycle-R79d.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "transcribe this so i can copy and paste
+
+There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+cycle-R79f.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "transcribe this so i can copy and paste
+
+There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+prompt-R82.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? no prompt
+prompt-R83.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? no prompt
+machine: machine-read11.txt and machine-excel11.txt were written and each says Iteration False: yes
+every file: any repair prompt on a file outside the eye, cycle and prompt groups (name the file and the mode): functions.xlsx, "Removed Records: Formula from /xl/worksheets/sheet38.xml part
+Removed Records: Formula from /xl/worksheets/sheet48.xml part
+Removed Records: Formula from /xl/worksheets/sheet51.xml part
+Removed Records: Formula from /xl/worksheets/sheet66.xml part"
+rules.xlsx, "Removed Records: Formula from /xl/worksheets/sheet14.xml part
+Removed Records: Formula from /xl/worksheets/sheet16.xml part
+Removed Records: Formula from /xl/worksheets/sheet17.xml part
+Removed Records: Formula from /xl/worksheets/sheet28.xml part
+Removed Records: Formula from /xl/worksheets/sheet37.xml part
+Removed Records: Formula from /xl/worksheets/sheet63.xml part"
+
+read11: did any output calculate on open although calculation was manual (name it) ____
+# ## the seven files into <dest>
+# <dest>/results-read11.txt has ruling F's sha256: as-expected
+# <dest>/results-excel11.txt has ruling F's sha256: as-expected
+# <dest>/cycles-read11.txt has ruling F's sha256: as-expected
+# <dest>/cycles-excel11.txt has ruling F's sha256: as-expected
+# <dest>/machine-read11.txt has ruling F's sha256: as-expected
+# <dest>/machine-excel11.txt has ruling F's sha256: as-expected
+# <dest>/checklist-filled.txt has ruling F's sha256: as-expected
+# ## the comparison's own test and its controls
+$ python3 -I -B scripts/excel-check-compare-test.py
+ok the comparison exits 0 (CRLF input, as PowerShell writes)
+ok it prints the counts: 'rows 10; equal 2, differs 4, missing 2, error 2'
+ok a header and ten rows
+ok an equal cell is equal
+ok a text that differs differs
+ok a shown value alone that differs differs
+ok a width wider than Excel's fit: +1.25 digits
+ok a width narrower than Excel's fit: -1.25 digits
+ok an equal width is equal, 0.00 digits
+ok an item in the read file alone is missing
+ok an item in the excel file alone is missing
+ok an open-error is an error
+ok a read-error is an error
+ok the excel file's extra item comes last
+ok refused, exit 2, nothing written: another header
+ok refused, exit 2, nothing written: a line with another number of fields
+ok refused, exit 2, nothing written: an item named twice
+ok refused, exit 2, nothing written: a width that is not a number
+ok refused, exit 2: an existing --out
+ok set11 exits 0
+ok set11 Ca post is control_differ
+ok set11 Fa post is same_double
+ok set11 Fb post is same_double
+ok set11 Fc post is digits_15
+ok set11 Fd post is differ_value
+ok set11 Fe post is same
+ok set11 Ff post is differ_kind
+ok set11 Fg post is array
+ok set11 Fh post is not_calculated
+ok set11 Fi post is missing
+ok set11 Ga post is after_pre_differ
+ok set11 Ga pre is pre_differ
+ok set11 Gb post is after_pre_differ
+ok set11 Gb pre is same_double
+ok set11 Ha post is recalc_differ
+ok set11 Ha pre is same_double
+ok set11 Ra post is refused
+ok set11 Ya post is eye
+ok set11 Zz post is missing
+ok set11 an after_pre_differ row names its cause
+ok set11 gates as C 8 gives
+ok set11 a read11 difference is recorded and gates nothing
+ok set11 prints the gate count
+ok set11-controls catches its eight controls
+ok set11 refused, exit 2: an existing --out
+ok set11 refused, exit 2, nothing written: a manifest without # set m11
+excel-check-compare-test: PASS
+# the comparison's test exits 0, PASS, 46 ok and no FAIL: as-expected
+$ python3 -I -B scripts/excel-check-compare.py set11-controls <stage>/results-emend.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv
+control 1 a number moved in its 14th digit: yes
+control 2 a number moved in its 16th digit: yes
+control 3 a number turned into its text: yes
+control 4 a line removed: yes
+control 5 a line marked HasSpill: yes
+control 6 a control cell changed: yes
+control 7 a cell left at the sentinel: yes
+control 8 a value before the edit changed: yes
+# set11-controls exits 0 with eight controls, each yes: as-expected
+# ## the comparison, mode set11, from the tree at HEAD
+$ python3 -I -B scripts/excel-check-compare.py set11 <stage>/results-emend.txt <stage>/results-excel11.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv --out <dest>/rows-set11.txt --read11 <stage>/results-read11.txt
+excel11 rows 1341; same_double 511, digits_15 125, same 9, differ_value 3, differ_kind 4, missing 2, error 614, not_calculated 5, control_differ 0, recalc_differ 0, pre_differ 25, array 0, refused 10, after_pre_differ 28, eye 5; gate 653
+read11 rows 1003; same_double 360, digits_15 0, same 13, differ_value 0, differ_kind 0, missing 0, error 614, not_calculated 0, control_differ 0, recalc_differ 0, pre_differ 0, array 0, refused 11, after_pre_differ 0, eye 5; gate 0
+# the comparison exits 0 and prints two lines: as-expected
+# excel11 rows 1341 (ruling F): as-expected
+# excel11 same_double 511 (ruling F): as-expected
+# excel11 digits_15 125 (ruling F): as-expected
+# excel11 same 9 (ruling F): as-expected
+# excel11 differ_value 3 (ruling F): as-expected
+# excel11 differ_kind 4 (ruling F): as-expected
+# excel11 missing 2 (ruling F): as-expected
+# excel11 error 614 (ruling F): as-expected
+# excel11 not_calculated 5 (ruling F): as-expected
+# excel11 control_differ 0 (ruling F): as-expected
+# excel11 recalc_differ 0 (ruling F): as-expected
+# excel11 pre_differ 25 (ruling F): as-expected
+# excel11 array 0 (ruling F): as-expected
+# excel11 refused 10 (ruling F): as-expected
+# excel11 after_pre_differ 28 (ruling F): as-expected
+# excel11 eye 5 (ruling F): as-expected
+# excel11 gate 653 (ruling F): as-expected
+# read11 rows 1003 (ruling F): as-expected
+# read11 same_double 360 (ruling F): as-expected
+# read11 digits_15 0 (ruling F): as-expected
+# read11 same 13 (ruling F): as-expected
+# read11 differ_value 0 (ruling F): as-expected
+# read11 differ_kind 0 (ruling F): as-expected
+# read11 missing 0 (ruling F): as-expected
+# read11 error 614 (ruling F): as-expected
+# read11 not_calculated 0 (ruling F): as-expected
+# read11 control_differ 0 (ruling F): as-expected
+# read11 recalc_differ 0 (ruling F): as-expected
+# read11 pre_differ 0 (ruling F): as-expected
+# read11 array 0 (ruling F): as-expected
+# read11 refused 11 (ruling F): as-expected
+# read11 after_pre_differ 0 (ruling F): as-expected
+# read11 eye 5 (ruling F): as-expected
+# read11 gate 0 (ruling F): as-expected
+# each line holds rows, the fifteen classes and gate, no other key: as-expected
+$ python3 -I -B scripts/excel-check-compare.py set11 <stage>/results-emend.txt <run>/planted-compare/results-excel11.txt --manifest <stage>/manifest.tsv --cases <stage>/cases.tsv --out <run>/planted-compare/rows.txt --read11 <stage>/results-read11.txt
+excel11 rows 1341; same_double 510, digits_15 125, same 9, differ_value 3, differ_kind 4, missing 3, error 614, not_calculated 5, control_differ 0, recalc_differ 0, pre_differ 25, array 0, refused 10, after_pre_differ 28, eye 5; gate 654
+read11 rows 1003; same_double 360, digits_15 0, same 13, differ_value 0, differ_kind 0, missing 0, error 614, not_calculated 0, control_differ 0, recalc_differ 0, pre_differ 0, array 0, refused 11, after_pre_differ 0, eye 5; gate 0
+# control: a copy of results-excel11.txt with one number row removed: 1 line fewer, and the figure assertion fails on it: as-expected
+# ## the rows file
+# info: <dest>/rows-set11.txt: 328325 bytes, sha256 9b7b0c4e7a2b056fb39a09c9109df7c72d1d7420020b8ff2ff290d63a0c1255b
+# the rows file holds a header and 1341 + 1003 rows: as-expected
+# its header is set11's: as-expected
+# <dest>/rows-set11.txt: ASCII, no U+2014, no home path, no Windows user path, no address: as-expected
+$ awk '<count rows by source and class, and gate yes>' <dest>/rows-set11.txt | sort
+excel11 after_pre_differ 28
+excel11 differ_kind 4
+excel11 differ_value 3
+excel11 digits_15 125
+excel11 error 614
+excel11 eye 5
+excel11 gate 653
+excel11 missing 2
+excel11 not_calculated 5
+excel11 pre_differ 25
+excel11 refused 10
+excel11 rows 1341
+excel11 same 9
+excel11 same_double 511
+read11 error 614
+read11 eye 5
+read11 gate 0
+read11 refused 11
+read11 rows 1003
+read11 same 13
+read11 same_double 360
+# the rows file's excel11 rows is the printed 1341: as-expected
+# the rows file's excel11 same_double is the printed 511: as-expected
+# the rows file's excel11 digits_15 is the printed 125: as-expected
+# the rows file's excel11 same is the printed 9: as-expected
+# the rows file's excel11 differ_value is the printed 3: as-expected
+# the rows file's excel11 differ_kind is the printed 4: as-expected
+# the rows file's excel11 missing is the printed 2: as-expected
+# the rows file's excel11 error is the printed 614: as-expected
+# the rows file's excel11 not_calculated is the printed 5: as-expected
+# the rows file's excel11 control_differ is the printed 0: as-expected
+# the rows file's excel11 recalc_differ is the printed 0: as-expected
+# the rows file's excel11 pre_differ is the printed 25: as-expected
+# the rows file's excel11 array is the printed 0: as-expected
+# the rows file's excel11 refused is the printed 10: as-expected
+# the rows file's excel11 after_pre_differ is the printed 28: as-expected
+# the rows file's excel11 eye is the printed 5: as-expected
+# the rows file's excel11 gate is the printed 653: as-expected
+# the rows file's read11 rows is the printed 1003: as-expected
+# the rows file's read11 same_double is the printed 360: as-expected
+# the rows file's read11 digits_15 is the printed 0: as-expected
+# the rows file's read11 same is the printed 13: as-expected
+# the rows file's read11 differ_value is the printed 0: as-expected
+# the rows file's read11 differ_kind is the printed 0: as-expected
+# the rows file's read11 missing is the printed 0: as-expected
+# the rows file's read11 error is the printed 614: as-expected
+# the rows file's read11 not_calculated is the printed 0: as-expected
+# the rows file's read11 control_differ is the printed 0: as-expected
+# the rows file's read11 recalc_differ is the printed 0: as-expected
+# the rows file's read11 pre_differ is the printed 0: as-expected
+# the rows file's read11 array is the printed 0: as-expected
+# the rows file's read11 refused is the printed 11: as-expected
+# the rows file's read11 after_pre_differ is the printed 0: as-expected
+# the rows file's read11 eye is the printed 5: as-expected
+# the rows file's read11 gate is the printed 0: as-expected
+# ## the excel11 rows outside same_double, digits_15, same and error, in full
+$ awk -F '\t' '$1 == "excel11" && $8 !~ /^(same_double|digits_15|same|error)$/' <dest>/rows-set11.txt
+excel11	R63b	R63	names-tables.xlsx	Sheet1	J11	post	refused	no	-		refused:name	n	1	=Nest1	=@Nest1	
+excel11	R65a	R65	names-tables.xlsx	Sheet1	J14	post	refused	no	-		refused:table	n	4	=ROWS(Sales[[#Headers],[#Data]])	=ROWS(Sales[[#Headers],[#Data]])	
+excel11	R66a	R66	names-tables.xlsx	Sheet1	D3	post	differ_value	yes	e	#VALUE!	written	e	#REF!	=#REF!	=#REF!	
+excel11	R71a	R71	names-tables.xlsx	Sheet1	J1	post	differ_kind	yes	n	10.0	written	e	#NAME?	=Y	=@Y	
+excel11	R72a	R72	names-tables.xlsx	Sheet1	F2	post	differ_value	yes	n	4.0	written	n	2	=Dbl	=@Dbl	
+excel11	R41a	R41	names-tables.xlsx	Sheet1	D5	post	differ_kind	yes	s	m	written	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	
+excel11	R41b	R41	names-tables.xlsx	Sheet1	C2	post	differ_kind	yes	s	m	written	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	
+excel11	R67a	R67	names-tables.xlsx	Sheet2	B3	post	differ_value	yes	e	#VALUE!	written	e	#REF!	=#REF!	=#REF!	
+excel11	R71b	R71	names-tables.xlsx	Sheet2	J1	post	differ_kind	yes	n	20.0	written	e	#NAME?	=Y	=@Y	
+excel11	R9x	R9	eye-R9.xlsx	Sheet1	Z1	post	eye	no	-		refused:argument_count	open-error				Unable to get the Open property of the Workbooks class
+excel11	R38cx	R38	eye-R38c.xlsx	Sheet1	Z1	post	eye	no	e	#VALUE!	written	open-error				Unable to get the Open property of the Workbooks class
+excel11	R86ex	R86	eye-R86-error.xlsx	Sheet1	Z1	post	eye	no	-		kept:unparsed	open-error				Unable to get the Open property of the Workbooks class
+excel11	R86nx	R86	eye-R86-number.xlsx	Sheet1	Z1	post	eye	no	e	#NUM!	written	open-error				Unable to get the Open property of the Workbooks class
+excel11	R68a	R68	eye-R68.xlsx	Sheet1	Z1	post	eye	no	e	#REF!	written	open-error				Unable to get the Open property of the Workbooks class
+excel11	R79c	R79	cycle-R79c.xlsx	Sheet1	C5	post	not_calculated	yes	-		refused:cycle	s	not computed	=SUM(C1:C5)	=SUM(C1:C5)	
+excel11	R79d	R79	cycle-R79d.xlsx	Sheet1	A1	post	not_calculated	yes	-		refused:cycle	s	not computed	=B1	=B1	
+excel11	R79d2	R79	cycle-R79d.xlsx	Sheet1	B1	post	not_calculated	yes	-		refused:cycle	s	not computed	=A1	=A1	
+excel11	R79f3	R79	cycle-R79f.xlsx	Sheet1	A3	post	not_calculated	yes	-		refused:cycle	s	not computed	=A3+1	=A3+1	
+excel11	R79f4	R79	cycle-R79f.xlsx	Sheet1	C1	post	not_calculated	yes	-		stale	s	not computed	=A3*2	=A3*2	
+excel11	R82a	R82	prompt-R82.xlsx	Sheet1	B1	post	refused	no	-		kept:other_function	n	5	=INDIRECT("A1")	=@INDIRECT("A1")	
+excel11	G5a	G5	recalc-nocache.xlsx	Sheet1	B1	pre	refused	no	-		uncached	n	10	=A1*2	=A1*2	
+excel11	R78b	R78	recalc-R78.xlsx	Sheet1	B1	pre	refused	no	-		refused:today_not_given	n	46370	=TODAY()	=TODAY()	
+excel11	R78b	R78	recalc-R78.xlsx	Sheet1	B1	post	refused	no	-		refused:today_not_given	n	46370	=TODAY()	=TODAY()	
+excel11	R78a	R78	recalc-R78.xlsx	Sheet1	A1	pre	refused	no	-		stale	n	1	=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	
+excel11	R78a	R78	recalc-R78.xlsx	Sheet1	A1	post	refused	no	-		stale	n	1	=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	
+excel11	R80a	R80	recalc-R80.xlsx	Sheet1	B1	pre	refused	no	-		kept:other_function	n	10	=INDIRECT("A1")*2	=@INDIRECT("A1")*2	
+excel11	R80a	R80	recalc-R80.xlsx	Sheet1	B1	post	refused	no	-		kept:other_function	n	12	=INDIRECT("A1")*2	=@INDIRECT("A1")*2	
+excel11	R84p028	R84	recalc-R84.xlsx	Sheet1	D12	post	after_pre_differ	no	n	658.8070709829276	written	n	658.80707098292737	=$B$4-C12	=$B$4-C12	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p040	R84	recalc-R84.xlsx	Sheet1	D15	post	after_pre_differ	no	n	667.7410490045536	written	n	667.74104900455347	=$B$4-C15	=$B$4-C15	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p044	R84	recalc-R84.xlsx	Sheet1	D16	pre	pre_differ	yes	n	670.7190549628756	written	n	670.71905496287548	=$B$4-C16	=$B$4-C16	
+excel11	R84p048	R84	recalc-R84.xlsx	Sheet1	D17	pre	pre_differ	yes	n	673.7372907102085	written	n	673.73729071020841	=$B$4-C17	=$B$4-C17	
+excel11	R84p064	R84	recalc-R84.xlsx	Sheet1	D21	post	after_pre_differ	no	n	685.9741047440056	written	n	685.97410474400544	=$B$4-C21	=$B$4-C21	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p068	R84	recalc-R84.xlsx	Sheet1	D22	post	after_pre_differ	no	n	689.0609882153535	written	n	689.0609882153534	=$B$4-C22	=$B$4-C22	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p097	R84	recalc-R84.xlsx	Sheet1	E29	post	after_pre_differ	no	n	8786.487136906773	written	n	8786.487136906775	=B29-D29	=B29-D29	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p098	R84	recalc-R84.xlsx	Sheet1	B30	post	after_pre_differ	no	n	8786.487136906773	written	n	8786.487136906775	=E29	=E29	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p104	R84	recalc-R84.xlsx	Sheet1	D31	pre	pre_differ	yes	n	717.4468960029876	written	n	717.44689600298739	=$B$4-C31	=$B$4-C31	
+excel11	R84p116	R84	recalc-R84.xlsx	Sheet1	D34	pre	pre_differ	yes	n	727.1760793753085	written	n	727.1760793753084	=$B$4-C34	=$B$4-C34	
+excel11	R84p119	R84	recalc-R84.xlsx	Sheet1	C35	post	after_pre_differ	no	n	23.32301994879115	written	n	23.32301994879116	=B35*$B$1	=B35*$B$1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p120	R84	recalc-R84.xlsx	Sheet1	D35	post	after_pre_differ	no	n	730.4775896673666	written	n	730.47758966736649	=$B$4-C35	=$B$4-C35	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p129	R84	recalc-R84.xlsx	Sheet1	E37	pre	pre_differ	yes	n	2981.4650547175947	written	n	2981.4650547175956	=B37-D37	=B37-D37	
+excel11	R84p130	R84	recalc-R84.xlsx	Sheet1	B38	pre	pre_differ	yes	n	2981.4650547175947	written	n	2981.4650547175956	=E37	=E37	
+excel11	R84p137	R84	recalc-R84.xlsx	Sheet1	E39	post	after_pre_differ	no	n	1497.485627246424	written	n	1497.4856272464265	=B39-D39	=B39-D39	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p138	R84	recalc-R84.xlsx	Sheet1	B40	post	after_pre_differ	no	n	1497.485627246424	written	n	1497.4856272464265	=E39	=E39	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p139	R84	recalc-R84.xlsx	Sheet1	C40	pre	pre_differ	yes	n	6.738415785977442	written	n	6.7384157859774465	=B40*$B$1	=B40*$B$1	
+excel11	R84p139	R84	recalc-R84.xlsx	Sheet1	C40	post	after_pre_differ	no	n	6.738685322608907	written	n	6.7386853226089185	=B40*$B$1	=B40*$B$1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p141	R84	recalc-R84.xlsx	Sheet1	E40	pre	pre_differ	yes	n	750.3936872053811	written	n	750.39368720538209	=B40-D40	=B40-D40	
+excel11	R84p141	R84	recalc-R84.xlsx	Sheet1	E40	post	after_pre_differ	no	n	750.4237029528751	written	n	750.42370295287776	=B40-D40	=B40-D40	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p142	R84	recalc-R84.xlsx	Sheet1	B41	pre	pre_differ	yes	n	750.3936872053811	written	n	750.39368720538209	=E40	=E40	
+excel11	R84p142	R84	recalc-R84.xlsx	Sheet1	B41	post	after_pre_differ	no	n	750.4237029528751	written	n	750.42370295287776	=E40	=E40	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p143	R84	recalc-R84.xlsx	Sheet1	C41	pre	pre_differ	yes	n	3.3767715924242148	written	n	3.3767715924242192	=B41*$B$1	=B41*$B$1	
+excel11	R84p143	R84	recalc-R84.xlsx	Sheet1	C41	post	after_pre_differ	no	n	3.376906663287938	written	n	3.3769066632879499	=B41*$B$1	=B41*$B$1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84p145	R84	recalc-R84.xlsx	Sheet1	E41	pre	pre_differ	yes	n	-5.684341886080801e-13	written	n	0	=B41-D41	=B41-D41	
+excel11	R84p145	R84	recalc-R84.xlsx	Sheet1	E41	post	after_pre_differ	no	n	5.343281372915953e-12	written	n	8.0717654782347381E-12	=B41-D41	=B41-D41	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R84q144	R84	recalc-R84.xlsx	Sheet2	E41	pre	pre_differ	yes	n	-5.684341886080801e-13	written	n	0	=B41-D41	=B41-D41	
+excel11	R85a	R85	recalc-R84.xlsx	Sheet3	E2	pre	pre_differ	yes	n	5.551115123125783e-17	written	n	0	=0.1+0.2-0.3	=0.1+0.2-0.3	
+excel11	R85a	R85	recalc-R84.xlsx	Sheet3	E2	post	after_pre_differ	no	n	5.551115123125783e-17	cached	n	0	=0.1+0.2-0.3	=0.1+0.2-0.3	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85b	R85	recalc-R84.xlsx	Sheet3	E3	pre	pre_differ	yes	n	5.551115123125783e-17	written	n	0	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	
+excel11	R85b	R85	recalc-R84.xlsx	Sheet3	E3	post	after_pre_differ	no	n	5.551115123125783e-17	cached	n	0	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85c	R85	recalc-R84.xlsx	Sheet3	E4	pre	pre_differ	yes	n	2.7755575615628914e-17	written	n	0	=0.1+(0.2-0.3)	=0.1+(0.2-0.3)	
+excel11	R85c	R85	recalc-R84.xlsx	Sheet3	E4	post	after_pre_differ	no	n	2.7755575615628914e-17	cached	n	0	=0.1+(0.2-0.3)	=0.1+(0.2-0.3)	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85d	R85	recalc-R84.xlsx	Sheet3	E5	pre	pre_differ	yes	n	-5.551115123125783e-17	written	n	0	=0.3-(0.1+0.2)	=0.3-(0.1+0.2)	
+excel11	R85d	R85	recalc-R84.xlsx	Sheet3	E5	post	after_pre_differ	no	n	-5.551115123125783e-17	cached	n	0	=0.3-(0.1+0.2)	=0.3-(0.1+0.2)	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85e	R85	recalc-R84.xlsx	Sheet3	E6	pre	pre_differ	yes	n	-2.7755575615628914e-17	written	n	0	=0.3-0.1-0.2	=0.3-0.1-0.2	
+excel11	R85e	R85	recalc-R84.xlsx	Sheet3	E6	post	after_pre_differ	no	n	-2.7755575615628914e-17	cached	n	0	=0.3-0.1-0.2	=0.3-0.1-0.2	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85f	R85	recalc-R84.xlsx	Sheet3	E7	pre	pre_differ	yes	n	-2.7755575615628914e-17	written	n	0	=1-0.9-0.1	=1-0.9-0.1	
+excel11	R85f	R85	recalc-R84.xlsx	Sheet3	E7	post	after_pre_differ	no	n	-2.7755575615628914e-17	cached	n	0	=1-0.9-0.1	=1-0.9-0.1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85g	R85	recalc-R84.xlsx	Sheet3	E8	pre	pre_differ	yes	n	8.326672684688674e-17	written	n	0	=1.1-1-0.1	=1.1-1-0.1	
+excel11	R85g	R85	recalc-R84.xlsx	Sheet3	E8	post	after_pre_differ	no	n	8.326672684688674e-17	cached	n	0	=1.1-1-0.1	=1.1-1-0.1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85h	R85	recalc-R84.xlsx	Sheet3	E9	pre	pre_differ	yes	n	-1.1102230246251565e-16	written	n	0	=0.7+0.1-0.8	=0.7+0.1-0.8	
+excel11	R85h	R85	recalc-R84.xlsx	Sheet3	E9	post	after_pre_differ	no	n	-1.1102230246251565e-16	cached	n	0	=0.7+0.1-0.8	=0.7+0.1-0.8	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85j	R85	recalc-R84.xlsx	Sheet3	E11	pre	pre_differ	yes	n	5.551115123125783e-17	written	n	0	=A1+B1-C1	=A1+B1-C1	
+excel11	R85j	R85	recalc-R84.xlsx	Sheet3	E11	post	after_pre_differ	no	n	5.551115123125783e-17	cached	n	0	=A1+B1-C1	=A1+B1-C1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85k	R85	recalc-R84.xlsx	Sheet3	E12	pre	pre_differ	yes	n	5.551115123125783e-17	written	n	0	=(A1+B1)-C1	=(A1+B1)-C1	
+excel11	R85k	R85	recalc-R84.xlsx	Sheet3	E12	post	after_pre_differ	no	n	5.551115123125783e-17	cached	n	0	=(A1+B1)-C1	=(A1+B1)-C1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85l	R85	recalc-R84.xlsx	Sheet3	E13	pre	pre_differ	yes	n	2.7755575615628914e-17	written	n	0	=A1+(B1-C1)	=A1+(B1-C1)	
+excel11	R85l	R85	recalc-R84.xlsx	Sheet3	E13	post	after_pre_differ	no	n	2.7755575615628914e-17	cached	n	0	=A1+(B1-C1)	=A1+(B1-C1)	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85m	R85	recalc-R84.xlsx	Sheet3	E14	pre	pre_differ	yes	n	-2.7755575615628914e-17	written	n	0	=C1-A1-B1	=C1-A1-B1	
+excel11	R85m	R85	recalc-R84.xlsx	Sheet3	E14	post	after_pre_differ	no	n	-2.7755575615628914e-17	cached	n	0	=C1-A1-B1	=C1-A1-B1	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R85n	R85	recalc-R84.xlsx	Sheet3	E15	pre	pre_differ	yes	n	-5.551115123125783e-17	written	n	0	=C1-(A1+B1)	=C1-(A1+B1)	
+excel11	R85n	R85	recalc-R84.xlsx	Sheet3	E15	post	after_pre_differ	no	n	-5.551115123125783e-17	cached	n	0	=C1-(A1+B1)	=C1-(A1+B1)	pre_differ: R84p044,R84p048,R84p104,R84p116,R84p129,R84p130,R84p139,R84p141,R84p142,R84p143,R84p145,R84q144,R85a,R85b,R85c,R85d,R85e,R85f,R85g,R85h,R85j,R85k,R85l,R85m,R85n
+excel11	R82a	R82	prompt-R82.xlsx	Sheet1	B1	pre	missing	yes				empty				
+excel11	R83a	R83	prompt-R83.xlsx	Sheet1	B1	pre	missing	yes				empty				
+# they are 3 + 4 + 2 + 5 + 25 + 10 + 28 + 5 = 82 rows: as-expected
+# ## the read11 rows outside same_double and same and error, in full
+$ awk -F '\t' '$1 == "read11" && $8 !~ /^(same_double|same|error)$/' <dest>/rows-set11.txt
+read11	R63b	R63	names-tables.xlsx	Sheet1	J11	read	refused	no	-		refused:name	s		=Nest1	=@Nest1	
+read11	R65a	R65	names-tables.xlsx	Sheet1	J14	read	refused	no	-		refused:table	s		=ROWS(Sales[[#Headers],[#Data]])	=ROWS(Sales[[#Headers],[#Data]])	
+read11	R9x	R9	eye-R9.xlsx	Sheet1	Z1	read	eye	no	-		refused:argument_count	open-error				Unable to get the Open property of the Workbooks class
+read11	R38cx	R38	eye-R38c.xlsx	Sheet1	Z1	read	eye	no	e	#VALUE!	written	open-error				Unable to get the Open property of the Workbooks class
+read11	R86ex	R86	eye-R86-error.xlsx	Sheet1	Z1	read	eye	no	-		kept:unparsed	open-error				Unable to get the Open property of the Workbooks class
+read11	R86nx	R86	eye-R86-number.xlsx	Sheet1	Z1	read	eye	no	e	#NUM!	written	open-error				Unable to get the Open property of the Workbooks class
+read11	R68a	R68	eye-R68.xlsx	Sheet1	Z1	read	eye	no	e	#REF!	written	open-error				Unable to get the Open property of the Workbooks class
+read11	R79c	R79	cycle-R79c.xlsx	Sheet1	C5	read	refused	no	-		refused:cycle	s		=SUM(C1:C5)	=SUM(C1:C5)	
+read11	R79d	R79	cycle-R79d.xlsx	Sheet1	A1	read	refused	no	-		refused:cycle	s		=B1	=B1	
+read11	R79d2	R79	cycle-R79d.xlsx	Sheet1	B1	read	refused	no	-		refused:cycle	s		=A1	=A1	
+read11	R79f3	R79	cycle-R79f.xlsx	Sheet1	A3	read	refused	no	-		refused:cycle	s		=A3+1	=A3+1	
+read11	R79f4	R79	cycle-R79f.xlsx	Sheet1	C1	read	refused	no	-		stale	s		=A3*2	=A3*2	
+read11	R82a	R82	prompt-R82.xlsx	Sheet1	B1	read	refused	no	-		kept:other_function	s		=INDIRECT("A1")	=@INDIRECT("A1")	
+read11	R78b	R78	recalc-R78.xlsx	Sheet1	B1	read	refused	no	-		refused:today_not_given	s		=TODAY()	=TODAY()	
+read11	R78a	R78	recalc-R78.xlsx	Sheet1	A1	read	refused	no	-		stale	s		=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	
+read11	R80a	R80	recalc-R80.xlsx	Sheet1	B1	read	refused	no	-		kept:other_function	s		=INDIRECT("A1")*2	=@INDIRECT("A1")*2	
+# they are 11 + 5 = 16 rows: as-expected
+# ## the error rows by source, file and note
+$ awk -F '\t' '$8 == "error" { print $1, $4, $17 }' <dest>/rows-set11.txt | sort | uniq -c
+    448 excel11	functions.xlsx	Unable to get the Open property of the Workbooks class
+    166 excel11	rules.xlsx	Unable to get the Open property of the Workbooks class
+    448 read11	functions.xlsx	Unable to get the Open property of the Workbooks class
+    166 read11	rules.xlsx	Unable to get the Open property of the Workbooks class
+# error rows: functions.xlsx 448 and rules.xlsx 166 in each source, no other file: as-expected
+# ## the end: the stage, the privacy scan over ab76df2..HEAD, the tree
+# the stage is unchanged, file by file: as-expected
+$ scripts/privacy.sh --range ab76df2..HEAD
+privacy: 1 commit(s), 3667 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0 and prints PASS privacy: as-expected
+# it scanned 1 commit with 0 findings: as-expected
+$ git grep -c -F '<U+2014>' HEAD
+# the tree at HEAD holds no U+2014 (exit 1, no output): as-expected
+$ git status --porcelain
+?? records/logs/m11p6-p3/
+# the tree at the end: <dest> alone is new: as-expected
+# HEAD did not move: as-expected
+# no target directory was made under <run>: as-expected
+$ ls <dest>
+checklist-filled.txt
+cycles-excel11.txt
+cycles-read11.txt
+machine-excel11.txt
+machine-read11.txt
+results-excel11.txt
+results-read11.txt
+rows-set11.txt
+# <dest> holds the seven files and the rows file: as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-15T18:41:37Z
+# run log checks all as expected: yes
+# script exit status: 0
