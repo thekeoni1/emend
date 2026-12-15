@@ -10,6 +10,12 @@
 //! an unproven function are its head case and its unit tests' cases
 //! ([`mod@unit`], ruling A 1 and C 10).
 //!
+//! Round 2 (specs/0066 ruling G 7): each case of the ten sheets Excel
+//! would not load in round 1 ([`items::PROBED`]) is in a probe workbook of
+//! its own, group `probe`, with its sheet's inputs; the new probes of
+//! rulings G 3 to G 6 ([`items::round_two`]) are probes too. `run` prints
+//! each count.
+//!
 //! Each workbook ([`Book`]) is built through emend's own calls from the
 //! new-workbook template; what emend has no call for is a recorded
 //! substitution of text in one part ([`Subst`]), named in the manifest
@@ -110,6 +116,10 @@ pub struct Formula {
 pub enum Content {
     Value(V),
     Formula(Formula),
+    /// A formula that is an input, not a case: a test grid's error cell
+    /// carried into a probe (specs/0066 ruling G 7). It is written with
+    /// the error it gives as its cached value, and is not fed.
+    Input(String),
 }
 
 /// One worksheet.
@@ -135,6 +145,8 @@ pub enum Group {
     Prompt,
     /// A recalculation case (spec group 3).
     Recalc,
+    /// A case in a probe workbook of its own (specs/0066 ruling G 7).
+    Probe,
 }
 
 impl Group {
@@ -146,6 +158,7 @@ impl Group {
             Group::Cycle => "cycle",
             Group::Prompt => "prompt",
             Group::Recalc => "recalc",
+            Group::Probe => "probe",
         }
     }
 }
@@ -388,6 +401,9 @@ pub fn build(book: &Book) -> Result<Vec<u8>, Error> {
                     };
                     p.set_formula_with_value(&parts[i], cell(at)?, f.text.clone(), cached)
                 }
+                Content::Input(text) => {
+                    p.set_formula_with_value(&parts[i], cell(at)?, text.clone(), input_cache(text)?)
+                }
             }
         }
     }
@@ -488,6 +504,26 @@ pub fn build(book: &Book) -> Result<Vec<u8>, Error> {
         p.replace_part(&name, emend::replacement_from_reader(Cursor::new(text)));
     }
     write(p)
+}
+
+/// The cached value of an input formula: the error it gives with no cell
+/// read.
+pub fn input_cache(text: &str) -> Result<Cached, Error> {
+    let parsed = emend_calc::parser::parse(text)
+        .map_err(|_| Error::Package("an input formula does not parse"))?;
+    match emend_calc::eval::evaluate(&parsed, &mut NoCells) {
+        Ok(emend_calc::value::Value::Error(e)) => Ok(Cached::Error(e.to_string())),
+        _ => Err(Error::Package("an input formula gives no error")),
+    }
+}
+
+/// No cells: an input formula reads none.
+struct NoCells;
+
+impl emend_calc::eval::Cells for NoCells {
+    fn value(&mut self, _: &emend_calc::eval::Cell) -> Option<emend_calc::value::Value> {
+        None
+    }
 }
 
 /// `from`, which must occur exactly once in `text`, replaced by `to`.
@@ -966,11 +1002,60 @@ pub fn run(out: &Path) -> Result<String, String> {
         *by_group.entry(b.group.key()).or_default() += 1;
     }
     let groups: Vec<String> = by_group.iter().map(|(k, v)| format!("{k} {v}")).collect();
-    Ok(format!(
-        "m11 set: {} workbooks ({}), {} cases, {} edits",
+    let mut cases_by: BTreeMap<&str, usize> = BTreeMap::new();
+    for b in &books {
+        *cases_by.entry(b.group.key()).or_default() += b.listed().len();
+    }
+    let case_groups: Vec<String> = cases_by.iter().map(|(k, v)| format!("{k} {v}")).collect();
+    let mut out = format!(
+        "m11 set: {} workbooks ({}), {} cases ({}), {} edits\n",
         books.len(),
         groups.join(", "),
         cases,
+        case_groups.join(", "),
         t.edits.lines().count() - 1
-    ))
+    );
+    // The probes of specs/0066 ruling G 7, each count printed.
+    let mut split = 0;
+    for (file, sheet) in items::probed_sheets() {
+        let n = sheet
+            .cells
+            .iter()
+            .filter(|(_, c)| matches!(c, Content::Formula(_)))
+            .count();
+        split += n;
+        out.push_str(&format!("probe split: {file} | {} | {n}\n", sheet.name));
+    }
+    out.push_str(&format!("probe split: total {split}\n"));
+    let new: Vec<Book> = items::round_two();
+    let mut fresh = 0;
+    for b in &new {
+        fresh += b.listed().len();
+        out.push_str(&format!("new probe: {} | {}\n", b.file, b.listed().len()));
+    }
+    out.push_str(&format!(
+        "new probe: total {fresh} in {} workbooks\n",
+        new.len()
+    ));
+    let carried: Vec<usize> = books
+        .iter()
+        .map(|b| {
+            b.sheets
+                .iter()
+                .flat_map(|s| &s.cells)
+                .filter(|(_, c)| matches!(c, Content::Input(_)))
+                .count()
+        })
+        .filter(|&n| n > 0)
+        .collect();
+    out.push_str(&format!(
+        "input formulas carried: {} in {} probes\n",
+        carried.iter().sum::<usize>(),
+        carried.len()
+    ));
+    out.push_str(&format!(
+        "cases: {cases} = {} of the earlier set + {fresh} new",
+        cases - fresh
+    ));
+    Ok(out)
 }

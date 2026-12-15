@@ -1145,6 +1145,14 @@ fn system_1904() -> Book {
 /// The names and tables of R63 to R72 and R76, and R41's merged range. The
 /// list's names N1 to N17 are Nest1 to Nest17 here: N1 is a cell's
 /// reference, which no name may be.
+/// R71's rule since specs/0066 ruling G 4.
+const IN_WORKBOOK_NAME: &str =
+    "a name inside a workbook name's text is looked up among the workbook's names alone";
+
+/// R72's rule since specs/0066 ruling G 5.
+const REDUCED_IN_NAME: &str =
+    "inside a name's text an area reduced to one value is refused as name_area";
+
 fn names_tables() -> Book {
     let mut b = Book::new("names-tables.xlsx", Group::Rule);
     let mut s1 = S::new("Sheet1", "R63")
@@ -1162,8 +1170,7 @@ fn names_tables() -> Book {
         .n("G2", 7.0);
     let depth = "names nest 16 deep; a 17th is refused; a name on a cycle is refused when reached";
     let forms = "the table forms the corpus does not hold";
-    let merged =
-        "an area that is exactly a merged range gives its top-left cell where one value is needed";
+    let merged = "an area that is exactly a merged range is read as any area: implicit intersection, #VALUE! outside its rows and columns";
     let any_case = "names, table names and columns match in any case";
     let cases: [(&str, &str, &str, &str); 19] = [
         ("R63a", "J10", "Nest2", depth),
@@ -1195,18 +1202,8 @@ fn names_tables() -> Book {
             "PrevCol",
             "a relative name is read from A1 and wraps at the grid's edge",
         ),
-        (
-            "R71a",
-            "J1",
-            "Y",
-            "a name inside a name's text is asked for the calling cell's sheet",
-        ),
-        (
-            "R72a",
-            "F2",
-            "Dbl",
-            "outside an array place a name over an area takes one cell by implicit intersection",
-        ),
+        ("R71a", "J1", "Y", IN_WORKBOOK_NAME),
+        ("R72a", "F2", "Dbl", REDUCED_IN_NAME),
         ("R76a", "J20", "ROWS(Sales[#All])", forms),
         ("R76b", "J21", "ROWS(Sales[#Data])", forms),
         ("R76c", "J22", "SUM(Sales[[#Data],[Qty]])", forms),
@@ -1232,13 +1229,7 @@ fn names_tables() -> Book {
         "this row of a table on another sheet is #VALUE!",
         "list",
     );
-    s2.case(
-        "J1",
-        "R71b",
-        "Y",
-        "a name inside a name's text is asked for the calling cell's sheet",
-        "list",
-    );
+    s2.case("J1", "R71b", "Y", IN_WORKBOOK_NAME, "list");
     b.sheets = vec![s1.done(), s2.done()];
     let mut names: Vec<(String, String, Option<String>)> = Vec::new();
     for k in 1..17 {
@@ -1929,15 +1920,302 @@ pub fn books() -> Vec<Book> {
     functions.sheets = heads();
     functions.sheets.push(controls());
     functions.sheets.extend(unit_sheets(false).0);
+    let function_probes = probes_of(&mut functions);
     v.push(functions);
     v.push(system_1904());
     let mut rules_book = Book::new("rules.xlsx", Group::Rule);
     rules_book.sheets = rules();
+    let rule_probes = probes_of(&mut rules_book);
     v.push(rules_book);
     v.push(names_tables());
     v.push(filter());
     v.extend(eye());
     v.extend(alone());
     v.extend(recalc());
+    v.extend(function_probes);
+    v.extend(rule_probes);
+    v.extend(round_two());
+    v
+}
+
+/// The ten sheets of round 1 whose formulas Excel removed on repair
+/// (specs/0066 rulings F 4 and G 7; the design note's item b): each of
+/// their cases goes in a probe workbook of its own.
+pub const PROBED: [(&str, &str); 10] = [
+    ("functions.xlsx", "F06 t-ev"),
+    ("functions.xlsx", "F12 t-aggregate"),
+    ("functions.xlsx", "F14 t-criteria"),
+    ("functions.xlsx", "F18 t-lookup"),
+    ("rules.xlsx", "R14"),
+    ("rules.xlsx", "R16"),
+    ("rules.xlsx", "R17"),
+    ("rules.xlsx", "R28"),
+    ("rules.xlsx", "R37"),
+    ("rules.xlsx", "R86"),
+];
+
+/// Takes the probed sheets out of `book`: each case of them in a workbook
+/// `probe-<case>.xlsx` of its own, one sheet named as its sheet was,
+/// holding that sheet's inputs and the one case. A test grid's error cell,
+/// a case of its own, is an input of the sheet's other probes
+/// ([`Content::Input`]), so that no probe reads another case's formula.
+pub fn probes_of(book: &mut Book) -> Vec<Book> {
+    let probed = |name: &str| PROBED.contains(&(book.file.as_str(), name));
+    let (taken, kept): (Vec<Sheet>, Vec<Sheet>) = std::mem::take(&mut book.sheets)
+        .into_iter()
+        .partition(|s| probed(&s.name));
+    book.sheets = kept;
+    let mut v = Vec::new();
+    for sheet in taken {
+        for (at, c) in &sheet.cells {
+            let Content::Formula(f) = c else { continue };
+            let mut b = Book::new(&format!("probe-{}.xlsx", f.id), Group::Probe);
+            b.sheets.push(Sheet {
+                name: sheet.name.clone(),
+                cells: sheet
+                    .cells
+                    .iter()
+                    .filter_map(|(a, c)| match c {
+                        _ if a == at => Some((a.clone(), c.clone())),
+                        Content::Value(_) => Some((a.clone(), c.clone())),
+                        Content::Formula(g) if g.source.ends_with(" grid") => {
+                            Some((a.clone(), Content::Input(g.text.clone())))
+                        }
+                        _ => None,
+                    })
+                    .collect(),
+            });
+            v.push(b);
+        }
+    }
+    v
+}
+
+/// The probed sheets as they were before [`probes_of`]: file and sheet.
+pub fn probed_sheets() -> Vec<(String, Sheet)> {
+    let mut v = Vec::new();
+    for sheet in unit_sheets(false).0 {
+        v.push(("functions.xlsx".to_string(), sheet));
+    }
+    for sheet in rules() {
+        v.push(("rules.xlsx".to_string(), sheet));
+    }
+    v.retain(|(file, sheet)| PROBED.contains(&(file.as_str(), sheet.name.as_str())));
+    v
+}
+
+/// The new probes of round 2 (specs/0066 rulings G 3 to G 6, as the design
+/// note's item a proposes), each a probe workbook.
+pub fn round_two() -> Vec<Book> {
+    let mut v = Vec::new();
+    // G 3, R41: the corpus's shape in fiction: a formula outside the
+    // range's rows and columns naming exactly a merged range, on its own
+    // sheet and on another.
+    let merged = "an area that is exactly a merged range is read as any area: implicit intersection, #VALUE! outside its rows and columns";
+    let mut b = Book::new("probe-R41.xlsx", Group::Probe);
+    b.sheets.push(sheet_of(
+        "Sheet1",
+        vec![
+            ("A1", Content::Value(V::S("m".into()))),
+            ("D5", cell_formula("R41d", "A1:B2", merged)),
+        ],
+    ));
+    b.sheets.push(sheet_of(
+        "Sheet2",
+        vec![("D5", cell_formula("R41e", "Sheet1!A1:B2", merged))],
+    ));
+    b.merges.push((0, "A1:B2".into()));
+    v.push(b);
+    // G 4, R71: a sheet's name inside a sheet's name's text, called from
+    // its sheet and from another.
+    let in_sheet_name = "a name inside a sheet's name's text is looked up from that sheet, its names before the workbook's";
+    let mut b = Book::new("probe-R71.xlsx", Group::Probe);
+    b.sheets.push(sheet_of(
+        "Sheet1",
+        vec![("A1", cell_formula("R71c", "Z", in_sheet_name))],
+    ));
+    b.sheets.push(sheet_of(
+        "Sheet2",
+        vec![("A1", cell_formula("R71d", "Sheet1!Z", in_sheet_name))],
+    ));
+    b.names = vec![
+        ("Z".into(), "X*10".into(), Some("Sheet1".into())),
+        ("X".into(), "1".into(), Some("Sheet1".into())),
+        ("X".into(), "2".into(), Some("Sheet2".into())),
+    ];
+    v.push(b);
+    // G 5, R72: a name whose whole text is a reference, from inside and
+    // outside the area's rows.
+    let whole = "a name whose whole text is a reference gives its area; outside an array place it takes one cell by implicit intersection";
+    let mut b = Book::new("probe-R72.xlsx", Group::Probe);
+    b.sheets.push(sheet_of(
+        "Sheet1",
+        vec![
+            ("E1", num(1.0)),
+            ("E2", num(2.0)),
+            ("E3", num(3.0)),
+            ("F2", cell_formula("R72b", "Whole", whole)),
+            ("F5", cell_formula("R72c", "Whole", whole)),
+        ],
+    ));
+    b.names = vec![("Whole".into(), "Sheet1!$E$1:$E$3".into(), None)];
+    v.push(b);
+    v.push(r85_probe());
+    v.extend(this_row_probes());
+    v
+}
+
+/// The magnitudes and steps of R85's probe (specs/0066 ruling G 6): for
+/// each magnitude m and k, A = m + k units in the last place of m, exact.
+pub const R85_MAGNITUDES: [f64; 3] = [1.0, 1024.0, 1.0 / 1_048_576.0];
+pub const R85_STEPS: [u32; 8] = [1, 2, 4, 8, 16, 32, 64, 128];
+
+/// The inputs of R85's probe as written: cell and the double meant.
+pub fn r85_inputs() -> Vec<(String, f64)> {
+    let mut v = Vec::new();
+    let mut row = 0;
+    for m in R85_MAGNITUDES {
+        for k in R85_STEPS {
+            row += 1;
+            v.push((format!("A{row}"), m * (1.0 + f64::from(k) * f64::EPSILON)));
+            v.push((format!("B{row}"), m));
+        }
+    }
+    v
+}
+
+/// R85's probe (the design note's item a): `A-B` at three magnitudes and
+/// eight steps, and the places of k = 1 at magnitude 1.
+fn r85_probe() -> Book {
+    let mut cells: Vec<(String, Content)> = r85_inputs()
+        .into_iter()
+        .map(|(at, x)| (at, num(x)))
+        .collect();
+    let mut n = 0;
+    let mut id = || {
+        n += 1;
+        format!("R85p{n:02}")
+    };
+    let mut row = 0;
+    for m in R85_MAGNITUDES {
+        for k in R85_STEPS {
+            row += 1;
+            let rule = format!(
+                "emend's - is IEEE: A = {} + {k} units in the last place, less B = {}; Excel's zero near 0 is probed",
+                super::number(m),
+                super::number(m)
+            );
+            cells.push((
+                format!("C{row}"),
+                cell_formula(&id(), &format!("A{row}-B{row}"), &rule),
+            ));
+        }
+    }
+    let places = [
+        "(A1-B1)*1",
+        "ABS(A1-B1)",
+        "SUM(A1,-B1)",
+        "-(A1-B1)",
+        "A1-B1+0",
+        "(A1-B1)",
+    ];
+    for (i, text) in places.iter().enumerate() {
+        cells.push((
+            format!("D{}", i + 1),
+            cell_formula(
+                &id(),
+                text,
+                "emend's - is IEEE: one unit in the last place of 1, in a place; whether Excel's zero applies there is probed",
+            ),
+        ));
+    }
+    let mut b = Book::new("probe-R85.xlsx", Group::Probe);
+    b.sheets.push(Sheet {
+        name: "Sheet1".into(),
+        cells,
+    });
+    b
+}
+
+/// R66's and R67's probes (specs/0066 ruling G 6; the design note's item
+/// a), each a workbook of its own: the long form from outside the table's
+/// columns, from another sheet and below the table; the whole row from
+/// outside; and inside a third column, the short form and the long.
+fn this_row_probes() -> Vec<Book> {
+    let column = "this row from a cell of a data row outside the table's columns gives that row's cell of the column";
+    let row = "this row from a cell outside the table's columns gives the row's cells: #VALUE! by implicit intersection";
+    let below = "this row from a cell outside the table's data rows is #VALUE!";
+    let other = "this row of a table on another sheet is #VALUE!";
+    let inside = "this row from a cell of the table's data rows gives that row's cell";
+    let probes: [(&str, &str, &str, &str, &str, bool); 6] = [
+        (
+            "R66b",
+            "Sheet1",
+            "D3",
+            "Sales[[#This Row],[Qty]]",
+            column,
+            false,
+        ),
+        ("R66c", "Sheet1", "D3", "Sales[#This Row]", row, false),
+        (
+            "R66d",
+            "Sheet1",
+            "A6",
+            "Sales[[#This Row],[Qty]]",
+            below,
+            false,
+        ),
+        (
+            "R67b",
+            "Sheet2",
+            "B3",
+            "Sales[[#This Row],[Qty]]",
+            other,
+            false,
+        ),
+        ("R66e", "Sheet1", "C3", "Sales[@Qty]", inside, true),
+        (
+            "R66f",
+            "Sheet1",
+            "C3",
+            "Sales[[#This Row],[Qty]]",
+            inside,
+            true,
+        ),
+    ];
+    let mut v = Vec::new();
+    for (id, sheet, at, text, rule, third) in probes {
+        let mut b = Book::new(&format!("probe-{id}.xlsx"), Group::Probe);
+        let mut s1: Vec<(&str, Content)> = vec![
+            ("A1", Content::Value(V::S("Qty".into()))),
+            ("B1", Content::Value(V::S("Price".into()))),
+            ("A2", num(5.0)),
+            ("A3", num(7.0)),
+            ("A4", num(9.0)),
+            ("B2", num(10.0)),
+            ("B3", num(20.0)),
+            ("B4", num(30.0)),
+        ];
+        let mut columns = vec!["Qty".to_string(), "Price".to_string()];
+        if third {
+            s1.push(("C1", Content::Value(V::S("Calc".into()))));
+            columns.push("Calc".into());
+        }
+        let case = cell_formula(id, text, rule);
+        if sheet == "Sheet1" {
+            s1.push((at, case));
+            b.sheets.push(sheet_of("Sheet1", s1));
+        } else {
+            b.sheets.push(sheet_of("Sheet1", s1));
+            b.sheets.push(sheet_of(sheet, vec![(at, case)]));
+        }
+        b.tables.push(TableDef {
+            sheet: 0,
+            area: if third { "A1:C4" } else { "A1:B4" }.into(),
+            name: "Sales".into(),
+            columns,
+        });
+        v.push(b);
+    }
     v
 }
