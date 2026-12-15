@@ -417,7 +417,7 @@ fn control_3_is_the_committed_fixture_and_its_run_writes_both_forms() {
     assert_eq!(counts.get("control3.near_zero.emend.same_double"), Some(&n));
     assert_eq!(lines.len() as u64, 289 + n);
     assert!(lines[0].starts_with(
-        "control3\tpmt\tB4\temend 753.8006096161578\tlibreoffice 753.8006096161578\t"
+        "control3\tpmt\tB4\temend 753.8006096161577\tlibreoffice 753.8006096161577\t"
     ));
 }
 

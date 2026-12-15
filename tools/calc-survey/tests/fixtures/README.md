@@ -52,6 +52,10 @@ Generator: `calc-survey --recalc-controls <directory>` (`control_3` in
 the commit that adds this file, built with rustc 1.98.1. The test
 `harness::tests::control_3_is_the_committed_fixture_and_its_run_writes_both_forms`
 checks that the file is what the generator writes.
+Written again by the same mode at the commit of `specs/0066` ruling G 2,
+which changes how emend-calc works out `PMT`: the payment at `B4` of
+both sheets and the 65 cells of each that follow from it changed in
+their last digits; nothing else.
 
 The same mode also writes the run's output, `control-3-out.xlsx`, and its
 manifest `control-3.tsv`. These are not committed. The run raises the

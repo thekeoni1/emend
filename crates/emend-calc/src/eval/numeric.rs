@@ -9,7 +9,11 @@
 //!   argument's first. With a rate of 0 the payment is
 //!   `-(present + future) / periods`; otherwise
 //!   `-(rate * (future + present * (1 + rate)^periods)) /
-//!   ((1 + rate * type) * ((1 + rate)^periods - 1))`.
+//!   ((1 + rate * type) * ((1 + rate)^periods - 1))`, worked out above a
+//!   rate of -1 with numerator and denominator divided by the growth
+//!   `(1 + rate)^periods` (`specs/0066` ruling G 2): Excel's two values
+//!   read in the first round of part 6's check are given bit for bit. It
+//!   is not claimed exact beyond the cases Excel has read.
 //! - `SLOPE(ys, xs)`: the slope of the least-squares line through the
 //!   pairs, `sum((x - mean x) * (y - mean y)) / sum((x - mean x)^2)`. Both
 //!   arguments are read as arrays (`specs/0063` ruling I, the evaluator's
@@ -69,20 +73,22 @@ fn pmt<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<V
         -(present + future) / periods
     } else {
         let kind = if kind == 0.0 { 0.0 } else { 1.0 };
-        // The growth less 1, (1 + rate)^periods - 1. Above a rate of -1 it
-        // is exp(periods * ln(1 + rate)) - 1, worked out by ln_1p and
-        // exp_m1 so that neither the rounding of 1 + rate nor the
-        // subtraction of 1 costs digits (planning's ruling V 3 of
-        // specs/0065). At -1 and below the logarithm has no real value,
-        // and the power is taken as written.
-        let (growth, less_one) = if rate > -1.0 {
-            let less_one = (periods * rate.ln_1p()).exp_m1();
-            (less_one + 1.0, less_one)
+        if rate > -1.0 {
+            // Numerator and denominator divided by the growth (1 +
+            // rate)^periods (specs/0066 ruling G 2). The shrink less 1,
+            // (1 + rate)^-periods - 1, is exp(-periods * ln(1 + rate)) - 1,
+            // worked out by ln_1p and exp_m1 so that neither the rounding
+            // of 1 + rate nor the subtraction of 1 costs digits (planning's
+            // ruling V 3 of specs/0065).
+            let shrink_less_one = (-periods * rate.ln_1p()).exp_m1();
+            let shrink = shrink_less_one + 1.0;
+            -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
         } else {
+            // At -1 and below the logarithm has no real value, and the
+            // power is taken as written.
             let growth = (1.0 + rate).powf(periods);
-            (growth, growth - 1.0)
-        };
-        -(rate * (future + present * growth)) / ((1.0 + rate * kind) * less_one)
+            -(rate * (future + present * growth)) / ((1.0 + rate * kind) * (growth - 1.0))
+        }
     };
     Ok(Value::number(payment))
 }
