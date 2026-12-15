@@ -30,10 +30,10 @@ and the stage (P2)" and planning's ruling C 3 and C 8): two modes for the set
 of Milestone 11, chosen by a first word; the mode above is unchanged.
 
     excel-check-compare.py set11 <results-emend.txt> <results-excel11.txt>
-        --manifest <manifest.tsv> --cases <cases.tsv> --out <file>
-        [--read11 <results-read11.txt>]
+        --manifest <manifest.tsv> --cases <cases.tsv> --edits <edits.tsv>
+        --out <file> [--read11 <results-read11.txt>]
     excel-check-compare.py set11-controls <results-emend.txt>
-        --manifest <manifest.tsv> --cases <cases.tsv>
+        --manifest <manifest.tsv> --cases <cases.tsv> --edits <edits.tsv>
 
 set11 writes one row per case and phase (pre, post; read for read11) with
 one class:
@@ -67,6 +67,22 @@ marked HasSpill (array), a control cell changed (control_differ), a cell left
 at the sentinel (not_calculated), a recalculation value before the edit
 changed (pre_differ). It prints one line per control, "control <n> <name>:
 yes" or ": no", and exits 1 if any is no.
+
+Change 2 (specs/0066 ruling G 8, the design note's item d): both modes
+take --edits <edits.tsv>, and set11 classes three things more, apart,
+gating nothing:
+- created: an Excel pre row of a cell an edit of kind f sets, with no pre
+  row from emend, where Excel's value is empty (the cell held no formula
+  before the edit); with any other value it stays missing;
+- in group cycle alone, a cell emend refused or left stale (emend's kind
+  -) where Excel holds the sentinel is refused; outside the group, or for
+  a cell emend wrote, the sentinel stays not_calculated;
+- repaired: a row whose message begins "repaired" (the opener opened the
+  file only with repair); in group probe such a row is not_loaded when
+  Excel's formula does not begin with "=" (Excel removed the formula),
+  and is classed by its value as any other row when the formula is kept.
+  A probe that did not open even with repair is not_loaded too.
+set11-controls plants ten controls more, for these: numbers 9 to 18.
 """
 
 import argparse
@@ -155,6 +171,7 @@ def row(key, mine, theirs):
 
 
 SENTINEL = "not computed"
+EDITS11 = ["file", "sheet", "cell", "kind", "value"]
 EMEND11 = ["case", "file", "sheet", "cell", "phase", "kind", "value", "class", "flag"]
 EXCEL11 = ["case", "file", "sheet", "cell", "phase", "kind", "value", "formula", "formula2",
            "hasarray", "hasspill", "message"]
@@ -164,7 +181,8 @@ OUT11 = ("source", "case", "item", "file", "sheet", "cell", "phase", "class", "g
 GATE = ("differ_value", "differ_kind", "missing", "error", "not_calculated", "control_differ",
         "recalc_differ", "pre_differ")
 CLASSES = ("same_double", "digits_15", "same") + GATE + ("array", "refused", "after_pre_differ",
-                                                         "eye")
+                                                         "eye", "created", "repaired",
+                                                         "not_loaded")
 
 
 def table(path, want, skip_first=None):
@@ -224,9 +242,15 @@ def value_class(mine, theirs):
     return "same" if mine["value"] == theirs["value"] else "differ_value"
 
 
-def classify(emend, excel, manifest, cases, source="excel11"):
+def created_cells(edits):
+    """The (file, sheet, cell) each edit of kind f sets."""
+    return {(e["file"], e["sheet"], e["cell"]) for e in edits if e["kind"] == "f"}
+
+
+def classify(emend, excel, manifest, cases, edits, source="excel11"):
     """The rows of set11, for one Excel file (excel11 or read11)."""
     group = {m["case"]: m["group"] for m in manifest}
+    created = created_cells(edits)
     item = {c["case"]: c["item"] for c in cases}
     mine, theirs = keyed(emend, "results-emend.txt"), keyed(excel, "the Excel results")
     if source == "read11":
@@ -246,13 +270,28 @@ def classify(emend, excel, manifest, cases, source="excel11"):
         case, phase = key
         g = group.get(case, "")
         note = ""
-        if m is None or t is None:
+        message = (t or {}).get("message", "")
+        if m is None and t is not None and phase == "pre" and t["kind"] == "empty" and (
+                t["file"], t["sheet"], t["cell"]) in created:
+            cls = "created"
+        elif m is None or t is None:
             cls = "missing"
+        elif t["kind"] == "open-error" and g == "probe":
+            cls = "not_loaded"
+            note = message
         elif t["kind"] in ("open-error", "read-error"):
             cls = "eye" if g == "eye" else "error"
-            note = t.get("message", "")
+            note = message
+        elif message.startswith("repaired") and g != "probe":
+            cls = "repaired"
+            note = message
+        elif message.startswith("repaired") and not t.get("formula", "").startswith("="):
+            cls = "not_loaded"
+            note = message
         elif t.get("hasarray") == "True" or t.get("hasspill") == "True":
             cls = "array"
+        elif g == "cycle" and m["kind"] == "-" and t["kind"] == "s" and t["value"] == SENTINEL:
+            cls = "refused"
         elif t["kind"] == "s" and t["value"] == SENTINEL:
             cls = "not_calculated"
         elif m["kind"] == "-":
@@ -301,7 +340,8 @@ def load11(args):
     emend = table(args.emend, EMEND11)
     manifest = table(args.manifest, None, skip_first="# set m11")
     cases = table(args.cases, None)
-    return emend, manifest, cases
+    edits = table(args.edits, EDITS11)
+    return emend, manifest, cases, edits
 
 
 def plant(emend):
@@ -316,8 +356,9 @@ def plant(emend):
     return out
 
 
-def controls(emend, manifest, cases):
-    """[(number, name, caught)] for the eight controls of C 8."""
+def controls(emend, manifest, cases, edits):
+    """[(number, name, caught)] for the eight controls of C 8 and the ten of
+    G 8."""
     item = {c["case"]: c["item"] for c in cases}
     group = {m["case"]: m["group"] for m in manifest}
 
@@ -341,10 +382,10 @@ def controls(emend, manifest, cases):
 
     out = []
 
-    def run(n, name, change, want, at):
+    def run(n, name, change, want, at, mine=None):
         planted = plant(emend)
         change(planted, at)
-        rows = classify(emend, planted, manifest, cases)
+        rows = classify(mine or emend, planted, manifest, cases, edits)
         got = [r["class"] for r in rows if r["case"] == emend[at]["case"]
                and r["phase"] == emend[at]["phase"]]
         out.append((n, name, got == [want]))
@@ -365,6 +406,49 @@ def controls(emend, manifest, cases):
     q = first(lambda r: r["phase"] == "pre" and r["kind"] == "n")
     run(8, "a value before the edit changed", lambda p, k: p[k].update(value=repr(float(emend[k]["value"]) + 1)),
         "pre_differ", q)
+    # G 8, item d 1: a cell an edit creates. Excel reads a pre row of it;
+    # emend writes none.
+    made = created_cells(edits)
+    cell_case = {(m["file"], m["sheet"], m["cell"]): m["case"] for m in manifest}
+    new = [cell_case[k] for k in sorted(made) if k in cell_case]
+    a = first(lambda r: r["case"] in new and r["phase"] == "post"
+              and not any(x["case"] == r["case"] and x["phase"] == "pre" for x in emend))
+
+    def pre_row(value_kind, value):
+        def change(p, k):
+            p.append(dict(p[k], phase="pre", kind=value_kind, value=value))
+        return change
+
+    def run_pre(n, name, change, want, at, mine=None):
+        planted = plant(emend)
+        change(planted, at)
+        rows = classify(mine or emend, planted, manifest, cases, edits)
+        got = [r["class"] for r in rows if r["case"] == emend[at]["case"] and r["phase"] == "pre"]
+        out.append((n, name, got == [want]))
+
+    run_pre(9, "a pre row of a created cell, empty", pre_row("empty", ""), "created", a)
+    run_pre(10, "a pre row of a created cell, a number", pre_row("n", "1"), "missing", a)
+    b = first(lambda r: r["phase"] == "pre" and (r["file"], r["sheet"], r["cell"]) not in made)
+    run(11, "a pre row of a cell no edit sets, gone from emend", lambda p, k: p[k].update(kind="empty", value=""),
+        "missing", b, mine=[r for j, r in enumerate(emend) if j != b])
+    # G 8, item d 2: a cycle cell both sides leave.
+    sentinel = lambda p, k: p[k].update(kind="s", value=SENTINEL)
+    c1 = first(lambda r: group.get(r["case"]) == "cycle" and r["kind"] == "-")
+    run(12, "a cycle cell emend refused, Excel at the sentinel", sentinel, "refused", c1)
+    c2 = first(lambda r: group.get(r["case"]) == "cycle" and r["kind"] != "-")
+    run(13, "a cycle cell emend wrote, Excel at the sentinel", sentinel, "not_calculated", c2)
+    c3 = first(lambda r: group.get(r["case"]) != "cycle" and r["kind"] == "-")
+    run(14, "a refused cell outside group cycle, Excel at the sentinel", sentinel, "not_calculated", c3)
+    # G 8, item d 3: a file opened only with repair.
+    run(15, "a row of a repaired file", lambda p, k: p[k].update(message="repaired; first: x"),
+        "repaired", i)
+    pr = first(lambda r: group.get(r["case"]) == "probe" and r["kind"] == "n" and r["class"] == "written")
+    run(16, "a probe repaired with its formula removed",
+        lambda p, k: p[k].update(message="repaired; first: x", formula="7"), "not_loaded", pr)
+    run(17, "a probe repaired with its formula kept",
+        lambda p, k: p[k].update(message="repaired; first: x", formula="=1"), "same_double", pr)
+    run(18, "a probe that does not open even with repair",
+        lambda p, k: p[k].update(kind="open-error", value="", message="x; repair: y"), "not_loaded", pr)
     return out
 
 
@@ -377,19 +461,20 @@ def main11(argv):
         parser.add_argument("--read11")
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--cases", required=True)
+    parser.add_argument("--edits", required=True)
     args = parser.parse_args(argv[1:])
     try:
-        emend, manifest, cases = load11(args)
+        emend, manifest, cases, edits = load11(args)
         if argv[0] == "set11-controls":
-            results = controls(emend, manifest, cases)
+            results = controls(emend, manifest, cases, edits)
             for n, name, caught in results:
                 print("control %d %s: %s" % (n, name, "yes" if caught else "no"))
             return 0 if all(c for _, _, c in results) else 1
         if os.path.exists(args.out):
             raise Refused("--out is already there")
-        rows = classify(emend, table(args.excel, EXCEL11), manifest, cases)
+        rows = classify(emend, table(args.excel, EXCEL11), manifest, cases, edits)
         if args.read11:
-            rows += classify(emend, table(args.read11, EXCEL11), manifest, cases, "read11")
+            rows += classify(emend, table(args.read11, EXCEL11), manifest, cases, edits, "read11")
         with open(args.out, "x", encoding="ascii", newline="") as handle:
             handle.write("\t".join(OUT11) + "\n")
             for r in rows:

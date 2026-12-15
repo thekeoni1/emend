@@ -167,8 +167,8 @@ def e11(case, file, phase, kind, value, cls="written"):
     return "\t".join((case, file, "S", "A1", phase, kind, value, cls, "untouched"))
 
 
-def x11(case, file, phase, kind, value, spill="False", message=""):
-    return "\t".join((case, file, "S", "A1", phase, kind, value, "=1", "=1", "False", spill, message))
+def x11(case, file, phase, kind, value, spill="False", message="", formula="=1"):
+    return "\t".join((case, file, "S", "A1", phase, kind, value, formula, "=1", "False", spill, message))
 
 
 def write11(path, head, lines):
@@ -185,7 +185,12 @@ def set11():
              ("Fi", "F01", "f.xlsx", "function", "none"), ("Ca", "C", "f.xlsx", "function", "none"),
              ("Ra", "R12", "f.xlsx", "rule", "none"), ("Ya", "R9", "eye.xlsx", "eye", "none"),
              ("Ga", "G1", "r.xlsx", "recalc", "yes"), ("Gb", "G1", "r.xlsx", "recalc", "yes"),
-             ("Ha", "G2", "h.xlsx", "recalc", "yes")]
+             ("Ha", "G2", "h.xlsx", "recalc", "yes"),
+             # G 8: a created cell, a cycle file, a repaired file, probes.
+             ("Na", "R82", "n.xlsx", "prompt", "yes"), ("Ka", "R79", "k.xlsx", "cycle", "none"),
+             ("Kb", "R79", "k.xlsx", "cycle", "none"), ("Qa", "R1", "q.xlsx", "rule", "none"),
+             ("Pa", "R14", "pa.xlsx", "probe", "none"), ("Pb", "R14", "pb.xlsx", "probe", "none"),
+             ("Pc", "R14", "pc.xlsx", "probe", "none"), ("Pd", "R14", "pd.xlsx", "probe", "none")]
     manifest = M_LINES + ["\t".join((c, f, g, "calls", "S", "A1", e)) for c, _, f, g, e in cases]
     case_lines = C_LINES + ["\t".join((c, i, f, "S", "A1", "=1", "r", "list")) for c, i, f, _, _ in cases]
     emend = [e11("Fa", "f.xlsx", "post", "n", "0.30000000000000004"),
@@ -201,7 +206,13 @@ def set11():
              e11("Ya", "eye.xlsx", "post", "-", "", "refused:argument_count"),
              e11("Ga", "r.xlsx", "pre", "n", "1.0"), e11("Ga", "r.xlsx", "post", "n", "2.0"),
              e11("Gb", "r.xlsx", "pre", "n", "5.0"), e11("Gb", "r.xlsx", "post", "n", "6.0"),
-             e11("Ha", "h.xlsx", "pre", "n", "1.0"), e11("Ha", "h.xlsx", "post", "n", "2.0")]
+             e11("Ha", "h.xlsx", "pre", "n", "1.0"), e11("Ha", "h.xlsx", "post", "n", "2.0"),
+             e11("Na", "n.xlsx", "post", "n", "5.0"),
+             e11("Ka", "k.xlsx", "post", "-", "", "refused:cycle"),
+             e11("Kb", "k.xlsx", "post", "n", "3.0"),
+             e11("Qa", "q.xlsx", "post", "n", "1.0"),
+             e11("Pa", "pa.xlsx", "post", "n", "1.0"), e11("Pb", "pb.xlsx", "post", "n", "1.0"),
+             e11("Pc", "pc.xlsx", "post", "n", "1.0"), e11("Pd", "pd.xlsx", "post", "n", "1.0")]
     excel = [x11("Fa", "f.xlsx", "post", "n", "0.30000000000000004"),
              x11("Fb", "f.xlsx", "post", "n", "0.10000000000000001"),
              x11("Fc", "f.xlsx", "post", "n", "2.0000000000000004"),
@@ -216,7 +227,15 @@ def set11():
              x11("Ga", "r.xlsx", "pre", "n", "9"), x11("Ga", "r.xlsx", "post", "n", "10"),
              x11("Gb", "r.xlsx", "pre", "n", "5"), x11("Gb", "r.xlsx", "post", "n", "7"),
              x11("Ha", "h.xlsx", "pre", "n", "1"), x11("Ha", "h.xlsx", "post", "n", "3"),
-             x11("Zz", "f.xlsx", "post", "n", "1")]
+             x11("Zz", "f.xlsx", "post", "n", "1"),
+             x11("Na", "n.xlsx", "pre", "empty", "", formula=""), x11("Na", "n.xlsx", "post", "n", "5"),
+             x11("Ka", "k.xlsx", "post", "s", "not computed"),
+             x11("Kb", "k.xlsx", "post", "s", "not computed"),
+             x11("Qa", "q.xlsx", "post", "n", "1", message="repaired; first: bad"),
+             x11("Pa", "pa.xlsx", "post", "n", "1", message="repaired; first: bad", formula=""),
+             x11("Pb", "pb.xlsx", "post", "n", "1", message="repaired; first: bad"),
+             x11("Pc", "pc.xlsx", "post", "n", "2", message="repaired; first: bad"),
+             x11("Pd", "pd.xlsx", "-", "open-error", "", message="bad; repair: worse")]
     want = {("Fa", "post"): "same_double", ("Fb", "post"): "same_double",
             ("Fc", "post"): "digits_15", ("Fd", "post"): "differ_value", ("Fe", "post"): "same",
             ("Ff", "post"): "differ_kind", ("Fg", "post"): "array", ("Fh", "post"): "not_calculated",
@@ -224,10 +243,16 @@ def set11():
             ("Ya", "post"): "eye", ("Ga", "pre"): "pre_differ",
             ("Ga", "post"): "after_pre_differ", ("Gb", "pre"): "same_double",
             ("Gb", "post"): "after_pre_differ", ("Ha", "pre"): "same_double",
-            ("Ha", "post"): "recalc_differ", ("Zz", "post"): "missing"}
+            ("Ha", "post"): "recalc_differ", ("Zz", "post"): "missing",
+            ("Na", "pre"): "created", ("Na", "post"): "same_double", ("Ka", "post"): "refused",
+            ("Kb", "post"): "not_calculated", ("Qa", "post"): "repaired", ("Pa", "post"): "not_loaded",
+            ("Pb", "post"): "same_double", ("Pc", "post"): "differ_value",
+            ("Pd", "post"): "not_loaded"}
     emend.append(e11("Fi", "f.xlsx", "post", "n", "1.0"))
     with tempfile.TemporaryDirectory() as tmp:
-        paths = {n: os.path.join(tmp, n) for n in ("e.txt", "x.txt", "m.tsv", "c.tsv", "r.txt", "o.tsv")}
+        paths = {n: os.path.join(tmp, n) for n in ("e.txt", "x.txt", "m.tsv", "c.tsv", "r.txt", "o.tsv",
+                                                   "d.tsv")}
+        write11(paths["d.tsv"], "file\tsheet\tcell\tkind\tvalue", ["n.xlsx\tS\tA1\tf\t=1"])
         write11(paths["e.txt"], E_HEAD, emend)
         write11(paths["x.txt"], X_HEAD, excel)
         write11(paths["m.tsv"], None, manifest)
@@ -235,7 +260,7 @@ def set11():
         write11(paths["r.txt"], X_HEAD, [x11("Fa", "f.xlsx", "read", "n", "7")])
         base = [sys.executable, "-I", "-B", SCRIPT]
         done = subprocess.run(base + ["set11", paths["e.txt"], paths["x.txt"], "--manifest", paths["m.tsv"],
-                                      "--cases", paths["c.tsv"], "--read11", paths["r.txt"], "--out",
+                                      "--cases", paths["c.tsv"], "--edits", paths["d.tsv"], "--read11", paths["r.txt"], "--out",
                                       paths["o.tsv"]], capture_output=True, text=True)
         say(done.returncode == 0, "set11 exits 0")
         with open(paths["o.tsv"]) as handle:
@@ -254,25 +279,31 @@ def set11():
         say(gates[("Ca", "post")] == "yes" and gates[("Ga", "pre")] == "yes"
             and gates[("Ra", "post")] == "no" and gates[("Ga", "post")] == "no"
             and gates[("Fg", "post")] == "no" and gates[("Ya", "post")] == "no"
-            and ("Ya", "-") not in gates, "set11 gates as C 8 gives")
+            and ("Ya", "-") not in gates and gates[("Na", "pre")] == "no"
+            and gates[("Ka", "post")] == "no" and gates[("Kb", "post")] == "yes"
+            and gates[("Qa", "post")] == "no" and gates[("Pa", "post")] == "no"
+            and gates[("Pd", "post")] == "no" and gates[("Pc", "post")] == "yes",
+            "set11 gates as C 8 and G 8 give")
+        say(got[("excel11", "Pd", "post")]["note"] == "bad; repair: worse",
+            "set11 a probe that did not open carries both messages")
         r11 = got.get(("read11", "Fa", "read"))
         say(r11 is not None and r11["class"] == "differ_value" and r11["gate"] == "no",
             "set11 a read11 difference is recorded and gates nothing")
         say("gate " in done.stdout, "set11 prints the gate count")
         done = subprocess.run(base + ["set11-controls", paths["e.txt"], "--manifest", paths["m.tsv"],
-                                      "--cases", paths["c.tsv"]], capture_output=True, text=True)
+                                      "--cases", paths["c.tsv"], "--edits", paths["d.tsv"]], capture_output=True, text=True)
         lines = [l for l in done.stdout.split("\n") if l.startswith("control ")]
-        say(done.returncode == 0 and len(lines) == 8 and all(l.endswith(": yes") for l in lines),
-            "set11-controls catches its eight controls")
+        say(done.returncode == 0 and len(lines) == 18 and all(l.endswith(": yes") for l in lines),
+            "set11-controls catches its eighteen controls")
         # Refusals: an existing --out; a manifest without its first line.
         done = subprocess.run(base + ["set11", paths["e.txt"], paths["x.txt"], "--manifest", paths["m.tsv"],
-                                      "--cases", paths["c.tsv"], "--out", paths["o.tsv"]],
+                                      "--cases", paths["c.tsv"], "--edits", paths["d.tsv"], "--out", paths["o.tsv"]],
                               capture_output=True, text=True)
         say(done.returncode == 2 and "already there" in done.stderr, "set11 refused, exit 2: an existing --out")
         write11(paths["m.tsv"], None, manifest[1:])
         out2 = os.path.join(tmp, "o2.tsv")
         done = subprocess.run(base + ["set11", paths["e.txt"], paths["x.txt"], "--manifest", paths["m.tsv"],
-                                      "--cases", paths["c.tsv"], "--out", out2], capture_output=True, text=True)
+                                      "--cases", paths["c.tsv"], "--edits", paths["d.tsv"], "--out", out2], capture_output=True, text=True)
         say(done.returncode == 2 and not os.path.exists(out2),
             "set11 refused, exit 2, nothing written: a manifest without # set m11")
 

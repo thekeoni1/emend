@@ -139,6 +139,16 @@
 # in kind and the exception's text in message; a file that does not open
 # writes open-error on each of its lines. A results file already there stops
 # the script before Excel starts.
+#
+# The repair retry (specs/0066 ruling G 8, the design note's item c): in
+# read11 and excel11, when a file does not open, the opener keeps the
+# message, sets DisplayAlerts off, and opens it once more with CorruptLoad 1
+# (xlRepairFile, Workbooks.Open's 15th argument), then sets DisplayAlerts
+# back. A file the retry opens is read as any other, and each of its lines
+# carries the message "repaired; first: " and the first open's message; a
+# case cell left with no formula is one Excel removed. A file the retry
+# does not open writes open-error on each of its lines, with the message
+# the first open's message, "; repair: " and the retry's.
 param([ValidateSet("open", "read", "excel", "read11", "excel11")][string]$Mode = "open")
 
 if ($Mode -in "read11", "excel11") {
@@ -281,16 +291,32 @@ if ($Mode -in "read11", "excel11") {
     if ($cycle) { $excel.DisplayAlerts = $false }
     $wb = $null
     $opened = ""
+    $repaired = ""
     try { $wb = $excel.Workbooks.Open($file, 0, $true) } catch { $opened = Escape $_.Exception.Message }
+    if ($null -eq $wb) {
+      $alerts = $excel.DisplayAlerts
+      $excel.DisplayAlerts = $false
+      $none = [Type]::Missing
+      try {
+        $wb = $excel.Workbooks.Open($file, 0, $true, $none, $none, $none, $none, $none, $none, $none, $none, $none, $none, $none, 1)
+        $repaired = "repaired; first: " + $opened
+      } catch {
+        $opened = $opened + "; repair: " + (Escape $_.Exception.Message)
+      }
+      $excel.DisplayAlerts = $alerts
+    }
     if ($null -eq $wb) {
       foreach ($line in $group) {
         $out += "$($line.case)`t$($line.file)`t$($line.sheet)`t$($line.cell)`t-`topen-error`t`t`t`t`t`t$opened"
       }
     } elseif ($Mode -eq "read11") {
-      $out += Read-Lines $wb $group "read" ""
+      $out += Read-Lines $wb $group "read" $repaired
     } else {
-      $calc = ""
-      try { $excel.CalculateFullRebuild() } catch { $calc = "calculate-error: " + (Escape $_.Exception.Message) }
+      $calc = $repaired
+      try { $excel.CalculateFullRebuild() } catch {
+        $x = "calculate-error: " + (Escape $_.Exception.Message)
+        if ($calc) { $calc = $calc + "; " + $x } else { $calc = $x }
+      }
       if ($head.edits -eq "yes") {
         $out += Read-Lines $wb $group "pre" $calc
         $edited = $calc
