@@ -85,10 +85,10 @@ fn pmt_gives_excels_two_values_of_the_first_round_bit_for_bit() {
     // specs/0066 ruling G 2: Excel's values in the first round of part 6's
     // check (records/logs/m11p6-p3, R84p001 pre and post), 753.77045879780576
     // and 753.80060961615766 as Excel printed them, each the double nearest
-    // the exact payment.
+    // the exact payment; written below by their shortest text.
     for (text, want) in [
-        ("PMT(0.0045,36,-25000)", 753.770_458_797_805_76_f64),
-        ("PMT(0.0045,36,-25001)", 753.800_609_616_157_66_f64),
+        ("PMT(0.0045,36,-25000)", 753.770_458_797_805_8_f64),
+        ("PMT(0.0045,36,-25001)", 753.800_609_616_157_7_f64),
     ] {
         let Ok(Value::Number(v)) = eval_in(&mut Grid::default(), text) else {
             panic!("{text}: a number");
