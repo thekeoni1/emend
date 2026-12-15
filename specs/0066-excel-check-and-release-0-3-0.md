@@ -241,8 +241,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | Phase | Content | Status |
 | --- | --- | --- |
 | P1 | doc commit (this spec, `specs/0065`, `ROADMAP.md`); the list; a stop; the list's record | DONE 2026-12-14 (doc 17163a1, record 52d303d, local; 28 functions, 87 rules, 15 owed texts, 30 limits; rulings A and B) |
-| P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | briefed 2026-12-14 (a design note and a stop first) |
-| P3 | after the maintainer's check: the record, the comparison, the gate items | not started |
+| P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | DONE 2026-12-14 (docs 9e035ae, d362aaa, 3afd4fa; code c177528 to e2aaa36; record ab76df2, local; 28 workbooks, 1003 cases, 18 edits; rulings C to E) |
+| P3 | after the maintainer's check: the record, the comparison, the gate items | round 1 came back 2026-12-15: 614 of 1003 cases unread, a second round needed (ruling F); briefed |
 | P3a | the fixes that follow Excel, the set generated again, the second round | not started |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
@@ -532,3 +532,206 @@ fixes below, each named.
     asks for now. Without it the logged run goes on and the
     first round on the Excel machine is the opener's first
     parse.
+
+## Planning ruling E: P2's second dry run and the word (2026-12-14)
+
+Drafted outside the tree, which stays clean for the logged run,
+and written here after it.
+
+Read: the doc commit 3afd4fa (this spec 34094f1b, hashed by
+planning); e2aaa36's change to the opener in full; the dry log
+1cd47c51 (3437 lines, 202 as expected, 0 not, 0 FINDING, exit
+0, no home path); the driver 80d6eb87, which pushes nothing and
+runs no PowerShell; the dry stage's tables and checklist (no
+quote character; groups cycle 3 files, prompt 2; the case R12e
+with the value 1; the scripts in the stage are the tree's).
+
+1. Rulings D 2 to D 4 and D 8 are done as ruled.
+2. The maintainer allowed, by answer to planning on 2026-12-14,
+   one parse-only check of the opener by the Windows host's own
+   PowerShell parser, which runs nothing and writes nothing on
+   the host. It is made once, before the logged run and outside
+   the driver, as `specs/0058` ruling D 3. Its output, with the
+   opener's sha256 940fad0b, goes into the record with no path
+   in it. An error it reports is a stop, a fix, a new commit
+   and a new dry run. The allowance covers that one check and
+   nothing else on the host.
+3. With no parse error, the word: ONE logged run at e2aaa36
+   with the driver 80d6eb87, the stage under the corpus's work
+   directory. Expected end as the second dry run: 0 checks not
+   as expected, 0 FINDING, exit 0. Any other end is a stop
+   report, and nothing is run again.
+4. Then the independent check and the record commit, local.
+   The record holds the run log, the driver and its helpers,
+   both dry logs with their drivers, the design note, the
+   parse check's output, the stage's tables and checklist, and
+   the zip's byte count and sha256. The set's workbooks and the
+   zip stay out. Its README carries D 7, D 9's counts and D 10's
+   list.
+5. The count of D 9 is accepted as an upper bound: 119 texts of
+   the unit tests not taken (6 repeated, 9 built by a format,
+   34 in a loop, 70 of another form). Every function keeps its
+   head case and 371 cases were carried.
+6. R56b: emend writes a negative zero into the cell as `-0`.
+   It stands for P3, where Excel's answer for the case and what
+   Excel shows for that cell are read.
+
+## Planning verification of P2 (2026-12-14)
+
+- The maintainer's answer in the implementing session, read by
+  planning in that session's transcript: asked at 20:23:52Z,
+  answered at 20:58:55Z, and the host call follows at 20:59:18Z.
+  `parse-check.txt` (48dec754) holds the parser's count, 0
+  errors, the opener's sha256 940fad0b and no path. Its control,
+  a broken script of three lines, gives 3 errors.
+- The logged run, `run.log` (ef603f49): 3437 lines, 202 as
+  expected, 0 not, 0 FINDING, exit 0. The driver is 80d6eb87,
+  the second dry run's.
+- The record ab76df2, local, parent e2aaa36: 18 files under
+  `records/logs/m11p6-p2`, each hashed by planning and equal to
+  the README's table. The message is ASCII and ends with the
+  Co-Authored-By line. No file holds a home path beyond the
+  pattern the drivers search for, quoted twice in each.
+- The stage under the corpus's work directory: its six tables
+  are byte for byte the record's copies, the opener in it is
+  940fad0b, and it holds 28 inputs and 28 outputs. The zip is
+  624844 bytes, sha256 8fb54230, hashed by planning.
+- The README and the check were read in full. The check found
+  nothing wrong. What it could not see, the maintainer's answer
+  and the time of the parse check, planning read as above.
+
+P2 is DONE. The set: 28 workbooks, 1003 cases, 18 edits.
+
+## P3: the maintainer's steps (planning, 2026-12-14)
+
+1. Copy the zip beside the stage to the Excel machine and
+   unpack it. Close Excel.
+2. In the unpacked folder run the opener in the first mode,
+   then in the second, as its header shows (`-Mode read11`,
+   then `-Mode excel11`). Answer any prompt, and note it on the
+   checklist with the file's name and the mode.
+3. Fill each line of the checklist.
+4. Bring back, into the stage's folder: the two results files,
+   the two cycles files, the two machine files and the filled
+   checklist. Nothing else leaves the Excel machine, and
+   nothing is saved there.
+5. A step the script fails is done by hand as the template
+   says, and is recorded.
+
+Planning then briefs the implementing session: the comparison,
+the record, and the gate items.
+
+## Planning ruling F: round 1 as it came back (2026-12-15)
+
+The maintainer ran both modes on 2026-12-15 and brought back
+seven files. Planning copied them into the stage and hashed
+them there (the checklist as `checklist-filled.txt`, the empty
+one kept):
+
+| File | sha256 |
+| --- | --- |
+| `results-read11.txt` | 65c88c90bfe62461c27ec6cb652cdbe1da29b6cda461df0df69a74220dd98926 |
+| `results-excel11.txt` | b8bd1abc5b44bfeeb47e519ec7d44860439260fea029a9bd03b9d120311558f3 |
+| `cycles-read11.txt` | 34e03d285176fe4f93982c8163fc8c7da0a38d4c91389cd2dc5905dfa0425e29 |
+| `cycles-excel11.txt` | 05256956ab564a52a5a89930e5a8b991aa5c807135ceb827deab8880e58a4dac |
+| `machine-read11.txt` | 459f9811c5cbdb61dd39e917c753e90ff5753c3b8beda59f1317e1a0ee33d47c |
+| `machine-excel11.txt` | b0c4b97e600191d65849a32ade94d079c44c7d719347e53ef746a252b6d8b3bc |
+| `checklist-filled.txt` | a9015184934600e2b53f658474660be53343f1ec9ccf85b95cdd02117059ff7f |
+
+Planning ran the stage's comparison in mode `set11` on them,
+writing outside the tree. It printed, for `excel11`: rows 1341;
+same_double 511, digits_15 125, same 9, differ_value 3,
+differ_kind 4, missing 2, error 614, not_calculated 5,
+control_differ 0, recalc_differ 0, pre_differ 25, array 0,
+refused 10, after_pre_differ 28, eye 5; gate 653. For `read11`:
+rows 1003; same_double 360, same 13, error 614, refused 11,
+eye 5, every other class 0; gate 0.
+
+1. Round 1 does not pass and is not a full reading. Excel could
+   not open the two large workbooks under automation: every
+   case of `functions` (448) and of `rules` (166) is an
+   open-error, 614 of 1003. The checklist gives Excel's own
+   words when the maintainer opened them by hand: formula
+   records removed from four sheets of the first (F06 t-ev,
+   F12 t-aggregate, F14 t-criteria, F18 t-lookup) and six of
+   the second (R14, R16, R17, R28, R37, R86). The sheet names
+   are planning's reading of each workbook's part list against
+   the part names Excel gave.
+2. The cause is the set's design, which is planning's: formulas
+   Excel will not load sat in one workbook with the rest, so
+   one refusal hid every case beside it. No control differs, so
+   the instrument is not in doubt for the 389 cases Excel read.
+3. Which formulas Excel refuses is not read yet. Planning's
+   guess, to be proven by round 2 and not relied on: a value
+   where Excel's loader wants a reference (RANK, COUNTIF,
+   SUMIF, SUBTOTAL and OFFSET with a number or a call in that
+   place), a number literal above Excel's largest, and an error
+   literal before a reference.
+4. Round 2's set (P3a). Each case of the ten sheets of item 1
+   moves to a workbook of its own, group `probe`, one formula
+   and the inputs it reads. The two large workbooks keep the
+   other sheets. A probe Excel will not open is recorded with
+   its formula as "Excel does not load this formula" and gates
+   nothing by itself. Planning then asks the maintainer what
+   `emend-calc` does with such a formula (item 10).
+5. The opener (P3a). When a workbook will not open, it tries
+   once more asking Excel to repair the file, reads the cells,
+   and marks every row of that file `repaired`. A case cell
+   with no formula after the repair is the formula Excel
+   removed. The first failure stays recorded. The comparison
+   puts `repaired` rows apart, gating nothing by themselves,
+   and counts them.
+6. The comparison has two faults, both planning's design, fixed
+   in P3a. A cell the edit creates has no formula before the
+   edit, and its `pre` row was classed `missing` (R82a, R83a):
+   no `pre` row is expected for such a cell. In the group
+   `cycle`, a cell `emend-calc` refused as a cycle or left
+   stale, where Excel keeps the sentinel, was classed
+   `not_calculated` (5 rows): that is agreement that neither
+   computes it, and it is classed `refused`. Excel named the
+   cycle cells in `cycles-excel11.txt`.
+7. Differences Excel proved in the cases it read. By decision 3
+   each is fixed in `emend-calc` in P3a with a test that holds
+   Excel's value, unless item 10 applies:
+   - R41 (2 cases): an area that is exactly a merged range,
+     where one value is needed. `emend-calc` gave the top-left
+     cell. Excel gave `#VALUE!`.
+   - R66, R67 (1 case each): this row of a table from outside
+     its rows or from another sheet. `emend-calc` gave
+     `#VALUE!`. Excel replaced the formula by `#REF!` on load.
+   - R71 (2 cases): a name read through another name.
+     `emend-calc` gave a number. Excel gave `#NAME?`.
+   - R72 (1 case): a name over an area outside an array place.
+     `emend-calc` gave 4. Excel gave 2.
+   - R85 (13 cases): a sum or difference near 0. `emend-calc`
+     gave the IEEE result. Excel gave 0. LibreOffice was on
+     Excel's side here (0065 V 8).
+   - R84 (12 `pre` cases, and the 28 `post` rows that follow
+     them): the amortisation sheet differs from Excel in the
+     15th digit and beyond. Planning's guess is the same cause
+     as R85 carried down the chain. The design note proves or
+     refutes it.
+8. The five `eye` files: Excel would not open any under
+   automation, and by hand removed the formula (four) or the
+   table (R68). Recorded, gating nothing (A 3). They join the
+   list of item 4.
+9. The checklist. The circular warning showed for the three
+   cycle files although alerts were off: recorded. The two
+   prompt files gave no prompt. The last line (did an output
+   calculate on open in `read11`) was left empty. Planning
+   answers it from the data: no `read11` row differs from
+   emend's output, so none is seen to have calculated.
+10. Questions kept for the maintainer, asked when round 2 has
+    read every case: what `emend-calc` does with a formula
+    Excel does not load (refuse it, or compute it and state it
+    in the limits); and any item of 7 whose fix proves not to
+    be exact. Excel's rule for results near 0 is not published
+    in full, and R85 may be such an item.
+11. P3 is the record of round 1: the seven files, the
+    comparison's output and its log under
+    `records/logs/m11p6-p3`. The one record
+    `records/excel-check-m11-<utc-date>.md` is assembled after
+    round 2 and covers both rounds, as Milestone 10's did. With
+    P3's stop report the implementing session may send P3a's
+    design note (no code): the cause of each item of 7, read
+    from the code and the set, and the plan for items 4 to 6.
