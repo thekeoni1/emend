@@ -36,8 +36,16 @@
 //!   optional sign, digits with an optional decimal point (or a point and
 //!   digits), an optional exponent, and an optional `%` that divides by
 //!   100. Thousands separators, currency signs, parentheses for a negative
-//!   number, dates and times are not read: such a text is `#VALUE!` from
-//!   [`Value::to_number`]. The evaluator reads a text in arithmetic and in
+//!   number, dates and times are not read. Criteria read a text by this
+//!   rule.
+//! - [`text_to_number_in_arithmetic`]: as [`text_to_number`], and besides
+//!   a number in parentheses is its negative and a number after `$` is
+//!   itself, as an English (United States) Excel gave `"(1)"+0` and
+//!   `"$1"+0` (`specs/0066` ruling J 9, round 2's R87g, R87h). Other forms
+//!   (`($1)`, `$(1)`, `-$1`, `$ 1`, `1$`, other currency signs, `$1,000`),
+//!   and these forms in criteria, are unread. A text read by neither is
+//!   `#VALUE!` from [`Value::to_number`]. The evaluator reads a text in
+//!   arithmetic and in
 //!   a function's number argument by this rule first and then by its date
 //!   reader (`specs/0064` ruling F 7): a date text is its serial, and a
 //!   text that reader does not read but Excel may read as a date (a time,
@@ -188,7 +196,7 @@ impl Value {
             Value::Number(n) => Ok(*n),
             Value::Boolean(b) => Ok(f64::from(u8::from(*b))),
             Value::Empty => Ok(0.0),
-            Value::Text(t) => text_to_number(t).ok_or(ErrorValue::Value),
+            Value::Text(t) => text_to_number_in_arithmetic(t).ok_or(ErrorValue::Value),
             Value::Error(e) => Err(*e),
         }
     }
@@ -210,8 +218,29 @@ impl Value {
     }
 }
 
-/// The number a text reads as in arithmetic, or `None`; the module's
-/// "Choices" give the rule.
+/// The number a text reads as in arithmetic and in a function's number
+/// argument, or `None`: [`text_to_number`]'s, a number in parentheses as
+/// its negative, a number after `$` as itself (ruling J 9).
+pub fn text_to_number_in_arithmetic(text: &str) -> Option<f64> {
+    if let Some(n) = text_to_number(text) {
+        return Some(n);
+    }
+    let t = text.trim_matches(' ');
+    let plain = |s: &str| !s.starts_with(['+', '-', ' ']) && !s.ends_with(' ');
+    if let Some(inner) = t.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
+        return plain(inner)
+            .then(|| text_to_number(inner))
+            .flatten()
+            .map(|n| -n);
+    }
+    if let Some(rest) = t.strip_prefix('$') {
+        return plain(rest).then(|| text_to_number(rest)).flatten();
+    }
+    None
+}
+
+/// The number a text reads as in criteria and as the base of arithmetic's
+/// reading, or `None`; the module's "Choices" give the rule.
 pub fn text_to_number(text: &str) -> Option<f64> {
     let t = text.trim_matches(' ');
     let (t, percent) = match t.strip_suffix('%') {

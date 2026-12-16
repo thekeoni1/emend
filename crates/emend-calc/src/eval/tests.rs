@@ -485,6 +485,22 @@ fn coercion_of_text_in_arithmetic() {
     assert_eq!(ev("-\"2\""), "-2");
     assert_eq!(ev("+\"a\""), "\"a\"");
     assert_eq!(ev("\"25\"%"), "0.25");
+    // Round 2 of part 6's check (specs/0066 ruling J 9): R87g, R87h.
+    assert_eq!(ev("\"(1)\"+0"), "-1");
+    assert_eq!(ev("\"$1\"+0"), "1");
+    assert_eq!(ev("\" (2.5) \"*2"), "-5");
+    assert_eq!(ev("\"$1.5E1\"+0"), "15");
+    assert_eq!(ev("SUM(\"(1)\",3)"), "2");
+    // Other forms stay unread: #VALUE!.
+    for text in [
+        "\"(-1)\"+0",
+        "\"$-1\"+0",
+        "\"($1)\"+0",
+        "\"$ 1\"+0",
+        "\"(\"+0",
+    ] {
+        assert_eq!(ev(text), V, "{text}");
+    }
 }
 
 /// `specs/0064` ruling F 7: a text that reads as no number is asked of the
