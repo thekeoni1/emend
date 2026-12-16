@@ -1443,3 +1443,45 @@ A" and so on.
     logged run. Each stop report gives its size.
 11. Now: the doc commit of this spec by rule GN; the commits
     of note H; one dry run; a stop and the report.
+
+## Planning ruling Q: P4's dry run (2026-12-16)
+
+Read from primaries at 778547d, the tree clean, main on the
+remote at 38bc04a: the thirteen commits on 30f2861, each
+message ASCII with the trailer alone; the diff of every text
+in full; the dry log (sha256 beginning a834afbe, 3157 lines:
+two checks not as expected, 0 FINDING, exit 1).
+
+1. The two failed checks have one cause. The gate stopped at
+   its formatting step on one line of the example, so its
+   later steps did not run in this dry run.
+2. The fix. The example binds the two counts and prints them
+   by name:
+   `let (written, kept) = (report.written.len(), report.kept.len());`
+   then `println!("{written} written, {kept} kept");`. Both
+   READMEs carry the same two lines. One commit.
+3. The agreement sentence leaves out the refused cells: the
+   dry run printed read 1640, agree 1633, differ 3, kept 2,
+   refused 2. The README, `docs/calculation.md` and
+   `docs/measurements.md` give all five figures, the two
+   refused cells named as `name_area`, and the text check
+   proves the four parts sum to the cells read.
+4. "Formulas Excel does not load" says `emend-calc` computes
+   them all. The rows of P3b's record say otherwise for two
+   of the fifteen: `=ABS(1,2)` is refused (`argument_count`)
+   and `=#FOO!` is kept, not parsed. The other thirteen get
+   an error value. The page says that. The Excel record's
+   line on these shapes is loose in the same way and stands
+   as committed; the page follows this item.
+5. "left 85 differences" becomes "left 85 compared values
+   that differ", in the page and in `docs/measurements.md`.
+6. The README says the same function is in the example. The
+   example also prints the flag. The sentence says so.
+7. Items 3 to 6 are one commit or two, texts alone.
+8. Then a second dry run with the same driver, changed only
+   where items 2 and 3 need it, each change named in its
+   head. Then a stop and the report. Planning gives the date
+   of ruling O 5 at that stop.
+9. The gate builds into the repository's own target, which
+   grew by about 7 GiB in the dry run. Accepted. The stop
+   report gives both sizes again.
