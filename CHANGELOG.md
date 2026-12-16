@@ -4,6 +4,13 @@
 
 ### Changed
 
+- `emend` and the new crate `emend-calc` read 0.3.0. Both build with
+  Rust 1.89 and later, and the msrv check now covers both
+  (`specs/0066-excel-check-and-release-0-3-0.md`, ruling A 11).
+- The feature `autofit` turns on the new feature `numfmt`, whose
+  renderer gives the text a number shows; the renderer moved there
+  from `autofit` (`specs/0064-calc-functions-second-set.md`,
+  decision 1 and ruling F 3).
 - The README is shorter and task-first. The full description of
   reference repair, of column autofit and of every measurement moved
   to `docs/reference-repair.md`, `docs/autofit.md` and
@@ -23,6 +30,30 @@
 
 ### Added
 
+- The crate `emend-calc`: formula calculation for emend.
+  `recalc::recalculate` applies a list of edits to a workbook, computes
+  every formula cell they feed, and records each value beside its
+  formula; a formula it does not compute keeps its cached value, is
+  reported, and makes the workbook ask Excel to recalculate on open. It
+  evaluates the 52 functions a test corpus uses, each proved by that
+  corpus or by a check in desktop Excel. `docs/calculation.md` lists
+  them with the limits (`specs/0061-calc-survey-and-parser.md` to
+  `specs/0066-excel-check-and-release-0-3-0.md`). The example
+  `recalculate` is packaged with it.
+- The feature `numfmt`: `numfmt::render(code, value, epoch)`, the text a
+  number shows under a number format code. It turns on `dates`
+  (`specs/0064-calc-functions-second-set.md`, decision 1 and ruling
+  F 3).
+- The feature `cache`: `Package::set_cached_value`,
+  `Package::set_formula_with_value` and `Package::replace_formula`
+  write a formula cell's cached value beside its formula, and a formula
+  edit that drops the calculation chain without setting
+  `fullCalcOnLoad`. A cached text with white space at either end is
+  written with `xml:space="preserve"`
+  (`specs/0065-calc-recalculation.md`, rulings M 3 and N 2;
+  `specs/0066-excel-check-and-release-0-3-0.md`, ruling J 13).
+- `docs/calculation.md`, and a section on calculation in the README and
+  in `docs/measurements.md`.
 - A measured comparison with `umya-spreadsheet` 3.1.1 over the test
   corpus (`records/compare-umya-2026-12-12-55269ed.md`). The measuring
   program, `tools/umya-roundtrip`, is outside the workspace and is not
@@ -32,6 +63,20 @@
 
 ### Fixed
 
+- `numfmt`, and so `autofit`: a number under a percent sign or a
+  scaling comma is rounded to 15 significant digits after it is scaled
+  and before it is rounded to the code's places, so 0.285 under a whole
+  percent code shows `29%` as in Excel, where it showed `28%`
+  (`specs/0064-calc-functions-second-set.md`, ruling G 1).
+- `emend-calc`'s `PMT`, fixed twice before this release, agrees with
+  Excel in every payment case the Excel check read. The second fix
+  divides the numerator and the denominator by the growth; before it,
+  the value was one unit in the last place above Excel's in the first
+  round's cases (`specs/0065-calc-recalculation.md`, ruling V 3;
+  `specs/0066-excel-check-and-release-0-3-0.md`, ruling G 2).
+- `cargo doc -p emend` with warnings denied and no feature failed on a
+  link to an item of the feature `cache`; the docs now build with every
+  feature and with none.
 - `refs`: an error value followed directly by an operator, as in
   `#N/A/A1`, ends where the value ends, so the reference or function
   after it is found; before, the lexer read `/` and the letters and
@@ -39,6 +84,17 @@
   (`specs/0062-calc-values-and-operators.md`, "The lexer fix"). The
   feature now costs 7236 alone and 58780 over a build that has
   `rowcol` (`records/size-m11p2-p1a-2026-12-12-9cda41d.md`).
+
+### Measured
+
+- The core's budget at the 0.3.0 manifest is @P4:budget@ section bytes,
+  @P4:under@ under the ceiling of 458752. The feature `numfmt` costs
+  @P4:numfmt@ over a build that has `dates`, `autofit` @P4:autofit@ over
+  the core probe and @P4:autofit_read@ over a build that has `read`, and
+  `cache` @P4:cache@ (`records/logs/m11p6-p4/README.md`).
+- In desktop Excel, on a generated, fictional set of 1045 cases in its
+  second round, every difference from `emend-calc` was fixed or is a
+  stated limit (`records/excel-check-m11-2026-12-16.md`).
 
 ## 0.2.0 (2026-12-12)
 
