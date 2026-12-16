@@ -107,8 +107,10 @@ fn and_over_areas_skips_texts_and_empty_cells() {
     // An error in an area is the result.
     assert_eq!(g("AND(A1:A6)"), "#DIV/0!");
     assert_eq!(g("AND(TRUE,A5)"), "#DIV/0!");
-    // Chosen: an empty value given as a value is skipped as an empty cell.
-    assert_eq!(g("AND(IFERROR(A4,0),TRUE)"), "TRUE");
+    // Round 2 of part 6's check (specs/0066 ruling J 6): an empty value
+    // given as a value is 0, so FALSE (R3e).
+    assert_eq!(g("AND(IFERROR(A4,0),TRUE)"), "FALSE");
+    assert_eq!(g("AND(TRUE,IFERROR(A4,0))"), "FALSE");
     // An area needs no own cell.
     assert_eq!(g("AND(A:A)"), "#DIV/0!");
 }

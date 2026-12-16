@@ -72,9 +72,13 @@ fn a_missing_argument_and_an_empty_value() {
     assert_eq!(ev("SUM(1,)"), "1");
     assert_eq!(ev("AVERAGE(1,)"), "0.5");
     assert_eq!(ev("MIN(1,)"), "0");
-    // Chosen: an empty value given by a function is skipped.
-    assert_eq!(g("AVERAGE(IFERROR(A4,0),4)"), "4");
-    assert_eq!(g("COUNTA(IFERROR(A4,0),4)"), "1");
+    // Round 2 of part 6's check (specs/0066 ruling J 6): an empty value
+    // given by a function is 0 (F07t005, F10t002, R14c).
+    assert_eq!(g("AVERAGE(IFERROR(A4,0),4)"), "2");
+    assert_eq!(g("COUNTA(IFERROR(A4,0),4)"), "2");
+    assert_eq!(g("MIN(IFERROR(A4,0),4)"), "0");
+    // An empty cell of an area is still skipped.
+    assert_eq!(g("AVERAGE(A4:A4,4)"), "4");
 }
 
 #[test]
@@ -99,13 +103,16 @@ fn large_at_each_side_of_its_limits() {
     assert_eq!(g("LARGE(C1:C4,3)"), "3");
     assert_eq!(g("LARGE(C1:C4,4)"), "1");
     assert_eq!(g("LARGE(C1:C4,5)"), "#NUM!");
-    // Chosen: k rounded up.
+    // k rounded up from 1; below 1 #NUM! (specs/0066 ruling J 7,
+    // F11t010).
     assert_eq!(g("LARGE(C1:C4,2.1)"), "3");
-    assert_eq!(g("LARGE(C1:C4,0.5)"), "5");
+    assert_eq!(g("LARGE(C1:C4,0.5)"), "#NUM!");
     assert_eq!(g("LARGE(C1:C4,4.01)"), "#NUM!");
-    // No number: #NUM!; an error first; a value written is a list of one.
+    // No number: #NUM!; k's error before the array's (F11t013); a value
+    // written is a list of one.
     assert_eq!(g("LARGE(A2:A4,1)"), "#NUM!");
-    assert_eq!(g("LARGE(B1:B3,\"x\")"), NA);
+    assert_eq!(g("LARGE(B1:B3,\"x\")"), V);
+    assert_eq!(g("LARGE(B1:B3,1)"), NA);
     assert_eq!(g("LARGE(C1:C4,\"x\")"), V);
     assert_eq!(ev("LARGE(7,1)"), "7");
     assert_eq!(ev("LARGE(\"x\",1)"), V);

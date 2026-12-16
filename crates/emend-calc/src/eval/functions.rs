@@ -73,8 +73,9 @@
 //!   the largest quotient read with a number (7/3) is unread, and so is
 //!   whether the limit is on the quotient or on the number.
 //! - `AND`: a missing argument (`AND(TRUE,)`) is `FALSE`; an empty value
-//!   given as a value (as `IFERROR` gives for an empty cell) is skipped as
-//!   an empty cell is.
+//!   given as a value, not as a cell of an area (as `IFERROR` gives for an
+//!   empty cell), is the number 0, so `FALSE`, as Excel gave it
+//!   (`specs/0066` ruling J 6, round 2's R3e).
 //! - `IF`: takes 2 or 3 arguments, as Excel's own entry of the function
 //!   does (OpenFormula allows 1). With 2 and a false condition the result
 //!   is `FALSE`. A branch written but empty (`IF(TRUE,,1)`) is 0.
@@ -397,8 +398,7 @@ fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refus
             break;
         }
         match arg {
-            Item::Missing => take(false),
-            Item::Value(Value::Empty) => {}
+            Item::Missing | Item::Value(Value::Empty) => take(false),
             Item::Value(v) => match logical(&v) {
                 Ok(b) => take(b),
                 Err(e) => first_error = Some(e),

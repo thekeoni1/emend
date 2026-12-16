@@ -71,15 +71,20 @@
 //!
 //! - A missing argument (`SUM(1,)`) is the number 0 to `SUM`, `AVERAGE`,
 //!   `MIN` and `MAX` (so `AVERAGE(1,)` is 0.5), and a value to `COUNTA`.
-//! - An empty value given by a function as an argument (as `IFERROR` gives
-//!   for an empty cell) is skipped by `SUM`, `AVERAGE`, `MIN`, `MAX` and
-//!   `COUNTA`, as an empty cell is. `SUBTOTAL` takes areas alone, so such a
-//!   value there is `#VALUE!`; elsewhere a value is read as each function's
-//!   rule below says (planning's ruling K 1).
+//! - An empty value given by a function as an argument, and not as a cell
+//!   of an area (as `IFERROR` gives for an empty cell), is the number 0 to
+//!   `SUM`, `AVERAGE`, `MIN` and `MAX`, and a value to `COUNTA`. Excel gave
+//!   so for `AVERAGE` and `COUNTA` (`specs/0066` ruling J 6, round 2's
+//!   F07t005, F10t002, R14c); `SUM`, `MIN` and `MAX` share the reader and
+//!   are unread. `SUBTOTAL` takes areas alone, so such a value there is
+//!   `#VALUE!`; elsewhere a value is read as each function's rule below
+//!   says (planning's ruling K 1).
 //! - `LARGE`: its array written as one value is a list of that one number,
-//!   read as arithmetic reads it; `k` is read as arithmetic reads it and
-//!   rounded up to a whole number (`LARGE(x,1.2)` is the second largest);
-//!   an error in the array comes before one in `k`.
+//!   read as arithmetic reads it; `k` is read as arithmetic reads it, and
+//!   an error in `k` comes before one in the array (ruling J 7, round 2's
+//!   F11t013). A `k` below 1 is `#NUM!` (`LARGE(x,0.5)`, F11t010); from 1
+//!   it is rounded up to a whole number (`LARGE(x,1.2)` is the second
+//!   largest).
 //! - `RANK`: `number` is read as arithmetic reads it; `ref` must be an
 //!   area, else `#VALUE!`; an error in `ref` is the result; numbers are
 //!   compared exactly, as doubles.
@@ -199,8 +204,7 @@ fn numbers<C: Cells + ?Sized>(
 ) -> Result<Option<ErrorValue>, Refusal> {
     for arg in args {
         match arg {
-            Item::Missing => take(0.0),
-            Item::Value(Value::Empty) => {}
+            Item::Missing | Item::Value(Value::Empty) => take(0.0),
             Item::Value(Value::Number(n)) => take(*n),
             Item::Value(Value::Boolean(b)) => take(f64::from(u8::from(*b))),
             Item::Value(v @ Value::Text(_)) => match number(v, at, cells)? {
@@ -260,7 +264,6 @@ fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refu
     let mut count = 0u64;
     for arg in args {
         match arg {
-            Item::Value(Value::Empty) => {}
             Item::Value(_) | Item::Missing => count += 1,
             Item::Area(area, at) => each(area, *at, cells, |v| {
                 if v != Value::Empty {
@@ -275,6 +278,15 @@ fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refu
 
 /// `LARGE(array, k)`.
 fn large<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    // k first: its error comes before the array's (ruling J 7).
+    let k = match number(
+        &scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?,
+        at,
+        cells,
+    )? {
+        Ok(k) => k,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     let mut list: Vec<f64> = Vec::new();
     match args.first().unwrap_or(&Item::Missing) {
         Item::Area(area, at) => {
@@ -287,15 +299,12 @@ fn large<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<V
             Err(e) => return Ok(Value::Error(e)),
         },
     }
-    let k = match number(
-        &scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?,
-        at,
-        cells,
-    )? {
-        Ok(k) => k.ceil(),
-        Err(e) => return Ok(Value::Error(e)),
-    };
-    if k < 1.0 || k > list.len() as f64 {
+    // Below 1 before rounding up (ruling J 7).
+    if k < 1.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let k = k.ceil();
+    if k > list.len() as f64 {
         return Ok(Value::Error(ErrorValue::Num));
     }
     let index = k as usize - 1;
