@@ -42,19 +42,6 @@ impl Book for Test {
         self.names.get(&(None, name.to_uppercase())).cloned()
     }
 
-    fn name_is_the_sheets(
-        &mut self,
-        calling: usize,
-        sheet: Option<&Sheet>,
-        name: &str,
-    ) -> Option<bool> {
-        let scope = match sheet {
-            None => calling,
-            Some(_) => self.sheet(calling, sheet)?,
-        };
-        Some(self.names.contains_key(&(Some(scope), name.to_uppercase())))
-    }
-
     fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<Table> {
         let (sheet, row, column) = calling;
         let (on, _, t) = self.tables.iter().find(|(on, n, t)| match name {

@@ -247,22 +247,12 @@ pub trait Cells {
     }
 
     /// The text of a workbook name, one no sheet holds, as [`Cells::name`]
-    /// gives a text (`specs/0066` ruling G 4): asked for a name with no
-    /// qualifier inside a workbook name's text, which Excel looks up among
+    /// gives a text (`specs/0066` rulings G 4 and J 11): asked for a name
+    /// with no qualifier inside a name's text, which Excel looks up among
     /// the workbook's names alone. `None`, the default, when there is none:
     /// then the name is `#NAME?`.
     fn workbook_name(&mut self, name: &str) -> Option<String> {
         let _ = name;
-        None
-    }
-
-    /// Whether the name [`Cells::name`] gives for `sheet` and `name` is
-    /// that sheet's own (`true`) or a workbook name (`false`), so that a
-    /// name inside its text is looked up in its scope (`specs/0066` ruling
-    /// G 4). `None`, the default, when it is not known: then a name with no
-    /// qualifier inside its text is refused as [`Class::Name`].
-    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
-        let _ = (sheet, name);
         None
     }
 

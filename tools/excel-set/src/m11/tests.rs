@@ -268,15 +268,6 @@ impl emend_calc::eval::Cells for Recording<'_> {
     fn workbook_name(&mut self, name: &str) -> Option<String> {
         self.find_name(None, name)
     }
-
-    fn name_is_the_sheets(
-        &mut self,
-        sheet: Option<&emend_calc::eval::Sheet>,
-        name: &str,
-    ) -> Option<bool> {
-        let scope = self.sheet_name(sheet);
-        Some(self.find_name(Some(&scope), name).is_some())
-    }
 }
 
 /// The areas a formula's text names: sheet (`None` for its own), top, left,

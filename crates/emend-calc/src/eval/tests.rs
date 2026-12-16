@@ -141,11 +141,6 @@ impl Cells for Grid {
             .cloned()
     }
 
-    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
-        let sheet = sheet.map_or(self.own_sheet.clone(), |s| s.name.clone());
-        Some(!sheet.is_empty() && self.names.contains_key(&(sheet, name.to_uppercase())))
-    }
-
     fn table(&mut self, name: Option<&str>) -> Option<Table> {
         self.tables
             .get(&name.map_or(String::new(), str::to_uppercase))

@@ -17,15 +17,15 @@
 //!   the calling cell's sheet. A qualifier of another workbook, of a range
 //!   of sheets or of no sheet is refused as [`Class::Name`]; a deleted
 //!   sheet's (`#REF!Name`) is `#REF!`.
-//! - A name with no qualifier inside a name's text is looked up in the
-//!   scope of the name that holds it (`specs/0066` ruling G 4): inside a
-//!   workbook name's text among the workbook's names alone
-//!   ([`Cells::workbook_name`]); inside a sheet's name's text as from that
-//!   sheet, its names before the workbook's. Which of the two a name is,
-//!   the caller says ([`Cells::name_is_the_sheets`]); when it does not
-//!   say, such a name is refused as [`Class::Name`] when reached. Excel
+//! - A name with no qualifier inside a name's text, a workbook name's or a
+//!   sheet's, is looked up among the workbook's names alone
+//!   ([`Cells::workbook_name`]; `specs/0066` rulings G 4 and J 11). Excel
 //!   gave `#NAME?` for a workbook name whose text names a name only sheets
-//!   hold (round 1 of part 6's check); the sheet half is not yet read.
+//!   hold (round 1 of part 6's check, R71a, R71b), and for a sheet's name
+//!   whose text names a name only sheets hold, called from that sheet and
+//!   from another (round 2, R71c, R71d). A qualified name inside a name's
+//!   text (`Sheet1!X`) is looked up as any qualified name; that is
+//!   unread.
 //! - A text the parser refuses is refused as [`Class::Name`] when the name
 //!   is reached.
 //! - Inside a name's text, an area of more than one cell that an operator
@@ -59,7 +59,6 @@
 //! [`Class::Name`]: super::Class::Name
 //! [`Class::NameArea`]: super::Class::NameArea
 //! [`Cells::workbook_name`]: super::Cells::workbook_name
-//! [`Cells::name_is_the_sheets`]: super::Cells::name_is_the_sheets
 
 use std::collections::{HashMap, HashSet};
 
@@ -89,9 +88,6 @@ enum Scope {
     Sheet(Option<u32>, String),
     /// The workbook's names alone.
     Workbook,
-    /// Not known: the caller did not say whether the holding name is its
-    /// sheet's. A name looked up here is refused.
-    Unknown,
 }
 
 /// A name's key: where it is looked up, and its name in upper case.
@@ -233,7 +229,6 @@ impl Names {
             let (scope, sheet) = &within;
             let text = match scope {
                 _ if entries.len() >= MAX_NAMES => Err(()),
-                Scope::Unknown => Err(()),
                 Scope::Workbook => Ok(cells.workbook_name(&written)),
                 Scope::Calling | Scope::Sheet(..) => Ok(cells.name(sheet.as_ref(), &written)),
             };
@@ -248,29 +243,11 @@ impl Names {
                     },
                 },
             };
-            // Where a name with no qualifier in this name's text is looked
-            // up: a workbook name's text among the workbook's names alone, a
-            // sheet's name's text from that sheet (ruling G 4).
-            let holds = match (&state, scope) {
-                (State::Body { .. }, Scope::Workbook) => (Scope::Workbook, None),
-                (State::Body { .. }, Scope::Calling | Scope::Sheet(..)) => {
-                    match cells.name_is_the_sheets(sheet.as_ref(), &written) {
-                        Some(true) => within.clone(),
-                        Some(false) => (Scope::Workbook, None),
-                        None => (Scope::Unknown, None),
-                    }
-                }
-                _ => (Scope::Unknown, None),
-            };
+            // A name with no qualifier in any name's text is looked up
+            // among the workbook's names alone (rulings G 4 and J 11).
+            let holds: Within = (Scope::Workbook, None);
             if let State::Body { formula, .. } = &state {
                 queue.extend(distinct_names_in(&formula.expr, Some(&holds)));
-            }
-            // A workbook name found from a sheet is the same entry when a
-            // workbook name's text names it.
-            if holds.0 == Scope::Workbook && *scope != Scope::Workbook {
-                by_key
-                    .entry((Scope::Workbook, written.to_uppercase()))
-                    .or_insert(entries.len());
             }
             entries.push((k, state));
             inner.push(holds);

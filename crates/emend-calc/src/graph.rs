@@ -124,18 +124,6 @@ pub trait Book {
         None
     }
 
-    /// Whether a name is its sheet's, as [`Cells::name_is_the_sheets`]
-    /// gives it for a cell on the sheet `calling`.
-    fn name_is_the_sheets(
-        &mut self,
-        calling: usize,
-        sheet: Option<&Sheet>,
-        name: &str,
-    ) -> Option<bool> {
-        let _ = (calling, sheet, name);
-        None
-    }
-
     /// A table, as [`Cells::table`] gives it for the cell at `calling`
     /// (sheet, row, column).
     fn table(&mut self, calling: (usize, u32, u32), name: Option<&str>) -> Option<Table>;
@@ -478,10 +466,6 @@ impl<B: Book + ?Sized> Cells for At<'_, B> {
 
     fn workbook_name(&mut self, name: &str) -> Option<String> {
         self.book.workbook_name(name)
-    }
-
-    fn name_is_the_sheets(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<bool> {
-        self.book.name_is_the_sheets(self.sheet, sheet, name)
     }
 
     fn table(&mut self, name: Option<&str>) -> Option<Table> {

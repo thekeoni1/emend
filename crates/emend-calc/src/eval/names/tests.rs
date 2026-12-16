@@ -280,18 +280,22 @@ fn every_name_on_a_cycle_is_refused_however_the_cycle_is_met() {
         .name("", "Cy_E", "Cy_C*0+1")
         .name("", "Cy_F", "2");
     // From Cy_A alone, a depth-first walk meets the cycle at one back edge
-    // and one of Cy_B and Cy_C by a cross edge.
+    // and one of Cy_B and Cy_C by a cross edge. The names inside names'
+    // texts are the workbook's entries (specs/0066 ruling J 11); the
+    // formula's own Cy_A heads a chain into the cycle and is refused when
+    // the cycle is reached.
     let formula = crate::parser::parse("Cy_A").expect("parse");
     let names = super::Names::resolve(&formula, &mut g);
-    for n in ["Cy_A", "Cy_B", "Cy_C", "Cy_D"] {
+    for n in ["Cy_B", "Cy_C", "Cy_D"] {
         assert!(
             matches!(names.get(None, n), Some(super::State::Refused)),
             "{n}"
         );
     }
+    assert_eq!(class(&mut g, "Cy_A"), Class::Name);
     let formula = crate::parser::parse("Cy_A+Cy_E+Cy_F").expect("parse");
     let names = super::Names::resolve(&formula, &mut g);
-    for n in ["Cy_A", "Cy_B", "Cy_C", "Cy_D"] {
+    for n in ["Cy_B", "Cy_C", "Cy_D"] {
         assert!(
             matches!(names.get(None, n), Some(super::State::Refused)),
             "{n}"
@@ -415,24 +419,24 @@ fn a_name_inside_a_workbook_names_text_is_a_workbook_name() {
     assert_eq!(ev(&mut g, "Sheet1!Twice"), "1");
 }
 
-/// The sheet half of ruling G 4, as the design note proposes; round 2's
-/// probe reads it.
+/// The sheet half of ruling G 4, as round 2 read it (`specs/0066` ruling
+/// J 11, R71c and R71d): inside a sheet's name's text a name with no
+/// qualifier is looked up among the workbook's names alone, as inside a
+/// workbook name's.
 #[test]
-fn a_name_inside_a_sheets_names_text_is_read_from_that_sheet() {
-    let mut g = Grid::default()
+fn a_name_inside_a_sheets_names_text_is_read_among_the_workbooks() {
+    let g = Grid::default()
         .name("Sheet1", "Z", "X*10")
         .name("Sheet1", "X", "1")
-        .name("Sheet2", "X", "2")
-        .name("", "X", "3");
-    assert_eq!(ev(&mut g, "Sheet1!Z"), "10");
-    // From a cell on Sheet2, Sheet1's Z still reads Sheet1's X.
+        .name("Sheet2", "X", "2");
+    let mut on1 = g.clone_names().on("Sheet1");
+    assert_eq!(ev(&mut on1, "Z"), "#NAME?");
     let mut on2 = g.clone_names().on("Sheet2");
-    assert_eq!(ev(&mut on2, "Sheet1!Z"), "10");
-    // A sheet's name inside whose text no sheet's name of that sheet is
-    // found reads the workbook's.
-    let mut g = Grid::default()
-        .name("Sheet1", "Z", "W*10")
-        .name("Sheet2", "W", "2")
-        .name("", "W", "3");
-    assert_eq!(ev(&mut g, "Sheet1!Z"), "30");
+    assert_eq!(ev(&mut on2, "Sheet1!Z"), "#NAME?");
+    // With a workbook X, that one is read.
+    let g = g.name("", "X", "3");
+    let mut on1 = g.clone_names().on("Sheet1");
+    assert_eq!(ev(&mut on1, "Z"), "30");
+    let mut on2 = g.clone_names().on("Sheet2");
+    assert_eq!(ev(&mut on2, "Sheet1!Z"), "30");
 }
