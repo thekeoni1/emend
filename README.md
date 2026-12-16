@@ -48,15 +48,17 @@ The core has the scope of Python's openpyxl and the same limits:
 it does not evaluate formulas, render, autofit, or repair
 references when rows, columns or sheets change. Reference repair
 and column autofit are features you turn on. See "Limits" before
-you rely on either.
+you rely on either. Formula calculation is a separate crate,
+`emend-calc`, which recalculates the formulas an edit feeds and writes
+their values into the file.
 
 ## Install
 
-emend and emend-calc build with Rust 1.89 and later [3].
+emend and emend-calc build with Rust 1.89 and later [3] [11].
 
 ```toml
 [dependencies]
-emend = "0.2"
+emend = "0.3"
 ```
 
 The core depends on `zip` and `quick-xml` and nothing else. Every
@@ -65,7 +67,7 @@ on, name them:
 
 ```toml
 [dependencies]
-emend = { version = "0.2", features = ["rowcol", "refs", "autofit"] }
+emend = { version = "0.3", features = ["rowcol", "refs", "autofit"] }
 ```
 
 ## Edit a cell
@@ -151,8 +153,8 @@ is refused is listed in [Reference repair][repair].
 
 ## Fit column widths
 
-Column autofit needs the feature `autofit`, which turns on `dates`
-and `read`.
+Column autofit needs the feature `autofit`, which turns on `dates`,
+`read` and `numfmt`.
 
 Autofit reads the workbook as it was opened. It does not see an
 edit you have not written yet, so write your edits first, then
@@ -188,6 +190,77 @@ advance widths of openly licensed fonts, so a fitted width can
 differ from Excel's AutoFit. The fonts, the substitutions and the
 limits are in [Column autofit][autofit].
 
+## Recalculate formulas after an edit
+
+Add `emend-calc` beside `emend`:
+
+```toml
+[dependencies]
+emend = "0.3"
+emend-calc = "0.3"
+```
+
+This sets one cell to a number and recalculates the formulas it
+feeds:
+
+```rust
+use emend::CellRef;
+use emend::package::Package;
+use emend_calc::recalc::{self, Edit, To};
+use std::io::{Read, Seek, Write};
+
+fn edit_and_recalculate<R, W>(
+    input: R,
+    output: W,
+    sheet: &str,
+    cell: &str,
+    number: f64,
+) -> Result<(), Box<dyn std::error::Error>>
+where
+    R: Read + Seek + 'static,
+    W: Write,
+{
+    let mut book = Package::open(input)?;
+    let edit = Edit {
+        sheet: sheet.to_string(),
+        cell: CellRef::parse(cell.as_bytes()).ok_or("not a cell reference")?,
+        to: To::Number(number),
+    };
+    let report = recalc::recalculate(&mut book, &[edit], None)?;
+    println!("{} written, {} kept", report.written.len(), report.kept.len());
+    book.write_to(output)?;
+    Ok(())
+}
+```
+
+The same function is in `crates/emend-calc/examples/recalculate.rs`:
+
+```sh
+cargo run -p emend-calc --example recalculate -- <input> <output> <sheet> <cell> <number>
+```
+
+`recalculate` writes each formula it computes with its new value
+beside it. A formula it does not compute keeps its cached value and
+is listed in the report; then the workbook asks Excel to recalculate
+on open. The last argument is the date `TODAY` returns; with `None`,
+a formula that calls `TODAY` is not computed.
+
+`emend-calc` evaluates the 52 functions a test corpus of real
+workbooks uses. In the corpus's workbooks that Excel wrote, its value
+agreed with Excel's cached value in @P4:excel_agree@ of
+@P4:excel_read@ formula cells. @P4:excel_differ@ differ, each an area
+that is exactly a merged range, which `emend-calc` reads as Excel
+does when it calculates (see "Limits"), and @P4:excel_kept@ keep
+their cached value [11]. Desktop Excel checked the release on a
+generated set, 1045 cases in its second round; after the fixes that
+followed, the comparison with Excel's values leaves no difference
+outside the stated limits [10]. Each function, what proves it,
+and the full limits are in [Formula calculation][calculation].
+
+`emend-calc` shows types of `emend` in its interface, such as
+`Package` and `CellRef`. Before 1.0, a minor release of either crate
+may change the interface.
+
 ## Features
 
 Each cost is in section bytes of a static 32-bit binary, over the
@@ -208,14 +281,17 @@ core unless the row says otherwise [4].
 | `copy` | worksheet copy | 13508 |
 | `charts` | charts read, added, formatted and removed; chartsheets | 168160 |
 | `refs` | the reference lexer; with `rowcol`, reference repair | 7236 alone; 58780 over a build that has `rowcol` [9] |
-| `autofit` | column autofit; turns on `dates` and `read` | 104040, or 54000 over a build that has `read` |
+| `numfmt` | the text a number shows under a format code; turns on `dates` | @P4:numfmt@ over a build that has `dates` [11] |
+| `autofit` | column autofit; turns on `dates`, `read` and `numfmt` | @P4:autofit@, or @P4:autofit_read@ over a build that has `read` [11] |
+| `cache` | a formula's cached value written beside it, for `emend-calc` | @P4:cache@ [11] |
 
 `dates` is measured over the styles probe. The core writes and
 reads gradient fills and named styles with no feature.
 
-The core itself measures 456360 section bytes over a static 32-bit
-binary that already links `zip` and `quick-xml`, 2392 under its
-ceiling of 458752 [5].
+The core itself measures @P4:budget@ section bytes over a static 32-bit
+binary that already links `zip` and `quick-xml`, @P4:under@ under its
+ceiling of 458752 [11]. Each row's commit is in
+[Measurements][measurements].
 
 ## Limits
 
@@ -251,6 +327,21 @@ Reference repair:
   workbooks are not repaired.
 - Sheet names compare without regard to ASCII case only.
 
+Formula calculation (`emend-calc`):
+
+- Array formulas, references into other workbooks, names outside the
+  standard's list and functions beyond the 52 keep their cached value
+  and are reported.
+- There is no iterative calculation: a cell left on a cycle keeps its
+  cached value, and so do the cells that read it.
+- `TODAY` takes the date you pass. Without one, a formula that calls
+  it keeps its cached value.
+- Near 0: where a formula's outermost operation is `+` or `-`, a
+  result whose magnitude is at most 4 times 2^-52 times the larger
+  operand's is 0, as Excel gave, and from 8 times it is kept.
+  Between 4 and 8 times, and other operations near 0, were not read
+  in Excel.
+
 Column autofit:
 
 - It does not see edits not yet written.
@@ -263,8 +354,8 @@ Column autofit:
 - A General number in a narrow fitted column may show shortened,
   so a very small number can show as `0`.
 
-The full lists are in [Reference repair][repair] and
-[Column autofit][autofit].
+The full lists are in [Reference repair][repair],
+[Column autofit][autofit] and [Formula calculation][calculation].
 
 ## What has been measured
 
@@ -293,6 +384,13 @@ The records behind each figure, and the full results, are in
 - Excel: in the 0.2.0 check, on a generated set, desktop Excel
   offered no repair on any output of reference repair or autofit.
   The record documents five differences from Excel [6].
+- Excel, formula calculation: in the 0.3.0 check, desktop Excel
+  calculated 1045 generated cases in two rounds. Each difference
+  from `emend-calc` was fixed or is a stated limit, and the fixed
+  code leaves none against Excel's values of the second round [10].
+- Formula calculation over the test corpus: in the workbooks Excel
+  wrote, @P4:excel_agree@ of @P4:excel_read@ formula cells agree
+  with Excel's cached value [11].
 
 The real workbooks used for testing are private. The records name
 them by counts and hashes only.
@@ -319,7 +417,10 @@ licence (`LICENSE-APACHE`), at your option.
    `specs/0048-the-two-refusals.md`, "The pivot cache source", and
    Amendment 1; `specs/0049-excel-check-and-release.md`, ruling F
 9. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
+10. `records/excel-check-m11-2026-12-16.md`
+11. `records/logs/m11p6-p4/README.md`
 
 [repair]: https://github.com/thekeoni1/emend/blob/main/docs/reference-repair.md
 [autofit]: https://github.com/thekeoni1/emend/blob/main/docs/autofit.md
 [measurements]: https://github.com/thekeoni1/emend/blob/main/docs/measurements.md
+[calculation]: https://github.com/thekeoni1/emend/blob/main/docs/calculation.md
