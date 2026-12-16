@@ -1,0 +1,3212 @@
+# M11 part 6 P4, run log (specs/0066-excel-check-and-release-0-3-0.md, rulings O and P)
+# run started 2026-12-16T23:12:19Z
+# root: <run> stands for this run's directory under <phase>
+# root: <phase> stands for <home>/.cache/emend-build/m11p6-p4
+# root: <target-root> stands for <phase>/target, the one target of the phase (ruling P 10)
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <corpus> stands for the private corpus directory the maintainer names; read by calc-survey alone
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p4-run.sh gate 0c8cc0d <corpus>
+# script sha256: 4a27326ad1e9da599d5a7e61be4badfca8b9ede6d759917a4b8bfd6cfb3794b6
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 11 part 6 P4 (specs/0066-excel-check-and-release-0-3-0.md,
+#     # "The release texts and the manifests (P4)", planning's rulings O and P),
+#     # the run of the release texts, the manifests and the packaging dry run. It
+#     # pushes nothing and changes nothing in the repository: it reads <repo> and
+#     # the corpus, and writes under <run> and the one phase target (ruling P 10).
+#     #
+#     # Usage: RUN_DIR=<run> bash <phase>/scripts/m11p6-p4-run.sh gate <head> <corpus>
+#     #
+#     # It covers: the environment line; the thirteen commits on the Excel record
+#     # (30f2861) and what each holds, the two doc commits by rule GN; the gate on
+#     # both targets; the tests by count on both targets; emend's docs with
+#     # warnings denied, with no feature, each feature alone and every feature,
+#     # and emend-calc's; the msrv check of both crates (T14); the example run on
+#     # a fictional control; the public items of emend-calc (T15, ruling P 1); the
+#     # text checks (the snippets, the markers, the records cited); the sizes at
+#     # HEAD (ruling P 6); the whole-workbook totals by producer at HEAD, by count
+#     # alone (ruling P 5); the packaging commands 1 to 4 of note G in an archive
+#     # of HEAD (ruling P 8: the run stops if a line shows a request naming
+#     # emend-calc); the text scans, the privacy scan, the tree clean at the start
+#     # and the end; the phase target's size.
+#     #
+#     # Changes after the first dry run (ruling Q 8), each named here:
+#     # Q 2: the commits are those on the Excel record's commit 30f2861 up to
+#     #   the Q 2 and Q 3 to Q 6 commits (16), with their subjects and files.
+#     # Q 3: the run measures the Excel-written cells refused (marker
+#     #   excel_refused) and passes it to texts.py, which proves agree +
+#     #   differ + kept + refused = read.
+#     #
+#     # Changes for the logged run (ruling R 3), each named here:
+#     # R 3: the commit list grows by the ruling R doc commit and the commit
+#     #   that fills the markers (18), with GN for the doc commit; texts.py
+#     #   reads the markers in the texts before that commit and proves each
+#     #   text at HEAD is that text with this run's figures and the date. A
+#     #   figure that differs from its text is a FINDING and the run stops.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output; every line the script prints begins "# ". A check
+#     # prints "# <what>: as-expected" or "# <what>: no"; a control "# control:
+#     # <what>: ..."; "# FINDING: ..." is a result to report, not a failure of the
+#     # script; "# info: ..." gates nothing. The roots <run>, <phase>, <repo>,
+#     # <corpus>, <target-root> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<run> m11p6-p4-run.sh gate <head> <corpus>"
+#     [ "$#" -eq 3 ] && [ "$1" = gate ] || { echo "$USAGE" >&2; exit 2; }
+#     HEAD_ARG=$2
+#     CORPUS=$(readlink -f "$3")
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p6-p4
+#     RUN=${RUN_DIR:?RUN_DIR names the run directory}
+#     [ ! -e "$RUN" ] || { echo "the run directory exists; each is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TARGET="$PHASE/target"
+#     mkdir -p "$TARGET" || exit 2
+#     SELF=$(readlink -f "$0")
+#     readonly TEXTS=$PHASE/scripts/texts.py
+#     readonly I686=i686-unknown-linux-musl
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE=30f2861
+#     readonly AT='@'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     readonly SUBJECTS=(
+#       "M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP)"
+#       "M11 part 6 P4: commit planning docs (0066 ruling P)"
+#       "M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3)"
+#       "M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents)"
+#       "M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1)"
+#       "M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14)"
+#       "M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4)"
+#       "M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7)"
+#       "M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7)"
+#       "M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4)"
+#       "M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6)"
+#       "M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1)"
+#       "M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9)"
+#       "M11 part 6 P4: commit planning docs (0066 ruling Q)"
+#       "M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2)"
+#       "M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6)"
+#       "M11 part 6 P4: commit planning docs (0066 ruling R)"
+#       "M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2)"
+#     )
+#     readonly WANT_COUNT=18
+#     readonly FILES=(
+#       "ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md "
+#       "specs/0066-excel-check-and-release-0-3-0.md "
+#       "crates/emend-calc/src/eval.rs crates/emend-calc/src/value.rs "
+#       "crates/emend/src/package.rs "
+#       "crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/functions.rs "
+#       ".github/workflows/msrv.yml README.md crates/emend-calc/Cargo.toml scripts/check.sh scripts/msrv.sh "
+#       "Cargo.lock crates/emend-calc/Cargo.toml crates/emend-calc/LICENSE-APACHE crates/emend-calc/LICENSE-MIT crates/emend-calc/README.md crates/emend/Cargo.toml "
+#       "crates/emend-calc/Cargo.toml crates/emend-calc/README.md crates/emend-calc/examples/recalculate.rs "
+#       "README.md "
+#       "docs/calculation.md "
+#       "docs/autofit.md docs/measurements.md "
+#       "crates/emend-calc/src/lib.rs crates/emend/src/lib.rs "
+#       "CHANGELOG.md "
+#       "specs/0066-excel-check-and-release-0-3-0.md "
+#       "README.md crates/emend-calc/README.md crates/emend-calc/examples/recalculate.rs "
+#       "README.md docs/calculation.md docs/measurements.md "
+#       "specs/0066-excel-check-and-release-0-3-0.md "
+#       "CHANGELOG.md README.md docs/calculation.md docs/measurements.md "
+#     )
+#     readonly GN1="specs/0066-excel-check-and-release-0-3-0.md 801489ace1ff6326b96c8daaae908ebf77606f2c37e08fcbf943fd4f7358e622|ROADMAP.md 7316acbb06e97680280016da22d085f0656d424fa9bef04088121072bf094cd5"
+#     readonly GN2="specs/0066-excel-check-and-release-0-3-0.md 561c9d9e3b8b19722b4ce04e9d01d95b736ad39ba1f1f101d75793b0a18c0dd6"
+#     readonly GN17="specs/0066-excel-check-and-release-0-3-0.md 7c0a2e6c24badd04eb61c5f8b10ff7d74c6ec8140466e05a27bb072ba5874a4d"
+#     readonly GN14="specs/0066-excel-check-and-release-0-3-0.md 6e71bb3d7fe8d9cd444663834d78962750b96c8e48a5ca8f029a135281cc1c63"
+#     readonly WANT_PASSED=2071
+#     readonly WANT_OKLINES=59
+#     readonly CALC_TESTS=230
+#     readonly WANT_BOOKS=39
+#     readonly CEILING=458752
+#     readonly ZIPXML_WAS=533216
+#     readonly FEATURES="dates rowcol metadata rules tables comments richtext sheetprops images read copy charts refs numfmt autofit cache"
+#     readonly PRIVATE_MODS="aggregate criteria lookup numeric text"
+#     readonly CONTROL1=tools/calc-survey/tests/fixtures/recalc-control-1.xlsx
+#     EMDASH=$(printf '\342\200\224')
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     # quiet: as run, but the output is not printed (a long listing); its line
+#     # count and its last lines are.
+#     quiet() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*} (output to a file, not printed whole: $(basename "$f"))"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       note "exit $RC; $(wc -l <"$f" | tr -d ' ') lines; the last 5:"
+#       tail -n 5 "$f" | sed 's/^/#   /'
+#       SHOW=""
+#     }
+#     SHOW=""
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     nonascii_bytes() {
+#       [ -s "$1" ] || { echo "empty or missing"; return; }
+#       tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '
+#     }
+#     trailers_ok() {
+#       [ "$(grep -c '^Co-Authored-By:' "$1")" = 1 ] &&
+#         [ "$(grep -c '^Claude-Session:' "$1")" = 0 ] &&
+#         [ "$(sed -e '/^$/d' "$1" | tail -n 1)" = "$COAUTH" ]
+#     }
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     total_of() { awk '$1 == "Total" { print $2 }' "$1"; }
+#     passed_sum() { grep -o -E '^test result: ok\. [0-9]+ passed' "$1" | awk '{ s += $4 } END { print s + 0 }'; }
+#     ok_lines() { grep -c '^test result: ok' "$1"; }
+#     calc_lib_count() { awk '/Running unittests src\/lib.rs .*emend_calc-/ { f = 1; next } f && /^test result: ok\./ { print $4; exit }' "$1"; }
+#     prop_shared() { [ "$1" = shared ]; }
+#     keep_one() { [ "$1" = 1 ]; }
+#     tot() { awk -F '\t' -v k="$2" '$1 == "total" && $2 == k { print $3; f = 1 } END { if (!f) print 0 }' "$1"; }
+#     totsum() { awk -F '\t' -v p="$2" '$1 == "total" && index($2, p) == 1 { s += $3 } END { print s + 0 }' "$1"; }
+#     
+#     header() {
+#       note "M11 part 6 P4, run log (specs/0066-excel-check-and-release-0-3-0.md, rulings O and P)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <run> stands for this run's directory under <phase>"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m11p6-p4"
+#       note "root: <target-root> stands for <phase>/target, the one target of the phase (ruling P 10)"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <corpus> stands for the private corpus directory the maintainer names; read by calc-survey alone"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m11p6-p4-run.sh gate $HEAD_ARG <corpus>"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       note "the helper <phase>/scripts/${TEXTS##*/}, sha256 $(sha256sum <"$TEXTS" | cut -d' ' -f1), as run:"
+#       sed 's/^/#     /' "$TEXTS"
+#       note "## the environment line: the root's mount propagation and the keepalive"
+#       SHOW="findmnt -no PROPAGATION /"
+#       run "$RUN/propagation" findmnt -no PROPAGATION /
+#       check "the root's mount propagation is shared" prop_shared "$(cat "$RUN/propagation")"
+#       accept "the same check refuses private" not prop_shared private
+#       SHOW="pgrep -fc '^/usr/bin/sleep 2147483647\$'"
+#       run "$RUN/keepalive" pgrep -fc '^/usr/bin/sleep 2147483647$'
+#       check "the keepalive count is 1" keep_one "$(cat "$RUN/keepalive")"
+#       accept "the same check refuses 2" not keep_one 2
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       run "$RUN/toolchain" bash -c 'rustc --version; cargo --version; python3 --version; rustc +1.89 --version'
+#       note "info: the phase target's size at the start: $(du -sb "$TARGET" | cut -f1) bytes"
+#     }
+#     
+#     commits() {
+#       note "## HEAD and the commits on $BASE (the Excel record)"
+#       TOP=$(git rev-parse --verify "$HEAD_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       check "HEAD is the argument" same "$(git rev-parse HEAD)" "$TOP"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       run "$RUN/range" git log --reverse --format='%h %p %s' "$BASE..$TOP"
+#       check "the range $BASE..HEAD holds exactly $WANT_COUNT commits" same "$(git rev-list --count "$BASE..$TOP")" "$WANT_COUNT"
+#       check "the range is a straight line" same "$(git rev-list --min-parents=2 "$BASE..$TOP" | wc -l | tr -d ' ')" 0
+#       check "the base is the Excel record's commit" same "$(git log -1 --format=%s "$BASE")" "M11 part 6 record: the Excel check of Milestone 11, round 2's returned files, checks"
+#       mapfile -t LIST < <(git rev-list --reverse "$BASE..$TOP")
+#       local i c s
+#       for i in "${!SUBJECTS[@]}"; do
+#         c=${LIST[$i]:-none}
+#         s=$(git rev-parse --short=7 "$c" 2>/dev/null || echo none)
+#         check "commit $((i + 1)) ($s) has the subject: ${SUBJECTS[$i]}" same "$(git log -1 --format=%s "$c" 2>/dev/null)" "${SUBJECTS[$i]}"
+#         run "$RUN/files-$i" git diff --name-only "$c^" "$c"
+#         check "commit $((i + 1)) ($s) names exactly: ${FILES[$i]}" same "$(names "$RUN/files-$i")" "${FILES[$i]}"
+#         run "$RUN/msg-$i" git log -1 --format=%B "$c"
+#         check "commit $((i + 1)) ($s) message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg-$i")" 0
+#         check "commit $((i + 1)) ($s) message: one Co-Authored-By line, last, no Claude-Session line" trailers_ok "$RUN/msg-$i"
+#         check "commit $((i + 1)) ($s) message: no line but the trailer is a name, a colon and a space" same "$(grep -c -E '^[A-Za-z-]+: ' "$RUN/msg-$i")" 1
+#       done
+#       local pair f h n
+#       for n in 1 2 14 17; do
+#         case $n in
+#           1) IFS='|' read -r -a pair <<<"$GN1" ;;
+#           2) IFS='|' read -r -a pair <<<"$GN2" ;;
+#           14) IFS='|' read -r -a pair <<<"$GN14" ;;
+#           17) IFS='|' read -r -a pair <<<"$GN17" ;;
+#         esac
+#         for f in "${pair[@]}"; do
+#           h=${f##* }; f=${f% *}
+#           check "commit $n names $f with its blob's sha256 (rule GN)" gn_ok "${LIST[$((n - 1))]}" "$f"
+#           check "and that blob is the one planning named" same "$(git show "${LIST[$((n - 1))]}:$f" | sha256sum | cut -d' ' -f1)" "$h"
+#         done
+#       done
+#       accept "the GN check refuses a path the message does not name" not gn_ok "${LIST[0]}" README.md
+#       SHOW="git diff $BASE HEAD -- Cargo.lock"
+#       run "$RUN/lock-diff" git diff "$BASE" "$TOP" -- Cargo.lock
+#       check "the lock changes in the two versions alone (4 changed lines)" same "$(grep -c -E '^[-+]version = ' "$RUN/lock-diff"):$(grep -c -E '^[-+][^-+]' "$RUN/lock-diff")" "4:4"
+#       SHOW="git show HEAD:crates/emend-calc/Cargo.toml"
+#       run "$RUN/calc-manifest" git show "$TOP:crates/emend-calc/Cargo.toml"
+#       check "emend-calc reads 0.3.0, has no publish = false, depends on emend 0.3.0 by version and path, and states rust-version 1.89" eval 'grep -q -x "version = \"0.3.0\"" "$RUN/calc-manifest" && ! grep -q "^publish" "$RUN/calc-manifest" && grep -q -F "emend = { version = \"0.3.0\", path = \"../emend\"," "$RUN/calc-manifest" && grep -q -x "rust-version = \"1.89\"" "$RUN/calc-manifest"'
+#       check "emend reads 0.3.0" grep -q -x 'version = "0.3.0"' <(git show "$TOP:crates/emend/Cargo.toml")
+#       check "emend-calc's licence files are the root's, byte for byte" eval 'cmp -s <(git show "$TOP:LICENSE-MIT") <(git show "$TOP:crates/emend-calc/LICENSE-MIT") && cmp -s <(git show "$TOP:LICENSE-APACHE") <(git show "$TOP:crates/emend-calc/LICENSE-APACHE")'
+#     }
+#     
+#     gate_run() {
+#       note "## the gate at HEAD, both targets (scripts/check.sh)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/check.sh"
+#       run "$RUN/gate" env CARGO_TARGET_DIR="$TARGET" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$RUN/gate")" 9
+#     }
+#     
+#     tests_run() {
+#       note "## the tests by count, both targets"
+#       local tgt targs
+#       for tgt in host "$I686"; do
+#         targs=""; [ "$tgt" = host ] || targs="--target $tgt"
+#         SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked --workspace --all-features $targs"
+#         quiet "$RUN/test-$tgt" env CARGO_TARGET_DIR="$TARGET" cargo test --locked --workspace --all-features $targs
+#         check "the workspace's tests on $tgt exit 0: $WANT_OKLINES result lines, $WANT_PASSED passed" same "$RC:$(ok_lines "$RUN/test-$tgt"):$(passed_sum "$RUN/test-$tgt")" "0:$WANT_OKLINES:$WANT_PASSED"
+#         check "emend-calc's library tests on $tgt: $CALC_TESTS passed" same "$(calc_lib_count "$RUN/test-$tgt")" "$CALC_TESTS"
+#         check "no test line on $tgt says FAILED" same "$(grep -c 'FAILED' "$RUN/test-$tgt")" 0
+#       done
+#     }
+#     
+#     docs_run() {
+#       note "## the docs with warnings denied: emend with no feature, each alone, every feature; emend-calc"
+#       local f
+#       SHOW="RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend"
+#       run "$RUN/doc-none" env RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR="$TARGET" cargo doc --locked --no-deps -p emend
+#       check "emend's docs with no feature exit 0" same "$RC" 0
+#       for f in $FEATURES; do
+#         SHOW="RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features $f"
+#         run "$RUN/doc-$f" env RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR="$TARGET" cargo doc --locked --no-deps -p emend --features "$f"
+#         check "emend's docs with $f alone exit 0" same "$RC" 0
+#       done
+#       SHOW="RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --all-features"
+#       run "$RUN/doc-all" env RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR="$TARGET" cargo doc --locked --no-deps -p emend --all-features
+#       check "emend's docs with every feature exit 0" same "$RC" 0
+#       SHOW="RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend-calc"
+#       run "$RUN/doc-calc" env RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR="$TARGET" cargo doc --locked --no-deps -p emend-calc
+#       check "emend-calc's docs exit 0" same "$RC" 0
+#       note "## the public items of emend-calc (T15, ruling P 1), from its docs"
+#       local m
+#       for m in $PRIVATE_MODS; do
+#         check "eval::$m has no page: the module is private" not test -e "$TARGET/doc/emend_calc/eval/$m/index.html"
+#       done
+#       accept "the same test finds the page of the public module eval::area" test -e "$TARGET/doc/emend_calc/eval/area/index.html"
+#       SHOW="the item lists of <target-root>/doc/emend_calc/all.html, by kind and count"
+#       run "$RUN/all-items" python3 -I -B -c '
+#     import re, sys
+#     s = open(sys.argv[1]).read()
+#     for kind, body in re.findall(r"<h3 id=\"([a-z-]+)\">.*?</h3><ul class=\"all-items\">(.*?)</ul>", s, re.S):
+#         items = re.findall(r"<a href=\"[^\"]*\">(.*?)</a>", body)
+#         print(kind, len(items), " ".join(items))
+#     ' "$TARGET/doc/emend_calc/all.html"
+#       check "the kinds and counts are those of note A: structs 23, enums 17, traits 3, functions 11, constants 11" same "$(awk '{ print $1 ":" $2 }' "$RUN/all-items" | tr '\n' ' ')" "structs:23 enums:17 traits:3 functions:11 constants:11 "
+#     }
+#     
+#     msrv_run() {
+#       note "## the msrv check of both crates with Rust 1.89 (T14, ruling P 2)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/msrv.sh"
+#       quiet "$RUN/msrv" env CARGO_TARGET_DIR="$TARGET" scripts/msrv.sh
+#       grep -E '^(msrv:|PASS|FAIL)' "$RUN/msrv" | sed 's/^/#   /'
+#       check "the msrv check exits 0" same "$RC" 0
+#       check "it passes emend and emend-calc at 1.89, then PASS msrv" same "$(grep -E '^PASS msrv' "$RUN/msrv" | tr '\n' '|')" "PASS msrv emend 1.89|PASS msrv emend-calc 1.89|PASS msrv|"
+#       check "its sixteen commands each exit 0" same "$(grep -c -E '^msrv: cargo \+1\.89 .*: exit 0' "$RUN/msrv")" 16
+#     }
+#     
+#     example_run() {
+#       note "## the example recalculate on a fictional control (ruling P 7)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked -p emend-calc --example recalculate"
+#       run "$RUN/build-example" env CARGO_TARGET_DIR="$TARGET" cargo build --locked -p emend-calc --example recalculate
+#       check "the example builds" same "$RC" 0
+#       SHOW="<target-root>/debug/examples/recalculate $CONTROL1 <run>/example-out.xlsx Sheet1 A1 5"
+#       run "$RUN/example" "$TARGET/debug/examples/recalculate" "$CONTROL1" "$RUN/example-out.xlsx" Sheet1 A1 5
+#       check "it exits 0 and prints 1 written, 0 kept" same "$RC:$(cat "$RUN/example")" "0:1 written, 0 kept"
+#       SHOW="python3: the cells A1 and B1 of the output's sheet1.xml"
+#       run "$RUN/example-cells" python3 -I -B -c '
+#     import re, sys, zipfile
+#     s = zipfile.ZipFile(sys.argv[1]).read("xl/worksheets/sheet1.xml").decode()
+#     print("\n".join(re.findall(r"<c r=\"[AB]1\".*?</c>", s)))
+#     ' "$RUN/example-out.xlsx"
+#       check "A1 holds 5 and B1 its formula A1*3 with the cached value 15" same "$(tr '\n' '|' <"$RUN/example-cells")" '<c r="A1"><v>5</v></c>|<c r="B1"><f>A1*3</f><v>15</v></c>|'
+#     }
+#     
+#     size_run() {
+#       note "## the sizes at HEAD (ruling P 6), i686 musl, profile size, section bytes"
+#       local SR=$RUN/size p feat
+#       mkdir -p "$SR"
+#       for p in "probe-zip-xml xml" "probe-emend-format-write-xml emend,xml" "probe-emend-read-write-xml read" "probe-emend-autofit-write-xml autofit" "probe-emend-readautofit-write-xml autofit"; do
+#         set -- $p
+#         SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin $1 --features $2 --profile size --target $I686"
+#         run "$RUN/build-$1" env CARGO_TARGET_DIR="$TARGET" cargo build --locked -p size-probe --bin "$1" --features "$2" --profile size --target "$I686"
+#         check "$1 builds" same "$RC" 0
+#         cp "$TARGET/$I686/size/$1" "$SR/$1"
+#         SHOW="size -A <run>/size/$1"
+#         run "$RUN/size-$1" size -A "$SR/$1"
+#         SECT[$1]=$(total_of "$RUN/size-$1")
+#         check "the $1 figure was read (digits)" digits "${SECT[$1]:-x}"
+#       done
+#       check "probe-zip-xml is the size record's 533216" same "${SECT[probe-zip-xml]:-x}" "$ZIPXML_WAS"
+#       consumers
+#       local fmt=${SECT[probe-emend-format-write-xml]:-0}
+#       VAL[budget]=$(( fmt - ${SECT[probe-zip-xml]:-0} ))
+#       VAL[under]=$(( CEILING - VAL[budget] ))
+#       VAL[autofit]=$(( ${SECT[probe-emend-autofit-write-xml]:-0} - fmt ))
+#       VAL[autofit_read]=$(( ${SECT[probe-emend-readautofit-write-xml]:-0} - ${SECT[probe-emend-read-write-xml]:-0} ))
+#       VAL[numfmt]=$(( ${SECT[nf-numfmt]:-0} - ${SECT[nf-dates]:-0} ))
+#       VAL[cache]=$(( ${SECT[k-cache]:-0} - ${SECT[k-core]:-0} ))
+#       VAL[calc_eval]=$(( ${SECT[c-eval]:-0} - ${SECT[c-lexer]:-0} ))
+#       VAL[calc_recalc]=$(( ${SECT[c-recalc]:-0} - ${SECT[c-edit]:-0} ))
+#       note "the core's budget at HEAD: probe-emend-format-write-xml $fmt - probe-zip-xml ${SECT[probe-zip-xml]:-0} = ${VAL[budget]}, ${VAL[under]} under the ceiling $CEILING"
+#       check "the budget is under the ceiling" [ "${VAL[budget]}" -le "$CEILING" ]
+#       note "autofit over the core probe: probe-emend-autofit-write-xml ${SECT[probe-emend-autofit-write-xml]:-0} - $fmt = ${VAL[autofit]}"
+#       note "autofit over a build that has read: probe-emend-readautofit-write-xml ${SECT[probe-emend-readautofit-write-xml]:-0} - probe-emend-read-write-xml ${SECT[probe-emend-read-write-xml]:-0} = ${VAL[autofit_read]}"
+#       note "numfmt over a build that has dates: numfmt consumer ${SECT[nf-numfmt]:-0} - dates consumer ${SECT[nf-dates]:-0} = ${VAL[numfmt]}"
+#       note "cache over the core: cache consumer ${SECT[k-cache]:-0} - core consumer without the feature ${SECT[k-core]:-0} = ${VAL[cache]} (the core consumer with the feature on, its calls not linked: ${SECT[k-core-on]:-0})"
+#       note "emend-calc over emend with refs, without the call recalculate: eval consumer ${SECT[c-eval]:-0} - lexer consumer ${SECT[c-lexer]:-0} = ${VAL[calc_eval]}"
+#       note "emend-calc over emend with refs, with recalculate: recalc consumer ${SECT[c-recalc]:-0} - edit consumer ${SECT[c-edit]:-0} = ${VAL[calc_recalc]}"
+#     }
+#     
+#     # consumers: the numfmt, cache and calc consumers of parts 5 and 6's runs
+#     # (records/logs/m11p5-p3, m11p5-p4b, m11p6-p3b), built from <repo> at HEAD.
+#     consumers() {
+#       local CP=$RUN/consumers b bin feat
+#       mkdir -p "$CP/src"
+#       cp "$REPO/Cargo.lock" "$CP/Cargo.lock"
+#       cp "$REPO/rust-toolchain.toml" "$CP/rust-toolchain.toml"
+#       cat >"$CP/Cargo.toml" <<EOT
+#     [package]
+#     name = "p4-size"
+#     version = "0.0.0"
+#     edition = "2024"
+#     publish = false
+#     
+#     [workspace]
+#     
+#     [dependencies]
+#     emend = { path = "$REPO/crates/emend" }
+#     emend-calc = { path = "$REPO/crates/emend-calc", optional = true }
+#     
+#     [features]
+#     dates = ["emend/dates"]
+#     numfmt = ["emend/numfmt"]
+#     cache = ["emend/cache"]
+#     refs = ["emend/refs"]
+#     calc = ["emend/refs", "dep:emend-calc"]
+#     
+#     [[bin]]
+#     name = "dates"
+#     path = "src/dates.rs"
+#     required-features = ["dates"]
+#     
+#     [[bin]]
+#     name = "numfmt"
+#     path = "src/numfmt.rs"
+#     required-features = ["numfmt"]
+#     
+#     [[bin]]
+#     name = "core"
+#     path = "src/core.rs"
+#     
+#     [[bin]]
+#     name = "cache"
+#     path = "src/cache.rs"
+#     required-features = ["cache"]
+#     
+#     [[bin]]
+#     name = "lexer"
+#     path = "src/lexer.rs"
+#     required-features = ["refs"]
+#     
+#     [[bin]]
+#     name = "eval"
+#     path = "src/eval.rs"
+#     required-features = ["calc"]
+#     
+#     [[bin]]
+#     name = "edit"
+#     path = "src/edit.rs"
+#     required-features = ["refs"]
+#     
+#     [[bin]]
+#     name = "recalc"
+#     path = "src/recalc.rs"
+#     required-features = ["calc"]
+#     
+#     EOT
+#       sed -n '/^\[profile.size\]/,/^$/p' "$REPO/Cargo.toml" >>"$CP/Cargo.toml"
+#       cat >"$CP/src/dates.rs" <<'EOF'
+#     //! emend with dates alone: the serial on the command line as a date.
+#     use emend::dates::{DateTime, Epoch};
+#     
+#     fn main() {
+#         let serial: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(0.0);
+#         match DateTime::from_serial(Epoch::Y1900, serial) {
+#             Some(d) => println!("{}-{}-{}", d.year, d.month, d.day),
+#             None => println!("none"),
+#         }
+#     }
+#     EOF
+#       cat >"$CP/src/numfmt.rs" <<'EOF'
+#     //! emend with numfmt: the same as the dates consumer, then the serial
+#     //! written by the code after it.
+#     use emend::dates::{DateTime, Epoch};
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let serial: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(0.0);
+#         let code = args.next().unwrap_or_default();
+#         match DateTime::from_serial(Epoch::Y1900, serial) {
+#             Some(d) => println!("{}-{}-{}", d.year, d.month, d.day),
+#             None => println!("none"),
+#         }
+#         println!("{}", emend::numfmt::render(&code, serial, Epoch::Y1900).unwrap_or_default());
+#     }
+#     EOF
+#       cat >"$CP/src/core.rs" <<'EOF'
+#     //! The core alone: a workbook made from emend's template, A1 set to the
+#     //! number on the command line and B1 to the formula A1*3, written and
+#     //! opened again, B1 set to a value with emend's own call, written again;
+#     //! the output's length printed. Built with and without the feature cache.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let n: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 1 }, Value::Number(n));
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Number(n * 3.0));
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+#     EOF
+#       cat >"$CP/src/cache.rs" <<'EOF'
+#     //! The core with the feature's calls: the core consumer's workbook, opened
+#     //! again, B1's cached value set beside its formula as a text with a space
+#     //! at its end, C1 given a new formula with its value; the output's length
+#     //! printed.
+#     use std::io::Cursor;
+#     
+#     use emend::cache::Cached;
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let n: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 1 }, Value::Number(n));
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Formula("A1&\" \"".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cached_value(SHEET, CellRef { row: 1, col: 2 }, Cached::Text(format!("{n} ")));
+#         package.set_formula_with_value(
+#             SHEET,
+#             CellRef { row: 1, col: 3 },
+#             "A1+1".to_string(),
+#             Cached::Number(n + 1.0),
+#         );
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+#     EOF
+#       cat >"$CP/src/lexer.rs" <<'EOF'
+#     //! The lexer alone: the spans of the text on the command line.
+#     fn main() {
+#         let text = std::env::args().nth(1).unwrap_or_default();
+#         match emend::refs::spans(&text) {
+#             Ok(spans) => println!("{}", spans.len()),
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(2);
+#             }
+#         }
+#     }
+#     EOF
+#       cat >"$CP/src/eval.rs" <<'EOF'
+#     //! The parser and the evaluator: the text on the command line parsed,
+#     //! printed back and evaluated, every cell empty; the value as `&` prints it.
+#     use emend_calc::eval::{Cell, Cells, evaluate};
+#     use emend_calc::value::Value;
+#     
+#     struct Empty;
+#     
+#     impl Cells for Empty {
+#         fn value(&mut self, _cell: &Cell) -> Option<Value> {
+#             Some(Value::Empty)
+#         }
+#     }
+#     
+#     fn main() {
+#         let text = std::env::args().nth(1).unwrap_or_default();
+#         match emend_calc::parser::parse(&text) {
+#             Ok(formula) => {
+#                 println!("{}", emend_calc::parser::print_back(&formula).len());
+#                 match evaluate(&formula, &mut Empty) {
+#                     Ok(v) => match v.to_text() {
+#                         Ok(t) => println!("{t}"),
+#                         Err(e) => println!("{e}"),
+#                     },
+#                     Err(e) => {
+#                         eprintln!("{e}");
+#                         std::process::exit(3);
+#                     }
+#                 }
+#             }
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(2);
+#             }
+#         }
+#     }
+#     EOF
+#       cat >"$CP/src/edit.rs" <<'EOF'
+#     //! emend with refs, editing: a workbook made from emend's template, A1
+#     //! set to the first number on the command line and B1 to the formula
+#     //! A1*3, written and opened again, A1 then set to the second number with
+#     //! emend's own call, written again; the output's length printed. The
+#     //! recalc consumer is this one with the second edit made through
+#     //! emend-calc's public call.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let first: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let second: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(4.0);
+#         let a1 = CellRef { row: 1, col: 1 };
+#         let b1 = CellRef { row: 1, col: 2 };
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, a1, Value::Number(first));
+#         package.set_cell(SHEET, b1, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cell(SHEET, a1, Value::Number(second));
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+#     EOF
+#       cat >"$CP/src/recalc.rs" <<'EOF'
+#     //! emend-calc's public call: the edit consumer's workbook, its second
+#     //! edit made through recalc::recalculate with no date; the cells written,
+#     //! of them unchanged, the first value written, and whether the call set
+#     //! the flag.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     use emend_calc::recalc::{Edit, Flag, To, recalculate};
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let first: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let second: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(4.0);
+#         let a1 = CellRef { row: 1, col: 1 };
+#         let b1 = CellRef { row: 1, col: 2 };
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, a1, Value::Number(first));
+#         package.set_cell(SHEET, b1, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         let edits = [Edit {
+#             sheet: "Sheet1".to_string(),
+#             cell: a1,
+#             to: To::Number(second),
+#         }];
+#         match recalculate(&mut package, &edits, None) {
+#             Ok(report) => {
+#                 let mut again = Vec::new();
+#                 package.write_to(&mut again).expect("written again");
+#                 let value = report
+#                     .written
+#                     .first()
+#                     .map(|(_, v)| format!("{v:?}"))
+#                     .unwrap_or_default();
+#                 let flag = if report.flag == Flag::Untouched { "untouched" } else { "set" };
+#                 println!("{} {} {value} {flag}", report.written.len(), report.unchanged);
+#             }
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(3);
+#             }
+#         }
+#     }
+#     EOF
+#       note "the consumers' manifest, as written into <run>/consumers:"
+#       sed -e "s#$REPO#<repo>#g" "$CP/Cargo.toml" | sed 's/^/#     /'
+#       local s
+#       for s in dates numfmt core cache lexer eval edit recalc; do note "src/$s.rs:"; sed 's/^/#     /' "$CP/src/$s.rs"; done
+#       for b in "nf-dates dates dates" "nf-numfmt numfmt numfmt" "k-core core -" "k-core-on core cache" "k-cache cache cache" "c-lexer lexer refs" "c-eval eval calc" "c-edit edit refs" "c-recalc recalc calc"; do
+#         set -- $b; local key=$1; bin=$2; feat=$3
+#         if [ "$feat" = - ]; then
+#           SHOW="(cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-$key cargo build --offline --bin $bin --profile size --target $I686)"
+#           run "$RUN/build-$key" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo build --offline --bin "$3" --profile size --target "$4"' _ "$CP" "$TARGET/consumers-$key" "$bin" "$I686"
+#         else
+#           SHOW="(cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-$key cargo build --offline --bin $bin --features $feat --profile size --target $I686)"
+#           run "$RUN/build-$key" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo build --offline --bin "$3" --features "$5" --profile size --target "$4"' _ "$CP" "$TARGET/consumers-$key" "$bin" "$I686" "$feat"
+#         fi
+#         check "the $key consumer builds (exit 0, no warning)" eval '[ "$RC" = 0 ] && [ "$(grep -c -E "^warning" "$RUN/build-$key")" = 0 ]'
+#         cp "$TARGET/consumers-$key/$I686/size/$bin" "$RUN/size/$key" 2>/dev/null
+#         SHOW="size -A <run>/size/$key"
+#         run "$RUN/size-$key" size -A "$RUN/size/$key"
+#         SECT[$key]=$(total_of "$RUN/size-$key")
+#         check "the $key figure was read (digits)" digits "${SECT[$key]:-x}"
+#       done
+#       pairs() { awk '/^name = /{n=$3} /^version = /{print n, $3}' "$1" | sort; }
+#       SHOW="comm -23 <the consumers' lock's name and version pairs> <the repository's>"
+#       run "$RUN/lock-pairs" comm -23 <(pairs "$CP/Cargo.lock") <(pairs "$REPO/Cargo.lock")
+#       check "every package the consumers use is at the repository's locked version (the one other pair is p4-size)" same "$(cat "$RUN/lock-pairs")" '"p4-size" "0.0.0"'
+#       SHOW="<run>/size/nf-numfmt 45000 'dddd, mmmm d, yyyy'"
+#       run "$RUN/nf-run" "$RUN/size/nf-numfmt" 45000 'dddd, mmmm d, yyyy'
+#       check "the i686 numfmt consumer runs: 2023-3-15 and Wednesday, March 15, 2023" same "$RC:$(tr '\n' '|' <"$RUN/nf-run")" "0:2023-3-15|Wednesday, March 15, 2023|"
+#       SHOW="<run>/size/c-eval '1+2&\"x\"'"
+#       run "$RUN/eval-run" "$RUN/size/c-eval" '1+2&"x"'
+#       check "the i686 evaluator consumer runs: the text's length 7 and the value 3x" same "$RC:$(tr '\n' ' ' <"$RUN/eval-run")" "0:7 3x "
+#       SHOW="<run>/size/c-recalc 2 4"
+#       run "$RUN/recalc-run" "$RUN/size/c-recalc" 2 4
+#       check "the i686 recalc consumer runs the public call: one cell written, none unchanged, 12, the flag untouched" same "$RC:$(tr '\n' ' ' <"$RUN/recalc-run")" "0:1 0 Number(12.0) untouched "
+#       SHOW="<run>/size/k-cache 2"
+#       run "$RUN/k-run" "$RUN/size/k-cache" 2
+#       check "the i686 cache consumer runs: exit 0 and a length (digits)" eval '[ "$RC" = 0 ] && digits "$(tr -d "\n" <"$RUN/k-run")"'
+#     }
+#     
+#     corpus_run() {
+#       note "## the whole-workbook totals by producer at HEAD (ruling P 5), by count alone"
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p calc-survey"
+#       run "$RUN/build-survey" env CARGO_TARGET_DIR="$TARGET" cargo build --locked --release -p calc-survey
+#       check "calc-survey builds" same "$RC" 0
+#       local W=$RUN/whole.txt
+#       echo "\$ <target-root>/release/calc-survey --whole <corpus> (output to <run>/whole.txt; its total and summary lines below)"
+#       "$TARGET/release/calc-survey" --whole "$CORPUS" >"$W" 2>"$RUN/whole.err"
+#       RC=$?
+#       note "exit $RC; $(wc -l <"$W" | tr -d ' ') lines; stderr lines $(wc -l <"$RUN/whole.err" | tr -d ' ')"
+#       check "--whole exits 0 with nothing on stderr" same "$RC:$(bytes_of "$RUN/whole.err")" "0:0"
+#       grep -E '^(total|summary)	' "$W" | sed 's/^/#   /'
+#       check "every line is a total, a summary or a function line of counts and keys (no cell position)" same "$(awk -F '\t' '$1 != "total" && $1 != "summary" && $1 != "function" && $1 != "workbook" && $1 !~ /^[0-9a-f]{12}$/' "$W" | wc -l | tr -d ' ')" 0
+#       VAL[excel_read]=$(tot "$W" by.whole.excel.read)
+#       VAL[excel_agree]=$(totsum "$W" by.whole.excel.agree.)
+#       VAL[excel_differ]=$(tot "$W" by.whole.excel.differ)
+#       VAL[excel_kept]=$(tot "$W" by.whole.excel.kept)
+#       VAL[excel_refused]=$(totsum "$W" by.whole.excel.refused.)
+#       check "the Excel-written cells refused are the two name_area cells of ruling Q 3 (2, all name_area)" same "${VAL[excel_refused]}:$(tot "$W" by.whole.excel.refused.name_area)" "2:2"
+#       VAL[all_read]=$(( $(tot "$W" by.whole.excel.read) + $(tot "$W" by.whole.other.read) + $(tot "$W" by.whole.absent.read) ))
+#       VAL[all_agree]=$(( $(totsum "$W" by.whole.excel.agree.) + $(totsum "$W" by.whole.other.agree.) + $(totsum "$W" by.whole.absent.agree.) ))
+#       VAL[all_differ]=$(( $(tot "$W" by.whole.excel.differ) + $(tot "$W" by.whole.other.differ) + $(tot "$W" by.whole.absent.differ) ))
+#       note "the workbooks Excel wrote: read ${VAL[excel_read]}, agree ${VAL[excel_agree]}, differ ${VAL[excel_differ]}, kept ${VAL[excel_kept]}, refused $(totsum "$W" by.whole.excel.refused), stale $(tot "$W" by.whole.excel.stale)"
+#       note "all workbooks: read ${VAL[all_read]}, agree ${VAL[all_agree]}, differ ${VAL[all_differ]}"
+#       check "the Excel-written figures add up: read = agree + differ + kept + refused + stale" same "${VAL[excel_read]}" "$(( VAL[excel_agree] + VAL[excel_differ] + VAL[excel_kept] + $(totsum "$W" by.whole.excel.refused) + $(tot "$W" by.whole.excel.stale) ))"
+#       check "the Excel-written cells that differ are the three merged-range cells of ruling G 3 (3)" same "${VAL[excel_differ]}" 3
+#       check "the cells read in all are the survey's 263528" same "${VAL[all_read]}" 263528
+#     }
+#     
+#     packaging_run() {
+#       note "## the packaging dry run (note G, ruling P 8), in an archive of HEAD"
+#       local A=$RUN/arch
+#       mkdir -p "$A"
+#       SHOW="git archive HEAD | tar -x -C <run>/arch"
+#       run "$RUN/arch-out" bash -c 'git archive "$1" | tar -x -C "$2"' _ "$TOP" "$A"
+#       check "the archive is written" same "$RC" 0
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend --list --offline)"
+#       run "$RUN/pkg-1" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend --list --offline' _ "$A" "$TARGET"
+#       check "command 1 exits 0" same "$RC" 0
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend-calc --list --offline)"
+#       run "$RUN/pkg-2" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend-calc --list --offline' _ "$A" "$TARGET"
+#       note "command 2 exit status: $RC"
+#       check "command 2 lists the example, the README, the two licences and Cargo.toml" eval 'grep -q -x examples/recalculate.rs "$RUN/pkg-2" && grep -q -x README.md "$RUN/pkg-2" && grep -q -x LICENSE-MIT "$RUN/pkg-2" && grep -q -x LICENSE-APACHE "$RUN/pkg-2" && grep -q -x Cargo.toml "$RUN/pkg-2"'
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend -p emend-calc --offline)"
+#       run "$RUN/pkg-3" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend -p emend-calc --offline' _ "$A" "$TARGET"
+#       note "command 3 exit status: $RC"
+#       note "info: command 3's lines that show how emend-calc's verification reads emend (Packaging, Verifying, Compiling emend, Updating, Locking):"
+#       grep -E '^ *(Packaging|Packaged|Verifying|Compiling emend|Updating|Locking|Downloading|Downloaded)' "$RUN/pkg-3" | sed 's/^/#   /'
+#       check "no offline command shows a request (no Updating, Downloading or Downloaded line)" same "$(cat "$RUN/pkg-1" "$RUN/pkg-2" "$RUN/pkg-3" | grep -c -E '^ *(Updating|Downloading|Downloaded) ')" 0
+#       SHOW="(cd <run>/arch && CARGO_NET_OFFLINE=false CARGO_TARGET_DIR=<target-root> cargo publish -p emend --dry-run)"
+#       run "$RUN/pkg-4" bash -c 'cd "$1" && CARGO_NET_OFFLINE=false CARGO_TARGET_DIR="$2" cargo publish -p emend --dry-run' _ "$A" "$TARGET"
+#       note "command 4 exit status: $RC"
+#       if grep -q -F 'emend-calc' "$RUN/pkg-4"; then
+#         bad "command 4 prints no line naming emend-calc (ruling P 8: the run stops here)"
+#         STOPPED=1
+#         return 1
+#       fi
+#       ok "command 4 prints no line naming emend-calc (ruling P 8)"
+#       check "command 4 exits 0 with one 'Packaging emend v0.3.0'" same "$RC:$(grep -c -F 'Packaging emend v0.3.0 ' "$RUN/pkg-4")" "0:1"
+#       note "info: command 4's warning lines:"
+#       grep -E '^warning' "$RUN/pkg-4" | sed 's/^/#   /'
+#     }
+#     
+#     texts_run() {
+#       note "## the texts (ruling P 3 to P 7): the snippets, the markers and their measured figures, the records cited"
+#       local k
+#       : >"$RUN/values"
+#       for k in budget under numfmt autofit autofit_read cache calc_eval calc_recalc excel_read excel_agree excel_differ excel_kept excel_refused all_read all_agree all_differ; do
+#         printf '%s\t%s\n' "$k" "${VAL[$k]:-none}" >>"$RUN/values"
+#       done
+#       local B=$RUN/before f
+#       mkdir -p "$B/docs" "$B/crates/emend-calc"
+#       for f in README.md docs/calculation.md docs/measurements.md docs/autofit.md CHANGELOG.md crates/emend-calc/README.md; do
+#         git show "$TOP~1:$f" >"$B/$f"
+#       done
+#       note "the texts before the fill are those of HEAD~1 ($(git rev-parse --short=7 "$TOP~1")), written into <run>/before"
+#       SHOW="python3 -I -B <phase>/scripts/texts.py <repo> <run>/values <run>/before"
+#       run "$RUN/texts" python3 -I -B "$TEXTS" "$REPO" "$RUN/values" "$RUN/before"
+#       local nf
+#       nf=$(grep -c '^finding ' "$RUN/texts")
+#       if [ "$nf" != 0 ]; then
+#         finding "$nf text(s) carry a figure that differs from this run's (ruling R 3: the run stops)"
+#         return 1
+#       fi
+#       check "the text checks exit 0" same "$RC" 0
+#       sed -E 's/^excel_refused\t.*/excel_refused\t1/' "$RUN/values" >"$RUN/ctl-values"
+#       python3 -I -B "$TEXTS" "$REPO" "$RUN/ctl-values" "$RUN/before" >"$RUN/ctl-texts" 2>&1
+#       accept "the same checks refuse a planted refused count of 1: the sum fails and the texts that carry it are findings (exit 1)" same "$?:$(grep -c '^no agree + differ + kept + refused = read' "$RUN/ctl-texts"):$(grep -c -E '^finding [^:]+: a figure' "$RUN/ctl-texts")" "1:1:3"
+#       note "info: the markers stand until the commit after this dry run's stop writes them (ruling P 9 and the stop)"
+#     }
+#     
+#     scans() {
+#       note "## the text scans, the privacy scan, the end"
+#       local f
+#       for f in "$SELF" "$TEXTS"; do
+#         check "${f##*/}: no non-ASCII byte, no U+2014, no address" eval '[ "$(nonascii_bytes "$f")" = 0 ] && ! grep -q -F "$EMDASH" "$f" && ! grep -q -E "$EMAIL_RE" "$f"'
+#       done
+#       printf 'x control%sexample.invalid y\n' "$AT" >"$RUN/ctl-email"
+#       accept "the same pattern finds a planted address" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#       SHOW="scripts/privacy.sh --range $BASE..HEAD"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE..$TOP"
+#       check "the privacy scan exits 0 and prints PASS privacy" same "$RC:$(tail -n 1 "$RUN/privacy")" "0:PASS privacy"
+#       check "it scanned $WANT_COUNT commits with 0 findings" grep -q -E "^privacy: $WANT_COUNT commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$" "$RUN/privacy"
+#       SHOW="git grep -c -F <U+2014> HEAD"
+#       run "$RUN/emdash" git grep -c -F "$EMDASH" "$TOP"
+#       check "the tree at HEAD holds no U+2014 (exit 1, no output)" same "$RC:$(bytes_of "$RUN/emdash")" "1:0"
+#       SHOW="git grep -n -E '/home/' HEAD -- crates tools docs README.md CHANGELOG.md"
+#       run "$RUN/home-paths" git grep -n -E '/home/' "$TOP" -- crates tools docs README.md CHANGELOG.md
+#       check "no absolute home path in crates, tools or the texts at HEAD (exit 1, no output)" same "$RC:$(bytes_of "$RUN/home-paths")" "1:0"
+#       run "$RUN/status-end" git status --porcelain
+#       check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status-end")" 0
+#       check "HEAD did not move" same "$(git rev-parse HEAD)" "$TOP"
+#       SHOW="grep -r -l -F '<the NUL warning>' <run> --exclude-dir=arch --exclude-dir=size --exclude-dir=consumers"
+#       run "$PHASE/null-scan-$(basename "$RUN")" grep -r -l -F "$NULWARN" "$RUN" --exclude-dir=arch --exclude-dir=size --exclude-dir=consumers
+#       check "no output file of the run holds bash's NUL warning (grep exit 1, no line)" same "$RC:$(bytes_of "$PHASE/null-scan-$(basename "$RUN")")" "1:0"
+#       note "info: the phase target's size at the end: $(du -sb "$TARGET" | cut -f1) bytes; the run directory's: $(du -sb "$RUN" | cut -f1) bytes"
+#     }
+#     
+#     main() {
+#       declare -gA SECT=() VAL=()
+#       STOPPED=0
+#       header
+#       commits || return 1
+#       gate_run
+#       tests_run
+#       docs_run
+#       msrv_run
+#       example_run
+#       size_run
+#       corpus_run
+#       texts_run || { note "the run stops here (ruling R 3)"; return 1; }
+#       packaging_run || { note "the run stops here (ruling P 8)"; return 1; }
+#       scans
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$TARGET#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     exit "${PIPESTATUS[0]}"
+# the helper <phase>/scripts/texts.py, sha256 d72d95b430d4888b42505b5f31f36a09a70e011b101530a3195aaa9afd142b12, as run:
+#     """P4's text checks (specs/0066 ruling P), run by the P4 driver on the tree
+#     at HEAD. Reads files under the repository given and prints one line per
+#     check, "ok <what>" or "no <what>", and information lines "info <what>".
+#     
+#     Usage: python3 -I -B texts.py <repo> <values-file> <before-dir>
+#     <values-file> holds "<name>\t<figure>" lines, the figures the run measured.
+#     <before-dir> holds the texts as they were before the commit that filled
+#     the markers (ruling R 3): the markers are read there, and each text at
+#     HEAD must be that text with every marker replaced by the figure this run
+#     measured and the CHANGELOG's date, whitespace aside. A text that is not
+#     is printed as "finding <text>": a figure differs from its text.
+#     """
+#     import re
+#     import sys
+#     from pathlib import Path
+#     
+#     repo = Path(sys.argv[1])
+#     before = Path(sys.argv[3])
+#     DATE_FROM = "\n## Unreleased\n"
+#     DATE_TO = "\n## 0.3.0 (2026-12-17)\n"
+#     values = {}
+#     for line in Path(sys.argv[2]).read_text().splitlines():
+#         name, figure = line.split("\t")
+#         values[name] = figure
+#     
+#     TEXTS = ["README.md", "docs/calculation.md", "docs/measurements.md",
+#              "docs/autofit.md", "CHANGELOG.md", "crates/emend-calc/README.md"]
+#     fails = 0
+#     
+#     
+#     def say(good, what):
+#         global fails
+#         print(("ok " if good else "no ") + what)
+#         if not good:
+#             fails += 1
+#     
+#     
+#     # The example's function, less its comment and the flag lines, is the
+#     # snippet of both READMEs (ruling P 7).
+#     example = (repo / "crates/emend-calc/examples/recalculate.rs").read_text()
+#     body = example[example.index("use emend::CellRef;"):example.index("fn main()")]
+#     body = re.sub(r"    // No date is given.*?\n    // keeps its cached value\.\n", "", body, flags=re.S)
+#     body = re.sub(r"    if let Flag::Set.*?\n    }\n", "", body, flags=re.S)
+#     body = body.replace("use emend_calc::recalc::{self, Edit, Flag, To};",
+#                         "use emend_calc::recalc::{self, Edit, To};").strip()
+#     for f in ["README.md", "crates/emend-calc/README.md"]:
+#         text = (repo / f).read_text()
+#         snippets = [s.strip() for s in re.findall(r"```rust\n(.*?)```", text, flags=re.S)
+#                     if "edit_and_recalculate" in s]
+#         say(snippets == [body], f"{f}: the one recalculate snippet is the example's function less its comment and flag lines")
+#     
+#     # The markers the release commit's run fills.
+#     total = 0
+#     names = set()
+#     for f in TEXTS:
+#         found = re.findall(r"@P4:([a-z_]+)@", (before / f).read_text())
+#         total += len(found)
+#         names.update(found)
+#         print(f"info {f}: {len(found)} markers")
+#     print(f"info markers in all: {total}; names: {' '.join(sorted(names))}")
+#     say(names <= set(values), "every marker name has a figure the run measured")
+#     for n in sorted(names):
+#         print(f"info marker {n} = {values.get(n, 'NOT MEASURED')}")
+#     
+#     # Every record path the texts cite exists at HEAD, but P4's own record.
+#     cited = set()
+#     for f in TEXTS:
+#         cited.update(re.findall(r"records/[A-Za-z0-9._/-]+[A-Za-z0-9]", (repo / f).read_text()))
+#     missing = sorted(c for c in cited if not (repo / c).exists())
+#     # The Excel-written cells' five figures (ruling Q 3): the four parts sum
+#     # to the cells read, and every text that gives the agreement gives all five.
+#     parts = [int(values[k]) for k in ("excel_agree", "excel_differ", "excel_kept", "excel_refused")]
+#     say(sum(parts) == int(values["excel_read"]),
+#         f"agree + differ + kept + refused = read: {' + '.join(map(str, parts))} = {values['excel_read']}")
+#     for f in ["README.md", "docs/calculation.md", "docs/measurements.md"]:
+#         text = (before / f).read_text()
+#         say(all(f"@P4:{k}@" in text for k in ("excel_read", "excel_agree", "excel_differ", "excel_kept", "excel_refused"))
+#             and "`name_area`" in text, f"{f}: gives the five Excel-written figures and names name_area")
+#     # The filled texts (ruling R 3): HEAD's text is the text before the fill
+#     # with each marker replaced by this run's figure, whitespace aside.
+#     findings = 0
+#     for f in TEXTS:
+#         was = (before / f).read_text()
+#         now = (repo / f).read_text()
+#         say("@P4:" not in now, f"{f}: no marker is left at HEAD")
+#         want = re.sub(r"@P4:([a-z_]+)@", lambda m: values.get(m.group(1), "NOT-MEASURED"), was)
+#         if f == "CHANGELOG.md":
+#             say(was.count(DATE_FROM) == 1 and now.count(DATE_TO) == 1,
+#                 f"{f}: the heading Unreleased before, 0.3.0 (2026-12-17) at HEAD")
+#             want = want.replace(DATE_FROM, DATE_TO)
+#         a, b = want.split(), now.split()
+#         if a == b:
+#             print(f"ok {f}: HEAD's text is the text before the fill with this run's figures ({len(re.findall(r'@P4:', was))} markers)")
+#         else:
+#             findings += 1
+#             print(f"finding {f}: a figure at HEAD differs from this run's")
+#             for i, (x, y) in enumerate(zip(a, b)):
+#                 if x != y:
+#                     print(f"finding {f}: word {i}: the run's {x!r}, the text's {y!r}")
+#                     break
+#             if len(a) != len(b):
+#                 print(f"finding {f}: the word counts differ: {len(a)} and {len(b)}")
+#     print(f"info figure findings: {findings}")
+#     
+#     print(f"info record paths cited: {len(cited)}; missing: {' '.join(missing) or 'none'}")
+#     say(missing == ["records/logs/m11p6-p4/README.md"], "the one cited record not yet in the tree is P4's own")
+#     
+#     # Each text: ASCII, no U+2014.
+#     for f in TEXTS:
+#         raw = (repo / f).read_bytes()
+#         say(all(b < 128 for b in raw), f"{f}: ASCII")
+#     
+#     print(f"info text checks not as expected: {fails}")
+#     sys.exit(1 if fails else 0)
+# ## the environment line: the root's mount propagation and the keepalive
+$ findmnt -no PROPAGATION /
+shared
+# the root's mount propagation is shared: as-expected
+# control: the same check refuses private: as-expected
+$ pgrep -fc '^/usr/bin/sleep 2147483647$'
+1
+# the keepalive count is 1: as-expected
+# control: the same check refuses 2: as-expected
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+$ bash -c rustc --version; cargo --version; python3 --version; rustc +1.89 --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+Python 3.14.4
+rustc 1.89.0 (29483883e 2025-08-04)
+# info: the phase target's size at the start: 8334320923 bytes
+# ## HEAD and the commits on 30f2861 (the Excel record)
+# HEAD is the argument: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+$ git log --reverse --format=%h %p %s 30f2861..0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56
+d41d579 30f2861 M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP)
+e16abaa d41d579 M11 part 6 P4: commit planning docs (0066 ruling P)
+6221dac e16abaa M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3)
+d079ebe 6221dac M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents)
+b5205d0 d079ebe M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1)
+fe3abad b5205d0 M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14)
+99393a0 fe3abad M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4)
+e1f77d5 99393a0 M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7)
+27fb052 e1f77d5 M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7)
+f9a0860 27fb052 M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4)
+cee8f63 f9a0860 M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6)
+b9096c6 cee8f63 M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1)
+778547d b9096c6 M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9)
+4298adc 778547d M11 part 6 P4: commit planning docs (0066 ruling Q)
+b32eab2 4298adc M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2)
+c699aad b32eab2 M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6)
+9ea833d c699aad M11 part 6 P4: commit planning docs (0066 ruling R)
+0c8cc0d 9ea833d M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2)
+# the range 30f2861..HEAD holds exactly 18 commits: as-expected
+# the range is a straight line: as-expected
+# the base is the Excel record's commit: as-expected
+# commit 1 (d41d579) has the subject: M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP): as-expected
+$ git diff --name-only d41d5796421088eb4a8d1135058512ce3b9d53c1^ d41d5796421088eb4a8d1135058512ce3b9d53c1
+ROADMAP.md
+specs/0066-excel-check-and-release-0-3-0.md
+# commit 1 (d41d579) names exactly: ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md : as-expected
+$ git log -1 --format=%B d41d5796421088eb4a8d1135058512ce3b9d53c1
+M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP)
+
+Planning's ruling O, the verification of the Excel-check record and
+P4's start, as planning's message gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 801489ace1ff6326b96c8daaae908ebf77606f2c37e08fcbf943fd4f7358e622
+ROADMAP.md sha256 7316acbb06e97680280016da22d085f0656d424fa9bef04088121072bf094cd5
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 1 (d41d579) message: no non-ASCII byte: as-expected
+# commit 1 (d41d579) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 1 (d41d579) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 2 (e16abaa) has the subject: M11 part 6 P4: commit planning docs (0066 ruling P): as-expected
+$ git diff --name-only e16abaaf39f02b16d7c1bbb297abd6e232a30e0f^ e16abaaf39f02b16d7c1bbb297abd6e232a30e0f
+specs/0066-excel-check-and-release-0-3-0.md
+# commit 2 (e16abaa) names exactly: specs/0066-excel-check-and-release-0-3-0.md : as-expected
+$ git log -1 --format=%B e16abaaf39f02b16d7c1bbb297abd6e232a30e0f
+M11 part 6 P4: commit planning docs (0066 ruling P)
+
+Planning's ruling P on P4's design note, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 561c9d9e3b8b19722b4ce04e9d01d95b736ad39ba1f1f101d75793b0a18c0dd6
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 2 (e16abaa) message: no non-ASCII byte: as-expected
+# commit 2 (e16abaa) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 2 (e16abaa) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 3 (6221dac) has the subject: M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3): as-expected
+$ git diff --name-only 6221dac068361abb70450afa0f28501a7a0015a1^ 6221dac068361abb70450afa0f28501a7a0015a1
+crates/emend-calc/src/eval.rs
+crates/emend-calc/src/value.rs
+# commit 3 (6221dac) names exactly: crates/emend-calc/src/eval.rs crates/emend-calc/src/value.rs : as-expected
+$ git log -1 --format=%B 6221dac068361abb70450afa0f28501a7a0015a1
+M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3)
+
+eval.rs: Excel's result for the order operators, any other SUM and an
+operation not outermost was not read. value.rs: the rest of decimal
+exponent 15 is unread; the forms in parentheses and after `$` as a
+function's number argument given as text are unread. Comments only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 3 (6221dac) message: no non-ASCII byte: as-expected
+# commit 3 (6221dac) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 3 (6221dac) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 4 (d079ebe) has the subject: M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents): as-expected
+$ git diff --name-only d079ebee1c40e478a90390b5f0297c718ca3efc8^ d079ebee1c40e478a90390b5f0297c718ca3efc8
+crates/emend/src/package.rs
+# commit 4 (d079ebe) names exactly: crates/emend/src/package.rs : as-expected
+$ git log -1 --format=%B d079ebee1c40e478a90390b5f0297c718ca3efc8
+M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents)
+
+package.rs's module text linked `crate::cache::Cached`, which exists only
+with the feature `cache`, so `cargo doc -p emend` with warnings denied
+failed with no feature. The gate's doc step builds the workspace, whose
+features are unified, and did not see it (since f6e8245). The name is
+now plain text. Every single-feature build of emend's docs passes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 4 (d079ebe) message: no non-ASCII byte: as-expected
+# commit 4 (d079ebe) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 4 (d079ebe) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 5 (b5205d0) has the subject: M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1): as-expected
+$ git diff --name-only b5205d06d85e535856d7f48568042a94d4add0c1^ b5205d06d85e535856d7f48568042a94d4add0c1
+crates/emend-calc/src/eval.rs
+crates/emend-calc/src/eval/functions.rs
+# commit 5 (b5205d0) names exactly: crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/functions.rs : as-expected
+$ git log -1 --format=%B b5205d06d85e535856d7f48568042a94d4add0c1
+M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1)
+
+eval's aggregate, criteria, lookup, numeric and text hold no public
+item; they are private from 0.3.0, their module text kept where it is.
+The eight doc links into them from public items (eval.rs three,
+functions.rs five) become plain code text, so the docs build with
+warnings denied. No behaviour changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 5 (b5205d0) message: no non-ASCII byte: as-expected
+# commit 5 (b5205d0) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 5 (b5205d0) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 6 (fe3abad) has the subject: M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14): as-expected
+$ git diff --name-only fe3abad9aa748081c9f0c1da028c16a1da2b3c91^ fe3abad9aa748081c9f0c1da028c16a1da2b3c91
+.github/workflows/msrv.yml
+README.md
+crates/emend-calc/Cargo.toml
+scripts/check.sh
+scripts/msrv.sh
+# commit 6 (fe3abad) names exactly: .github/workflows/msrv.yml README.md crates/emend-calc/Cargo.toml scripts/check.sh scripts/msrv.sh : as-expected
+$ git log -1 --format=%B fe3abad9aa748081c9f0c1da028c16a1da2b3c91
+M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14)
+
+crates/emend-calc/Cargo.toml: rust-version "1.89" in its [package] table,
+no longer the workspace's pin. scripts/msrv.sh takes one or more crate
+manifests, by default emend's and emend-calc's, reads each one's name and
+rust-version, and runs the eight commands with -p <name>. The msrv
+workflow's comment names both crates; its install is unchanged. The
+gate's hygiene reads four versions (two manifests, the workflow, the
+README) and its controls refuse a moved README and a moved second
+manifest. The README's sentence names both crates.
+
+The trial with 1.89: both crates build and pass their tests on the host
+and on i686-unknown-linux-musl, with no feature and with every feature,
+and no construct of emend-calc needed a change.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 6 (fe3abad) message: no non-ASCII byte: as-expected
+# commit 6 (fe3abad) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 6 (fe3abad) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 7 (99393a0) has the subject: M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4): as-expected
+$ git diff --name-only 99393a010d5250188202ab89f2bb34f397199f9a^ 99393a010d5250188202ab89f2bb34f397199f9a
+Cargo.lock
+crates/emend-calc/Cargo.toml
+crates/emend-calc/LICENSE-APACHE
+crates/emend-calc/LICENSE-MIT
+crates/emend-calc/README.md
+crates/emend/Cargo.toml
+# commit 7 (99393a0) names exactly: Cargo.lock crates/emend-calc/Cargo.toml crates/emend-calc/LICENSE-APACHE crates/emend-calc/LICENSE-MIT crates/emend-calc/README.md crates/emend/Cargo.toml : as-expected
+$ git log -1 --format=%B 99393a010d5250188202ab89f2bb34f397199f9a
+M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4)
+
+emend reads 0.3.0. emend-calc reads 0.3.0, loses publish = false, and
+depends on emend by version 0.3.0 beside its path. It carries the
+package fields emend carries (description, readme, repository,
+keywords, categories, an include list), a README of its own, and the
+two licence files, copied from the repository's root as emend's are.
+Its README says the interface uses emend's types and that before 1.0
+a minor release of either crate may change it (ruling P 1). The lock
+agrees (cargo update --workspace --offline: the two versions alone).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 7 (99393a0) message: no non-ASCII byte: as-expected
+# commit 7 (99393a0) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 7 (99393a0) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 8 (e1f77d5) has the subject: M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7): as-expected
+$ git diff --name-only e1f77d573962f212e3b770f6ba4b0bf069968333^ e1f77d573962f212e3b770f6ba4b0bf069968333
+crates/emend-calc/Cargo.toml
+crates/emend-calc/README.md
+crates/emend-calc/examples/recalculate.rs
+# commit 8 (e1f77d5) names exactly: crates/emend-calc/Cargo.toml crates/emend-calc/README.md crates/emend-calc/examples/recalculate.rs : as-expected
+$ git log -1 --format=%B e1f77d573962f212e3b770f6ba4b0bf069968333
+M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7)
+
+crates/emend-calc/examples/recalculate.rs opens a workbook, sets one cell
+to a number, recalculates the formulas it feeds with no date for TODAY,
+prints the counts written and kept and, when set, the flag, and writes
+the result. It is packaged (the include list), and emend-calc's README
+shows its function without the comment and the flag lines. Run on the
+fictional control recalc-control-1.xlsx with Sheet1 A1 set to 5, it
+wrote B1's formula A1*3 with the cached value 15.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 8 (e1f77d5) message: no non-ASCII byte: as-expected
+# commit 8 (e1f77d5) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 8 (e1f77d5) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 9 (27fb052) has the subject: M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7): as-expected
+$ git diff --name-only 27fb052b51e905a538b8ff33f932df3f65aad67f^ 27fb052b51e905a538b8ff33f932df3f65aad67f
+README.md
+# commit 9 (27fb052) names exactly: README.md : as-expected
+$ git log -1 --format=%B 27fb052b51e905a538b8ff33f932df3f65aad67f
+M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7)
+
+A section "Recalculate formulas after an edit" with the example's
+function and the run command, what the call writes and keeps, the
+agreement sentence for the corpus's workbooks Excel wrote with its
+merged-range cells named, the Excel check of 0.3.0, and the sentence of
+ruling P 1 on emend's types. Install reads 0.3 and the MSRV sentence
+names both crates. Feature rows numfmt and cache; autofit turns on
+numfmt. A "Formula calculation" block in Limits (note D 1, 2, 3, 14).
+Two bullets in "What has been measured". Sources 10 and 11.
+
+The figures the release commit's run measures (ruling P 5, P 6) stand
+as markers @P4:<name>@ until that run: the dry run prints each value
+and the count of markers, and a commit after its stop writes them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 9 (27fb052) message: no non-ASCII byte: as-expected
+# commit 9 (27fb052) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 9 (27fb052) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 10 (f9a0860) has the subject: M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4): as-expected
+$ git diff --name-only f9a08606d78a3f4554651ec3f9f5758646475c86^ f9a08606d78a3f4554651ec3f9f5758646475c86
+docs/calculation.md
+# commit 10 (f9a0860) names exactly: docs/calculation.md : as-expected
+$ git log -1 --format=%B f9a08606d78a3f4554651ec3f9f5758646475c86
+M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4)
+
+What emend-calc does and how to add it; the call recalculate, what it
+records, writes, keeps and flags, and its errors; the 52 functions, each
+with what proves it (corpus or Excel check, with the item) and the five
+cases of those items Excel does not load; the limits of note D placed on
+this page (what keeps its cached value, what the write refuses or flags,
+the rules read in Excel with what was not read, the shapes Excel does not
+load, the other limits and the bounds); what was measured, with sources.
+The corpus figures of the release commit's run stand as markers
+@P4:<name>@ until that run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 10 (f9a0860) message: no non-ASCII byte: as-expected
+# commit 10 (f9a0860) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 10 (f9a0860) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 11 (cee8f63) has the subject: M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6): as-expected
+$ git diff --name-only cee8f63147555cfcc7a339d44068a3ce052f58a5^ cee8f63147555cfcc7a339d44068a3ce052f58a5
+docs/autofit.md
+docs/measurements.md
+# commit 11 (cee8f63) names exactly: docs/autofit.md docs/measurements.md : as-expected
+$ git log -1 --format=%B cee8f63147555cfcc7a339d44068a3ce052f58a5
+M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6)
+
+measurements.md: the budget at the 0.3.0 manifest; the rows numfmt,
+autofit (again, as it turns on numfmt) and cache measured at the
+release commit, and which commit each row's record measured; emend-calc's
+two figures; the cache writer's 272 and 256 bytes; Milestone 11's
+Excel check under "Excel"; a section "Calculation" with the corpus
+comparison by producer at the release commit, the stated corpus limits
+with their counts, part 5's recalculation figures as measured at their
+commits, and part 6's comparison. autofit.md: it turns on numfmt, and
+the limit of the comma after the decimal point (note D 39).
+
+The release commit's figures stand as markers @P4:<name>@ until its run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 11 (cee8f63) message: no non-ASCII byte: as-expected
+# commit 11 (cee8f63) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 11 (cee8f63) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 12 (b9096c6) has the subject: M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1): as-expected
+$ git diff --name-only b9096c65b1bdce85eb79a410e9931de38ce0fcea^ b9096c65b1bdce85eb79a410e9931de38ce0fcea
+crates/emend-calc/src/lib.rs
+crates/emend/src/lib.rs
+# commit 12 (b9096c6) names exactly: crates/emend-calc/src/lib.rs crates/emend/src/lib.rs : as-expected
+$ git log -1 --format=%B b9096c65b1bdce85eb79a410e9931de38ce0fcea
+M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1)
+
+emend's crate text names emend-calc and the features it uses, and lists
+the feature cache. emend-calc's crate text leads with recalculate, says
+where the 52 functions and their proof are listed, walks the modules in
+the order a formula meets them, and says the interface shows emend's
+types and may change in a minor release before 1.0. Comments only; the
+docs build with warnings denied, with every feature and with none.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 12 (b9096c6) message: no non-ASCII byte: as-expected
+# commit 12 (b9096c6) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 12 (b9096c6) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 13 (778547d) has the subject: M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9): as-expected
+$ git diff --name-only 778547d53ea5c574715c2eea93dfd3f30fd0f11c^ 778547d53ea5c574715c2eea93dfd3f30fd0f11c
+CHANGELOG.md
+# commit 13 (778547d) names exactly: CHANGELOG.md : as-expected
+$ git log -1 --format=%B 778547d53ea5c574715c2eea93dfd3f30fd0f11c
+M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9)
+
+Under Changed, the two crates at 0.3.0 and the msrv check over both,
+and autofit turning on numfmt. Under Added, emend-calc, the features
+numfmt and cache, and the pages. Under Fixed, numfmt's rounding after
+scaling (T4), PMT (T9), and the docs build with no feature. Under
+Measured, the sizes at the release commit and the Excel check. The
+heading stays "Unreleased" until planning gives the date (ruling P 9);
+the sizes stand as markers @P4:<name>@ until the release commit's run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 13 (778547d) message: no non-ASCII byte: as-expected
+# commit 13 (778547d) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 13 (778547d) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 14 (4298adc) has the subject: M11 part 6 P4: commit planning docs (0066 ruling Q): as-expected
+$ git diff --name-only 4298adc08b9d2551bcc81b103fe7d96f8efa4f5b^ 4298adc08b9d2551bcc81b103fe7d96f8efa4f5b
+specs/0066-excel-check-and-release-0-3-0.md
+# commit 14 (4298adc) names exactly: specs/0066-excel-check-and-release-0-3-0.md : as-expected
+$ git log -1 --format=%B 4298adc08b9d2551bcc81b103fe7d96f8efa4f5b
+M11 part 6 P4: commit planning docs (0066 ruling Q)
+
+Planning's ruling Q on P4's first dry run, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 6e71bb3d7fe8d9cd444663834d78962750b96c8e48a5ca8f029a135281cc1c63
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 14 (4298adc) message: no non-ASCII byte: as-expected
+# commit 14 (4298adc) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 14 (4298adc) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 15 (b32eab2) has the subject: M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2): as-expected
+$ git diff --name-only b32eab22c03d1bf278aee7e1b26076071e155e2a^ b32eab22c03d1bf278aee7e1b26076071e155e2a
+README.md
+crates/emend-calc/README.md
+crates/emend-calc/examples/recalculate.rs
+# commit 15 (b32eab2) names exactly: README.md crates/emend-calc/README.md crates/emend-calc/examples/recalculate.rs : as-expected
+$ git log -1 --format=%B b32eab22c03d1bf278aee7e1b26076071e155e2a
+M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2)
+
+The dry run's gate stopped at its formatting step: rustfmt split the
+example's one line that printed the counts written and kept. The
+example now binds the two counts and prints them by name, in the form
+ruling Q 2 gives, and both READMEs carry the same two lines.
+cargo fmt --check passes on the example's final form.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 15 (b32eab2) message: no non-ASCII byte: as-expected
+# commit 15 (b32eab2) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 15 (b32eab2) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 16 (c699aad) has the subject: M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6): as-expected
+$ git diff --name-only c699aad6d2970797abffbaf27c0dd85c859c2446^ c699aad6d2970797abffbaf27c0dd85c859c2446
+README.md
+docs/calculation.md
+docs/measurements.md
+# commit 16 (c699aad) names exactly: README.md docs/calculation.md docs/measurements.md : as-expected
+$ git log -1 --format=%B c699aad6d2970797abffbaf27c0dd85c859c2446
+M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6)
+
+Q 3: the README, docs/calculation.md and docs/measurements.md give
+the five figures of the workbooks Excel wrote, with a new marker for
+the cells refused, named as name_area.
+Q 4: "Formulas Excel does not load" says emend-calc gives thirteen of
+them an error value; =ABS(1,2) is refused (argument_count) and =#FOO!
+keeps its cached value, as P3b's rows R9x and R86ex give.
+Q 5: "left 85 differences" reads "left 85 compared values that
+differ", in the page and in docs/measurements.md.
+Q 6: the README says the example also prints the flag.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 16 (c699aad) message: no non-ASCII byte: as-expected
+# commit 16 (c699aad) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 16 (c699aad) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 17 (9ea833d) has the subject: M11 part 6 P4: commit planning docs (0066 ruling R): as-expected
+$ git diff --name-only 9ea833d5b2cc0647b13ee7bfa18c36f8e5da8358^ 9ea833d5b2cc0647b13ee7bfa18c36f8e5da8358
+specs/0066-excel-check-and-release-0-3-0.md
+# commit 17 (9ea833d) names exactly: specs/0066-excel-check-and-release-0-3-0.md : as-expected
+$ git log -1 --format=%B 9ea833d5b2cc0647b13ee7bfa18c36f8e5da8358
+M11 part 6 P4: commit planning docs (0066 ruling R)
+
+Planning's ruling R on P4's second dry run, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 7c0a2e6c24badd04eb61c5f8b10ff7d74c6ec8140466e05a27bb072ba5874a4d
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 17 (9ea833d) message: no non-ASCII byte: as-expected
+# commit 17 (9ea833d) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 17 (9ea833d) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 18 (0c8cc0d) has the subject: M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2): as-expected
+$ git diff --name-only 0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56^ 0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56
+CHANGELOG.md
+README.md
+docs/calculation.md
+docs/measurements.md
+# commit 18 (0c8cc0d) names exactly: CHANGELOG.md README.md docs/calculation.md docs/measurements.md : as-expected
+$ git log -1 --format=%B 0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56
+M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2)
+
+The 40 figure markers of the README, docs/calculation.md,
+docs/measurements.md and the CHANGELOG are filled with the second
+dry run's figures, as ruling R 2 gives them. The CHANGELOG's
+heading reads 0.3.0 (2026-12-17), the maintainer's date (R 1). The
+one long line ruling Q 5 left in docs/calculation.md is rewrapped.
+No other line changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# commit 18 (0c8cc0d) message: no non-ASCII byte: as-expected
+# commit 18 (0c8cc0d) message: one Co-Authored-By line, last, no Claude-Session line: as-expected
+# commit 18 (0c8cc0d) message: no line but the trailer is a name, a colon and a space: as-expected
+# commit 1 names specs/0066-excel-check-and-release-0-3-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 1 names ROADMAP.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 2 names specs/0066-excel-check-and-release-0-3-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 14 names specs/0066-excel-check-and-release-0-3-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# commit 17 names specs/0066-excel-check-and-release-0-3-0.md with its blob's sha256 (rule GN): as-expected
+# and that blob is the one planning named: as-expected
+# control: the GN check refuses a path the message does not name: as-expected
+$ git diff 30f2861 HEAD -- Cargo.lock
+diff --git a/Cargo.lock b/Cargo.lock
+index 194c0f0..65efbc6 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -37,7 +37,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "emend"
+-version = "0.2.0"
++version = "0.3.0"
+ dependencies = [
+  "quick-xml",
+  "zip",
+@@ -45,7 +45,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "emend-calc"
+-version = "0.0.0"
++version = "0.3.0"
+ dependencies = [
+  "emend",
+ ]
+# the lock changes in the two versions alone (4 changed lines): as-expected
+$ git show HEAD:crates/emend-calc/Cargo.toml
+[package]
+name = "emend-calc"
+version = "0.3.0"
+edition.workspace = true
+license.workspace = true
+# The lowest Rust this crate builds and passes its tests with, emend's
+# (specs/0066 ruling A 11, T14); scripts/msrv.sh checks it. The
+# workspace's rust-version stays the pin for the gate and the tools.
+rust-version = "1.89"
+description = "Formula calculation for emend: parses a cell's formula, evaluates 52 Excel functions, and recalculates the formulas an edit feeds, writing their cached values."
+readme = "README.md"
+repository = "https://github.com/thekeoni1/emend"
+keywords = ["xlsx", "spreadsheet", "excel", "formula", "calculation"]
+categories = ["parser-implementations", "mathematics"]
+# The packaged files by name, as emend lists its own (specs/0066, "The
+# release texts and the manifests (P4)"): the sources, the README, the two
+# licence files, and the example the README is taken from (ruling P 7).
+include = [
+    "src/**",
+    "Cargo.toml",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+    "examples/recalculate.rs",
+]
+
+# specs/0061-calc-survey-and-parser.md, "The parser (P2)", and planning's
+# ruling B: the parser stands on emend's reference lexer (feature `refs`)
+# and depends on nothing else. Published from 0.3.0 (specs/0066).
+[dependencies]
+# specs/0064 ruling A 2: the date functions use the serial conversion of
+# emend's `dates` feature, which has no dependency of its own.
+# specs/0064 decision 1 A and ruling F 3: TEXT uses the renderer of emend's
+# `numfmt` feature, which turns on `dates` and has no dependency of its own.
+# specs/0065 rulings M 4 and N 2: the recalculation reads the defined names
+# (`metadata`) and the tables (`tables`), and writes cached values and quiet
+# formula edits (`cache`); none has a dependency of its own.
+emend = { version = "0.3.0", path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }
+# emend-calc reads 0.3.0, has no publish = false, depends on emend 0.3.0 by version and path, and states rust-version 1.89: as-expected
+# emend reads 0.3.0: as-expected
+# emend-calc's licence files are the root's, byte for byte: as-expected
+# ## the gate at HEAD, both targets (scripts/check.sh)
+$ CARGO_TARGET_DIR=<target-root> scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# ## the tests by count, both targets
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked --workspace --all-features  (output to a file, not printed whole: test-host)
+# exit 0; 2429 lines; the last 5:
+#   
+#   running 0 tests
+#   
+#   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+#   
+# the workspace's tests on host exit 0: 59 result lines, 2071 passed: as-expected
+# emend-calc's library tests on host: 230 passed: as-expected
+# no test line on host says FAILED: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked --workspace --all-features --target i686-unknown-linux-musl (output to a file, not printed whole: test-i686-unknown-linux-musl)
+# exit 0; 2429 lines; the last 5:
+#   
+#   running 0 tests
+#   
+#   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+#   
+# the workspace's tests on i686-unknown-linux-musl exit 0: 59 result lines, 2071 passed: as-expected
+# emend-calc's library tests on i686-unknown-linux-musl: 230 passed: as-expected
+# no test line on i686-unknown-linux-musl says FAILED: as-expected
+# ## the docs with warnings denied: emend with no feature, each alone, every feature; emend-calc
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.90s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with no feature exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features dates
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with dates alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features rowcol
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with rowcol alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features metadata
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with metadata alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features rules
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with rules alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features tables
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with tables alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features comments
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.91s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with comments alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features richtext
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.89s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with richtext alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features sheetprops
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.96s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with sheetprops alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features images
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with images alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features read
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with read alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features copy
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with copy alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features charts
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.05s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with charts alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features refs
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with refs alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features numfmt
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.93s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with numfmt alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features autofit
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.09s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with autofit alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --features cache
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.91s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with cache alone exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend --all-features
+ Documenting emend v0.3.0 (<repo>/crates/emend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.49s
+   Generated <target-root>/doc/emend/index.html
+# emend's docs with every feature exit 0: as-expected
+$ RUSTDOCFLAGS='-D warnings' CARGO_TARGET_DIR=<target-root> cargo doc --locked --no-deps -p emend-calc
+ Documenting emend-calc v0.3.0 (<repo>/crates/emend-calc)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.87s
+   Generated <target-root>/doc/emend_calc/index.html
+# emend-calc's docs exit 0: as-expected
+# ## the public items of emend-calc (T15, ruling P 1), from its docs
+# eval::aggregate has no page: the module is private: as-expected
+# eval::criteria has no page: the module is private: as-expected
+# eval::lookup has no page: the module is private: as-expected
+# eval::numeric has no page: the module is private: as-expected
+# eval::text has no page: the module is private: as-expected
+# control: the same test finds the page of the public module eval::area: as-expected
+$ the item lists of <target-root>/doc/emend_calc/all.html, by kind and count
+structs 23 eval::Cell eval::Refusal eval::Sheet eval::area::Area eval::area::Refused eval::area::Unbounded eval::table::Table graph::Component graph::Graph graph::Node graph::TooManyEdges graph::Via parser::Argument parser::Array parser::Element parser::Formula parser::Refusal parser::Row parser::Step parser::Token recalc::At recalc::Edit recalc::Report
+enums 17 eval::Class eval::Epoch eval::RowState eval::dates::DateText eval::functions::Function graph::Attempt graph::Through parser::Binary parser::Class parser::Expr parser::Prefix recalc::Class recalc::Error recalc::Flag recalc::To value::ErrorValue value::Value
+traits 3 eval::Cells graph::Book graph::Evaluate
+functions 11 eval::dates::text_to_date eval::evaluate graph::build graph::run parser::parse parser::print_back recalc::recalculate value::compare value::general value::text_to_number value::text_to_number_in_arithmetic
+constants 11 eval::area::MAX_COLUMN eval::area::MAX_ROW eval::area::MAX_UNBOUNDED eval::functions::FUNCTIONS eval::names::MAX_DEPTH eval::names::MAX_NAMES eval::names::MAX_READS graph::MAX_EDGES graph::MAX_TRIES_PER_CELL parser::MAX_DEPTH value::MAX_TEXT
+# the kinds and counts are those of note A: structs 23, enums 17, traits 3, functions 11, constants 11: as-expected
+# ## the msrv check of both crates with Rust 1.89 (T14, ruling P 2)
+$ CARGO_TARGET_DIR=<target-root> scripts/msrv.sh (output to a file, not printed whole: msrv)
+# exit 0; 4973 lines; the last 5:
+#   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+#   
+#   msrv: cargo +1.89 test --locked -p emend-calc --all-features --target i686-unknown-linux-musl: exit 0, tests run 230
+#   PASS msrv emend-calc 1.89
+#   PASS msrv
+#   msrv: emend: rust-version 1.89, read from the crate manifest
+#   msrv: rustc 1.89.0 (29483883e 2025-08-04)
+#   msrv: cargo +1.89 build --locked -p emend: exit 0
+#   msrv: cargo +1.89 build --locked -p emend --all-features: exit 0
+#   msrv: cargo +1.89 test --locked -p emend: exit 0, tests run 548
+#   msrv: cargo +1.89 test --locked -p emend --all-features: exit 0, tests run 1409
+#   msrv: cargo +1.89 build --locked -p emend --target i686-unknown-linux-musl: exit 0
+#   msrv: cargo +1.89 build --locked -p emend --all-features --target i686-unknown-linux-musl: exit 0
+#   msrv: cargo +1.89 test --locked -p emend --target i686-unknown-linux-musl: exit 0, tests run 548
+#   msrv: cargo +1.89 test --locked -p emend --all-features --target i686-unknown-linux-musl: exit 0, tests run 1409
+#   PASS msrv emend 1.89
+#   msrv: emend-calc: rust-version 1.89, read from the crate manifest
+#   msrv: rustc 1.89.0 (29483883e 2025-08-04)
+#   msrv: cargo +1.89 build --locked -p emend-calc: exit 0
+#   msrv: cargo +1.89 build --locked -p emend-calc --all-features: exit 0
+#   msrv: cargo +1.89 test --locked -p emend-calc: exit 0, tests run 230
+#   msrv: cargo +1.89 test --locked -p emend-calc --all-features: exit 0, tests run 230
+#   msrv: cargo +1.89 build --locked -p emend-calc --target i686-unknown-linux-musl: exit 0
+#   msrv: cargo +1.89 build --locked -p emend-calc --all-features --target i686-unknown-linux-musl: exit 0
+#   msrv: cargo +1.89 test --locked -p emend-calc --target i686-unknown-linux-musl: exit 0, tests run 230
+#   msrv: cargo +1.89 test --locked -p emend-calc --all-features --target i686-unknown-linux-musl: exit 0, tests run 230
+#   PASS msrv emend-calc 1.89
+#   PASS msrv
+# the msrv check exits 0: as-expected
+# it passes emend and emend-calc at 1.89, then PASS msrv: as-expected
+# its sixteen commands each exit 0: as-expected
+# ## the example recalculate on a fictional control (ruling P 7)
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p emend-calc --example recalculate
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.06s
+# the example builds: as-expected
+$ <target-root>/debug/examples/recalculate tools/calc-survey/tests/fixtures/recalc-control-1.xlsx <run>/example-out.xlsx Sheet1 A1 5
+1 written, 0 kept
+# it exits 0 and prints 1 written, 0 kept: as-expected
+$ python3: the cells A1 and B1 of the output's sheet1.xml
+<c r="A1"><v>5</v></c>
+<c r="B1"><f>A1*3</f><v>15</v></c>
+# A1 holds 5 and B1 its formula A1*3 with the cached value 15: as-expected
+# ## the sizes at HEAD (ruling P 6), i686 musl, profile size, section bytes
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl
+    Finished `size` profile [optimized] target(s) in 0.03s
+# probe-zip-xml builds: as-expected
+$ size -A <run>/size/probe-zip-xml
+<run>/size/probe-zip-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+# the probe-zip-xml figure was read (digits): as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+    Finished `size` profile [optimized] target(s) in 0.02s
+# probe-emend-format-write-xml builds: as-expected
+$ size -A <run>/size/probe-emend-format-write-xml
+<run>/size/probe-emend-format-write-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771779   134516752
+.fini                     7   135288531
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989560
+
+
+# the probe-emend-format-write-xml figure was read (digits): as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-read-write-xml --features read --profile size --target i686-unknown-linux-musl
+    Finished `size` profile [optimized] target(s) in 0.02s
+# probe-emend-read-write-xml builds: as-expected
+$ size -A <run>/size/probe-emend-read-write-xml
+<run>/size/probe-emend-read-write-xml  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 873587   134516752
+.fini                      7   135390339
+.rodata               115450   135393280
+.eh_frame_hdr          14092   135508732
+.eh_frame              69956   135522824
+.gcc_except_table       3448   135592780
+.tbss                     36   135600408
+.init_array                4   135600408
+.fini_array                4   135600412
+.data.rel.ro           22156   135600416
+.got                      84   135622572
+.data                   1620   135622656
+.bss                    2208   135624288
+.comment                  89           0
+Total                1102784
+
+
+# the probe-emend-read-write-xml figure was read (digits): as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-autofit-write-xml --features autofit --profile size --target i686-unknown-linux-musl
+    Finished `size` profile [optimized] target(s) in 0.02s
+# probe-emend-autofit-write-xml builds: as-expected
+$ size -A <run>/size/probe-emend-autofit-write-xml
+<run>/size/probe-emend-autofit-write-xml  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 859311   134516752
+.fini                      7   135376063
+.rodata               117690   135376896
+.eh_frame_hdr          14412   135494588
+.eh_frame              71496   135509000
+.gcc_except_table       3448   135580496
+.tbss                     36   135587192
+.init_array                4   135587192
+.fini_array                4   135587196
+.data.rel.ro           23084   135587200
+.got                      84   135610284
+.data                   1620   135610368
+.bss                    2208   135612000
+.comment                  89           0
+Total                1093536
+
+
+# the probe-emend-autofit-write-xml figure was read (digits): as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked -p size-probe --bin probe-emend-readautofit-write-xml --features autofit --profile size --target i686-unknown-linux-musl
+    Finished `size` profile [optimized] target(s) in 0.02s
+# probe-emend-readautofit-write-xml builds: as-expected
+$ size -A <run>/size/probe-emend-readautofit-write-xml
+<run>/size/probe-emend-readautofit-write-xml  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                 915967   134516752
+.fini                      7   135432719
+.rodata               120986   135434240
+.eh_frame_hdr          14876   135555228
+.eh_frame              73752   135570104
+.gcc_except_table       3448   135643856
+.tbss                     36   135652280
+.init_array                4   135652280
+.fini_array                4   135652284
+.data.rel.ro           23532   135652288
+.got                      84   135675820
+.data                   1620   135675904
+.bss                    2208   135677536
+.comment                  89           0
+Total                1156656
+
+
+# the probe-emend-readautofit-write-xml figure was read (digits): as-expected
+# probe-zip-xml is the size record's 533216: as-expected
+# the consumers' manifest, as written into <run>/consumers:
+#     [package]
+#     name = "p4-size"
+#     version = "0.0.0"
+#     edition = "2024"
+#     publish = false
+#     
+#     [workspace]
+#     
+#     [dependencies]
+#     emend = { path = "<repo>/crates/emend" }
+#     emend-calc = { path = "<repo>/crates/emend-calc", optional = true }
+#     
+#     [features]
+#     dates = ["emend/dates"]
+#     numfmt = ["emend/numfmt"]
+#     cache = ["emend/cache"]
+#     refs = ["emend/refs"]
+#     calc = ["emend/refs", "dep:emend-calc"]
+#     
+#     [[bin]]
+#     name = "dates"
+#     path = "src/dates.rs"
+#     required-features = ["dates"]
+#     
+#     [[bin]]
+#     name = "numfmt"
+#     path = "src/numfmt.rs"
+#     required-features = ["numfmt"]
+#     
+#     [[bin]]
+#     name = "core"
+#     path = "src/core.rs"
+#     
+#     [[bin]]
+#     name = "cache"
+#     path = "src/cache.rs"
+#     required-features = ["cache"]
+#     
+#     [[bin]]
+#     name = "lexer"
+#     path = "src/lexer.rs"
+#     required-features = ["refs"]
+#     
+#     [[bin]]
+#     name = "eval"
+#     path = "src/eval.rs"
+#     required-features = ["calc"]
+#     
+#     [[bin]]
+#     name = "edit"
+#     path = "src/edit.rs"
+#     required-features = ["refs"]
+#     
+#     [[bin]]
+#     name = "recalc"
+#     path = "src/recalc.rs"
+#     required-features = ["calc"]
+#     
+#     [profile.size]
+#     inherits = "release"
+#     opt-level = "z"
+#     lto = "fat"
+#     codegen-units = 1
+#     panic = "abort"
+#     strip = true
+#     debug = false
+# src/dates.rs:
+#     //! emend with dates alone: the serial on the command line as a date.
+#     use emend::dates::{DateTime, Epoch};
+#     
+#     fn main() {
+#         let serial: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(0.0);
+#         match DateTime::from_serial(Epoch::Y1900, serial) {
+#             Some(d) => println!("{}-{}-{}", d.year, d.month, d.day),
+#             None => println!("none"),
+#         }
+#     }
+# src/numfmt.rs:
+#     //! emend with numfmt: the same as the dates consumer, then the serial
+#     //! written by the code after it.
+#     use emend::dates::{DateTime, Epoch};
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let serial: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(0.0);
+#         let code = args.next().unwrap_or_default();
+#         match DateTime::from_serial(Epoch::Y1900, serial) {
+#             Some(d) => println!("{}-{}-{}", d.year, d.month, d.day),
+#             None => println!("none"),
+#         }
+#         println!("{}", emend::numfmt::render(&code, serial, Epoch::Y1900).unwrap_or_default());
+#     }
+# src/core.rs:
+#     //! The core alone: a workbook made from emend's template, A1 set to the
+#     //! number on the command line and B1 to the formula A1*3, written and
+#     //! opened again, B1 set to a value with emend's own call, written again;
+#     //! the output's length printed. Built with and without the feature cache.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let n: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 1 }, Value::Number(n));
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Number(n * 3.0));
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+# src/cache.rs:
+#     //! The core with the feature's calls: the core consumer's workbook, opened
+#     //! again, B1's cached value set beside its formula as a text with a space
+#     //! at its end, C1 given a new formula with its value; the output's length
+#     //! printed.
+#     use std::io::Cursor;
+#     
+#     use emend::cache::Cached;
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let n: f64 = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, CellRef { row: 1, col: 1 }, Value::Number(n));
+#         package.set_cell(SHEET, CellRef { row: 1, col: 2 }, Value::Formula("A1&\" \"".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cached_value(SHEET, CellRef { row: 1, col: 2 }, Cached::Text(format!("{n} ")));
+#         package.set_formula_with_value(
+#             SHEET,
+#             CellRef { row: 1, col: 3 },
+#             "A1+1".to_string(),
+#             Cached::Number(n + 1.0),
+#         );
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+# src/lexer.rs:
+#     //! The lexer alone: the spans of the text on the command line.
+#     fn main() {
+#         let text = std::env::args().nth(1).unwrap_or_default();
+#         match emend::refs::spans(&text) {
+#             Ok(spans) => println!("{}", spans.len()),
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(2);
+#             }
+#         }
+#     }
+# src/eval.rs:
+#     //! The parser and the evaluator: the text on the command line parsed,
+#     //! printed back and evaluated, every cell empty; the value as `&` prints it.
+#     use emend_calc::eval::{Cell, Cells, evaluate};
+#     use emend_calc::value::Value;
+#     
+#     struct Empty;
+#     
+#     impl Cells for Empty {
+#         fn value(&mut self, _cell: &Cell) -> Option<Value> {
+#             Some(Value::Empty)
+#         }
+#     }
+#     
+#     fn main() {
+#         let text = std::env::args().nth(1).unwrap_or_default();
+#         match emend_calc::parser::parse(&text) {
+#             Ok(formula) => {
+#                 println!("{}", emend_calc::parser::print_back(&formula).len());
+#                 match evaluate(&formula, &mut Empty) {
+#                     Ok(v) => match v.to_text() {
+#                         Ok(t) => println!("{t}"),
+#                         Err(e) => println!("{e}"),
+#                     },
+#                     Err(e) => {
+#                         eprintln!("{e}");
+#                         std::process::exit(3);
+#                     }
+#                 }
+#             }
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(2);
+#             }
+#         }
+#     }
+# src/edit.rs:
+#     //! emend with refs, editing: a workbook made from emend's template, A1
+#     //! set to the first number on the command line and B1 to the formula
+#     //! A1*3, written and opened again, A1 then set to the second number with
+#     //! emend's own call, written again; the output's length printed. The
+#     //! recalc consumer is this one with the second edit made through
+#     //! emend-calc's public call.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let first: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let second: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(4.0);
+#         let a1 = CellRef { row: 1, col: 1 };
+#         let b1 = CellRef { row: 1, col: 2 };
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, a1, Value::Number(first));
+#         package.set_cell(SHEET, b1, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         package.set_cell(SHEET, a1, Value::Number(second));
+#         let mut again = Vec::new();
+#         package.write_to(&mut again).expect("written again");
+#         println!("{}", again.len());
+#     }
+# src/recalc.rs:
+#     //! emend-calc's public call: the edit consumer's workbook, its second
+#     //! edit made through recalc::recalculate with no date; the cells written,
+#     //! of them unchanged, the first value written, and whether the call set
+#     //! the flag.
+#     use std::io::Cursor;
+#     
+#     use emend::cells::{CellRef, Value};
+#     use emend::package::Package;
+#     use emend_calc::recalc::{Edit, Flag, To, recalculate};
+#     
+#     const SHEET: &[u8] = b"xl/worksheets/sheet1.xml";
+#     
+#     fn main() {
+#         let mut args = std::env::args().skip(1);
+#         let first: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(2.0);
+#         let second: f64 = args.next().and_then(|a| a.parse().ok()).unwrap_or(4.0);
+#         let a1 = CellRef { row: 1, col: 1 };
+#         let b1 = CellRef { row: 1, col: 2 };
+#         let mut out = Vec::new();
+#         let mut package = Package::new().expect("the template");
+#         package.set_cell(SHEET, a1, Value::Number(first));
+#         package.set_cell(SHEET, b1, Value::Formula("A1*3".to_string()));
+#         package.write_to(&mut out).expect("written");
+#         let mut package = Package::open(Cursor::new(out)).expect("it opens");
+#         let edits = [Edit {
+#             sheet: "Sheet1".to_string(),
+#             cell: a1,
+#             to: To::Number(second),
+#         }];
+#         match recalculate(&mut package, &edits, None) {
+#             Ok(report) => {
+#                 let mut again = Vec::new();
+#                 package.write_to(&mut again).expect("written again");
+#                 let value = report
+#                     .written
+#                     .first()
+#                     .map(|(_, v)| format!("{v:?}"))
+#                     .unwrap_or_default();
+#                 let flag = if report.flag == Flag::Untouched { "untouched" } else { "set" };
+#                 println!("{} {} {value} {flag}", report.written.len(), report.unchanged);
+#             }
+#             Err(e) => {
+#                 eprintln!("{e}");
+#                 std::process::exit(3);
+#             }
+#         }
+#     }
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-nf-dates cargo build --offline --bin dates --features dates --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 3.03s
+# the nf-dates consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/nf-dates
+<run>/size/nf-dates  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                324479   134516752
+.fini                     7   134841231
+.rodata               45882   134844416
+.eh_frame_hdr          3708   134890300
+.eh_frame             19948   134894008
+.gcc_except_table      3300   134913956
+.tbss                    16   134918184
+.init_array               4   134918184
+.fini_array               4   134918188
+.data.rel.ro           3964   134918192
+.got                     80   134922156
+.data                  1588   134922240
+.bss                   2144   134923840
+.comment                 89           0
+Total                405256
+
+
+# the nf-dates figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-nf-numfmt cargo build --offline --bin numfmt --features numfmt --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 3.42s
+# the nf-numfmt consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/nf-numfmt
+<run>/size/nf-numfmt  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                367007   134516752
+.fini                     7   134883759
+.rodata               49658   134885376
+.eh_frame_hdr          4524   134935036
+.eh_frame             23768   134939560
+.gcc_except_table      3320   134963328
+.tbss                    16   134969848
+.init_array               4   134969848
+.fini_array               4   134969852
+.data.rel.ro           5548   134969856
+.got                     80   134975404
+.data                  1588   134975488
+.bss                   2144   134977088
+.comment                 89           0
+Total                457800
+
+
+# the nf-numfmt figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-k-core cargo build --offline --bin core --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 6.55s
+# the k-core consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/k-core
+<run>/size/k-core  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                664995   134516752
+.fini                     7   135181747
+.rodata              105370   135184384
+.eh_frame_hdr         10812   135289756
+.eh_frame             54356   135300568
+.gcc_except_table      3476   135354924
+.tbss                    36   135360568
+.init_array               4   135360568
+.fini_array               4   135360572
+.data.rel.ro          20320   135360576
+.got                     84   135380896
+.data                  1620   135380992
+.bss                   2208   135382624
+.comment                 89           0
+Total                863424
+
+
+# the k-core figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-k-core-on cargo build --offline --bin core --features cache --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 6.67s
+# the k-core-on consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/k-core-on
+<run>/size/k-core-on  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                674163   134516752
+.fini                     7   135190915
+.rodata              105754   135192576
+.eh_frame_hdr         10996   135298332
+.eh_frame             55232   135309328
+.gcc_except_table      3476   135364560
+.tbss                    36   135372696
+.init_array               4   135372696
+.fini_array               4   135372700
+.data.rel.ro          20464   135372704
+.got                     84   135393168
+.data                  1620   135393280
+.bss                   2208   135394912
+.comment                 89           0
+Total                874180
+
+
+# the k-core-on figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-k-cache cargo build --offline --bin cache --features cache --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 6.69s
+# the k-cache consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/k-cache
+<run>/size/k-cache  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                674659   134516752
+.fini                     7   135191411
+.rodata              105786   135192576
+.eh_frame_hdr         11020   135298364
+.eh_frame             55348   135309384
+.gcc_except_table      3472   135364732
+.tbss                    36   135372696
+.init_array               4   135372696
+.fini_array               4   135372700
+.data.rel.ro          20464   135372704
+.got                     84   135393168
+.data                  1620   135393280
+.bss                   2208   135394912
+.comment                 89           0
+Total                874844
+
+
+# the k-cache figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-c-lexer cargo build --offline --bin lexer --features refs --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 2.97s
+# the c-lexer consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/c-lexer
+<run>/size/c-lexer  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                323871   134516752
+.fini                     7   134840623
+.rodata               33530   134844416
+.eh_frame_hdr          3924   134877948
+.eh_frame             20856   134881872
+.gcc_except_table      3404   134902728
+.tbss                    16   134913896
+.init_array               4   134913896
+.fini_array               4   134913900
+.data.rel.ro           4156   134913904
+.got                     80   134918060
+.data                  1588   134918144
+.bss                   2176   134919744
+.comment                 89           0
+Total                393748
+
+
+# the c-lexer figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-c-eval cargo build --offline --bin eval --features calc --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 5.54s
+# the c-eval consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/c-eval
+<run>/size/c-eval  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                511883   134516752
+.fini                     7   135028635
+.rodata               67770   135028736
+.eh_frame_hdr          7524   135096508
+.eh_frame             38304   135104032
+.gcc_except_table      3556   135142336
+.tbss                    36   135149240
+.init_array               4   135149240
+.fini_array               4   135149244
+.data.rel.ro          10476   135149248
+.got                     84   135159724
+.data                  1620   135159808
+.bss                   2176   135161440
+.comment                 89           0
+Total                643576
+
+
+# the c-eval figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-c-edit cargo build --offline --bin edit --features refs --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 6.59s
+# the c-edit consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/c-edit
+<run>/size/c-edit  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                665171   134516752
+.fini                     7   135181923
+.rodata              105370   135184384
+.eh_frame_hdr         10820   135289756
+.eh_frame             54396   135300576
+.gcc_except_table      3476   135354972
+.tbss                    36   135360568
+.init_array               4   135360568
+.fini_array               4   135360572
+.data.rel.ro          20320   135360576
+.got                     84   135380896
+.data                  1620   135380992
+.bss                   2208   135382624
+.comment                 89           0
+Total                863648
+
+
+# the c-edit figure was read (digits): as-expected
+$ (cd <run>/consumers && CARGO_TARGET_DIR=<target-root>/consumers-c-recalc cargo build --offline --bin recalc --features calc --profile size --target i686-unknown-linux-musl)
+   Compiling p4-size v0.0.0 (<run>/consumers)
+    Finished `size` profile [optimized] target(s) in 10.99s
+# the c-recalc consumer builds (exit 0, no warning): as-expected
+$ size -A <run>/size/c-recalc
+<run>/size/c-recalc  :
+section                 size        addr
+.note.gnu.build-id        36   134512980
+.init                      7   134516736
+.text                1000715   134516752
+.fini                      7   135517467
+.rodata               128570   135520256
+.eh_frame_hdr          17148   135648828
+.eh_frame              84892   135665976
+.gcc_except_table       3548   135750868
+.tbss                     36   135758296
+.init_array                4   135758296
+.fini_array                4   135758300
+.data.rel.ro           28096   135758304
+.got                      84   135786400
+.data                   1620   135786496
+.bss                    2208   135788128
+.comment                  89           0
+Total                1267064
+
+
+# the c-recalc figure was read (digits): as-expected
+$ comm -23 <the consumers' lock's name and version pairs> <the repository's>
+"p4-size" "0.0.0"
+# every package the consumers use is at the repository's locked version (the one other pair is p4-size): as-expected
+$ <run>/size/nf-numfmt 45000 'dddd, mmmm d, yyyy'
+2023-3-15
+Wednesday, March 15, 2023
+# the i686 numfmt consumer runs: 2023-3-15 and Wednesday, March 15, 2023: as-expected
+$ <run>/size/c-eval '1+2&"x"'
+7
+3x
+# the i686 evaluator consumer runs: the text's length 7 and the value 3x: as-expected
+$ <run>/size/c-recalc 2 4
+1 0 Number(12.0) untouched
+# the i686 recalc consumer runs the public call: one cell written, none unchanged, 12, the flag untouched: as-expected
+$ <run>/size/k-cache 2
+2122
+# the i686 cache consumer runs: exit 0 and a length (digits): as-expected
+# the core's budget at HEAD: probe-emend-format-write-xml 989560 - probe-zip-xml 533216 = 456344, 2408 under the ceiling 458752
+# the budget is under the ceiling: as-expected
+# autofit over the core probe: probe-emend-autofit-write-xml 1093536 - 989560 = 103976
+# autofit over a build that has read: probe-emend-readautofit-write-xml 1156656 - probe-emend-read-write-xml 1102784 = 53872
+# numfmt over a build that has dates: numfmt consumer 457800 - dates consumer 405256 = 52544
+# cache over the core: cache consumer 874844 - core consumer without the feature 863424 = 11420 (the core consumer with the feature on, its calls not linked: 874180)
+# emend-calc over emend with refs, without the call recalculate: eval consumer 643576 - lexer consumer 393748 = 249828
+# emend-calc over emend with refs, with recalculate: recalc consumer 1267064 - edit consumer 863648 = 403416
+# ## the whole-workbook totals by producer at HEAD (ruling P 5), by count alone
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p calc-survey
+    Finished `release` profile [optimized] target(s) in 0.02s
+# calc-survey builds: as-expected
+$ <target-root>/release/calc-survey --whole <corpus> (output to <run>/whole.txt; its total and summary lines below)
+# exit 0; 1300 lines; stderr lines 0
+# --whole exits 0 with nothing on stderr: as-expected
+#   total	by.whole.absent.agree.boolean	0
+#   total	by.whole.absent.agree.digits_15	7
+#   total	by.whole.absent.agree.error	0
+#   total	by.whole.absent.agree.same_double	125
+#   total	by.whole.absent.agree.text	93
+#   total	by.whole.absent.cycle.cells	0
+#   total	by.whole.absent.cycle.computed	0
+#   total	by.whole.absent.cycle.left	0
+#   total	by.whole.absent.cycle.other	0
+#   total	by.whole.absent.differ	121
+#   total	by.whole.absent.kept	271
+#   total	by.whole.absent.read	648
+#   total	by.whole.absent.refused.area	0
+#   total	by.whole.absent.refused.argument_count	0
+#   total	by.whole.absent.refused.array	0
+#   total	by.whole.absent.refused.array_argument	0
+#   total	by.whole.absent.refused.cell_refused	0
+#   total	by.whole.absent.refused.cycle	0
+#   total	by.whole.absent.refused.date_text_not_read	0
+#   total	by.whole.absent.refused.format_code_not_read	0
+#   total	by.whole.absent.refused.function	0
+#   total	by.whole.absent.refused.intersection_operator	0
+#   total	by.whole.absent.refused.name	0
+#   total	by.whole.absent.refused.name_area	0
+#   total	by.whole.absent.refused.range_operator	0
+#   total	by.whole.absent.refused.table	0
+#   total	by.whole.absent.refused.today_not_given	1
+#   total	by.whole.absent.refused.unbounded_area	0
+#   total	by.whole.absent.refused.union_operator	0
+#   total	by.whole.absent.stale	30
+#   total	by.whole.excel.agree.boolean	0
+#   total	by.whole.excel.agree.digits_15	0
+#   total	by.whole.excel.agree.error	25
+#   total	by.whole.excel.agree.same_double	1470
+#   total	by.whole.excel.agree.text	138
+#   total	by.whole.excel.cycle.cells	234
+#   total	by.whole.excel.cycle.computed	234
+#   total	by.whole.excel.cycle.left	0
+#   total	by.whole.excel.cycle.other	0
+#   total	by.whole.excel.differ	3
+#   total	by.whole.excel.kept	2
+#   total	by.whole.excel.read	1640
+#   total	by.whole.excel.refused.area	0
+#   total	by.whole.excel.refused.argument_count	0
+#   total	by.whole.excel.refused.array	0
+#   total	by.whole.excel.refused.array_argument	0
+#   total	by.whole.excel.refused.cell_refused	0
+#   total	by.whole.excel.refused.cycle	0
+#   total	by.whole.excel.refused.date_text_not_read	0
+#   total	by.whole.excel.refused.format_code_not_read	0
+#   total	by.whole.excel.refused.function	0
+#   total	by.whole.excel.refused.intersection_operator	0
+#   total	by.whole.excel.refused.name	0
+#   total	by.whole.excel.refused.name_area	2
+#   total	by.whole.excel.refused.range_operator	0
+#   total	by.whole.excel.refused.table	0
+#   total	by.whole.excel.refused.today_not_given	0
+#   total	by.whole.excel.refused.unbounded_area	0
+#   total	by.whole.excel.refused.union_operator	0
+#   total	by.whole.excel.stale	0
+#   total	by.whole.other.agree.boolean	0
+#   total	by.whole.other.agree.digits_15	65125
+#   total	by.whole.other.agree.error	0
+#   total	by.whole.other.agree.same_double	195948
+#   total	by.whole.other.agree.text	112
+#   total	by.whole.other.cycle.cells	0
+#   total	by.whole.other.cycle.computed	0
+#   total	by.whole.other.cycle.left	0
+#   total	by.whole.other.cycle.other	0
+#   total	by.whole.other.differ	51
+#   total	by.whole.other.kept	4
+#   total	by.whole.other.read	261240
+#   total	by.whole.other.refused.area	0
+#   total	by.whole.other.refused.argument_count	0
+#   total	by.whole.other.refused.array	0
+#   total	by.whole.other.refused.array_argument	0
+#   total	by.whole.other.refused.cell_refused	0
+#   total	by.whole.other.refused.cycle	0
+#   total	by.whole.other.refused.date_text_not_read	0
+#   total	by.whole.other.refused.format_code_not_read	0
+#   total	by.whole.other.refused.function	0
+#   total	by.whole.other.refused.intersection_operator	0
+#   total	by.whole.other.refused.name	0
+#   total	by.whole.other.refused.name_area	0
+#   total	by.whole.other.refused.range_operator	0
+#   total	by.whole.other.refused.table	0
+#   total	by.whole.other.refused.today_not_given	0
+#   total	by.whole.other.refused.unbounded_area	0
+#   total	by.whole.other.refused.union_operator	0
+#   total	by.whole.other.stale	0
+#   total	producer.absent	5
+#   total	producer.excel	17
+#   total	producer.other	17
+#   total	whole.agree.boolean	0
+#   total	whole.agree.digits_15	65132
+#   total	whole.agree.error	25
+#   total	whole.agree.same_double	197543
+#   total	whole.agree.text	343
+#   total	whole.changed	32
+#   total	whole.changed.fn.ABS	0
+#   total	whole.changed.fn.AND	0
+#   total	whole.changed.fn.AVERAGE	0
+#   total	whole.changed.fn.AVERAGEIF	0
+#   total	whole.changed.fn.CHOOSE	0
+#   total	whole.changed.fn.COLUMN	0
+#   total	whole.changed.fn.COUNTA	0
+#   total	whole.changed.fn.COUNTIF	0
+#   total	whole.changed.fn.COUNTIFS	0
+#   total	whole.changed.fn.DATE	0
+#   total	whole.changed.fn.DATEVALUE	0
+#   total	whole.changed.fn.DAY	0
+#   total	whole.changed.fn.EDATE	0
+#   total	whole.changed.fn.EOMONTH	0
+#   total	whole.changed.fn.FALSE	0
+#   total	whole.changed.fn.IF	0
+#   total	whole.changed.fn.IFERROR	0
+#   total	whole.changed.fn.INDEX	0
+#   total	whole.changed.fn.ISNUMBER	0
+#   total	whole.changed.fn.LARGE	0
+#   total	whole.changed.fn.LEFT	0
+#   total	whole.changed.fn.LEN	0
+#   total	whole.changed.fn.LOWER	0
+#   total	whole.changed.fn.MATCH	0
+#   total	whole.changed.fn.MAX	0
+#   total	whole.changed.fn.MIN	0
+#   total	whole.changed.fn.MOD	0
+#   total	whole.changed.fn.MONTH	0
+#   total	whole.changed.fn.NA	0
+#   total	whole.changed.fn.NETWORKDAYS	0
+#   total	whole.changed.fn.NOT	0
+#   total	whole.changed.fn.OFFSET	0
+#   total	whole.changed.fn.PMT	0
+#   total	whole.changed.fn.RANK	0
+#   total	whole.changed.fn.ROUND	0
+#   total	whole.changed.fn.ROW	0
+#   total	whole.changed.fn.ROWS	0
+#   total	whole.changed.fn.SLOPE	0
+#   total	whole.changed.fn.SUBTOTAL	0
+#   total	whole.changed.fn.SUM	0
+#   total	whole.changed.fn.SUMIF	0
+#   total	whole.changed.fn.SUMIFS	0
+#   total	whole.changed.fn.SUMPRODUCT	0
+#   total	whole.changed.fn.TEXT	0
+#   total	whole.changed.fn.TODAY	0
+#   total	whole.changed.fn.TRIM	0
+#   total	whole.changed.fn.TRUE	0
+#   total	whole.changed.fn.UPPER	0
+#   total	whole.changed.fn.VALUE	0
+#   total	whole.changed.fn.VLOOKUP	0
+#   total	whole.changed.fn.WEEKDAY	0
+#   total	whole.changed.fn.YEAR	0
+#   total	whole.changed.precedent.agree.boolean	0
+#   total	whole.changed.precedent.agree.digits_15	2
+#   total	whole.changed.precedent.agree.error	0
+#   total	whole.changed.precedent.agree.same_double	0
+#   total	whole.changed.precedent.agree.text	0
+#   total	whole.changed.precedent.differ	30
+#   total	whole.changed.precedent.none	0
+#   total	whole.changed.precedent.refused.area	0
+#   total	whole.changed.precedent.refused.argument_count	0
+#   total	whole.changed.precedent.refused.array	0
+#   total	whole.changed.precedent.refused.array_argument	0
+#   total	whole.changed.precedent.refused.cell_refused	0
+#   total	whole.changed.precedent.refused.cycle	0
+#   total	whole.changed.precedent.refused.date_text_not_read	0
+#   total	whole.changed.precedent.refused.format_code_not_read	0
+#   total	whole.changed.precedent.refused.function	0
+#   total	whole.changed.precedent.refused.intersection_operator	0
+#   total	whole.changed.precedent.refused.name	0
+#   total	whole.changed.precedent.refused.name_area	0
+#   total	whole.changed.precedent.refused.range_operator	0
+#   total	whole.changed.precedent.refused.table	0
+#   total	whole.changed.precedent.refused.today_not_given	0
+#   total	whole.changed.precedent.refused.unbounded_area	0
+#   total	whole.changed.precedent.refused.union_operator	0
+#   total	whole.cycle.capped	0
+#   total	whole.cycle.cells	234
+#   total	whole.cycle.components	4
+#   total	whole.cycle.computed	234
+#   total	whole.cycle.left	0
+#   total	whole.cycle.most_tries	104
+#   total	whole.cycle.other	0
+#   total	whole.cycle.tries	234
+#   total	whole.differ	175
+#   total	whole.differ.digits.13_to_15.no	10
+#   total	whole.differ.digits.13_to_15.no_digits	0
+#   total	whole.differ.digits.13_to_15.yes	0
+#   total	whole.differ.digits.16.no	0
+#   total	whole.differ.digits.16.no_digits	0
+#   total	whole.differ.digits.16.yes	0
+#   total	whole.differ.digits.17_or_more.no	0
+#   total	whole.differ.digits.17_or_more.no_digits	0
+#   total	whole.differ.digits.17_or_more.yes	0
+#   total	whole.differ.digits.1_to_12.no	1
+#   total	whole.differ.digits.1_to_12.no_digits	40
+#   total	whole.differ.digits.1_to_12.yes	121
+#   total	whole.differ.digits.none.no	0
+#   total	whole.differ.digits.none.no_digits	3
+#   total	whole.differ.digits.none.yes	0
+#   total	whole.differ.no_set	2
+#   total	whole.differ.no_set.precedent.agree.boolean	0
+#   total	whole.differ.no_set.precedent.agree.digits_15	0
+#   total	whole.differ.no_set.precedent.agree.error	0
+#   total	whole.differ.no_set.precedent.agree.same_double	0
+#   total	whole.differ.no_set.precedent.agree.text	0
+#   total	whole.differ.no_set.precedent.differ	0
+#   total	whole.differ.no_set.precedent.none	2
+#   total	whole.differ.no_set.precedent.refused.area	0
+#   total	whole.differ.no_set.precedent.refused.argument_count	0
+#   total	whole.differ.no_set.precedent.refused.array	0
+#   total	whole.differ.no_set.precedent.refused.array_argument	0
+#   total	whole.differ.no_set.precedent.refused.cell_refused	0
+#   total	whole.differ.no_set.precedent.refused.cycle	0
+#   total	whole.differ.no_set.precedent.refused.date_text_not_read	0
+#   total	whole.differ.no_set.precedent.refused.format_code_not_read	0
+#   total	whole.differ.no_set.precedent.refused.function	0
+#   total	whole.differ.no_set.precedent.refused.intersection_operator	0
+#   total	whole.differ.no_set.precedent.refused.name	0
+#   total	whole.differ.no_set.precedent.refused.name_area	0
+#   total	whole.differ.no_set.precedent.refused.range_operator	0
+#   total	whole.differ.no_set.precedent.refused.table	0
+#   total	whole.differ.no_set.precedent.refused.today_not_given	0
+#   total	whole.differ.no_set.precedent.refused.unbounded_area	0
+#   total	whole.differ.no_set.precedent.refused.union_operator	0
+#   total	whole.differ.set_agree	32
+#   total	whole.differ.set_differ	141
+#   total	whole.differ.set_other	0
+#   total	whole.fn.ABS.agree	0
+#   total	whole.fn.ABS.differ	0
+#   total	whole.fn.ABS.excel_agree	0
+#   total	whole.fn.ABS.read	0
+#   total	whole.fn.ABS.refused	0
+#   total	whole.fn.ABS.stale	0
+#   total	whole.fn.AND.agree	31
+#   total	whole.fn.AND.differ	0
+#   total	whole.fn.AND.excel_agree	30
+#   total	whole.fn.AND.read	31
+#   total	whole.fn.AND.refused	0
+#   total	whole.fn.AND.stale	0
+#   total	whole.fn.AVERAGE.agree	4
+#   total	whole.fn.AVERAGE.differ	1
+#   total	whole.fn.AVERAGE.excel_agree	0
+#   total	whole.fn.AVERAGE.read	5
+#   total	whole.fn.AVERAGE.refused	0
+#   total	whole.fn.AVERAGE.stale	0
+#   total	whole.fn.AVERAGEIF.agree	26
+#   total	whole.fn.AVERAGEIF.differ	0
+#   total	whole.fn.AVERAGEIF.excel_agree	0
+#   total	whole.fn.AVERAGEIF.read	26
+#   total	whole.fn.AVERAGEIF.refused	0
+#   total	whole.fn.AVERAGEIF.stale	0
+#   total	whole.fn.CHOOSE.agree	2
+#   total	whole.fn.CHOOSE.differ	0
+#   total	whole.fn.CHOOSE.excel_agree	2
+#   total	whole.fn.CHOOSE.read	2
+#   total	whole.fn.CHOOSE.refused	0
+#   total	whole.fn.CHOOSE.stale	0
+#   total	whole.fn.COLUMN.agree	28
+#   total	whole.fn.COLUMN.differ	0
+#   total	whole.fn.COLUMN.excel_agree	28
+#   total	whole.fn.COLUMN.read	28
+#   total	whole.fn.COLUMN.refused	0
+#   total	whole.fn.COLUMN.stale	0
+#   total	whole.fn.COUNTA.agree	0
+#   total	whole.fn.COUNTA.differ	0
+#   total	whole.fn.COUNTA.excel_agree	0
+#   total	whole.fn.COUNTA.read	0
+#   total	whole.fn.COUNTA.refused	0
+#   total	whole.fn.COUNTA.stale	0
+#   total	whole.fn.COUNTIF.agree	10
+#   total	whole.fn.COUNTIF.differ	0
+#   total	whole.fn.COUNTIF.excel_agree	0
+#   total	whole.fn.COUNTIF.read	10
+#   total	whole.fn.COUNTIF.refused	0
+#   total	whole.fn.COUNTIF.stale	0
+#   total	whole.fn.COUNTIFS.agree	2
+#   total	whole.fn.COUNTIFS.differ	0
+#   total	whole.fn.COUNTIFS.excel_agree	0
+#   total	whole.fn.COUNTIFS.read	2
+#   total	whole.fn.COUNTIFS.refused	0
+#   total	whole.fn.COUNTIFS.stale	0
+#   total	whole.fn.DATE.agree	134
+#   total	whole.fn.DATE.differ	0
+#   total	whole.fn.DATE.excel_agree	43
+#   total	whole.fn.DATE.read	134
+#   total	whole.fn.DATE.refused	0
+#   total	whole.fn.DATE.stale	0
+#   total	whole.fn.DATEVALUE.agree	0
+#   total	whole.fn.DATEVALUE.differ	0
+#   total	whole.fn.DATEVALUE.excel_agree	0
+#   total	whole.fn.DATEVALUE.read	0
+#   total	whole.fn.DATEVALUE.refused	0
+#   total	whole.fn.DATEVALUE.stale	0
+#   total	whole.fn.DAY.agree	4
+#   total	whole.fn.DAY.differ	0
+#   total	whole.fn.DAY.excel_agree	4
+#   total	whole.fn.DAY.read	4
+#   total	whole.fn.DAY.refused	0
+#   total	whole.fn.DAY.stale	0
+#   total	whole.fn.EDATE.agree	2
+#   total	whole.fn.EDATE.differ	0
+#   total	whole.fn.EDATE.excel_agree	0
+#   total	whole.fn.EDATE.read	2
+#   total	whole.fn.EDATE.refused	0
+#   total	whole.fn.EDATE.stale	0
+#   total	whole.fn.EOMONTH.agree	1
+#   total	whole.fn.EOMONTH.differ	0
+#   total	whole.fn.EOMONTH.excel_agree	0
+#   total	whole.fn.EOMONTH.read	2
+#   total	whole.fn.EOMONTH.refused	1
+#   total	whole.fn.EOMONTH.stale	0
+#   total	whole.fn.FALSE.agree	0
+#   total	whole.fn.FALSE.differ	14
+#   total	whole.fn.FALSE.excel_agree	0
+#   total	whole.fn.FALSE.read	14
+#   total	whole.fn.FALSE.refused	0
+#   total	whole.fn.FALSE.stale	0
+#   total	whole.fn.IF.agree	430
+#   total	whole.fn.IF.differ	0
+#   total	whole.fn.IF.excel_agree	117
+#   total	whole.fn.IF.read	430
+#   total	whole.fn.IF.refused	0
+#   total	whole.fn.IF.stale	0
+#   total	whole.fn.IFERROR.agree	98
+#   total	whole.fn.IFERROR.differ	88
+#   total	whole.fn.IFERROR.excel_agree	70
+#   total	whole.fn.IFERROR.read	375
+#   total	whole.fn.IFERROR.refused	0
+#   total	whole.fn.IFERROR.stale	0
+#   total	whole.fn.INDEX.agree	255
+#   total	whole.fn.INDEX.differ	0
+#   total	whole.fn.INDEX.excel_agree	253
+#   total	whole.fn.INDEX.read	255
+#   total	whole.fn.INDEX.refused	0
+#   total	whole.fn.INDEX.stale	0
+#   total	whole.fn.ISNUMBER.agree	7
+#   total	whole.fn.ISNUMBER.differ	0
+#   total	whole.fn.ISNUMBER.excel_agree	6
+#   total	whole.fn.ISNUMBER.read	7
+#   total	whole.fn.ISNUMBER.refused	0
+#   total	whole.fn.ISNUMBER.stale	0
+#   total	whole.fn.LARGE.agree	0
+#   total	whole.fn.LARGE.differ	0
+#   total	whole.fn.LARGE.excel_agree	0
+#   total	whole.fn.LARGE.read	4
+#   total	whole.fn.LARGE.refused	0
+#   total	whole.fn.LARGE.stale	0
+#   total	whole.fn.LEFT.agree	0
+#   total	whole.fn.LEFT.differ	0
+#   total	whole.fn.LEFT.excel_agree	0
+#   total	whole.fn.LEFT.read	0
+#   total	whole.fn.LEFT.refused	0
+#   total	whole.fn.LEFT.stale	0
+#   total	whole.fn.LEN.agree	0
+#   total	whole.fn.LEN.differ	0
+#   total	whole.fn.LEN.excel_agree	0
+#   total	whole.fn.LEN.read	0
+#   total	whole.fn.LEN.refused	0
+#   total	whole.fn.LEN.stale	0
+#   total	whole.fn.LOWER.agree	14
+#   total	whole.fn.LOWER.differ	0
+#   total	whole.fn.LOWER.excel_agree	14
+#   total	whole.fn.LOWER.read	14
+#   total	whole.fn.LOWER.refused	0
+#   total	whole.fn.LOWER.stale	0
+#   total	whole.fn.MATCH.agree	218
+#   total	whole.fn.MATCH.differ	0
+#   total	whole.fn.MATCH.excel_agree	216
+#   total	whole.fn.MATCH.read	218
+#   total	whole.fn.MATCH.refused	0
+#   total	whole.fn.MATCH.stale	0
+#   total	whole.fn.MAX.agree	4
+#   total	whole.fn.MAX.differ	0
+#   total	whole.fn.MAX.excel_agree	0
+#   total	whole.fn.MAX.read	4
+#   total	whole.fn.MAX.refused	0
+#   total	whole.fn.MAX.stale	0
+#   total	whole.fn.MIN.agree	0
+#   total	whole.fn.MIN.differ	0
+#   total	whole.fn.MIN.excel_agree	0
+#   total	whole.fn.MIN.read	1
+#   total	whole.fn.MIN.refused	1
+#   total	whole.fn.MIN.stale	0
+#   total	whole.fn.MOD.agree	0
+#   total	whole.fn.MOD.differ	0
+#   total	whole.fn.MOD.excel_agree	0
+#   total	whole.fn.MOD.read	0
+#   total	whole.fn.MOD.refused	0
+#   total	whole.fn.MOD.stale	0
+#   total	whole.fn.MONTH.agree	12
+#   total	whole.fn.MONTH.differ	0
+#   total	whole.fn.MONTH.excel_agree	12
+#   total	whole.fn.MONTH.read	12
+#   total	whole.fn.MONTH.refused	0
+#   total	whole.fn.MONTH.stale	0
+#   total	whole.fn.NA.agree	26
+#   total	whole.fn.NA.differ	0
+#   total	whole.fn.NA.excel_agree	26
+#   total	whole.fn.NA.read	26
+#   total	whole.fn.NA.refused	0
+#   total	whole.fn.NA.stale	0
+#   total	whole.fn.NETWORKDAYS.agree	2
+#   total	whole.fn.NETWORKDAYS.differ	0
+#   total	whole.fn.NETWORKDAYS.excel_agree	0
+#   total	whole.fn.NETWORKDAYS.read	2
+#   total	whole.fn.NETWORKDAYS.refused	0
+#   total	whole.fn.NETWORKDAYS.stale	0
+#   total	whole.fn.NOT.agree	0
+#   total	whole.fn.NOT.differ	0
+#   total	whole.fn.NOT.excel_agree	0
+#   total	whole.fn.NOT.read	0
+#   total	whole.fn.NOT.refused	0
+#   total	whole.fn.NOT.stale	0
+#   total	whole.fn.OFFSET.agree	0
+#   total	whole.fn.OFFSET.differ	0
+#   total	whole.fn.OFFSET.excel_agree	0
+#   total	whole.fn.OFFSET.read	0
+#   total	whole.fn.OFFSET.refused	0
+#   total	whole.fn.OFFSET.stale	0
+#   total	whole.fn.PMT.agree	2
+#   total	whole.fn.PMT.differ	0
+#   total	whole.fn.PMT.excel_agree	0
+#   total	whole.fn.PMT.read	2
+#   total	whole.fn.PMT.refused	0
+#   total	whole.fn.PMT.stale	0
+#   total	whole.fn.RANK.agree	24
+#   total	whole.fn.RANK.differ	0
+#   total	whole.fn.RANK.excel_agree	0
+#   total	whole.fn.RANK.read	24
+#   total	whole.fn.RANK.refused	0
+#   total	whole.fn.RANK.stale	0
+#   total	whole.fn.ROUND.agree	272
+#   total	whole.fn.ROUND.differ	0
+#   total	whole.fn.ROUND.excel_agree	0
+#   total	whole.fn.ROUND.read	272
+#   total	whole.fn.ROUND.refused	0
+#   total	whole.fn.ROUND.stale	0
+#   total	whole.fn.ROW.agree	225
+#   total	whole.fn.ROW.differ	0
+#   total	whole.fn.ROW.excel_agree	225
+#   total	whole.fn.ROW.read	225
+#   total	whole.fn.ROW.refused	0
+#   total	whole.fn.ROW.stale	0
+#   total	whole.fn.ROWS.agree	0
+#   total	whole.fn.ROWS.differ	0
+#   total	whole.fn.ROWS.excel_agree	0
+#   total	whole.fn.ROWS.read	0
+#   total	whole.fn.ROWS.refused	0
+#   total	whole.fn.ROWS.stale	0
+#   total	whole.fn.SLOPE.agree	2
+#   total	whole.fn.SLOPE.differ	0
+#   total	whole.fn.SLOPE.excel_agree	0
+#   total	whole.fn.SLOPE.read	2
+#   total	whole.fn.SLOPE.refused	0
+#   total	whole.fn.SLOPE.stale	0
+#   total	whole.fn.SUBTOTAL.agree	217
+#   total	whole.fn.SUBTOTAL.differ	1
+#   total	whole.fn.SUBTOTAL.excel_agree	216
+#   total	whole.fn.SUBTOTAL.read	218
+#   total	whole.fn.SUBTOTAL.refused	0
+#   total	whole.fn.SUBTOTAL.stale	0
+#   total	whole.fn.SUM.agree	410
+#   total	whole.fn.SUM.differ	4
+#   total	whole.fn.SUM.excel_agree	314
+#   total	whole.fn.SUM.read	414
+#   total	whole.fn.SUM.refused	0
+#   total	whole.fn.SUM.stale	0
+#   total	whole.fn.SUMIF.agree	74
+#   total	whole.fn.SUMIF.differ	0
+#   total	whole.fn.SUMIF.excel_agree	28
+#   total	whole.fn.SUMIF.read	74
+#   total	whole.fn.SUMIF.refused	0
+#   total	whole.fn.SUMIF.stale	0
+#   total	whole.fn.SUMIFS.agree	108
+#   total	whole.fn.SUMIFS.differ	0
+#   total	whole.fn.SUMIFS.excel_agree	108
+#   total	whole.fn.SUMIFS.read	108
+#   total	whole.fn.SUMIFS.refused	0
+#   total	whole.fn.SUMIFS.stale	0
+#   total	whole.fn.SUMPRODUCT.agree	2
+#   total	whole.fn.SUMPRODUCT.differ	0
+#   total	whole.fn.SUMPRODUCT.excel_agree	0
+#   total	whole.fn.SUMPRODUCT.read	2
+#   total	whole.fn.SUMPRODUCT.refused	0
+#   total	whole.fn.SUMPRODUCT.stale	0
+#   total	whole.fn.TEXT.agree	118
+#   total	whole.fn.TEXT.differ	0
+#   total	whole.fn.TEXT.excel_agree	6
+#   total	whole.fn.TEXT.read	126
+#   total	whole.fn.TEXT.refused	0
+#   total	whole.fn.TEXT.stale	0
+#   total	whole.fn.TODAY.agree	69
+#   total	whole.fn.TODAY.differ	0
+#   total	whole.fn.TODAY.excel_agree	69
+#   total	whole.fn.TODAY.read	70
+#   total	whole.fn.TODAY.refused	1
+#   total	whole.fn.TODAY.stale	0
+#   total	whole.fn.TRIM.agree	0
+#   total	whole.fn.TRIM.differ	0
+#   total	whole.fn.TRIM.excel_agree	0
+#   total	whole.fn.TRIM.read	0
+#   total	whole.fn.TRIM.refused	0
+#   total	whole.fn.TRIM.stale	0
+#   total	whole.fn.TRUE.agree	2
+#   total	whole.fn.TRUE.differ	26
+#   total	whole.fn.TRUE.excel_agree	0
+#   total	whole.fn.TRUE.read	28
+#   total	whole.fn.TRUE.refused	0
+#   total	whole.fn.TRUE.stale	0
+#   total	whole.fn.UPPER.agree	0
+#   total	whole.fn.UPPER.differ	0
+#   total	whole.fn.UPPER.excel_agree	0
+#   total	whole.fn.UPPER.read	0
+#   total	whole.fn.UPPER.refused	0
+#   total	whole.fn.UPPER.stale	0
+#   total	whole.fn.VALUE.agree	3
+#   total	whole.fn.VALUE.differ	0
+#   total	whole.fn.VALUE.excel_agree	1
+#   total	whole.fn.VALUE.read	3
+#   total	whole.fn.VALUE.refused	0
+#   total	whole.fn.VALUE.stale	0
+#   total	whole.fn.VLOOKUP.agree	9
+#   total	whole.fn.VLOOKUP.differ	0
+#   total	whole.fn.VLOOKUP.excel_agree	7
+#   total	whole.fn.VLOOKUP.read	9
+#   total	whole.fn.VLOOKUP.refused	0
+#   total	whole.fn.VLOOKUP.stale	0
+#   total	whole.fn.WEEKDAY.agree	5
+#   total	whole.fn.WEEKDAY.differ	0
+#   total	whole.fn.WEEKDAY.excel_agree	5
+#   total	whole.fn.WEEKDAY.read	5
+#   total	whole.fn.WEEKDAY.refused	0
+#   total	whole.fn.WEEKDAY.stale	0
+#   total	whole.fn.YEAR.agree	125
+#   total	whole.fn.YEAR.differ	0
+#   total	whole.fn.YEAR.excel_agree	34
+#   total	whole.fn.YEAR.read	125
+#   total	whole.fn.YEAR.refused	0
+#   total	whole.fn.YEAR.stale	0
+#   total	whole.graph.edges	31118
+#   total	whole.graph.too_many_edges	0
+#   total	whole.kept	277
+#   total	whole.kept.array	5
+#   total	whole.kept.data_table	0
+#   total	whole.kept.empty_text	0
+#   total	whole.kept.member_out_of_grid	0
+#   total	whole.kept.member_without_master	0
+#   total	whole.kept.other_function	271
+#   total	whole.kept.other_workbook	1
+#   total	whole.kept.unlexed	0
+#   total	whole.kept.unparsed	0
+#   total	whole.order	0
+#   total	whole.read	263528
+#   total	whole.reads_kept	201
+#   total	whole.reads_refused	0
+#   total	whole.refused.area	0
+#   total	whole.refused.argument_count	0
+#   total	whole.refused.array	0
+#   total	whole.refused.array_argument	0
+#   total	whole.refused.cell_refused	0
+#   total	whole.refused.cycle	0
+#   total	whole.refused.date_text_not_read	0
+#   total	whole.refused.format_code_not_read	0
+#   total	whole.refused.function	0
+#   total	whole.refused.intersection_operator	0
+#   total	whole.refused.name	0
+#   total	whole.refused.name_area	2
+#   total	whole.refused.range_operator	0
+#   total	whole.refused.table	0
+#   total	whole.refused.today_not_given	1
+#   total	whole.refused.unbounded_area	0
+#   total	whole.refused.union_operator	0
+#   total	whole.stale	30
+#   total	workbook.read	39
+#   total	workbook.unreadable	0
+#   summary	workbooks	39
+#   summary	other_files	0
+#   summary	whole_cells	263528
+#   summary	whole_edges	31118
+#   summary	cells_are_the_outcomes	yes
+#   summary	excel_cells_are_the_outcomes	yes
+#   summary	other_cells_are_the_outcomes	yes
+#   summary	absent_cells_are_the_outcomes	yes
+#   summary	producers_are_the_cells	yes
+#   summary	differ_is_the_sets	yes
+#   summary	cycle_cells_are_done_or_left	yes
+#   summary	excel_cycle_cells_are_done_or_left	yes
+#   summary	other_cycle_cells_are_done_or_left	yes
+#   summary	absent_cycle_cells_are_done_or_left	yes
+#   summary	cycle_left_is_refused_cycle	yes
+#   summary	kept_are_the_reasons	yes
+#   summary	whole	yes
+# every line is a total, a summary or a function line of counts and keys (no cell position): as-expected
+# the Excel-written cells refused are the two name_area cells of ruling Q 3 (2, all name_area): as-expected
+# the workbooks Excel wrote: read 1640, agree 1633, differ 3, kept 2, refused 2, stale 0
+# all workbooks: read 263528, agree 263043, differ 175
+# the Excel-written figures add up: read = agree + differ + kept + refused + stale: as-expected
+# the Excel-written cells that differ are the three merged-range cells of ruling G 3 (3): as-expected
+# the cells read in all are the survey's 263528: as-expected
+# ## the texts (ruling P 3 to P 7): the snippets, the markers and their measured figures, the records cited
+# the texts before the fill are those of HEAD~1 (9ea833d), written into <run>/before
+$ python3 -I -B <phase>/scripts/texts.py <repo> <run>/values <run>/before
+ok README.md: the one recalculate snippet is the example's function less its comment and flag lines
+ok crates/emend-calc/README.md: the one recalculate snippet is the example's function less its comment and flag lines
+info README.md: 13 markers
+info docs/calculation.md: 5 markers
+info docs/measurements.md: 16 markers
+info docs/autofit.md: 0 markers
+info CHANGELOG.md: 6 markers
+info crates/emend-calc/README.md: 0 markers
+info markers in all: 40; names: all_agree all_differ all_read autofit autofit_read budget cache calc_eval calc_recalc excel_agree excel_differ excel_kept excel_read excel_refused numfmt under
+ok every marker name has a figure the run measured
+info marker all_agree = 263043
+info marker all_differ = 175
+info marker all_read = 263528
+info marker autofit = 103976
+info marker autofit_read = 53872
+info marker budget = 456344
+info marker cache = 11420
+info marker calc_eval = 249828
+info marker calc_recalc = 403416
+info marker excel_agree = 1633
+info marker excel_differ = 3
+info marker excel_kept = 2
+info marker excel_read = 1640
+info marker excel_refused = 2
+info marker numfmt = 52544
+info marker under = 2408
+ok agree + differ + kept + refused = read: 1633 + 3 + 2 + 2 = 1640
+ok README.md: gives the five Excel-written figures and names name_area
+ok docs/calculation.md: gives the five Excel-written figures and names name_area
+ok docs/measurements.md: gives the five Excel-written figures and names name_area
+ok README.md: no marker is left at HEAD
+ok README.md: HEAD's text is the text before the fill with this run's figures (13 markers)
+ok docs/calculation.md: no marker is left at HEAD
+ok docs/calculation.md: HEAD's text is the text before the fill with this run's figures (5 markers)
+ok docs/measurements.md: no marker is left at HEAD
+ok docs/measurements.md: HEAD's text is the text before the fill with this run's figures (16 markers)
+ok docs/autofit.md: no marker is left at HEAD
+ok docs/autofit.md: HEAD's text is the text before the fill with this run's figures (0 markers)
+ok CHANGELOG.md: no marker is left at HEAD
+ok CHANGELOG.md: the heading Unreleased before, 0.3.0 (2026-12-17) at HEAD
+ok CHANGELOG.md: HEAD's text is the text before the fill with this run's figures (6 markers)
+ok crates/emend-calc/README.md: no marker is left at HEAD
+ok crates/emend-calc/README.md: HEAD's text is the text before the fill with this run's figures (0 markers)
+info figure findings: 0
+info record paths cited: 47; missing: records/logs/m11p6-p4/README.md
+ok the one cited record not yet in the tree is P4's own
+ok README.md: ASCII
+ok docs/calculation.md: ASCII
+ok docs/measurements.md: ASCII
+ok docs/autofit.md: ASCII
+ok CHANGELOG.md: ASCII
+ok crates/emend-calc/README.md: ASCII
+info text checks not as expected: 0
+# the text checks exit 0: as-expected
+# control: the same checks refuse a planted refused count of 1: the sum fails and the texts that carry it are findings (exit 1): as-expected
+# info: the markers stand until the commit after this dry run's stop writes them (ruling P 9 and the stop)
+# ## the packaging dry run (note G, ruling P 8), in an archive of HEAD
+$ git archive HEAD | tar -x -C <run>/arch
+# the archive is written: as-expected
+$ (cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend --list --offline)
+Cargo.lock
+Cargo.toml
+Cargo.toml.orig
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+examples/autofit_columns.rs
+examples/repair_rows.rs
+src/archive/tests.rs
+src/archive.rs
+src/autofit/table.rs
+src/autofit.rs
+src/cache.rs
+src/cells/tests.rs
+src/cells.rs
+src/dates/tests.rs
+src/dates.rs
+src/lib.rs
+src/numfmt/format.rs
+src/numfmt.rs
+src/package/chart.rs
+src/package/chart_edit.rs
+src/package/chart_write.rs
+src/package/extlink.rs
+src/package/pivot.rs
+src/package/repair.rs
+src/package/sheet_read.rs
+src/package/survey.rs
+src/package/tests/agreement.rs
+src/package/tests/cache.rs
+src/package/tests/chart.rs
+src/package/tests/chart_write.rs
+src/package/tests/chartsheet.rs
+src/package/tests/colors.rs
+src/package/tests/comments/boxes.rs
+src/package/tests/comments/rich.rs
+src/package/tests/comments.rs
+src/package/tests/conditional.rs
+src/package/tests/copy.rs
+src/package/tests/dxf.rs
+src/package/tests/extlink.rs
+src/package/tests/gradient.rs
+src/package/tests/grouping.rs
+src/package/tests/images/anchors.rs
+src/package/tests/images/removal.rs
+src/package/tests/images.rs
+src/package/tests/linestyle.rs
+src/package/tests/links.rs
+src/package/tests/named_style.rs
+src/package/tests/namedstyles.rs
+src/package/tests/names/print.rs
+src/package/tests/names.rs
+src/package/tests/pivot.rs
+src/package/tests/pivot_remove.rs
+src/package/tests/properties.rs
+src/package/tests/protection.rs
+src/package/tests/readback.rs
+src/package/tests/repair/sheets.rs
+src/package/tests/repair.rs
+src/package/tests/richtext.rs
+src/package/tests/rowcol.rs
+src/package/tests/sheetprops.rs
+src/package/tests/sheetread.rs
+src/package/tests/shift.rs
+src/package/tests/survey.rs
+src/package/tests/tables.rs
+src/package/tests/translate.rs
+src/package/tests/validation.rs
+src/package/tests/visual.rs
+src/package/tests.rs
+src/package/translate.rs
+src/package.rs
+src/refs/repair/tests.rs
+src/refs/repair.rs
+src/refs/tests.rs
+src/refs.rs
+src/shift.rs
+src/styles/colors.rs
+src/styles/elements/tests.rs
+src/styles/elements.rs
+src/styles/read.rs
+src/styles/tests.rs
+src/styles.rs
+src/testing.rs
+src/xml/tests.rs
+src/xml.rs
+template/[Content_Types].xml
+template/_rels/.rels
+template/xl/_rels/workbook.xml.rels
+template/xl/styles.xml
+template/xl/workbook.xml
+template/xl/worksheets/sheet1.xml
+# command 1 exits 0: as-expected
+$ (cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend-calc --list --offline)
+Cargo.lock
+Cargo.toml
+Cargo.toml.orig
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+examples/recalculate.rs
+src/eval/aggregate/tests.rs
+src/eval/aggregate.rs
+src/eval/area/tests.rs
+src/eval/area.rs
+src/eval/criteria/tests.rs
+src/eval/criteria.rs
+src/eval/dates/tests.rs
+src/eval/dates.rs
+src/eval/functions/tests.rs
+src/eval/functions.rs
+src/eval/lookup/tests.rs
+src/eval/lookup.rs
+src/eval/names/tests.rs
+src/eval/names.rs
+src/eval/numeric/tests.rs
+src/eval/numeric.rs
+src/eval/table/tests.rs
+src/eval/table.rs
+src/eval/tests.rs
+src/eval/text/tests.rs
+src/eval/text.rs
+src/eval.rs
+src/graph/tests.rs
+src/graph.rs
+src/lib.rs
+src/parser/tests.rs
+src/parser.rs
+src/recalc/book.rs
+src/recalc/tests.rs
+src/recalc.rs
+src/value/tests.rs
+src/value.rs
+# command 2 exit status: 0
+# command 2 lists the example, the README, the two licences and Cargo.toml: as-expected
+$ (cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend -p emend-calc --offline)
+   Packaging emend v0.3.0 (<run>/arch/crates/emend)
+warning: ignoring example `edit_cell` as `examples/edit_cell.rs` is not included in the published package
+warning: ignoring example `new_workbook` as `examples/new_workbook.rs` is not included in the published package
+    Packaged 92 files, 3.7MiB (812.1KiB compressed)
+   Packaging emend-calc v0.3.0 (<run>/arch/crates/emend-calc)
+    Packaged 39 files, 617.9KiB (159.7KiB compressed)
+   Verifying emend v0.3.0 (<run>/arch/crates/emend)
+   Compiling emend v0.3.0 (<target-root>/package/emend-0.3.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+   Verifying emend-calc v0.3.0 (<run>/arch/crates/emend-calc)
+   Compiling emend-calc v0.3.0 (<target-root>/package/emend-calc-0.3.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.92s
+# command 3 exit status: 0
+# info: command 3's lines that show how emend-calc's verification reads emend (Packaging, Verifying, Compiling emend, Updating, Locking):
+#      Packaging emend v0.3.0 (<run>/arch/crates/emend)
+#       Packaged 92 files, 3.7MiB (812.1KiB compressed)
+#      Packaging emend-calc v0.3.0 (<run>/arch/crates/emend-calc)
+#       Packaged 39 files, 617.9KiB (159.7KiB compressed)
+#      Verifying emend v0.3.0 (<run>/arch/crates/emend)
+#      Compiling emend v0.3.0 (<target-root>/package/emend-0.3.0)
+#      Verifying emend-calc v0.3.0 (<run>/arch/crates/emend-calc)
+#      Compiling emend-calc v0.3.0 (<target-root>/package/emend-calc-0.3.0)
+# no offline command shows a request (no Updating, Downloading or Downloaded line): as-expected
+$ (cd <run>/arch && CARGO_NET_OFFLINE=false CARGO_TARGET_DIR=<target-root> cargo publish -p emend --dry-run)
+    Updating crates.io index
+   Packaging emend v0.3.0 (<run>/arch/crates/emend)
+warning: ignoring example `edit_cell` as `examples/edit_cell.rs` is not included in the published package
+warning: ignoring example `new_workbook` as `examples/new_workbook.rs` is not included in the published package
+    Updating crates.io index
+    Packaged 92 files, 3.7MiB (812.1KiB compressed)
+   Verifying emend v0.3.0 (<run>/arch/crates/emend)
+   Compiling emend v0.3.0 (<target-root>/package/emend-0.3.0)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.88s
+   Uploading emend v0.3.0 (<run>/arch/crates/emend)
+warning: aborting upload due to dry run
+# command 4 exit status: 0
+# command 4 prints no line naming emend-calc (ruling P 8): as-expected
+# command 4 exits 0 with one 'Packaging emend v0.3.0': as-expected
+# info: command 4's warning lines:
+#   warning: ignoring example `edit_cell` as `examples/edit_cell.rs` is not included in the published package
+#   warning: ignoring example `new_workbook` as `examples/new_workbook.rs` is not included in the published package
+#   warning: aborting upload due to dry run
+# ## the text scans, the privacy scan, the end
+# m11p6-p4-run.sh: no non-ASCII byte, no U+2014, no address: as-expected
+# texts.py: no non-ASCII byte, no U+2014, no address: as-expected
+# control: the same pattern finds a planted address: as-expected
+$ scripts/privacy.sh --range 30f2861..HEAD
+privacy: 18 commit(s), 3751 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0 and prints PASS privacy: as-expected
+# it scanned 18 commits with 0 findings: as-expected
+$ git grep -c -F <U+2014> HEAD
+# the tree at HEAD holds no U+2014 (exit 1, no output): as-expected
+$ git grep -n -E '/home/' HEAD -- crates tools docs README.md CHANGELOG.md
+# no absolute home path in crates, tools or the texts at HEAD (exit 1, no output): as-expected
+$ git status --porcelain
+# the tree is clean at the end (no status line): as-expected
+# HEAD did not move: as-expected
+$ grep -r -l -F '<the NUL warning>' <run> --exclude-dir=arch --exclude-dir=size --exclude-dir=consumers
+# no output file of the run holds bash's NUL warning (grep exit 1, no line): as-expected
+# info: the phase target's size at the end: 8334059364 bytes; the run directory's: 482000473 bytes
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-16T23:26:23Z
+# run log checks all as expected: yes
+# script exit status: 0
