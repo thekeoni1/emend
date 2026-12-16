@@ -32,7 +32,8 @@ where
     // No date is given, so a formula fed that calls TODAY is refused and
     // keeps its cached value.
     let report = recalc::recalculate(&mut book, &[edit], None)?;
-    println!("{} written, {} kept", report.written.len(), report.kept.len());
+    let (written, kept) = (report.written.len(), report.kept.len());
+    println!("{written} written, {kept} kept");
     if let Flag::Set { not_computed } = report.flag {
         println!("{not_computed} not computed: Excel recalculates on open");
     }

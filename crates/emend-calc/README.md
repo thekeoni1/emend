@@ -41,7 +41,8 @@ where
         to: To::Number(number),
     };
     let report = recalc::recalculate(&mut book, &[edit], None)?;
-    println!("{} written, {} kept", report.written.len(), report.kept.len());
+    let (written, kept) = (report.written.len(), report.kept.len());
+    println!("{written} written, {kept} kept");
     book.write_to(output)?;
     Ok(())
 }
