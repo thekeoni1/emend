@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "emend"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "quick-xml",
  "zip",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "emend-calc"
-version = "0.0.0"
+version = "0.3.0"
 dependencies = [
  "emend",
 ]

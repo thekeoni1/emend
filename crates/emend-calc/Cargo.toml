@@ -1,18 +1,31 @@
 [package]
 name = "emend-calc"
-version = "0.0.0"
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 # The lowest Rust this crate builds and passes its tests with, emend's
 # (specs/0066 ruling A 11, T14); scripts/msrv.sh checks it. The
 # workspace's rust-version stays the pin for the gate and the tools.
 rust-version = "1.89"
-publish = false
-description = "Formula parsing (and, from later parts of Milestone 11, evaluation) for emend."
+description = "Formula calculation for emend: parses a cell's formula, evaluates 52 Excel functions, and recalculates the formulas an edit feeds, writing their cached values."
+readme = "README.md"
+repository = "https://github.com/thekeoni1/emend"
+keywords = ["xlsx", "spreadsheet", "excel", "formula", "calculation"]
+categories = ["parser-implementations", "mathematics"]
+# The packaged files by name, as emend lists its own (specs/0066, "The
+# release texts and the manifests (P4)"): the sources, the README, the two
+# licence files.
+include = [
+    "src/**",
+    "Cargo.toml",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+]
 
 # specs/0061-calc-survey-and-parser.md, "The parser (P2)", and planning's
 # ruling B: the parser stands on emend's reference lexer (feature `refs`)
-# and depends on nothing else. It is not published until part 6.
+# and depends on nothing else. Published from 0.3.0 (specs/0066).
 [dependencies]
 # specs/0064 ruling A 2: the date functions use the serial conversion of
 # emend's `dates` feature, which has no dependency of its own.
@@ -21,4 +34,4 @@ description = "Formula parsing (and, from later parts of Milestone 11, evaluatio
 # specs/0065 rulings M 4 and N 2: the recalculation reads the defined names
 # (`metadata`) and the tables (`tables`), and writes cached values and quiet
 # formula edits (`cache`); none has a dependency of its own.
-emend = { path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }
+emend = { version = "0.3.0", path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }
