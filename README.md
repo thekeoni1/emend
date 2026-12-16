@@ -294,8 +294,8 @@ reads gradient fills and named styles with no feature.
 
 The core itself measures 456344 section bytes over a static 32-bit
 binary that already links `zip` and `quick-xml`, 2408 under its
-ceiling of 458752 [11]. Each row's commit is in
-[Measurements][measurements].
+ceiling of 458752 [11]. At 0.2.0 it measured 456360 [5]. Each row's
+commit is in [Measurements][measurements].
 
 ## Limits
 
@@ -389,9 +389,10 @@ The records behind each figure, and the full results, are in
   offered no repair on any output of reference repair or autofit.
   The record documents five differences from Excel [6].
 - Excel, formula calculation: in the 0.3.0 check, desktop Excel
-  calculated 1045 generated cases in two rounds. Each difference
-  from `emend-calc` was fixed or is a stated limit, and the fixed
-  code leaves none against Excel's values of the second round [10].
+  calculated generated cases in two rounds, 1045 in the second. Each
+  difference from `emend-calc` was fixed or is a stated limit, and
+  the fixed code leaves none against Excel's values of the second
+  round [10].
 - Formula calculation over the test corpus: in the workbooks Excel
   wrote, 1633 of 1640 formula cells agree
   with Excel's cached value [11].
