@@ -14,13 +14,14 @@ keywords = ["xlsx", "spreadsheet", "excel", "formula", "calculation"]
 categories = ["parser-implementations", "mathematics"]
 # The packaged files by name, as emend lists its own (specs/0066, "The
 # release texts and the manifests (P4)"): the sources, the README, the two
-# licence files.
+# licence files, and the example the README is taken from (ruling P 7).
 include = [
     "src/**",
     "Cargo.toml",
     "LICENSE-APACHE",
     "LICENSE-MIT",
     "README.md",
+    "examples/recalculate.rs",
 ]
 
 # specs/0061-calc-survey-and-parser.md, "The parser (P2)", and planning's
