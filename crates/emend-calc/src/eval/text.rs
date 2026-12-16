@@ -13,11 +13,17 @@
 //!
 //! # The functions
 //!
-//! - `LEFT(text, count)`: the first `count` UTF-16 code units of the text,
-//!   `count` 1 when not given and truncated toward 0; below 0 is
-//!   `#VALUE!`. `LEN(text)`: the text's UTF-16 code units.
-//! - `LOWER(text)`, `UPPER(text)`: Rust's Unicode case mapping
-//!   (`str::to_lowercase`, `str::to_uppercase`).
+//! - `LEFT(text, count)`: the first `count` characters of the text, a
+//!   character outside the basic plane counted as one, `count` 1 when not
+//!   given and truncated toward 0; below 0 is `#VALUE!`. `LEN(text)`: the
+//!   text's UTF-16 code units, so such a character counts two. Excel gave
+//!   both so (`specs/0066` ruling J 7, round 2's F23t012, F23t013, R51a,
+//!   F24t005); other text functions over such characters are unread.
+//! - `LOWER(text)`: Rust's Unicode case mapping (`str::to_lowercase`).
+//!   `UPPER(text)`: each character's upper case by Rust's mapping, but a
+//!   character whose upper case is more than one character is kept as
+//!   written, as Excel kept the sharp s (ruling J 7, round 2's F25a);
+//!   other such characters are unread.
 //! - `TRIM(text)`: the spaces (U+0020 alone) at either end removed, and
 //!   each run of spaces inside made one.
 //! - `VALUE(text)`: a text read as arithmetic reads it, a date by the date
@@ -35,8 +41,7 @@
 //! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
 //! Excel check.
 //!
-//! 1. `LEFT` whose count ends between the two halves of a surrogate pair
-//!    gives the text before the pair: a `String` holds no half pair.
+//! 1. (Withdrawn: `LEFT` counts characters, ruling J 7.)
 //! 2. `VALUE` of a boolean is `#VALUE!`, and of an empty value 0.
 //! 3. `TEXT` of a text that reads as a number or a date (ruling F 7)
 //!    writes that number; of a text that reads as neither, the text
@@ -94,7 +99,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         Function::Len => Value::Number(as_text(arg(0)).encode_utf16().count() as f64),
         Function::Lower => Value::Text(as_text(arg(0)).to_lowercase()),
-        Function::Upper => Value::Text(as_text(arg(0)).to_uppercase()),
+        Function::Upper => Value::Text(upper(&as_text(arg(0)))),
         Function::Trim => Value::Text(trim(&as_text(arg(0)))),
         Function::Value => match arg(0) {
             Value::Boolean(_) => Value::Error(ErrorValue::Value),
@@ -118,13 +123,27 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 /// split is left out (choice 1).
 fn left(text: &str, count: f64) -> String {
     let mut out = String::new();
-    let mut units = 0.0;
+    let mut taken = 0.0;
     for c in text.chars() {
-        units += c.len_utf16() as f64;
-        if units > count {
+        taken += 1.0;
+        if taken > count {
             break;
         }
         out.push(c);
+    }
+    out
+}
+
+/// `UPPER`: each character's upper case, unless that is more than one
+/// character (ruling J 7).
+fn upper(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let mut mapped = c.to_uppercase();
+        match (mapped.next(), mapped.next()) {
+            (Some(u), None) => out.push(u),
+            _ => out.push(c),
+        }
     }
     out
 }

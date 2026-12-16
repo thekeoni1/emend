@@ -597,13 +597,27 @@ fn arithmetic_errors() {
 }
 
 #[test]
-fn a_concatenation_longer_than_a_cell_holds_is_value() {
+fn a_concatenation_longer_than_a_cell_holds_is_cut() {
     let mut grid = Grid::default().with("", 1, 1, Value::Text("a".repeat(MAX_TEXT)));
     assert_eq!(
         show(&eval_in(&mut grid, "A1&\"\"").unwrap()),
         format!("{:?}", "a".repeat(MAX_TEXT))
     );
-    assert_eq!(show(&eval_in(&mut grid, "A1&\"b\"").unwrap()), V);
+    // Round 2 of part 6's check (specs/0066 ruling J 10): R87m.
+    assert_eq!(
+        eval_in(&mut grid, "A1&\"x\"").unwrap(),
+        Value::Text("a".repeat(MAX_TEXT))
+    );
+    // A pair the cut would split is dropped whole.
+    let mut grid = Grid::default().with("", 1, 1, Value::Text("a".repeat(MAX_TEXT - 1)));
+    assert_eq!(
+        eval_in(&mut grid, "A1&\"\u{1F600}\"").unwrap(),
+        Value::Text("a".repeat(MAX_TEXT - 1))
+    );
+    assert_eq!(
+        eval_in(&mut grid, "A1&\"b\"").unwrap(),
+        Value::Text(format!("{}b", "a".repeat(MAX_TEXT - 1)))
+    );
 }
 
 #[test]

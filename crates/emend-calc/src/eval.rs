@@ -1360,11 +1360,7 @@ fn binary<C: Cells + ?Sized>(
             (Err(e), _) | (_, Err(e)) => Value::Error(e),
             (Ok(mut l), Ok(r)) => {
                 l.push_str(&r);
-                if l.encode_utf16().count() > MAX_TEXT {
-                    Value::Error(ErrorValue::Value)
-                } else {
-                    Value::Text(l)
-                }
+                Value::Text(cut_to_cell(l))
             }
         },
         Binary::Equal
@@ -1395,6 +1391,22 @@ fn binary<C: Cells + ?Sized>(
             arithmetic(kind, l, r)
         }
     })
+}
+
+/// A text cut to the first [`MAX_TEXT`] UTF-16 code units a cell holds; a
+/// character the cut would split is dropped whole (ruling J 10).
+fn cut_to_cell(mut text: String) -> String {
+    let mut units = 0;
+    let mut end = text.len();
+    for (i, c) in text.char_indices() {
+        units += c.len_utf16();
+        if units > MAX_TEXT {
+            end = i;
+            break;
+        }
+    }
+    text.truncate(end);
+    text
 }
 
 /// Whether `x` is an odd whole number.

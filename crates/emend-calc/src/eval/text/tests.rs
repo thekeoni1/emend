@@ -44,9 +44,10 @@ fn left_counts_utf16_code_units() {
     assert_eq!(t("LEFT(1234.5,2)"), q("12"));
     assert_eq!(t("LEFT(TRUE,2)"), q("TR"));
     assert_eq!(t("LEFT(A7,2)"), q(""));
-    // A pair of two code units: the count 1 ends inside it (choice 1).
-    assert_eq!(t("LEFT(\"\u{1F600}x\",1)"), q(""));
-    assert_eq!(t("LEFT(\"\u{1F600}x\",2)"), q("\u{1F600}"));
+    // Round 2 of part 6's check (specs/0066 ruling J 7): a character
+    // outside the basic plane counts as one (F23t012, F23t013, R51a).
+    assert_eq!(t("LEFT(\"\u{1F600}x\",1)"), q("\u{1F600}"));
+    assert_eq!(t("LEFT(\"\u{1F600}x\",2)"), q("\u{1F600}x"));
     assert_eq!(t("LEFT(\"\u{1F600}x\",3)"), q("\u{1F600}x"));
 }
 
@@ -66,7 +67,9 @@ fn len_counts_utf16_code_units() {
 fn lower_and_upper_use_unicode_case_mapping() {
     assert_eq!(t("LOWER(\"AbC\")"), q("abc"));
     assert_eq!(t("LOWER(\"\u{c0}B\")"), q("\u{e0}b"));
-    assert_eq!(t("UPPER(\"stra\u{df}e\")"), q("STRASSE"));
+    // Round 2 of part 6's check (specs/0066 ruling J 7): F25a, F25t002.
+    assert_eq!(t("UPPER(\"stra\u{df}e\")"), q("STRA\u{df}E"));
+    assert_eq!(t("UPPER(\"\u{e9}t\u{e9}\")"), q("\u{c9}T\u{c9}"));
     assert_eq!(t("LOWER(TRUE)"), q("true"));
     assert_eq!(t("UPPER(1.5)"), q("1.5"));
 }

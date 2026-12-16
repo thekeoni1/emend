@@ -47,7 +47,11 @@
 //!   one character may become two), not by a locale's collation.
 //!   Two numbers are compared exactly, as doubles, with no 15-digit
 //!   tolerance.
-//! - A text longer than 32767 UTF-16 code units made by `&` is `#VALUE!`.
+//! - A text longer than 32767 UTF-16 code units made by `&` is cut to its
+//!   first 32767, as Excel gave a long text joined to one more character
+//!   (`specs/0066` ruling J 10, round 2's R87m). Where the cut would fall
+//!   inside a surrogate pair the whole character is dropped; that case is
+//!   unread.
 
 use std::cmp::Ordering;
 use std::fmt;
