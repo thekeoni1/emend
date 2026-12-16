@@ -65,9 +65,13 @@
 //!   first gives 0. A result past the largest double is `#NUM!`.
 //! - `MOD`: the result has the divisor's sign: the remainder of the
 //!   division, exact as the doubles give it, plus the divisor when the
-//!   signs differ, so `MOD(-1E-20,1)` is 1. A divisor of 0 is `#DIV/0!`.
-//!   No limit is put on the quotient (Excel 2007 and before gave `#NUM!`
-//!   from 2^27).
+//!   signs differ. A result that is then the divisor itself is 0, so
+//!   `MOD(-1E-20,1)` is 0, as Excel gave it (`specs/0066` ruling J 7). A
+//!   divisor of 0 is `#DIV/0!`. A quotient of magnitude 1E15/7 or more is
+//!   `#NUM!`: Excel gave it for `MOD(1E15,7)` and `MOD(1E15+1,7)` (ruling
+//!   J 4). That is the point read; where Excel's limit lies between it and
+//!   the largest quotient read with a number (7/3) is unread, and so is
+//!   whether the limit is on the quotient or on the number.
 //! - `AND`: a missing argument (`AND(TRUE,)`) is `FALSE`; an empty value
 //!   given as a value (as `IFERROR` gives for an empty cell) is skipped as
 //!   an empty cell is.
@@ -445,9 +449,17 @@ fn modulo(n: f64, d: f64) -> Value {
     if d == 0.0 {
         return Value::Error(ErrorValue::Div0);
     }
+    if (n / d).abs() >= 1e15 / 7.0 {
+        return Value::Error(ErrorValue::Num);
+    }
     let r = n % d;
-    if r != 0.0 && (r < 0.0) != (d < 0.0) {
-        Value::number(r + d)
+    let r = if r != 0.0 && (r < 0.0) != (d < 0.0) {
+        r + d
+    } else {
+        r
+    };
+    if r == d {
+        Value::Number(0.0)
     } else {
         Value::number(r)
     }

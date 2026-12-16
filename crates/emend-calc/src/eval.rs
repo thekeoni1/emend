@@ -72,7 +72,12 @@
 //! the corpus comparison of P3 tests them. [`crate::value`] lists its own.
 //!
 //! - `0^0` is `#NUM!`; `0` to a negative power is `#DIV/0!`; a negative
-//!   number to a fractional power is `#NUM!`.
+//!   number to a fractional power is `#NUM!`, but where the power's
+//!   reciprocal is an odd whole number the result is
+//!   `-exp(power * ln(-number))`: Excel gave -1.9999999999999998 for
+//!   `(-8)^(1/3)` (`specs/0066` ruling J 5, round 2's R86c). Other such
+//!   powers, and whether Excel works a positive number's fractional power
+//!   by `exp` and `ln` too, are unread; a positive number's is `powf`'s.
 //! - The prefix `+` returns its operand unchanged, a text included, as
 //!   Excel's `=+"a"` gives `a`; the prefix `-` coerces as arithmetic does.
 //! - An operand's coercion error counts as its own: in `"a"+#N/A` the left
@@ -1392,6 +1397,11 @@ fn binary<C: Cells + ?Sized>(
     })
 }
 
+/// Whether `x` is an odd whole number.
+fn odd_whole(x: f64) -> bool {
+    x.fract() == 0.0 && x.rem_euclid(2.0) == 1.0
+}
+
 /// `+ - * / ^` on two numbers.
 fn arithmetic(kind: Binary, l: f64, r: f64) -> Value {
     match kind {
@@ -1410,6 +1420,9 @@ fn arithmetic(kind: Binary, l: f64, r: f64) -> Value {
                 Value::Error(ErrorValue::Num)
             } else if l == 0.0 && r < 0.0 {
                 Value::Error(ErrorValue::Div0)
+            } else if l < 0.0 && r.fract() != 0.0 && odd_whole(1.0 / r) {
+                // `(-8)^(1/3)` (specs/0066 ruling J 5).
+                Value::number(-(r * (-l).ln()).exp())
             } else {
                 Value::number(l.powf(r))
             }

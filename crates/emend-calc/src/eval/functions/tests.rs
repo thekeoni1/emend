@@ -226,10 +226,15 @@ fn mod_takes_the_divisors_sign() {
     assert_eq!(ev("MOD(#N/A,0)"), NA);
     assert_eq!(ev("MOD(\"x\",#N/A)"), V);
     assert_eq!(ev("MOD(1,#N/A)"), NA);
-    // Chosen: no limit on the quotient; a tiny negative gives the divisor.
-    assert_eq!(ev("MOD(1E15,7)"), "6");
-    assert_eq!(ev("MOD(1E15+1,7)"), "0");
-    assert_eq!(ev("MOD(-1E-20,1)"), "1");
+    // Round 2 of part 6's check (specs/0066 rulings J 4 and J 7): a
+    // quotient from 1E15/7 is #NUM! (F05t012, F05t013); a result that is
+    // the divisor is 0 (F05t014, R2a).
+    assert_eq!(ev("MOD(1E15,7)"), "#NUM!");
+    assert_eq!(ev("MOD(1E15+1,7)"), "#NUM!");
+    assert_eq!(ev("MOD(-1E15,7)"), "#NUM!");
+    assert_eq!(ev("MOD(1E15,-7)"), "#NUM!");
+    assert_eq!(ev("MOD(-1E-20,1)"), "0");
+    assert_eq!(ev("MOD(1E-20,-1)"), "0");
 }
 
 #[test]

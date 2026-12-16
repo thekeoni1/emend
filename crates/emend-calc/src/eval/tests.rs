@@ -549,7 +549,11 @@ fn coercion_of_booleans_and_empty() {
 fn concatenation_prints_numbers_in_general_format() {
     assert_eq!(ev("1/3&\"\""), "\"0.333333333333333\"");
     assert_eq!(ev("0.1+0.2&\"\""), "\"0.3\"");
-    assert_eq!(ev("1E15&\"\""), "\"1E+15\"");
+    // Round 2 of part 6's check (specs/0066 ruling J 5): R87b.
+    assert_eq!(ev("\"x\"&1E15"), "\"x1000000000000000\"");
+    assert_eq!(ev("1E15&\"\""), "\"1000000000000000\"");
+    assert_eq!(ev("-1234567890123456&\"\""), "\"-1234567890123460\"");
+    assert_eq!(ev("1E16&\"\""), "\"1E+16\"");
     assert_eq!(ev("123456789012345&\"\""), "\"123456789012345\"");
     assert_eq!(ev("-0.000001&\"\""), "\"-0.000001\"");
     assert_eq!(ev("1.5E-10&\"\""), "\"1.5E-10\"");
@@ -578,7 +582,16 @@ fn arithmetic_errors() {
     assert_eq!(ev("10^400"), "#NUM!");
     assert_eq!(ev("0^0"), "#NUM!");
     assert_eq!(ev("0^-1"), "#DIV/0!");
-    assert_eq!(ev("(-8)^(1/3)"), "#NUM!");
+    // Round 2 of part 6's check (specs/0066 ruling J 5): R86c. A
+    // negative number to a power whose reciprocal is an odd whole number
+    // is -exp(power * ln(-number)); any other fractional power of a
+    // negative number stays #NUM!.
+    assert_eq!(
+        eval_in(&mut Grid::default(), "(-8)^(1/3)").unwrap(),
+        Value::Number(-1.999_999_999_999_999_8)
+    );
+    assert_eq!(ev("(-8)^0.5"), "#NUM!");
+    assert_eq!(ev("(-8)^(2/3)"), "#NUM!");
     assert_eq!(ev("(-8)^3"), "-512");
     assert_eq!(ev("1E999"), "#NUM!");
 }

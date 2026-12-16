@@ -22,11 +22,14 @@
 //! the corpus comparison of P3 tests them.
 //!
 //! - [`general`]: a number is rounded to 15 significant digits. When the
-//!   rounded number's decimal exponent is from -9 to 14 it is written in
+//!   rounded number's decimal exponent is from -9 to 15 it is written in
 //!   fixed notation with no trailing zeros (`0.333333333333333`,
-//!   `0.000001`, `123456789012345`); otherwise in scientific notation with
-//!   the mantissa's trailing zeros removed and a signed exponent of at
-//!   least two digits (`1E+15`, `1.23456789012346E+17`, `1.5E-10`). The
+//!   `0.000001`, `123456789012345`, `1000000000000000`); otherwise in
+//!   scientific notation with the mantissa's trailing zeros removed and a
+//!   signed exponent of at least two digits (`1E+16`,
+//!   `1.23456789012346E+17`, `1.5E-10`). Excel wrote `1E15` so in full
+//!   (`specs/0066` ruling J 5, round 2's R87b); from exponent 16 up the
+//!   form is unread. The
 //!   decimal rounding is Rust's, of the double's exact value. Negative
 //!   zero is written `0`.
 //! - [`text_to_number`]: spaces around the text are ignored; the rest is an
@@ -272,7 +275,7 @@ pub fn general(n: f64) -> String {
     if n < 0.0 {
         out.push('-');
     }
-    if (-9..15).contains(&exp) {
+    if (-9..16).contains(&exp) {
         if exp >= 0 {
             let int_len = usize::try_from(exp).unwrap_or(0) + 1;
             if digits.len() <= int_len {
