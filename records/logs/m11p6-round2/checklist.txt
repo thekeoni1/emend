@@ -1,0 +1,20 @@
+eye-R9.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R38c.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R86-error.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R86-number.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Records: Formula from /xl/worksheets/sheet1.xml part"
+eye-R68.xlsx: read mode and excel mode: did Excel open it, with a repair prompt or a message (quote it), and what did it show in the listed cells? "Removed Feature: AutoFilter from /xl/tables/table1.xml part (Table)
+Removed Feature: Table from /xl/tables/table1.xml part (Table)"
+cycle-R79c.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+cycle-R79d.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+cycle-R79f.xlsx: alerts off: did a circular reference warning still show, in which mode, and what did it say? "There are one or more circular references where a formula refers to its own cell either directly or indirectly. This might cause them to calculate incorrectly.
+
+Try removing or changing these references, or moving the formulas to different cells."
+prompt-R82.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? opened fine
+prompt-R83.xlsx: alerts on: did Excel show a repair prompt or a message on open or after the edit, in which mode, and what did it say? opened fine
+machine: machine-read11.txt and machine-excel11.txt were written and each says Iteration False: yes
+every file: any repair prompt on a file outside the eye, cycle and prompt groups (name the file and the mode) didn't open rest by hand
+read11: did any output calculate on open although calculation was manual (name it) didn't see

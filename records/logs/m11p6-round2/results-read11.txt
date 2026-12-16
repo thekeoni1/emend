@@ -1,0 +1,1046 @@
+case	file	sheet	cell	phase	kind	value	formula	formula2	hasarray	hasspill	message
+F01a	functions.xlsx	F01	Z1	read	b	TRUE	=NOT(0)	=NOT(0)	False	False	
+F01b	functions.xlsx	F01	Z2	read	b	FALSE	=NOT(-0.5)	=NOT(-0.5)	False	False	
+F01c	functions.xlsx	F01	Z3	read	b	FALSE	=NOT("true")	=NOT("true")	False	False	
+F02a	functions.xlsx	F02	Z1	read	n	2	=TRUE()+1	=TRUE()+1	False	False	
+F03a	functions.xlsx	F03	Z1	read	b	FALSE	=FALSE()	=FALSE()	False	False	
+F04a	functions.xlsx	F04	Z1	read	n	2.5	=ABS(-2.5)	=ABS(-2.5)	False	False	
+F04b	functions.xlsx	F04	Z2	read	n	43845	=ABS("Jan 15, 2020")	=ABS("Jan 15, 2020")	False	False	
+F05a	functions.xlsx	F05	Z1	read	n	2	=MOD(-7,3)	=MOD(-7,3)	False	False	
+F05b	functions.xlsx	F05	Z2	read	n	-2	=MOD(7,-3)	=MOD(7,-3)	False	False	
+F06a	functions.xlsx	F06	Z1	read	n	3	=ROUND(2.5,0)	=ROUND(2.5,0)	False	False	
+F06b	functions.xlsx	F06	Z2	read	n	-3	=ROUND(-2.5,0)	=ROUND(-2.5,0)	False	False	
+F07a	functions.xlsx	F07	Z1	read	n	3.5	=AVERAGE(C1:C4)	=AVERAGE(C1:C4)	False	False	
+F08a	functions.xlsx	F08	Z1	read	n	1	=MIN(TRUE,2)	=MIN(TRUE,2)	False	False	
+F09a	functions.xlsx	F09	Z1	read	n	-1	=MAX(-1,-3)	=MAX(-1,-3)	False	False	
+F10a	functions.xlsx	F10	Z1	read	n	2	=COUNTA(A1:A3)	=COUNTA(A1:A3)	False	False	
+F11a	functions.xlsx	F11	Z1	read	n	3	=LARGE(C1:C4,3)	=LARGE(C1:C4,3)	False	False	
+F11b	functions.xlsx	F11	Z2	read	e	#NUM!	=LARGE(C1:C4,0)	=LARGE(C1:C4,0)	False	False	
+F12a	functions.xlsx	F12	Z1	read	n	3	=RANK(3,C1:C4)	=RANK(3,C1:C4)	False	False	
+F12b	functions.xlsx	F12	Z2	read	n	1	=RANK(1,C1:C4,1)	=RANK(1,C1:C4,1)	False	False	
+F13a	functions.xlsx	F13	Z1	read	n	23	=SUMPRODUCT(D1:D2,E1:E2)	=SUMPRODUCT(D1:D2,E1:E2)	False	False	
+F14a	functions.xlsx	F14	Z1	read	n	1	=COUNTIF(A1:A4,">2")	=COUNTIF(A1:A4,">2")	False	False	
+F15a	functions.xlsx	F15	Z1	read	n	1	=COUNTIFS(A1:A3,2,B1:B3,"<30")	=COUNTIFS(A1:A3,2,B1:B3,"<30")	False	False	
+F16a	functions.xlsx	F16	Z1	read	n	30	=AVERAGEIF(A1:A3,2,B1:B3)	=AVERAGEIF(A1:A3,2,B1:B3)	False	False	
+F16b	functions.xlsx	F16	Z2	read	e	#DIV/0!	=AVERAGEIF(A1:A3,"zz",B1:B3)	=AVERAGEIF(A1:A3,"zz",B1:B3)	False	False	
+F17a	functions.xlsx	F17	Z1	read	n	2	=ROWS(B2:C3)	=ROWS(B2:C3)	False	False	
+F18a	functions.xlsx	F18	Z1	read	n	10	=OFFSET(A1,0,0)	=OFFSET(A1,0,0)	False	False	
+F19a	functions.xlsx	F19	Z1	read	n	43876	=EDATE(43845,1)	=EDATE(43845,1)	False	False	
+F19b	functions.xlsx	F19	Z2	read	n	43890	=EDATE("2020-01-31",1)	=EDATE("2020-01-31",1)	False	False	
+F20a	functions.xlsx	F20	Z1	read	n	43890	=EOMONTH(43845,1)	=EOMONTH(43845,1)	False	False	
+F21a	functions.xlsx	F21	Z1	read	n	22	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	False	False	
+F22a	functions.xlsx	F22	Z1	read	n	43952	=DATEVALUE("1 May 2020")	=DATEVALUE("1 May 2020")	False	False	
+F23a	functions.xlsx	F23	Z1	read	s	ab	=LEFT("abc",2)	=LEFT("abc",2)	False	False	
+F24a	functions.xlsx	F24	Z1	read	n	3	=LEN("abc")	=LEN("abc")	False	False	
+F24b	functions.xlsx	F24	Z2	read	n	3	=LEN("\uD83D\uDE00x")	=LEN("\uD83D\uDE00x")	False	False	
+F25a	functions.xlsx	F25	Z1	read	s	STRASSE	=UPPER("stra\u00DFe")	=UPPER("stra\u00DFe")	False	False	
+F26a	functions.xlsx	F26	Z1	read	s	a b	=TRIM("  a   b  ")	=TRIM("  a   b  ")	False	False	
+F26b	functions.xlsx	F26	Z2	read	s	a	=TRIM("\u0009a ")	=TRIM("\u0009a ")	False	False	
+F27a	functions.xlsx	F27	Z1	read	n	-40.211480362537763	=PMT(0.1,3,100)	=PMT(0.1,3,100)	False	False	
+F28a	functions.xlsx	F28	Z1	read	n	0.5	=SLOPE(A1:A3,B1:B3)	=SLOPE(A1:A3,B1:B3)	False	False	
+Ca	functions.xlsx	controls	Z1	read	s	y	=IF(A1>0,"y","n")	=IF(A1>0,"y","n")	False	False	
+Cb	functions.xlsx	controls	Z2	read	n	7	=IFERROR(1/0,7)	=IFERROR(1/0,7)	False	False	
+Cc	functions.xlsx	controls	Z3	read	b	TRUE	=AND(TRUE,A1=1)	=AND(TRUE,A1=1)	False	False	
+Cd	functions.xlsx	controls	Z4	read	e	#N/A	=NA()	=NA()	False	False	
+Ce	functions.xlsx	controls	Z5	read	b	TRUE	=ISNUMBER(A1)	=ISNUMBER(A1)	False	False	
+Cf	functions.xlsx	controls	Z6	read	s	y	=CHOOSE(2,"x","y")	=CHOOSE(2,"x","y")	False	False	
+Cg	functions.xlsx	controls	Z7	read	n	6	=SUM(A1:A3)	=SUM(A1:A3)	False	False	
+Ch	functions.xlsx	controls	Z8	read	n	6	=SUBTOTAL(9,A1:A3)	=SUBTOTAL(9,A1:A3)	False	False	
+Ci	functions.xlsx	controls	Z9	read	n	5	=SUMIF(A1:A3,">1")	=SUMIF(A1:A3,">1")	False	False	
+Cj	functions.xlsx	controls	Z10	read	n	5	=SUMIFS(A1:A3,A1:A3,">1")	=SUMIFS(A1:A3,A1:A3,">1")	False	False	
+Ck	functions.xlsx	controls	Z11	read	n	2	=INDEX(A1:A3,2)	=INDEX(A1:A3,2)	False	False	
+Cl	functions.xlsx	controls	Z12	read	n	3	=MATCH(3,A1:A3,0)	=MATCH(3,A1:A3,0)	False	False	
+Cm	functions.xlsx	controls	Z13	read	s	b	=VLOOKUP(2,A1:B3,2,FALSE)	=VLOOKUP(2,A1:B3,2,FALSE)	False	False	
+Cn	functions.xlsx	controls	Z14	read	n	3	=ROW(A3)	=ROW(A3)	False	False	
+Co	functions.xlsx	controls	Z15	read	n	2	=COLUMN(B1)	=COLUMN(B1)	False	False	
+Cp	functions.xlsx	controls	Z16	read	n	43845	=DATE(2020,1,15)	=DATE(2020,1,15)	False	False	
+Cq	functions.xlsx	controls	Z17	read	n	15	=DAY(43845)	=DAY(43845)	False	False	
+Cr	functions.xlsx	controls	Z18	read	n	1	=MONTH(43845)	=MONTH(43845)	False	False	
+Cs	functions.xlsx	controls	Z19	read	n	2020	=YEAR(43845)	=YEAR(43845)	False	False	
+Ct	functions.xlsx	controls	Z20	read	n	4	=WEEKDAY(43845)	=WEEKDAY(43845)	False	False	
+Cu	functions.xlsx	controls	Z21	read	n	0	=TODAY()-TODAY()	=TODAY()-TODAY()	False	False	
+Cv	functions.xlsx	controls	Z22	read	s	abc	=LOWER("AbC")	=LOWER("AbC")	False	False	
+Cw	functions.xlsx	controls	Z23	read	n	12.5	=VALUE("12.5")	=VALUE("12.5")	False	False	
+Cx	functions.xlsx	controls	Z24	read	s	1234.50	=TEXT(1234.5,"0.00")	=TEXT(1234.5,"0.00")	False	False	
+F04t001	functions.xlsx	F04 t-ev	Z1	read	n	43845	=ABS("Jan 15, 2020")	=ABS("Jan 15, 2020")	False	False	
+F04t002	functions.xlsx	F04 t-ev	Z2	read	n	2	=ABS(-2)	=ABS(-2)	False	False	
+F04t003	functions.xlsx	F04 t-ev	Z3	read	n	2.5	=ABS(-2.5)	=ABS(-2.5)	False	False	
+F04t004	functions.xlsx	F04 t-ev	Z4	read	n	3	=ABS(3)	=ABS(3)	False	False	
+F04t005	functions.xlsx	F04 t-ev	Z5	read	n	4	=ABS("-4")	=ABS("-4")	False	False	
+F04t006	functions.xlsx	F04 t-ev	Z6	read	e	#VALUE!	=ABS("x")	=ABS("x")	False	False	
+F04t007	functions.xlsx	F04 t-ev	Z7	read	n	1	=ABS(TRUE)	=ABS(TRUE)	False	False	
+F04t008	functions.xlsx	F04 t-ev	Z8	read	e	#N/A	=ABS(#N/A)	=ABS(#N/A)	False	False	
+F11t001	functions.xlsx	F11 t-ev	Z1	read	n	5	=LARGE(5,"1900-01-01")	=LARGE(5,"1900-01-01")	False	False	
+F11t015	functions.xlsx	F11 t-ev	Z2	read	n	7	=LARGE(7,1)	=LARGE(7,1)	False	False	
+F11t016	functions.xlsx	F11 t-ev	Z3	read	e	#VALUE!	=LARGE("x",1)	=LARGE("x",1)	False	False	
+F02t001	functions.xlsx	F02 t-ev	Z1	read	b	TRUE	=TRUE()	=TRUE()	False	False	
+F02t002	functions.xlsx	F02 t-ev	Z2	read	b	TRUE	=TRUE()	=TRUE()	False	False	
+F02t003	functions.xlsx	F02 t-ev	Z3	read	n	2	=TRUE()+1	=TRUE()+1	False	False	
+F03t001	functions.xlsx	F03 t-ev	Z1	read	b	FALSE	=FALSE()	=FALSE()	False	False	
+F01t001	functions.xlsx	F01 t-ev	Z1	read	b	TRUE	=NOT(0)	=NOT(0)	False	False	
+F01t002	functions.xlsx	F01 t-ev	Z2	read	b	FALSE	=NOT(-0.5)	=NOT(-0.5)	False	False	
+F01t003	functions.xlsx	F01 t-ev	Z3	read	b	TRUE	=NOT(FALSE)	=NOT(FALSE)	False	False	
+F01t004	functions.xlsx	F01 t-ev	Z4	read	b	FALSE	=NOT("true")	=NOT("true")	False	False	
+F01t005	functions.xlsx	F01 t-ev	Z5	read	b	TRUE	=NOT("False")	=NOT("False")	False	False	
+F01t006	functions.xlsx	F01 t-ev	Z6	read	e	#VALUE!	=NOT("1")	=NOT("1")	False	False	
+F01t007	functions.xlsx	F01 t-ev	Z7	read	e	#VALUE!	=NOT("yes")	=NOT("yes")	False	False	
+F01t008	functions.xlsx	F01 t-ev	Z8	read	e	#N/A	=NOT(#N/A)	=NOT(#N/A)	False	False	
+F01x009	functions.xlsx	F01 t-functions	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F01t010	functions.xlsx	F01 t-functions	Z1	read	b	TRUE	=NOT(A4)	=NOT(A4)	False	False	
+F01t011	functions.xlsx	F01 t-functions	Z2	read	b	FALSE	=NOT(B1)	=NOT(B1)	False	False	
+F01t012	functions.xlsx	F01 t-functions	C6	read	b	TRUE	=NOT(A1:A6)	=NOT(@A1:A6)	False	False	
+F01t013	functions.xlsx	F01 t-functions	C1	read	b	FALSE	=NOT(A1:A6)	=NOT(@A1:A6)	False	False	
+F01t014	functions.xlsx	F01 t-functions	C9	read	e	#VALUE!	=NOT(A1:A6)	=NOT(@A1:A6)	False	False	
+F04x009	functions.xlsx	F04 t-functions	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F04t010	functions.xlsx	F04 t-functions	Z1	read	n	0	=ABS(A4)	=ABS(A4)	False	False	
+F05t001	functions.xlsx	F05 t-ev	Z1	read	n	1	=MOD(7,3)	=MOD(7,3)	False	False	
+F05t002	functions.xlsx	F05 t-ev	Z2	read	n	2	=MOD(-7,3)	=MOD(-7,3)	False	False	
+F05t003	functions.xlsx	F05 t-ev	Z3	read	n	-2	=MOD(7,-3)	=MOD(7,-3)	False	False	
+F05t004	functions.xlsx	F05 t-ev	Z4	read	n	-1	=MOD(-7,-3)	=MOD(-7,-3)	False	False	
+F05t005	functions.xlsx	F05 t-ev	Z5	read	n	0	=MOD(6,3)	=MOD(6,3)	False	False	
+F05t006	functions.xlsx	F05 t-ev	Z6	read	n	1.5	=MOD(5.5,2)	=MOD(5.5,2)	False	False	
+F05t007	functions.xlsx	F05 t-ev	Z7	read	e	#DIV/0!	=MOD(7,0)	=MOD(7,0)	False	False	
+F05t008	functions.xlsx	F05 t-ev	Z8	read	e	#DIV/0!	=MOD(7,)	=MOD(7,)	False	False	
+F05t009	functions.xlsx	F05 t-ev	Z9	read	e	#N/A	=MOD(#N/A,0)	=MOD(#N/A,0)	False	False	
+F05t010	functions.xlsx	F05 t-ev	Z10	read	e	#VALUE!	=MOD("x",#N/A)	=MOD("x",#N/A)	False	False	
+F05t011	functions.xlsx	F05 t-ev	Z11	read	e	#N/A	=MOD(1,#N/A)	=MOD(1,#N/A)	False	False	
+F05t012	functions.xlsx	F05 t-ev	Z12	read	n	6	=MOD(1000000000000000,7)	=MOD(1000000000000000,7)	False	False	
+F05t013	functions.xlsx	F05 t-ev	Z13	read	n	0	=MOD(1000000000000000+1,7)	=MOD(1000000000000000+1,7)	False	False	
+F05t014	functions.xlsx	F05 t-ev	Z14	read	n	1	=MOD(-1E-20,1)	=MOD(-1E-20,1)	False	False	
+F07x001	functions.xlsx	F07 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F07t002	functions.xlsx	F07 t-aggregate	Z1	read	e	#DIV/0!	=AVERAGE(A2:A4)	=AVERAGE(A2:A4)	False	False	
+F07t003	functions.xlsx	F07 t-aggregate	Z2	read	n	3.5	=AVERAGE(C1:C4)	=AVERAGE(C1:C4)	False	False	
+F07t005	functions.xlsx	F07 t-aggregate	Z3	read	n	4	=AVERAGE(IFERROR(A4,0),4)	=AVERAGE(IFERROR(A4,0),4)	False	False	
+F08x001	functions.xlsx	F08 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F08t002	functions.xlsx	F08 t-aggregate	Z1	read	n	0	=MIN(A2:A4)	=MIN(A2:A4)	False	False	
+F08t003	functions.xlsx	F08 t-aggregate	Z2	read	n	1	=MIN(C1:C4)	=MIN(C1:C4)	False	False	
+F08t004	functions.xlsx	F08 t-aggregate	Z3	read	n	-2	=MIN(C1:C4,-2)	=MIN(C1:C4,-2)	False	False	
+F09x001	functions.xlsx	F09 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F09t002	functions.xlsx	F09 t-aggregate	Z1	read	n	0	=MAX(A2:A4)	=MAX(A2:A4)	False	False	
+F09t003	functions.xlsx	F09 t-aggregate	Z2	read	n	5	=MAX(C1:C4,-2)	=MAX(C1:C4,-2)	False	False	
+F09t004	functions.xlsx	F09 t-ev	Z1	read	n	-1	=MAX(-1,-3)	=MAX(-1,-3)	False	False	
+F08t005	functions.xlsx	F08 t-ev	Z1	read	n	1	=MIN(TRUE,2)	=MIN(TRUE,2)	False	False	
+F08t006	functions.xlsx	F08 t-ev	Z2	read	n	0	=MIN(1,)	=MIN(1,)	False	False	
+F07t004	functions.xlsx	F07 t-ev	Z1	read	n	0.5	=AVERAGE(1,)	=AVERAGE(1,)	False	False	
+F10x001	functions.xlsx	F10 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F10t002	functions.xlsx	F10 t-aggregate	Z1	read	n	1	=COUNTA(IFERROR(A4,0),4)	=COUNTA(IFERROR(A4,0),4)	False	False	
+F10t003	functions.xlsx	F10 t-aggregate	Z2	read	n	5	=COUNTA(A1:A6)	=COUNTA(A1:A6)	False	False	
+F10t004	functions.xlsx	F10 t-aggregate	Z3	read	n	3	=COUNTA(B1:B3)	=COUNTA(B1:B3)	False	False	
+F10t007	functions.xlsx	F10 t-aggregate	Z4	read	n	4	=COUNTA(C:C)	=COUNTA(C:C)	False	False	
+F10t005	functions.xlsx	F10 t-ev	Z1	read	n	3	=COUNTA(1,"x",#N/A)	=COUNTA(1,"x",#N/A)	False	False	
+F10t006	functions.xlsx	F10 t-ev	Z2	read	n	2	=COUNTA(1,)	=COUNTA(1,)	False	False	
+F11x002	functions.xlsx	F11 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F11t003	functions.xlsx	F11 t-aggregate	Z1	read	e	#NUM!	=LARGE(C1:C4,0)	=LARGE(C1:C4,0)	False	False	
+F11t004	functions.xlsx	F11 t-aggregate	Z2	read	n	5	=LARGE(C1:C4,1)	=LARGE(C1:C4,1)	False	False	
+F11t005	functions.xlsx	F11 t-aggregate	Z3	read	n	5	=LARGE(C1:C4,2)	=LARGE(C1:C4,2)	False	False	
+F11t006	functions.xlsx	F11 t-aggregate	Z4	read	n	3	=LARGE(C1:C4,3)	=LARGE(C1:C4,3)	False	False	
+F11t007	functions.xlsx	F11 t-aggregate	Z5	read	n	1	=LARGE(C1:C4,4)	=LARGE(C1:C4,4)	False	False	
+F11t008	functions.xlsx	F11 t-aggregate	Z6	read	e	#NUM!	=LARGE(C1:C4,5)	=LARGE(C1:C4,5)	False	False	
+F11t009	functions.xlsx	F11 t-aggregate	Z7	read	n	3	=LARGE(C1:C4,2.1)	=LARGE(C1:C4,2.1)	False	False	
+F11t010	functions.xlsx	F11 t-aggregate	Z8	read	n	5	=LARGE(C1:C4,0.5)	=LARGE(C1:C4,0.5)	False	False	
+F11t011	functions.xlsx	F11 t-aggregate	Z9	read	e	#NUM!	=LARGE(C1:C4,4.01)	=LARGE(C1:C4,4.01)	False	False	
+F11t012	functions.xlsx	F11 t-aggregate	Z10	read	e	#NUM!	=LARGE(A2:A4,1)	=LARGE(A2:A4,1)	False	False	
+F11t013	functions.xlsx	F11 t-aggregate	Z11	read	e	#N/A	=LARGE(B1:B3,"x")	=LARGE(B1:B3,"x")	False	False	
+F11t014	functions.xlsx	F11 t-aggregate	Z12	read	e	#VALUE!	=LARGE(C1:C4,"x")	=LARGE(C1:C4,"x")	False	False	
+F13x001	functions.xlsx	F13 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F13t002	functions.xlsx	F13 t-aggregate	Z1	read	n	23	=SUMPRODUCT(D1:D2,E1:E2)	=SUMPRODUCT(D1:D2,E1:E2)	False	False	
+F13t003	functions.xlsx	F13 t-aggregate	Z2	read	n	5	=SUMPRODUCT(D1:D2)	=SUMPRODUCT(D1:D2)	False	False	
+F13t004	functions.xlsx	F13 t-aggregate	Z3	read	e	#VALUE!	=SUMPRODUCT(D1:D2,E1:E3)	=SUMPRODUCT(D1:D2,E1:E3)	False	False	
+F13t005	functions.xlsx	F13 t-aggregate	Z4	read	e	#VALUE!	=SUMPRODUCT(D1:E1,D1:D2)	=SUMPRODUCT(D1:E1,D1:D2)	False	False	
+F13t006	functions.xlsx	F13 t-aggregate	Z5	read	n	54	=SUMPRODUCT(D1:E2,D1:E2)	=SUMPRODUCT(D1:E2,D1:E2)	False	False	
+F13t007	functions.xlsx	F13 t-aggregate	Z6	read	n	5	=SUMPRODUCT(A1:A3,C1:C3)	=SUMPRODUCT(A1:A3,C1:C3)	False	False	
+F13t011	functions.xlsx	F13 t-aggregate	Z7	read	e	#N/A	=SUMPRODUCT(B1:B3,C1:C3)	=SUMPRODUCT(B1:B3,C1:C3)	False	False	
+F13t013	functions.xlsx	F13 t-aggregate	Z8	read	n	23	=SUMPRODUCT(D1:D9,E1:E9)	=SUMPRODUCT(D1:D9,E1:E9)	False	False	
+F13t014	functions.xlsx	F13 t-aggregate	Z9	read	n	23	=SUMPRODUCT(D:D,E:E)	=SUMPRODUCT(D:D,E:E)	False	False	
+F13t008	functions.xlsx	F13 t-ev	Z1	read	n	0	=SUMPRODUCT("3")	=SUMPRODUCT("3")	False	False	
+F13t009	functions.xlsx	F13 t-ev	Z2	read	n	0	=SUMPRODUCT(TRUE)	=SUMPRODUCT(TRUE)	False	False	
+F13t010	functions.xlsx	F13 t-ev	Z3	read	n	4	=SUMPRODUCT(4)	=SUMPRODUCT(4)	False	False	
+F13t012	functions.xlsx	F13 t-ev	Z4	read	e	#VALUE!	=SUMPRODUCT(4,)	=SUMPRODUCT(4,)	False	False	
+F15x001	functions.xlsx	F15 t-criteria	C1	read	e	#N/A	=NA()	=NA()	False	False	
+F15t002	functions.xlsx	F15 t-criteria	Z1	read	n	1048568	=COUNTIFS(A:A,"",B:B,"")	=COUNTIFS(A:A,"",B:B,"")	False	False	
+F15t003	functions.xlsx	F15 t-criteria	Z2	read	n	1	=COUNTIFS(A1:A8,2,B1:B8,"<30")	=COUNTIFS(A1:A8,2,B1:B8,"<30")	False	False	
+F15t004	functions.xlsx	F15 t-criteria	Z3	read	n	4	=COUNTIFS(A1:A8,"*")	=COUNTIFS(A1:A8,"*")	False	False	
+F15t005	functions.xlsx	F15 t-criteria	Z4	read	e	#VALUE!	=COUNTIFS(A1:A8,2,B1:B7,1)	=COUNTIFS(A1:A8,2,B1:B7,1)	False	False	
+F16x001	functions.xlsx	F16 t-criteria	C1	read	e	#N/A	=NA()	=NA()	False	False	
+F16t002	functions.xlsx	F16 t-criteria	Z1	read	n	25	=AVERAGEIF(A1:A8,2,B1:B8)	=AVERAGEIF(A1:A8,2,B1:B8)	False	False	
+F16t003	functions.xlsx	F16 t-criteria	Z2	read	e	#DIV/0!	=AVERAGEIF(A1:A8,"zz",B1:B8)	=AVERAGEIF(A1:A8,"zz",B1:B8)	False	False	
+F16t004	functions.xlsx	F16 t-criteria	Z3	read	n	70	=AVERAGEIF(B1:B8,">50")	=AVERAGEIF(B1:B8,">50")	False	False	
+F14t045	functions.xlsx	F14 t-dated	Z1	read	n	1	=COUNTIF(A1:A3,"2020-01-15")	=COUNTIF(A1:A3,"2020-01-15")	False	False	
+F14t046	functions.xlsx	F14 t-dated	Z2	read	n	1	=COUNTIF(A1:A3,"15 Jan 2020")	=COUNTIF(A1:A3,"15 Jan 2020")	False	False	
+F14t047	functions.xlsx	F14 t-dated	Z3	read	n	2	=COUNTIF(A1:A3,">=2020-01-15")	=COUNTIF(A1:A3,">=2020-01-15")	False	False	
+F14t048	functions.xlsx	F14 t-dated	Z4	read	n	1	=COUNTIF(A1:A3,"<2020-01-16")	=COUNTIF(A1:A3,"<2020-01-16")	False	False	
+F14t049	functions.xlsx	F14 t-dated	Z5	read	n	2	=COUNTIF(A1:A3,"<>2020-01-15")	=COUNTIF(A1:A3,"<>2020-01-15")	False	False	
+F14t050	functions.xlsx	F14 t-dated	Z6	read	n	1	=COUNTIF(A1:A3,"43845")	=COUNTIF(A1:A3,"43845")	False	False	
+F14t051	functions.xlsx	F14 t-dated	Z7	read	n	1	=COUNTIF(A1:A3,"*Jan*")	=COUNTIF(A1:A3,"*Jan*")	False	False	
+F14t052	functions.xlsx	F14 t-dated	Z8	read	n	1	=COUNTIF(A1:A3,"<=apple")	=COUNTIF(A1:A3,"<=apple")	False	False	
+F19x001	functions.xlsx	F19 t-dates1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F19t002	functions.xlsx	F19 t-dates1900	Z1	read	n	43890	=EDATE("2020-01-31",1)	=EDATE("2020-01-31",1)	False	False	
+F19t003	functions.xlsx	F19 t-dates1900	Z2	read	e	#VALUE!	=EDATE(A2,NA())	=EDATE(A2,NA())	False	False	
+F19t004	functions.xlsx	F19 t-dates1900	Z3	read	n	43876	=EDATE(43845,1)	=EDATE(43845,1)	False	False	
+F19t005	functions.xlsx	F19 t-dates1900	Z4	read	n	43814	=EDATE(43845,-1)	=EDATE(43845,-1)	False	False	
+F19t006	functions.xlsx	F19 t-dates1900	Z5	read	n	43845	=EDATE(43845,0)	=EDATE(43845,0)	False	False	
+F19t007	functions.xlsx	F19 t-dates1900	Z6	read	n	44211	=EDATE(43845,12)	=EDATE(43845,12)	False	False	
+F19t008	functions.xlsx	F19 t-dates1900	Z7	read	n	43876	=EDATE(43845,1.9)	=EDATE(43845,1.9)	False	False	
+F19t009	functions.xlsx	F19 t-dates1900	Z8	read	n	43814	=EDATE(43845,-1.9)	=EDATE(43845,-1.9)	False	False	
+F19t010	functions.xlsx	F19 t-dates1900	Z9	read	n	43890	=EDATE(DATE(2020,1,31),1)	=EDATE(DATE(2020,1,31),1)	False	False	
+F19t011	functions.xlsx	F19 t-dates1900	Z10	read	n	44255	=EDATE(DATE(2021,1,31),1)	=EDATE(DATE(2021,1,31),1)	False	False	
+F19t012	functions.xlsx	F19 t-dates1900	Z11	read	n	43951	=EDATE(DATE(2020,3,31),1)	=EDATE(DATE(2020,3,31),1)	False	False	
+F19t013	functions.xlsx	F19 t-dates1900	Z12	read	n	43845	=EDATE(43845.7,0)	=EDATE(43845.7,0)	False	False	
+F19t014	functions.xlsx	F19 t-dates1900	Z13	read	e	#NUM!	=EDATE(-1,1)	=EDATE(-1,1)	False	False	
+F19t015	functions.xlsx	F19 t-dates1900	Z14	read	e	#NUM!	=EDATE(2958465,1)	=EDATE(2958465,1)	False	False	
+F19t016	functions.xlsx	F19 t-dates1900	Z15	read	e	#NUM!	=EDATE(1,-1)	=EDATE(1,-1)	False	False	
+F19t017	functions.xlsx	F19 t-dates1900	Z16	read	n	32	=EDATE(TRUE,1)	=EDATE(TRUE,1)	False	False	
+F19t018	functions.xlsx	F19 t-dates1900	Z17	read	n	31	=EDATE(FALSE,1)	=EDATE(FALSE,1)	False	False	
+F19t019	functions.xlsx	F19 t-dates1900	Z18	read	n	43876	=EDATE(43845,TRUE)	=EDATE(43845,TRUE)	False	False	
+F19t020	functions.xlsx	F19 t-dates1900	Z19	read	n	1	=EDATE(A6,0)	=EDATE(A6,0)	False	False	
+F19t021	functions.xlsx	F19 t-dates1900	Z20	read	n	60	=EDATE(DATE(1900,1,31),1)	=EDATE(DATE(1900,1,31),1)	False	False	
+F19t022	functions.xlsx	F19 t-dates1900	Z21	read	n	89	=EDATE(60,1)	=EDATE(60,1)	False	False	
+F19t023	functions.xlsx	F19 t-dates1900	Z22	read	n	31	=EDATE(0,1)	=EDATE(0,1)	False	False	
+F21x001	functions.xlsx	F21 t-dates1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F21t002	functions.xlsx	F21 t-dates1900	Z1	read	n	22	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	False	False	
+F21t003	functions.xlsx	F21 t-dates1900	Z2	read	s		=NETWORKDAYS(1,10,"1/2/2020")	=NETWORKDAYS(1,10,"1/2/2020")	False	False	
+F21t004	functions.xlsx	F21 t-dates1900	Z3	read	n	5	=NETWORKDAYS(TRUE,7)	=NETWORKDAYS(TRUE,7)	False	False	
+F21t005	functions.xlsx	F21 t-dates1900	Z4	read	n	5	=NETWORKDAYS(A6,7)	=NETWORKDAYS(A6,7)	False	False	
+F21t006	functions.xlsx	F21 t-dates1900	Z5	read	n	-5	=NETWORKDAYS(7,TRUE)	=NETWORKDAYS(7,TRUE)	False	False	
+F21t007	functions.xlsx	F21 t-dates1900	Z6	read	n	0	=NETWORKDAYS(FALSE,TRUE)	=NETWORKDAYS(FALSE,TRUE)	False	False	
+F21t008	functions.xlsx	F21 t-dates1900	Z7	read	n	23	=NETWORKDAYS(43831,43861)	=NETWORKDAYS(43831,43861)	False	False	
+F21t009	functions.xlsx	F21 t-dates1900	Z8	read	n	-23	=NETWORKDAYS(43861,43831)	=NETWORKDAYS(43861,43831)	False	False	
+F21t010	functions.xlsx	F21 t-dates1900	Z9	read	n	1	=NETWORKDAYS(43831,43831)	=NETWORKDAYS(43831,43831)	False	False	
+F21t011	functions.xlsx	F21 t-dates1900	Z10	read	n	0	=NETWORKDAYS(43834,43834)	=NETWORKDAYS(43834,43834)	False	False	
+F21t012	functions.xlsx	F21 t-dates1900	Z11	read	n	0	=NETWORKDAYS(43834,43835)	=NETWORKDAYS(43834,43835)	False	False	
+F21t013	functions.xlsx	F21 t-dates1900	Z12	read	n	23	=NETWORKDAYS(43831.9,43861.1)	=NETWORKDAYS(43831.9,43861.1)	False	False	
+F21t014	functions.xlsx	F21 t-dates1900	Z13	read	e	#NUM!	=NETWORKDAYS(-1,5)	=NETWORKDAYS(-1,5)	False	False	
+F21t015	functions.xlsx	F21 t-dates1900	Z14	read	e	#NUM!	=NETWORKDAYS(1,2958466)	=NETWORKDAYS(1,2958466)	False	False	
+F21t016	functions.xlsx	F21 t-dates1900	Z15	read	e	#VALUE!	=NETWORKDAYS(A2,A5)	=NETWORKDAYS(A2,A5)	False	False	
+F21t017	functions.xlsx	F21 t-dates1900	Z16	read	e	#DIV/0!	=NETWORKDAYS(A5,A2)	=NETWORKDAYS(A5,A2)	False	False	
+F21t018	functions.xlsx	F21 t-dates1900	Z17	read	n	22	=NETWORKDAYS(43831,43861,43831)	=NETWORKDAYS(43831,43861,43831)	False	False	
+F21t019	functions.xlsx	F21 t-dates1900	Z18	read	n	21	=NETWORKDAYS(43831,43861,A3:A4)	=NETWORKDAYS(43831,43861,A3:A4)	False	False	
+F21t020	functions.xlsx	F21 t-dates1900	Z19	read	n	22	=NETWORKDAYS(43831,43861,A3:A3)	=NETWORKDAYS(43831,43861,A3:A3)	False	False	
+F21t021	functions.xlsx	F21 t-dates1900	Z20	read	s		=NETWORKDAYS(43831,43861,(A3,A3))	=NETWORKDAYS(43831,43861,(A3,A3))	False	False	
+F21t022	functions.xlsx	F21 t-dates1900	Z21	read	n	23	=NETWORKDAYS(43831,43861,A1)	=NETWORKDAYS(43831,43861,A1)	False	False	
+F21t023	functions.xlsx	F21 t-dates1900	Z22	read	n	23	=NETWORKDAYS(43831,43861,43834)	=NETWORKDAYS(43831,43861,43834)	False	False	
+F21t024	functions.xlsx	F21 t-dates1900	Z23	read	n	-21	=NETWORKDAYS(43861,43831,A3:A4)	=NETWORKDAYS(43861,43831,A3:A4)	False	False	
+F21t025	functions.xlsx	F21 t-dates1900	Z24	read	e	#DIV/0!	=NETWORKDAYS(43831,43861,A3:A7)	=NETWORKDAYS(43831,43861,A3:A7)	False	False	
+F21t026	functions.xlsx	F21 t-dates1900	Z25	read	e	#VALUE!	=NETWORKDAYS(43831,43861,A6:A7)	=NETWORKDAYS(43831,43861,A6:A7)	False	False	
+F21t027	functions.xlsx	F21 t-dates1900	Z26	read	e	#VALUE!	=NETWORKDAYS(43831,43861,A2:A4)	=NETWORKDAYS(43831,43861,A2:A4)	False	False	
+F21t028	functions.xlsx	F21 t-dates1900	Z27	read	n	23	=NETWORKDAYS(43831,43861,A7:A8)	=NETWORKDAYS(43831,43861,A7:A8)	False	False	
+F21t029	functions.xlsx	F21 t-dates1900	Z28	read	e	#NUM!	=NETWORKDAYS(43831,43861,-1)	=NETWORKDAYS(43831,43861,-1)	False	False	
+F21t030	functions.xlsx	F21 t-dates1900	Z29	read	n	23	=NETWORKDAYS(43831,43861,TRUE)	=NETWORKDAYS(43831,43861,TRUE)	False	False	
+F21t031	functions.xlsx	F21 t-dates1900	Z30	read	n	23	=NETWORKDAYS(43831,43861,)	=NETWORKDAYS(43831,43861,)	False	False	
+F21t032	functions.xlsx	F21 t-dates1900	Z31	read	n	2113190	=NETWORKDAYS(1,2958465)	=NETWORKDAYS(1,2958465)	False	False	
+F20x001	functions.xlsx	F20 t-dates1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F20t002	functions.xlsx	F20 t-dates1900	Z1	read	n	43861	=EOMONTH(43845,0)	=EOMONTH(43845,0)	False	False	
+F20t003	functions.xlsx	F20 t-dates1900	Z2	read	n	43890	=EOMONTH(43845,1)	=EOMONTH(43845,1)	False	False	
+F20t004	functions.xlsx	F20 t-dates1900	Z3	read	n	43830	=EOMONTH(43845,-1)	=EOMONTH(43845,-1)	False	False	
+F20t005	functions.xlsx	F20 t-dates1900	Z4	read	n	44255	=EOMONTH(43845,13)	=EOMONTH(43845,13)	False	False	
+F20t006	functions.xlsx	F20 t-dates1900	Z5	read	n	2958465	=EOMONTH(2958465,0)	=EOMONTH(2958465,0)	False	False	
+F20t007	functions.xlsx	F20 t-dates1900	Z6	read	e	#NUM!	=EOMONTH(2958465,1)	=EOMONTH(2958465,1)	False	False	
+F20t008	functions.xlsx	F20 t-dates1900	Z7	read	e	#NUM!	=EOMONTH(-1,0)	=EOMONTH(-1,0)	False	False	
+F20t009	functions.xlsx	F20 t-dates1900	Z8	read	n	60	=EOMONTH(DATE(1900,1,15),1)	=EOMONTH(DATE(1900,1,15),1)	False	False	
+F20t010	functions.xlsx	F20 t-dates1900	Z9	read	n	0	=EOMONTH(0,0)	=EOMONTH(0,0)	False	False	
+F20t011	functions.xlsx	F20 t-dates1900	Z10	read	n	31	=EOMONTH(TRUE,0)	=EOMONTH(TRUE,0)	False	False	
+F20t012	functions.xlsx	F20 t-dates1900	Z11	read	n	31	=EOMONTH(FALSE,1)	=EOMONTH(FALSE,1)	False	False	
+F20t013	functions.xlsx	F20 t-dates1900	Z12	read	n	60	=EOMONTH(FALSE,2)	=EOMONTH(FALSE,2)	False	False	
+F20t014	functions.xlsx	F20 t-dates1900	Z13	read	n	43890	=EOMONTH(43845,TRUE)	=EOMONTH(43845,TRUE)	False	False	
+F20t015	functions.xlsx	F20 t-dates1900	Z14	read	n	31	=EOMONTH(A6,0)	=EOMONTH(A6,0)	False	False	
+F20t016	functions.xlsx	F20 t-dates1900	Z15	read	n	43890	=EOMONTH(DATE(2020,1,15),1)	=EOMONTH(DATE(2020,1,15),1)	False	False	
+F22x001	functions.xlsx	F22 t-dates1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F22t002	functions.xlsx	F22 t-dates1900	Z1	read	n	43952	=DATEVALUE("1 May 2020")	=DATEVALUE("1 May 2020")	False	False	
+F22t003	functions.xlsx	F22 t-dates1900	Z2	read	n	44104	=DATEVALUE("Sep 30, 2020")	=DATEVALUE("Sep 30, 2020")	False	False	
+F22t004	functions.xlsx	F22 t-dates1900	Z3	read	n	1	=DATEVALUE("1900-01-01")	=DATEVALUE("1900-01-01")	False	False	
+F22t005	functions.xlsx	F22 t-dates1900	Z4	read	n	59	=DATEVALUE("1900-02-28")	=DATEVALUE("1900-02-28")	False	False	
+F22t006	functions.xlsx	F22 t-dates1900	Z5	read	n	60	=DATEVALUE("1900-02-29")	=DATEVALUE("1900-02-29")	False	False	
+F22t007	functions.xlsx	F22 t-dates1900	Z6	read	n	61	=DATEVALUE("1900-03-01")	=DATEVALUE("1900-03-01")	False	False	
+F22t008	functions.xlsx	F22 t-dates1900	Z7	read	n	2958465	=DATEVALUE("9999-12-31")	=DATEVALUE("9999-12-31")	False	False	
+F22t009	functions.xlsx	F22 t-dates1900	Z8	read	e	#VALUE!	=DATEVALUE(43845)	=DATEVALUE(43845)	False	False	
+F22t010	functions.xlsx	F22 t-dates1900	Z9	read	e	#VALUE!	=DATEVALUE(TRUE)	=DATEVALUE(TRUE)	False	False	
+F22t011	functions.xlsx	F22 t-dates1900	Z10	read	e	#VALUE!	=DATEVALUE(A7)	=DATEVALUE(A7)	False	False	
+F22t012	functions.xlsx	F22 t-dates1900	Z11	read	e	#DIV/0!	=DATEVALUE(A5)	=DATEVALUE(A5)	False	False	
+F22t013	functions.xlsx	F22 t-dates1900	Z12	read	e	#VALUE!	=DATEVALUE(A2)	=DATEVALUE(A2)	False	False	
+F23x001	functions.xlsx	F23 t-text1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F23t002	functions.xlsx	F23 t-text1900	Z1	read	s	a	=LEFT("abc")	=LEFT("abc")	False	False	
+F23t003	functions.xlsx	F23 t-text1900	Z2	read	s	ab	=LEFT("abc",2)	=LEFT("abc",2)	False	False	
+F23t004	functions.xlsx	F23 t-text1900	Z3	read	s	abc	=LEFT("abc",10)	=LEFT("abc",10)	False	False	
+F23t005	functions.xlsx	F23 t-text1900	Z4	read	s		=LEFT("abc",0)	=LEFT("abc",0)	False	False	
+F23t006	functions.xlsx	F23 t-text1900	Z5	read	s	a	=LEFT("abc",1.9)	=LEFT("abc",1.9)	False	False	
+F23t007	functions.xlsx	F23 t-text1900	Z6	read	e	#VALUE!	=LEFT("abc",-1)	=LEFT("abc",-1)	False	False	
+F23t008	functions.xlsx	F23 t-text1900	Z7	read	s	ab	=LEFT("abc","2")	=LEFT("abc","2")	False	False	
+F23t009	functions.xlsx	F23 t-text1900	Z8	read	s	12	=LEFT(1234.5,2)	=LEFT(1234.5,2)	False	False	
+F23t010	functions.xlsx	F23 t-text1900	Z9	read	s	TR	=LEFT(TRUE,2)	=LEFT(TRUE,2)	False	False	
+F23t011	functions.xlsx	F23 t-text1900	Z10	read	s		=LEFT(A7,2)	=LEFT(A7,2)	False	False	
+F23t012	functions.xlsx	F23 t-text1900	Z11	read	s		=LEFT("\uD83D\uDE00x",1)	=LEFT("\uD83D\uDE00x",1)	False	False	
+F23t013	functions.xlsx	F23 t-text1900	Z12	read	s	\uD83D\uDE00	=LEFT("\uD83D\uDE00x",2)	=LEFT("\uD83D\uDE00x",2)	False	False	
+F23t014	functions.xlsx	F23 t-text1900	Z13	read	s	\uD83D\uDE00x	=LEFT("\uD83D\uDE00x",3)	=LEFT("\uD83D\uDE00x",3)	False	False	
+F23t015	functions.xlsx	F23 t-text1900	Z14	read	e	#DIV/0!	=LEFT(A5)	=LEFT(A5)	False	False	
+F23t016	functions.xlsx	F23 t-text1900	Z15	read	e	#N/A	=LEFT("a",NA())	=LEFT("a",NA())	False	False	
+F23t017	functions.xlsx	F23 t-text1900	Z16	read	e	#N/A	=LEFT(NA(),A5)	=LEFT(NA(),A5)	False	False	
+F24x001	functions.xlsx	F24 t-text1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F24t002	functions.xlsx	F24 t-text1900	Z1	read	n	0	=LEN("")	=LEN("")	False	False	
+F24t003	functions.xlsx	F24 t-text1900	Z2	read	n	3	=LEN("abc")	=LEN("abc")	False	False	
+F24t004	functions.xlsx	F24 t-text1900	Z3	read	n	1	=LEN("\u00E9")	=LEN("\u00E9")	False	False	
+F24t005	functions.xlsx	F24 t-text1900	Z4	read	n	3	=LEN("\uD83D\uDE00x")	=LEN("\uD83D\uDE00x")	False	False	
+F24t006	functions.xlsx	F24 t-text1900	Z5	read	n	4	=LEN(12.5)	=LEN(12.5)	False	False	
+F24t007	functions.xlsx	F24 t-text1900	Z6	read	n	17	=LEN(1/3)	=LEN(1/3)	False	False	
+F24t008	functions.xlsx	F24 t-text1900	Z7	read	n	4	=LEN(A6)	=LEN(A6)	False	False	
+F24t009	functions.xlsx	F24 t-text1900	Z8	read	n	0	=LEN(A7)	=LEN(A7)	False	False	
+F24t010	functions.xlsx	F24 t-text1900	Z9	read	e	#DIV/0!	=LEN(A5)	=LEN(A5)	False	False	
+F25x001	functions.xlsx	F25 t-text1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F25t002	functions.xlsx	F25 t-text1900	Z1	read	s	STRASSE	=UPPER("stra\u00DFe")	=UPPER("stra\u00DFe")	False	False	
+F25t003	functions.xlsx	F25 t-text1900	Z2	read	s	1.5	=UPPER(1.5)	=UPPER(1.5)	False	False	
+F26x001	functions.xlsx	F26 t-text1900	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F26t002	functions.xlsx	F26 t-text1900	Z1	read	s	a b	=TRIM("  a   b  ")	=TRIM("  a   b  ")	False	False	
+F26t003	functions.xlsx	F26 t-text1900	Z2	read	s		=TRIM("   ")	=TRIM("   ")	False	False	
+F26t004	functions.xlsx	F26 t-text1900	Z3	read	s	a\u00A0 b	=TRIM("a\u00A0 b")	=TRIM("a\u00A0 b")	False	False	
+F26t005	functions.xlsx	F26 t-text1900	Z4	read	s	a	=TRIM("\u0009a ")	=TRIM("\u0009a ")	False	False	
+F26t006	functions.xlsx	F26 t-text1900	Z5	read	s	12	=TRIM(12)	=TRIM(12)	False	False	
+F27x001	functions.xlsx	F27 t-numeric	B5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F27t002	functions.xlsx	F27 t-numeric	Z1	read	n	-40.211480362537763	=PMT(0.1,3,100)	=PMT(0.1,3,100)	False	False	
+F27t003	functions.xlsx	F27 t-numeric	Z2	read	n	-36.555891238670696	=PMT(0.1,3,100,0,1)	=PMT(0.1,3,100,0,1)	False	False	
+F27t004	functions.xlsx	F27 t-numeric	Z3	read	n	-36.555891238670696	=PMT(0.1,3,100,,2)	=PMT(0.1,3,100,,2)	False	False	
+F27t005	functions.xlsx	F27 t-numeric	Z4	read	n	-40.211480362537763	=PMT(0.1,3,100,A7,A7)	=PMT(0.1,3,100,A7,A7)	False	False	
+F27t006	functions.xlsx	F27 t-numeric	Z5	read	n	-25	=PMT(0,4,100)	=PMT(0,4,100)	False	False	
+F27t007	functions.xlsx	F27 t-numeric	Z6	read	n	-30	=PMT(0,4,100,20)	=PMT(0,4,100,20)	False	False	
+F27t008	functions.xlsx	F27 t-numeric	Z7	read	n	-30	=PMT(0,4,100,20,1)	=PMT(0,4,100,20,1)	False	False	
+F27t009	functions.xlsx	F27 t-numeric	Z8	read	e	#NUM!	=PMT(0.1,0,100)	=PMT(0.1,0,100)	False	False	
+F27t010	functions.xlsx	F27 t-numeric	Z9	read	e	#NUM!	=PMT(0,0,100)	=PMT(0,0,100)	False	False	
+F27t011	functions.xlsx	F27 t-numeric	Z10	read	e	#NUM!	=PMT(1E+300,2,1E+300)	=PMT(1E+300,2,1E+300)	False	False	
+F27t012	functions.xlsx	F27 t-numeric	Z11	read	n	753.80060961615766	=PMT(0.0045,36,-25001)	=PMT(0.0045,36,-25001)	False	False	
+F27t013	functions.xlsx	F27 t-numeric	Z12	read	n	750.42370295286992	=PMT(0.0045,36,-25001,0,1)	=PMT(0.0045,36,-25001,0,1)	False	False	
+F27t014	functions.xlsx	F27 t-numeric	Z13	read	n	100.00000065	=PMT(0.000000001,12,-1200)	=PMT(0.000000001,12,-1200)	False	False	
+F27t015	functions.xlsx	F27 t-numeric	Z14	read	n	100	=PMT(-2,3,100)	=PMT(-2,3,100)	False	False	
+F27t016	functions.xlsx	F27 t-numeric	Z15	read	e	#NUM!	=PMT(-2,2,100)	=PMT(-2,2,100)	False	False	
+F27t017	functions.xlsx	F27 t-numeric	Z16	read	n	0	=PMT(-1,3,100)	=PMT(-1,3,100)	False	False	
+F27t018	functions.xlsx	F27 t-numeric	Z17	read	n	-25	=PMT("0","4",100)	=PMT("0","4",100)	False	False	
+F27t019	functions.xlsx	F27 t-numeric	Z18	read	n	-100	=PMT(0,TRUE,100)	=PMT(0,TRUE,100)	False	False	
+F27t020	functions.xlsx	F27 t-numeric	Z19	read	e	#VALUE!	=PMT(A5,1,1)	=PMT(A5,1,1)	False	False	
+F27t021	functions.xlsx	F27 t-numeric	Z20	read	e	#N/A	=PMT(NA(),B5,1)	=PMT(NA(),B5,1)	False	False	
+F27t022	functions.xlsx	F27 t-numeric	Z21	read	e	#DIV/0!	=PMT(0,B5,NA())	=PMT(0,B5,NA())	False	False	
+F27t023	functions.xlsx	F27 t-numeric	Z22	read	s		=PMT(0,1,"1/2/2020")	=PMT(0,1,"1/2/2020")	False	False	
+F28x001	functions.xlsx	F28 t-numeric	B5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F28t002	functions.xlsx	F28 t-numeric	Z1	read	n	0.5	=SLOPE(A1:A3,B1:B3)	=SLOPE(A1:A3,B1:B3)	False	False	
+F28t003	functions.xlsx	F28 t-numeric	Z2	read	n	2	=SLOPE(B1:B3,A1:A3)	=SLOPE(B1:B3,A1:A3)	False	False	
+F28t004	functions.xlsx	F28 t-numeric	Z3	read	n	0.5	=SLOPE(G1:G4,H1:H4)	=SLOPE(G1:G4,H1:H4)	False	False	
+F28t005	functions.xlsx	F28 t-numeric	Z4	read	n	0.5	=SLOPE(A1:A4,B1:B4)	=SLOPE(A1:A4,B1:B4)	False	False	
+F28t006	functions.xlsx	F28 t-numeric	Z5	read	n	0.5	=SLOPE(A2:A4,B1:B3)	=SLOPE(A2:A4,B1:B3)	False	False	
+F28t007	functions.xlsx	F28 t-numeric	Z6	read	e	#N/A	=SLOPE(A1:A3,B1:B4)	=SLOPE(A1:A3,B1:B4)	False	False	
+F28t008	functions.xlsx	F28 t-numeric	Z7	read	e	#DIV/0!	=SLOPE(A1:A3,C1:C3)	=SLOPE(A1:A3,C1:C3)	False	False	
+F28t009	functions.xlsx	F28 t-numeric	Z8	read	e	#DIV/0!	=SLOPE(A7:A9,B1:B3)	=SLOPE(A7:A9,B1:B3)	False	False	
+F28t010	functions.xlsx	F28 t-numeric	Z9	read	e	#DIV/0!	=SLOPE(1,2)	=SLOPE(1,2)	False	False	
+F28t011	functions.xlsx	F28 t-numeric	Z10	read	e	#DIV/0!	=SLOPE(A4:A5,B4:B5)	=SLOPE(A4:A5,B4:B5)	False	False	
+F28t012	functions.xlsx	F28 t-numeric	Z11	read	e	#DIV/0!	=SLOPE(B4:B5,A4:A5)	=SLOPE(B4:B5,A4:A5)	False	False	
+F28t013	functions.xlsx	F28 t-numeric	Z12	read	n	0.5	=SLOPE(A1:A3,D1:F1)	=SLOPE(A1:A3,D1:F1)	False	False	
+F28t014	functions.xlsx	F28 t-numeric	Z13	read	n	0.5	=SLOPE((A1:A3),B1:B3)	=SLOPE((A1:A3),B1:B3)	False	False	
+F17t001	functions.xlsx	F17 t-lookup	Z1	read	n	5	=ROWS(A1:B5)	=ROWS(A1:B5)	False	False	
+F17t002	functions.xlsx	F17 t-lookup	Z2	read	n	1048576	=ROWS(A:A)	=ROWS(A:A)	False	False	
+F17t003	functions.xlsx	F17 t-lookup	Z3	read	n	3	=ROWS(1:3)	=ROWS(1:3)	False	False	
+F17t004	functions.xlsx	F17 t-lookup	Z4	read	n	1	=ROWS(5)	=ROWS(5)	False	False	
+F17t005	functions.xlsx	F17 t-lookup	Z5	read	e	#N/A	=ROWS(#N/A)	=ROWS(#N/A)	False	False	
+R44a	functions-1904.xlsx	R44	Z1	read	n	42369	=DATE(120,1,1)	=DATE(120,1,1)	False	False	
+R44b	functions-1904.xlsx	R44	Z2	read	e	#NUM!	=DATE(1903,12,31)	=DATE(1903,12,31)	False	False	
+F20w001	functions-1904.xlsx	F20 t-dates1904	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F20v002	functions-1904.xlsx	F20 t-dates1904	Z1	read	n	59	=EOMONTH(0,1)	=EOMONTH(0,1)	False	False	
+F20v003	functions-1904.xlsx	F20 t-dates1904	Z2	read	n	42428	=EOMONTH(42383,1)	=EOMONTH(42383,1)	False	False	
+F19w001	functions-1904.xlsx	F19 t-dates1904	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F19v002	functions-1904.xlsx	F19 t-dates1904	Z1	read	n	42414	=EDATE(42383,1)	=EDATE(42383,1)	False	False	
+F21w001	functions-1904.xlsx	F21 t-dates1904	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F21v002	functions-1904.xlsx	F21 t-dates1904	Z1	read	n	23	=NETWORKDAYS(42369,42399)	=NETWORKDAYS(42369,42399)	False	False	
+F22w001	functions-1904.xlsx	F22 t-dates1904	A5	read	e	#DIV/0!	=1/0	=1/0	False	False	
+F22v002	functions-1904.xlsx	F22 t-dates1904	Z1	read	n	42383	=DATEVALUE("2020-01-15")	=DATEVALUE("2020-01-15")	False	False	
+F22v003	functions-1904.xlsx	F22 t-dates1904	Z2	read	n	0	=DATEVALUE("1904-01-01")	=DATEVALUE("1904-01-01")	False	False	
+F22v004	functions-1904.xlsx	F22 t-dates1904	Z3	read	e	#VALUE!	=DATEVALUE("1900-02-29")	=DATEVALUE("1900-02-29")	False	False	
+F22v005	functions-1904.xlsx	F22 t-dates1904	Z4	read	e	#VALUE!	=DATEVALUE("1903-12-31")	=DATEVALUE("1903-12-31")	False	False	
+R1a	rules.xlsx	R1	Z1	read	n	2.6800000000000002	=ROUND(2.675,2)	=ROUND(2.675,2)	False	False	
+R1b	rules.xlsx	R1	Z2	read	n	1300	=ROUND(1250,-2)	=ROUND(1250,-2)	False	False	
+R1c	rules.xlsx	R1	Z3	read	n	0.29999999999999999	=ROUND(0.1+0.2,15)	=ROUND(0.1+0.2,15)	False	False	
+R1d	rules.xlsx	R1	Z4	read	n	0	=ROUND(5,-2)	=ROUND(5,-2)	False	False	
+R2a	rules.xlsx	R2	Z1	read	n	1	=MOD(-1E-20,1)	=MOD(-1E-20,1)	False	False	
+R2b	rules.xlsx	R2	Z2	read	e	#DIV/0!	=MOD(5,0)	=MOD(5,0)	False	False	
+R3a	rules.xlsx	R3	Z1	read	b	TRUE	=AND(A1:A2)	=AND(A1:A2)	False	False	
+R3b	rules.xlsx	R3	Z2	read	b	FALSE	=AND(TRUE,)	=AND(TRUE,)	False	False	
+R3c	rules.xlsx	R3	Z3	read	e	#VALUE!	=AND(A1)	=AND(A1)	False	False	
+R3d	rules.xlsx	R3	Z4	read	e	#N/A	=AND(FALSE,NA())	=AND(FALSE,NA())	False	False	
+R3e	rules.xlsx	R3	Z5	read	b	TRUE	=AND(TRUE,IFERROR(A9,0))	=AND(TRUE,IFERROR(A9,0))	False	False	
+R4a	rules.xlsx	R4	Z1	read	b	FALSE	=NOT("true")	=NOT("true")	False	False	
+R4b	rules.xlsx	R4	Z2	read	e	#VALUE!	=NOT("1")	=NOT("1")	False	False	
+R5a	rules.xlsx	R5	Z1	read	b	FALSE	=IF(FALSE,1)	=IF(FALSE,1)	False	False	
+R5b	rules.xlsx	R5	Z2	read	n	0	=IF(TRUE,)	=IF(TRUE,)	False	False	
+R6a	rules.xlsx	R6	Z1	read	s	b	=CHOOSE("2","a","b")	=CHOOSE("2","a","b")	False	False	
+R6b	rules.xlsx	R6	Z2	read	s	b	=CHOOSE(2.9,"a","b")	=CHOOSE(2.9,"a","b")	False	False	
+R6c	rules.xlsx	R6	Z3	read	e	#VALUE!	=CHOOSE(3,"a","b")	=CHOOSE(3,"a","b")	False	False	
+R6d	rules.xlsx	R6	Z4	read	n	0	=CHOOSE(1,,"b")	=CHOOSE(1,,"b")	False	False	
+R7a	rules.xlsx	R7	Z1	read	n	0	=IFERROR(A1,1)	=IFERROR(A1,1)	False	False	
+R7b	rules.xlsx	R7	Z2	read	s	x	="x"&IFERROR(A1,1)	="x"&IFERROR(A1,1)	False	False	
+R8a	rules.xlsx	R8	B2	read	b	TRUE	=ISNUMBER(A1:A3)	=ISNUMBER(@A1:A3)	False	False	
+R8b	rules.xlsx	R8	B5	read	b	FALSE	=ISNUMBER(A1:A3)	=ISNUMBER(@A1:A3)	False	False	
+R10a	rules.xlsx	R10	B2	read	n	7	=A1:A3	=@A1:A3	False	False	
+R10b	rules.xlsx	R10	B5	read	e	#VALUE!	=A1:A3	=@A1:A3	False	False	
+R10c	rules.xlsx	R10	D1	read	e	#VALUE!	=A1:B2	=@A1:B2	False	False	
+R10d	rules.xlsx	R10	Z1	read	n	7	=INDEX(7,0)	=INDEX(7,0)	False	False	
+R11a	rules.xlsx	R11	Z1	read	n	9	=SUM(A1:B2:C3)	=SUM(A1:B2:C3)	False	False	
+R11b	rules.xlsx	R11	Z2	read	s		=SUM(A1:'R11 other'!B2)	=SUM(A1:'R11 other'!B2)	False	False	
+R11c	rules.xlsx	R11	Z3	read	e	#VALUE!	=SUM('R11'!A1:'R11 other'!B2)	=SUM('R11'!A1:'R11 other'!B2)	False	False	
+R12a	rules.xlsx	R12	Z1	read	s		=IF(TRUE,1,NOSUCHFN(1))	=@IF(TRUE,1,NOSUCHFN(1))	False	False	
+R12b	rules.xlsx	R12	Z2	read	s		=CONCAT("a","b")	=CONCAT("a","b")	False	False	
+R12c	rules.xlsx	R12	A1	read	s		=CONCAT("a")	=CONCAT("a")	False	False	
+R12d	rules.xlsx	R12	B1	read	s		=A1+UndefinedName	=A1+@UndefinedName	False	False	
+R12e	rules.xlsx	R12	Z3	read	n	1	=IF(TRUE,1,DATEVALUE("5PM"))	=IF(TRUE,1,DATEVALUE("5PM"))	False	False	
+R13a	rules.xlsx	R13	A1	read	e	#DIV/0!	=1/0	=1/0	False	False	
+R13b	rules.xlsx	R13	B1	read	e	#N/A	=NA()	=NA()	False	False	
+R13c	rules.xlsx	R13	Z1	read	e	#DIV/0!	=SUM(A1:B1)	=SUM(A1:B1)	False	False	
+R15a	rules.xlsx	R15	Z1	read	n	3	=LARGE(C1:C4,2.1)	=LARGE(C1:C4,2.1)	False	False	
+R15b	rules.xlsx	R15	Z2	read	n	7	=LARGE(7,1)	=LARGE(7,1)	False	False	
+R15c	rules.xlsx	R15	Z3	read	s		=LARGE(NA(),1/0)	=LARGE(NA(),1/0)	False	False	
+R18a	rules.xlsx	R18	Z1	read	n	3	=SUMPRODUCT(3)	=SUMPRODUCT(3)	False	False	
+R18b	rules.xlsx	R18	Z2	read	n	0	=SUMPRODUCT("a")	=SUMPRODUCT("a")	False	False	
+R18c	rules.xlsx	R18	Z3	read	e	#VALUE!	=SUMPRODUCT(D1:D2,)	=SUMPRODUCT(D1:D2,)	False	False	
+R19a	rules.xlsx	R19	Z1	read	n	1	=COUNTIF(A1:A2,"TRUE")	=COUNTIF(A1:A2,"TRUE")	False	False	
+R19b	rules.xlsx	R19	Z2	read	s		=COUNTIF(A1:A2,"1,000")	=COUNTIF(A1:A2,"1,000")	False	False	
+R20a	rules.xlsx	R20	Z1	read	n	3	=COUNTIF(A1:A4,"<>5")	=COUNTIF(A1:A4,"<>5")	False	False	
+R21a	rules.xlsx	R21	Z1	read	n	1	=COUNTIF(A1:A3,">B")	=COUNTIF(A1:A3,">B")	False	False	
+R22a	rules.xlsx	R22	Z1	read	n	1	=COUNTIF(A1:A2,"5*")	=COUNTIF(A1:A2,"5*")	False	False	
+R23a	rules.xlsx	R23	A1	read	e	#N/A	=NA()	=NA()	False	False	
+R23b	rules.xlsx	R23	Z1	read	n	1	=COUNTIF(A1:A2,"#N/A")	=COUNTIF(A1:A2,"#N/A")	False	False	
+R23c	rules.xlsx	R23	Z2	read	n	1	=COUNTIF(A1:A2,"<>1")	=COUNTIF(A1:A2,"<>1")	False	False	
+R24a	rules.xlsx	R24	A2	read	s		=""	=""	False	False	
+R24b	rules.xlsx	R24	Z1	read	n	2	=COUNTIF(A1:A3,"")	=COUNTIF(A1:A3,"")	False	False	
+R25a	rules.xlsx	R25	A2	read	s		=""	=""	False	False	
+R25b	rules.xlsx	R25	Z1	read	n	1	=COUNTIF(A1:A3,"=")	=COUNTIF(A1:A3,"=")	False	False	
+R25c	rules.xlsx	R25	Z2	read	n	2	=COUNTIF(A1:A3,"<>")	=COUNTIF(A1:A3,"<>")	False	False	
+R26a	rules.xlsx	R26	A2	read	s		=""	=""	False	False	
+R26b	rules.xlsx	R26	Z1	read	n	1	=COUNTIF(A1:A3,"*")	=COUNTIF(A1:A3,"*")	False	False	
+R27a	rules.xlsx	R27	C2	read	n	1	=COUNTIF(A1:A3,B1:B3)	=COUNTIF(A1:A3,@B1:B3)	False	False	
+R27b	rules.xlsx	R27	Z1	read	n	1	=COUNTIF(A1:A3,)	=COUNTIF(A1:A3,)	False	False	
+R29a	rules.xlsx	R29	C1	read	n	1048573	=COUNTIF(A:A,"=")	=COUNTIF(A:A,"=")	False	False	
+R30a	rules.xlsx	R30	Z1	read	n	1	=COUNTIF(A1:A2,">0")	=COUNTIF(A1:A2,">0")	False	False	
+R30b	rules.xlsx	R30	Z2	read	n	2	=COUNTIF(A1:A2,"=5")	=COUNTIF(A1:A2,"=5")	False	False	
+R31a	rules.xlsx	R31	Z1	read	n	20	=INDEX(A1:A3,2.9)	=@INDEX(A1:A3,2.9)	False	False	
+R31b	rules.xlsx	R31	Z2	read	n	20	=OFFSET(A1,1.9,0)	=OFFSET(A1,1.9,0)	False	False	
+R32a	rules.xlsx	R32	Z1	read	n	2	=MATCH(3,A1:A4)	=MATCH(3,A1:A4)	False	False	
+R33a	rules.xlsx	R33	Z1	read	n	2	=MATCH("1",A1:A2,0)	=MATCH("1",A1:A2,0)	False	False	
+R33b	rules.xlsx	R33	Z2	read	n	1	=MATCH(1,A1:A2,0)	=MATCH(1,A1:A2,0)	False	False	
+R34a	rules.xlsx	R34	Z1	read	n	2	=MATCH(25,A1:A3,0.5)	=MATCH(25,A1:A3,0.5)	False	False	
+R34b	rules.xlsx	R34	Z2	read	e	#N/A	=MATCH(A9,A1:A3,0)	=MATCH(A9,A1:A3,0)	False	False	
+R34c	rules.xlsx	R34	Z3	read	e	#N/A	=MATCH(1,A1:B3,0)	=MATCH(1,A1:B3,0)	False	False	
+R35a	rules.xlsx	R35	Z1	read	n	7	=SUM(INDEX(A1:B2,2))	=SUM(INDEX(A1:B2,2))	False	False	
+R35b	rules.xlsx	R35	Z2	read	e	#VALUE!	=INDEX(A1:B2,-1,1)	=@INDEX(A1:B2,-1,1)	False	False	
+R35c	rules.xlsx	R35	Z3	read	e	#REF!	=INDEX(A1:B2,1,1,2)	=INDEX(A1:B2,1,1,2)	False	False	
+R35d	rules.xlsx	R35	Z4	read	n	7	=INDEX(7,1)	=INDEX(7,1)	False	False	
+R36a	rules.xlsx	R36	Z1	read	n	0	=VLOOKUP("k",A1:B2,2,FALSE)	=VLOOKUP("k",A1:B2,2,FALSE)	False	False	
+R36b	rules.xlsx	R36	Z2	read	n	2	=VLOOKUP("m",A1:B2,2,)	=VLOOKUP("m",A1:B2,2,)	False	False	
+R38a	rules.xlsx	R38	Z1	read	n	2	=ROW(B2:C5)	=@ROW(B2:C5)	False	False	
+R38b	rules.xlsx	R38	Z2	read	n	2	=COLUMN(B2:C5)	=@COLUMN(B2:C5)	False	False	
+R39a	rules.xlsx	R39	Z1	read	n	1	=ROWS(5)	=ROWS(5)	False	False	
+R40a	rules.xlsx	R40	Z1	read	s		=SUMPRODUCT((A1:A3>0)*B1:B3)	=SUMPRODUCT((A1:A3>0)*B1:B3)	False	False	
+R40b	rules.xlsx	R40	Z2	read	n	-6	=SUMPRODUCT(-1,2*3)	=SUMPRODUCT(-1,2*3)	False	False	
+R43a	rules.xlsx	R43	Z1	read	n	43800	=DATE(2020,-0.5,1)	=DATE(2020,-0.5,1)	False	False	
+R45a	rules.xlsx	R45	Z1	read	n	60	=EOMONTH(DATE(1900,1,15),1)	=EOMONTH(DATE(1900,1,15),1)	False	False	
+R46a	rules.xlsx	R46	Z1	read	n	31	=EDATE(0,1)	=EDATE(0,1)	False	False	
+R47a	rules.xlsx	R47	Z1	read	n	43876	=EDATE(43845,TRUE)	=EDATE(43845,TRUE)	False	False	
+R47b	rules.xlsx	R47	Z2	read	n	5	=NETWORKDAYS(TRUE,7)	=NETWORKDAYS(TRUE,7)	False	False	
+R48a	rules.xlsx	R48	Z1	read	e	#VALUE!	=NETWORKDAYS(43831,43861,H1:H2)	=NETWORKDAYS(43831,43861,H1:H2)	False	False	
+R48b	rules.xlsx	R48	Z2	read	e	#NUM!	=NETWORKDAYS(43831,43861,-1)	=NETWORKDAYS(43831,43861,-1)	False	False	
+R48c	rules.xlsx	R48	Z3	read	n	22	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	=NETWORKDAYS("2020-01-01","2020-01-31","2020-01-01")	False	False	
+R49a	rules.xlsx	R49	Z1	read	n	60	=DATEVALUE("1900-02-29")	=DATEVALUE("1900-02-29")	False	False	
+R50a	rules.xlsx	R50	Z1	read	s		=DATEVALUE("5PM")	=DATEVALUE("5PM")	False	False	
+R50b	rules.xlsx	R50	Z2	read	e	#VALUE!	=DATEVALUE("2020-02-30")	=DATEVALUE("2020-02-30")	False	False	
+R50c	rules.xlsx	R50	Z3	read	s		=VALUE("1/2/2020")	=VALUE("1/2/2020")	False	False	
+R51a	rules.xlsx	R51	Z1	read	s		=LEFT("\uD83D\uDE00x",1)	=LEFT("\uD83D\uDE00x",1)	False	False	
+R52a	rules.xlsx	R52	Z1	read	e	#VALUE!	=VALUE(TRUE)	=VALUE(TRUE)	False	False	
+R52b	rules.xlsx	R52	Z2	read	n	0	=VALUE(A7)	=VALUE(A7)	False	False	
+R53a	rules.xlsx	R53	Z1	read	s	5.0	=TEXT("5","0.0")	=TEXT("5","0.0")	False	False	
+R53b	rules.xlsx	R53	Z2	read	s	abc	=TEXT("abc","0")	=TEXT("abc","0")	False	False	
+R53c	rules.xlsx	R53	Z3	read	s		=TEXT("abc","@")	=TEXT("abc","@")	False	False	
+R53d	rules.xlsx	R53	Z4	read	s	TRUE	=TEXT(TRUE,"0")	=TEXT(TRUE,"0")	False	False	
+R53e	rules.xlsx	R53	Z5	read	s	0	=TEXT(A7,"0")	=TEXT(A7,"0")	False	False	
+R54a	rules.xlsx	R54	Z1	read	s	29%	=TEXT(0.285,"0%")	=TEXT(0.285,"0%")	False	False	
+R54b	rules.xlsx	R54	Z2	read	s	0.333333333	=TEXT(1/3,"General")	=TEXT(1/3,"General")	False	False	
+R55a	rules.xlsx	R55	Z1	read	s		=TEXT(59,"yyyy-mm-dd")	=TEXT(59,"yyyy-mm-dd")	False	False	
+R55b	rules.xlsx	R55	Z2	read	s	03 00	=TEXT(61,"mm hh")	=TEXT(61,"mm hh")	False	False	
+R55c	rules.xlsx	R55	Z3	read	s	12:00:00	=TEXT(0.5,"hh:mm:ss")	=TEXT(0.5,"hh:mm:ss")	False	False	
+R56a	rules.xlsx	R56	Z1	read	e	#NUM!	=PMT(0.1,0,100)	=PMT(0.1,0,100)	False	False	
+R56b	rules.xlsx	R56	Z2	read	n	0	=PMT(-1,3,100)	=PMT(-1,3,100)	False	False	
+R57a	rules.xlsx	R57	Z1	read	n	-36.555891238670696	=PMT(0.1,3,100,,2)	=PMT(0.1,3,100,,2)	False	False	
+R57b	rules.xlsx	R57	Z2	read	n	-36.555891238670696	=PMT(0.1,3,100,0,0.5)	=PMT(0.1,3,100,0,0.5)	False	False	
+R58a	rules.xlsx	R58	Z1	read	n	0.5	=SLOPE(A1:A3,D1:F1)	=SLOPE(A1:A3,D1:F1)	False	False	
+R58b	rules.xlsx	R58	Z2	read	e	#N/A	=SLOPE(A1:A3,)	=SLOPE(A1:A3,)	False	False	
+R59a	rules.xlsx	R59	Z1	read	s		=TEXT(5,"")	=TEXT(5,"")	False	False	
+R60a	rules.xlsx	R60	Z1	read	s	2020-01-16	=TEXT(43845.9999999,"yyyy-mm-dd")	=TEXT(43845.9999999,"yyyy-mm-dd")	False	False	
+R60b	rules.xlsx	R60	Z2	read	s		=TEXT(2958465.9999999,"yyyy")	=TEXT(2958465.9999999,"yyyy")	False	False	
+R61a	rules.xlsx	R61	Z1	read	n	753.80060961615766	=PMT(0.0045,36,-25001)	=PMT(0.0045,36,-25001)	False	False	
+R62a	rules.xlsx	R62	Z1	read	n	1	=COUNTIF(A1:A2,"<=2020-01-15")	=COUNTIF(A1:A2,"<=2020-01-15")	False	False	
+R62b	rules.xlsx	R62	Z2	read	s		=COUNTIF(A1:A2,"15 Jan*")	=COUNTIF(A1:A2,"15 Jan*")	False	False	
+R73a	rules.xlsx	R73	Z1	read	s		=DATEVALUE("30 Feb")	=DATEVALUE("30 Feb")	False	False	
+R73b	rules.xlsx	R73	Z2	read	s		=DATEVALUE("Feb 32")	=DATEVALUE("Feb 32")	False	False	
+R73c	rules.xlsx	R73	Z3	read	s		=DATEVALUE("Jan 2020")	=DATEVALUE("Jan 2020")	False	False	
+R74a	rules.xlsx	R74	Z1	read	b	TRUE	=DATEVALUE("1Jan")=DATE(YEAR(TODAY()),1,1)	=DATEVALUE("1Jan")=DATE(YEAR(TODAY()),1,1)	False	False	
+R74b	rules.xlsx	R74	Z2	read	b	TRUE	=DATEVALUE("Jan-1")=DATE(YEAR(TODAY()),1,1)	=DATEVALUE("Jan-1")=DATE(YEAR(TODAY()),1,1)	False	False	
+R75a	rules.xlsx	R75	Z1	read	s		=DATEVALUE("1 - Jan")	=DATEVALUE("1 - Jan")	False	False	
+R75b	rules.xlsx	R75	Z2	read	s		=DATEVALUE("Jan- 1")	=DATEVALUE("Jan- 1")	False	False	
+R75c	rules.xlsx	R75	Z3	read	s		=DATEVALUE("1--Jan")	=DATEVALUE("1--Jan")	False	False	
+R87a	rules.xlsx	R87	Z1	read	s	x0.333333333333333	="x"&1/3	="x"&1/3	False	False	
+R87b	rules.xlsx	R87	Z2	read	s	x1E+15	="x"&1000000000000000	="x"&1000000000000000	False	False	
+R87c	rules.xlsx	R87	Z3	read	s	x0	="x"&(0*-1)	="x"&(0*-1)	False	False	
+R87d	rules.xlsx	R87	Z4	read	n	1.5	=" 1.5 "+0	=" 1.5 "+0	False	False	
+R87e	rules.xlsx	R87	Z5	read	n	100	="1e2"+0	="1e2"+0	False	False	
+R87f	rules.xlsx	R87	Z6	read	n	0.5	="50%"+0	="50%"+0	False	False	
+R87g	rules.xlsx	R87	Z7	read	e	#VALUE!	="(1)"+0	="(1)"+0	False	False	
+R87h	rules.xlsx	R87	Z8	read	e	#VALUE!	="$1"+0	="$1"+0	False	False	
+R87i	rules.xlsx	R87	Z9	read	b	TRUE	="a"="A"	="a"="A"	False	False	
+R87j	rules.xlsx	R87	Z10	read	b	TRUE	="b">"A"	="b">"A"	False	False	
+R87k	rules.xlsx	R87	Z11	read	b	FALSE	=(0.1+0.2)=0.3	=(0.1+0.2)=0.3	False	False	
+R87l	rules.xlsx	R87	Z12	read	b	FALSE	=0.1+0.2=0.3	=0.1+0.2=0.3	False	False	
+R87m	rules.xlsx	R87	Z13	read	e	#VALUE!	=A1&"x"	=A1&"x"	False	False	
+R63a	names-tables.xlsx	Sheet1	J10	read	n	1	=Nest2	=@Nest2	False	False	
+R63b	names-tables.xlsx	Sheet1	J11	read	s		=Nest1	=@Nest1	False	False	
+R63c	names-tables.xlsx	Sheet1	J12	read	n	1	=IF(TRUE,1,Loop)	=@IF(TRUE,1,Loop)	False	False	
+R64a	names-tables.xlsx	Sheet1	J13	read	e	#NAME?	=SUM(Sheet1!Sales)	=SUM(Sheet1!Sales)	False	False	
+R65a	names-tables.xlsx	Sheet1	J14	read	s		=ROWS(Sales[[#Headers],[#Data]])	=ROWS(Sales[[#Headers],[#Data]])	False	False	
+R66a	names-tables.xlsx	Sheet1	D3	read	e	#VALUE!	=#REF!	=#REF!	False	False	
+R69a	names-tables.xlsx	Sheet1	J15	read	n	4	=Rate*2	=Rate*2	False	False	
+R69b	names-tables.xlsx	Sheet1	J16	read	n	21	=SUM(Sales[Qty])	=SUM(Sales[Qty])	False	False	
+R70a	names-tables.xlsx	Sheet1	H2	read	n	7	=PrevCol	=PrevCol	False	False	
+R71a	names-tables.xlsx	Sheet1	J1	read	e	#NAME?	=Y	=@Y	False	False	
+R72a	names-tables.xlsx	Sheet1	F2	read	s		=Dbl	=@Dbl	False	False	
+R76a	names-tables.xlsx	Sheet1	J20	read	n	4	=ROWS(Sales[#All])	=ROWS(Sales[#All])	False	False	
+R76b	names-tables.xlsx	Sheet1	J21	read	n	3	=ROWS(Sales[#Data])	=ROWS(Sales[#Data])	False	False	
+R76c	names-tables.xlsx	Sheet1	J22	read	n	21	=SUM(Sales[[#Data],[Qty]])	=SUM(Sales[[#Data],[Qty]])	False	False	
+R76d	names-tables.xlsx	Sheet1	J23	read	n	21	=SUM(Sales[[#All],[Qty]])	=SUM(Sales[[#All],[Qty]])	False	False	
+R76e	names-tables.xlsx	Sheet1	J24	read	n	81	=SUM(Sales[[Qty]:[Price]])	=SUM(Sales[[Qty]:[Price]])	False	False	
+R41a	names-tables.xlsx	Sheet1	D5	read	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	False	False	
+R41b	names-tables.xlsx	Sheet1	C2	read	e	#VALUE!	=Sheet2!A1:B2	=@Sheet2!A1:B2	False	False	
+R41c	names-tables.xlsx	Sheet1	D6	read	e	#VALUE!	=Sheet2!A1:B3	=@Sheet2!A1:B3	False	False	
+R67a	names-tables.xlsx	Sheet2	B3	read	e	#VALUE!	=#REF!	=#REF!	False	False	
+R71b	names-tables.xlsx	Sheet2	J1	read	e	#NAME?	=Y	=@Y	False	False	
+R42a	rules-filter.xlsx	filtered	E1	read	n	7	=SUBTOTAL(9,C1:C4)	=SUBTOTAL(9,C1:C4)	False	False	
+R42b	rules-filter.xlsx	filtered	E2	read	n	7	=SUBTOTAL(109,C1:C4)	=SUBTOTAL(109,C1:C4)	False	False	
+R42ah	rules-filter.xlsx	hand	E1	read	n	10	=SUBTOTAL(9,C1:C4)	=SUBTOTAL(9,C1:C4)	False	False	
+R42bh	rules-filter.xlsx	hand	E2	read	n	7	=SUBTOTAL(109,C1:C4)	=SUBTOTAL(109,C1:C4)	False	False	
+R9x	eye-R9.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+R38cx	eye-R38c.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+R86ex	eye-R86-error.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+R86nx	eye-R86-number.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+R68a	eye-R68.xlsx	Sheet1	Z1	-	open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+R79c	cycle-R79c.xlsx	Sheet1	C5	read	s		=SUM(C1:C5)	=SUM(C1:C5)	False	False	
+R79d	cycle-R79d.xlsx	Sheet1	A1	read	s		=B1	=B1	False	False	
+R79d2	cycle-R79d.xlsx	Sheet1	B1	read	s		=A1	=A1	False	False	
+R79f	cycle-R79f.xlsx	Sheet1	A1	read	n	3	=INDEX(A1:A2,2)	=INDEX(A1:A2,2)	False	False	
+R79f2	cycle-R79f.xlsx	Sheet1	A2	read	n	3	=3*1	=3*1	False	False	
+R79f3	cycle-R79f.xlsx	Sheet1	A3	read	s		=A3+1	=A3+1	False	False	
+R79f4	cycle-R79f.xlsx	Sheet1	C1	read	s		=A3*2	=A3*2	False	False	
+R82a	prompt-R82.xlsx	Sheet1	B1	read	s		=INDIRECT("A1")	=@INDIRECT("A1")	False	False	
+R83b	prompt-R83.xlsx	Sheet1	C1	read	n	6	=A1+1	=A1+1	False	False	
+R83a	prompt-R83.xlsx	Sheet1	B1	read	n	10	=A1*2	=A1*2	False	False	
+G1a	recalc-chain.xlsx	Sheet1	B1	read	n	12	=A1*2	=A1*2	False	False	
+G1b	recalc-chain.xlsx	Sheet1	C1	read	n	13	=B1+1	=B1+1	False	False	
+G1c	recalc-chain.xlsx	Sheet1	D1	read	n	169	=C1*C1	=C1*C1	False	False	
+G1d	recalc-chain.xlsx	Sheet1	E1	read	n	1	=A2+1	=A2+1	False	False	
+G2a	recalc-name.xlsx	Sheet1	B1	read	n	25	=A1*Rate	=A1*Rate	False	False	
+G3a	recalc-table.xlsx	Sheet1	D1	read	n	12	=SUM(Sales[Qty])	=SUM(Sales[Qty])	False	False	
+G3b	recalc-table.xlsx	Sheet1	D2	read	n	260	=SUMPRODUCT(Sales[Qty],Sales[Price])	=SUMPRODUCT(Sales[Qty],Sales[Price])	False	False	
+R42s1	recalc-shared.xlsx	Sheet1	B1	read	n	2	=A1*2	=A1*2	False	False	
+R42s2	recalc-shared.xlsx	Sheet1	B2	read	n	12	=A2*2	=A2*2	False	False	
+R42s3	recalc-shared.xlsx	Sheet1	B3	read	n	14	=A3*2	=A3*2	False	False	
+G4a	recalc-cycle.xlsx	Sheet1	A2	read	n	11	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4b	recalc-cycle.xlsx	Sheet1	A3	read	n	12	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4c	recalc-cycle.xlsx	Sheet1	A4	read	n	13	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G4d	recalc-cycle.xlsx	Sheet1	A5	read	n	14	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+G5a	recalc-nocache.xlsx	Sheet1	B1	read	n	12	=A1*2	=A1*2	False	False	
+G5b	recalc-nocache.xlsx	Sheet1	C1	read	n	13	=B1+1	=B1+1	False	False	
+G6a	recalc-chain-dropped.xlsx	Sheet1	B1	read	n	10	=A1*2	=A1*2	False	False	
+G6b	recalc-chain-dropped.xlsx	Sheet1	C1	read	n	3	3	3	False	False	
+R77a	recalc-R77.xlsx	Sheet1	B1	read	n	10	=A1*2	=A1*2	False	False	
+R77b	recalc-R77.xlsx	Sheet1	C1	read	n	11	=OFFSET(B1,0,0)+1	=OFFSET(B1,0,0)+1	False	False	
+R78b	recalc-R78.xlsx	Sheet1	B1	read	s		=TODAY()	=TODAY()	False	False	
+R78a	recalc-R78.xlsx	Sheet1	A1	read	s		=IF(TRUE,1,B1)	=IF(TRUE,1,B1)	False	False	
+R80a	recalc-R80.xlsx	Sheet1	B1	read	s		=INDIRECT("A1")*2	=@INDIRECT("A1")*2	False	False	
+R80b	recalc-R80.xlsx	Sheet1	C1	read	n	12	=OFFSET(A1,0,0)*2	=OFFSET(A1,0,0)*2	False	False	
+R80c	recalc-R80.xlsx	Sheet1	D1	read	n	7	=N+1	=@N+1	False	False	
+R81a	recalc-R81.xlsx	Sheet1	B1	read	n	0	=IF(C1>0,A1,1)	=IF(C1>0,A1,1)	False	False	
+R79a	recalc-R79.xlsx	Sheet1	B1	read	n	7	=INDEX(B1:B3,3)	=INDEX(B1:B3,3)	False	False	
+R79b	recalc-R79.xlsx	Sheet1	A2	read	n	2	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b2	recalc-R79.xlsx	Sheet1	A3	read	n	3	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b3	recalc-R79.xlsx	Sheet1	A4	read	n	4	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79b4	recalc-R79.xlsx	Sheet1	A5	read	n	5	=INDEX(A$1:A$5,ROW()-1)+1	=@INDEX(A$1:A$5,ROW()-1)+1	False	False	
+R79e	recalc-R79.xlsx	Sheet1	D1	read	n	1	=IF(TRUE,1,D1)	=IF(TRUE,1,D1)	False	False	
+R84p001	recalc-R84.xlsx	Sheet1	B4	read	n	753.80060961615766	=PMT(B1,B2,-B3)	=PMT(B1,B2,-B3)	False	False	
+R84p002	recalc-R84.xlsx	Sheet1	B6	read	n	25001	=B3	=B3	False	False	
+R84p003	recalc-R84.xlsx	Sheet1	C6	read	n	112.50449999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84p004	recalc-R84.xlsx	Sheet1	D6	read	n	641.29610961615765	=$B$4-C6	=$B$4-C6	False	False	
+R84p005	recalc-R84.xlsx	Sheet1	E6	read	n	24359.703890383844	=B6-D6	=B6-D6	False	False	
+R84p006	recalc-R84.xlsx	Sheet1	B7	read	n	24359.703890383844	=E6	=E6	False	False	
+R84p007	recalc-R84.xlsx	Sheet1	C7	read	n	109.61866750672729	=B7*$B$1	=B7*$B$1	False	False	
+R84p008	recalc-R84.xlsx	Sheet1	D7	read	n	644.18194210943034	=$B$4-C7	=$B$4-C7	False	False	
+R84p009	recalc-R84.xlsx	Sheet1	E7	read	n	23715.521948274414	=B7-D7	=B7-D7	False	False	
+R84p010	recalc-R84.xlsx	Sheet1	B8	read	n	23715.521948274414	=E7	=E7	False	False	
+R84p011	recalc-R84.xlsx	Sheet1	C8	read	n	106.71984876723485	=B8*$B$1	=B8*$B$1	False	False	
+R84p012	recalc-R84.xlsx	Sheet1	D8	read	n	647.08076084892286	=$B$4-C8	=$B$4-C8	False	False	
+R84p013	recalc-R84.xlsx	Sheet1	E8	read	n	23068.441187425491	=B8-D8	=B8-D8	False	False	
+R84p014	recalc-R84.xlsx	Sheet1	B9	read	n	23068.441187425491	=E8	=E8	False	False	
+R84p015	recalc-R84.xlsx	Sheet1	C9	read	n	103.8079853434147	=B9*$B$1	=B9*$B$1	False	False	
+R84p016	recalc-R84.xlsx	Sheet1	D9	read	n	649.992624272743	=$B$4-C9	=$B$4-C9	False	False	
+R84p017	recalc-R84.xlsx	Sheet1	E9	read	n	22418.44856315275	=B9-D9	=B9-D9	False	False	
+R84p018	recalc-R84.xlsx	Sheet1	B10	read	n	22418.44856315275	=E9	=E9	False	False	
+R84p019	recalc-R84.xlsx	Sheet1	C10	read	n	100.88301853418737	=B10*$B$1	=B10*$B$1	False	False	
+R84p020	recalc-R84.xlsx	Sheet1	D10	read	n	652.91759108197027	=$B$4-C10	=$B$4-C10	False	False	
+R84p021	recalc-R84.xlsx	Sheet1	E10	read	n	21765.530972070781	=B10-D10	=B10-D10	False	False	
+R84p022	recalc-R84.xlsx	Sheet1	B11	read	n	21765.530972070781	=E10	=E10	False	False	
+R84p023	recalc-R84.xlsx	Sheet1	C11	read	n	97.944889374318507	=B11*$B$1	=B11*$B$1	False	False	
+R84p024	recalc-R84.xlsx	Sheet1	D11	read	n	655.85572024183921	=$B$4-C11	=$B$4-C11	False	False	
+R84p025	recalc-R84.xlsx	Sheet1	E11	read	n	21109.675251828943	=B11-D11	=B11-D11	False	False	
+R84p026	recalc-R84.xlsx	Sheet1	B12	read	n	21109.675251828943	=E11	=E11	False	False	
+R84p027	recalc-R84.xlsx	Sheet1	C12	read	n	94.99353863323023	=B12*$B$1	=B12*$B$1	False	False	
+R84p028	recalc-R84.xlsx	Sheet1	D12	read	n	658.80707098292737	=$B$4-C12	=$B$4-C12	False	False	
+R84p029	recalc-R84.xlsx	Sheet1	E12	read	n	20450.868180846017	=B12-D12	=B12-D12	False	False	
+R84p030	recalc-R84.xlsx	Sheet1	B13	read	n	20450.868180846017	=E12	=E12	False	False	
+R84p031	recalc-R84.xlsx	Sheet1	C13	read	n	92.028906813807069	=B13*$B$1	=B13*$B$1	False	False	
+R84p032	recalc-R84.xlsx	Sheet1	D13	read	n	661.77170280235055	=$B$4-C13	=$B$4-C13	False	False	
+R84p033	recalc-R84.xlsx	Sheet1	E13	read	n	19789.096478043666	=B13-D13	=B13-D13	False	False	
+R84p034	recalc-R84.xlsx	Sheet1	B14	read	n	19789.096478043666	=E13	=E13	False	False	
+R84p035	recalc-R84.xlsx	Sheet1	C14	read	n	89.050934151196486	=B14*$B$1	=B14*$B$1	False	False	
+R84p036	recalc-R84.xlsx	Sheet1	D14	read	n	664.74967546496123	=$B$4-C14	=$B$4-C14	False	False	
+R84p037	recalc-R84.xlsx	Sheet1	E14	read	n	19124.346802578704	=B14-D14	=B14-D14	False	False	
+R84p038	recalc-R84.xlsx	Sheet1	B15	read	n	19124.346802578704	=E14	=E14	False	False	
+R84p039	recalc-R84.xlsx	Sheet1	C15	read	n	86.059560611604169	=B15*$B$1	=B15*$B$1	False	False	
+R84p040	recalc-R84.xlsx	Sheet1	D15	read	n	667.74104900455347	=$B$4-C15	=$B$4-C15	False	False	
+R84p041	recalc-R84.xlsx	Sheet1	E15	read	n	18456.605753574149	=B15-D15	=B15-D15	False	False	
+R84p042	recalc-R84.xlsx	Sheet1	B16	read	n	18456.605753574149	=E15	=E15	False	False	
+R84p043	recalc-R84.xlsx	Sheet1	C16	read	n	83.054725891083663	=B16*$B$1	=B16*$B$1	False	False	
+R84p044	recalc-R84.xlsx	Sheet1	D16	read	n	670.74588372507401	=$B$4-C16	=$B$4-C16	False	False	
+R84p045	recalc-R84.xlsx	Sheet1	E16	read	n	17785.859869849075	=B16-D16	=B16-D16	False	False	
+R84p046	recalc-R84.xlsx	Sheet1	B17	read	n	17785.859869849075	=E16	=E16	False	False	
+R84p047	recalc-R84.xlsx	Sheet1	C17	read	n	80.036369414320831	=B17*$B$1	=B17*$B$1	False	False	
+R84p048	recalc-R84.xlsx	Sheet1	D17	read	n	673.76424020183686	=$B$4-C17	=$B$4-C17	False	False	
+R84p049	recalc-R84.xlsx	Sheet1	E17	read	n	17112.09562964724	=B17-D17	=B17-D17	False	False	
+R84p050	recalc-R84.xlsx	Sheet1	B18	read	n	17112.09562964724	=E17	=E17	False	False	
+R84p051	recalc-R84.xlsx	Sheet1	C18	read	n	77.004430333412571	=B18*$B$1	=B18*$B$1	False	False	
+R84p052	recalc-R84.xlsx	Sheet1	D18	read	n	676.79617928274513	=$B$4-C18	=$B$4-C18	False	False	
+R84p053	recalc-R84.xlsx	Sheet1	E18	read	n	16435.299450364495	=B18-D18	=B18-D18	False	False	
+R84p054	recalc-R84.xlsx	Sheet1	B19	read	n	16435.299450364495	=E18	=E18	False	False	
+R84p055	recalc-R84.xlsx	Sheet1	C19	read	n	73.958847526640227	=B19*$B$1	=B19*$B$1	False	False	
+R84p056	recalc-R84.xlsx	Sheet1	D19	read	n	679.84176208951749	=$B$4-C19	=$B$4-C19	False	False	
+R84p057	recalc-R84.xlsx	Sheet1	E19	read	n	15755.457688274977	=B19-D19	=B19-D19	False	False	
+R84p058	recalc-R84.xlsx	Sheet1	B20	read	n	15755.457688274977	=E19	=E19	False	False	
+R84p059	recalc-R84.xlsx	Sheet1	C20	read	n	70.899559597237385	=B20*$B$1	=B20*$B$1	False	False	
+R84p060	recalc-R84.xlsx	Sheet1	D20	read	n	682.90105001892027	=$B$4-C20	=$B$4-C20	False	False	
+R84p061	recalc-R84.xlsx	Sheet1	E20	read	n	15072.556638256057	=B20-D20	=B20-D20	False	False	
+R84p062	recalc-R84.xlsx	Sheet1	B21	read	n	15072.556638256057	=E20	=E20	False	False	
+R84p063	recalc-R84.xlsx	Sheet1	C21	read	n	67.826504872152256	=B21*$B$1	=B21*$B$1	False	False	
+R84p064	recalc-R84.xlsx	Sheet1	D21	read	n	685.97410474400544	=$B$4-C21	=$B$4-C21	False	False	
+R84p065	recalc-R84.xlsx	Sheet1	E21	read	n	14386.582533512052	=B21-D21	=B21-D21	False	False	
+R84p066	recalc-R84.xlsx	Sheet1	B22	read	n	14386.582533512052	=E21	=E21	False	False	
+R84p067	recalc-R84.xlsx	Sheet1	C22	read	n	64.739621400804225	=B22*$B$1	=B22*$B$1	False	False	
+R84p068	recalc-R84.xlsx	Sheet1	D22	read	n	689.0609882153534	=$B$4-C22	=$B$4-C22	False	False	
+R84p069	recalc-R84.xlsx	Sheet1	E22	read	n	13697.521545296699	=B22-D22	=B22-D22	False	False	
+R84p070	recalc-R84.xlsx	Sheet1	B23	read	n	13697.521545296699	=E22	=E22	False	False	
+R84p071	recalc-R84.xlsx	Sheet1	C23	read	n	61.638846953835142	=B23*$B$1	=B23*$B$1	False	False	
+R84p072	recalc-R84.xlsx	Sheet1	D23	read	n	692.16176266232253	=$B$4-C23	=$B$4-C23	False	False	
+R84p073	recalc-R84.xlsx	Sheet1	E23	read	n	13005.359782634376	=B23-D23	=B23-D23	False	False	
+R84p074	recalc-R84.xlsx	Sheet1	B24	read	n	13005.359782634376	=E23	=E23	False	False	
+R84p075	recalc-R84.xlsx	Sheet1	C24	read	n	58.524119021854688	=B24*$B$1	=B24*$B$1	False	False	
+R84p076	recalc-R84.xlsx	Sheet1	D24	read	n	695.27649059430291	=$B$4-C24	=$B$4-C24	False	False	
+R84p077	recalc-R84.xlsx	Sheet1	E24	read	n	12310.083292040074	=B24-D24	=B24-D24	False	False	
+R84p078	recalc-R84.xlsx	Sheet1	B25	read	n	12310.083292040074	=E24	=E24	False	False	
+R84p079	recalc-R84.xlsx	Sheet1	C25	read	n	55.395374814180329	=B25*$B$1	=B25*$B$1	False	False	
+R84p080	recalc-R84.xlsx	Sheet1	D25	read	n	698.40523480197737	=$B$4-C25	=$B$4-C25	False	False	
+R84p081	recalc-R84.xlsx	Sheet1	E25	read	n	11611.678057238096	=B25-D25	=B25-D25	False	False	
+R84p082	recalc-R84.xlsx	Sheet1	B26	read	n	11611.678057238096	=E25	=E25	False	False	
+R84p083	recalc-R84.xlsx	Sheet1	C26	read	n	52.252551257571426	=B26*$B$1	=B26*$B$1	False	False	
+R84p084	recalc-R84.xlsx	Sheet1	D26	read	n	701.54805835858622	=$B$4-C26	=$B$4-C26	False	False	
+R84p085	recalc-R84.xlsx	Sheet1	E26	read	n	10910.129998879509	=B26-D26	=B26-D26	False	False	
+R84p086	recalc-R84.xlsx	Sheet1	B27	read	n	10910.129998879509	=E26	=E26	False	False	
+R84p087	recalc-R84.xlsx	Sheet1	C27	read	n	49.09558499495779	=B27*$B$1	=B27*$B$1	False	False	
+R84p088	recalc-R84.xlsx	Sheet1	D27	read	n	704.70502462119987	=$B$4-C27	=$B$4-C27	False	False	
+R84p089	recalc-R84.xlsx	Sheet1	E27	read	n	10205.424974258309	=B27-D27	=B27-D27	False	False	
+R84p090	recalc-R84.xlsx	Sheet1	B28	read	n	10205.424974258309	=E27	=E27	False	False	
+R84p091	recalc-R84.xlsx	Sheet1	C28	read	n	45.924412384162387	=B28*$B$1	=B28*$B$1	False	False	
+R84p092	recalc-R84.xlsx	Sheet1	D28	read	n	707.87619723199532	=$B$4-C28	=$B$4-C28	False	False	
+R84p093	recalc-R84.xlsx	Sheet1	E28	read	n	9497.5487770263135	=B28-D28	=B28-D28	False	False	
+R84p094	recalc-R84.xlsx	Sheet1	B29	read	n	9497.5487770263135	=E28	=E28	False	False	
+R84p095	recalc-R84.xlsx	Sheet1	C29	read	n	42.738969496618409	=B29*$B$1	=B29*$B$1	False	False	
+R84p096	recalc-R84.xlsx	Sheet1	D29	read	n	711.06164011953922	=$B$4-C29	=$B$4-C29	False	False	
+R84p097	recalc-R84.xlsx	Sheet1	E29	read	n	8786.487136906775	=B29-D29	=B29-D29	False	False	
+R84p098	recalc-R84.xlsx	Sheet1	B30	read	n	8786.487136906775	=E29	=E29	False	False	
+R84p099	recalc-R84.xlsx	Sheet1	C30	read	n	39.539192116080486	=B30*$B$1	=B30*$B$1	False	False	
+R84p100	recalc-R84.xlsx	Sheet1	D30	read	n	714.26141750007719	=$B$4-C30	=$B$4-C30	False	False	
+R84p101	recalc-R84.xlsx	Sheet1	E30	read	n	8072.2257194066979	=B30-D30	=B30-D30	False	False	
+R84p102	recalc-R84.xlsx	Sheet1	B31	read	n	8072.2257194066979	=E30	=E30	False	False	
+R84p103	recalc-R84.xlsx	Sheet1	C31	read	n	36.325015737330141	=B31*$B$1	=B31*$B$1	False	False	
+R84p104	recalc-R84.xlsx	Sheet1	D31	read	n	717.47559387882757	=$B$4-C31	=$B$4-C31	False	False	
+R84p105	recalc-R84.xlsx	Sheet1	E31	read	n	7354.7501255278703	=B31-D31	=B31-D31	False	False	
+R84p106	recalc-R84.xlsx	Sheet1	B32	read	n	7354.7501255278703	=E31	=E31	False	False	
+R84p107	recalc-R84.xlsx	Sheet1	C32	read	n	33.096375564875416	=B32*$B$1	=B32*$B$1	False	False	
+R84p108	recalc-R84.xlsx	Sheet1	D32	read	n	720.70423405128224	=$B$4-C32	=$B$4-C32	False	False	
+R84p109	recalc-R84.xlsx	Sheet1	E32	read	n	6634.0458914765877	=B32-D32	=B32-D32	False	False	
+R84p110	recalc-R84.xlsx	Sheet1	B33	read	n	6634.0458914765877	=E32	=E32	False	False	
+R84p111	recalc-R84.xlsx	Sheet1	C33	read	n	29.853206511644643	=B33*$B$1	=B33*$B$1	False	False	
+R84p112	recalc-R84.xlsx	Sheet1	D33	read	n	723.947403104513	=$B$4-C33	=$B$4-C33	False	False	
+R84p113	recalc-R84.xlsx	Sheet1	E33	read	n	5910.0984883720748	=B33-D33	=B33-D33	False	False	
+R84p114	recalc-R84.xlsx	Sheet1	B34	read	n	5910.0984883720748	=E33	=E33	False	False	
+R84p115	recalc-R84.xlsx	Sheet1	C34	read	n	26.595443197674335	=B34*$B$1	=B34*$B$1	False	False	
+R84p116	recalc-R84.xlsx	Sheet1	D34	read	n	727.20516641848337	=$B$4-C34	=$B$4-C34	False	False	
+R84p117	recalc-R84.xlsx	Sheet1	E34	read	n	5182.8933219535911	=B34-D34	=B34-D34	False	False	
+R84p118	recalc-R84.xlsx	Sheet1	B35	read	n	5182.8933219535911	=E34	=E34	False	False	
+R84p119	recalc-R84.xlsx	Sheet1	C35	read	n	23.32301994879116	=B35*$B$1	=B35*$B$1	False	False	
+R84p120	recalc-R84.xlsx	Sheet1	D35	read	n	730.47758966736649	=$B$4-C35	=$B$4-C35	False	False	
+R84p121	recalc-R84.xlsx	Sheet1	E35	read	n	4452.4157322862247	=B35-D35	=B35-D35	False	False	
+R84p122	recalc-R84.xlsx	Sheet1	B36	read	n	4452.4157322862247	=E35	=E35	False	False	
+R84p123	recalc-R84.xlsx	Sheet1	C36	read	n	20.035870795288009	=B36*$B$1	=B36*$B$1	False	False	
+R84p124	recalc-R84.xlsx	Sheet1	D36	read	n	733.76473882086964	=$B$4-C36	=$B$4-C36	False	False	
+R84p125	recalc-R84.xlsx	Sheet1	E36	read	n	3718.650993465355	=B36-D36	=B36-D36	False	False	
+R84p126	recalc-R84.xlsx	Sheet1	B37	read	n	3718.650993465355	=E36	=E36	False	False	
+R84p127	recalc-R84.xlsx	Sheet1	C37	read	n	16.733929470594095	=B37*$B$1	=B37*$B$1	False	False	
+R84p128	recalc-R84.xlsx	Sheet1	D37	read	n	737.06668014556351	=$B$4-C37	=$B$4-C37	False	False	
+R84p129	recalc-R84.xlsx	Sheet1	E37	read	n	2981.5843133197914	=B37-D37	=B37-D37	False	False	
+R84p130	recalc-R84.xlsx	Sheet1	B38	read	n	2981.5843133197914	=E37	=E37	False	False	
+R84p131	recalc-R84.xlsx	Sheet1	C38	read	n	13.41712940993906	=B38*$B$1	=B38*$B$1	False	False	
+R84p132	recalc-R84.xlsx	Sheet1	D38	read	n	740.38348020621856	=$B$4-C38	=$B$4-C38	False	False	
+R84p133	recalc-R84.xlsx	Sheet1	E38	read	n	2241.200833113573	=B38-D38	=B38-D38	False	False	
+R84p134	recalc-R84.xlsx	Sheet1	B39	read	n	2241.200833113573	=E38	=E38	False	False	
+R84p135	recalc-R84.xlsx	Sheet1	C39	read	n	10.085403749011078	=B39*$B$1	=B39*$B$1	False	False	
+R84p136	recalc-R84.xlsx	Sheet1	D39	read	n	743.71520586714655	=$B$4-C39	=$B$4-C39	False	False	
+R84p137	recalc-R84.xlsx	Sheet1	E39	read	n	1497.4856272464265	=B39-D39	=B39-D39	False	False	
+R84p138	recalc-R84.xlsx	Sheet1	B40	read	n	1497.4856272464265	=E39	=E39	False	False	
+R84p139	recalc-R84.xlsx	Sheet1	C40	read	n	6.7386853226089185	=B40*$B$1	=B40*$B$1	False	False	
+R84p140	recalc-R84.xlsx	Sheet1	D40	read	n	747.06192429354871	=$B$4-C40	=$B$4-C40	False	False	
+R84p141	recalc-R84.xlsx	Sheet1	E40	read	n	750.42370295287776	=B40-D40	=B40-D40	False	False	
+R84p142	recalc-R84.xlsx	Sheet1	B41	read	n	750.42370295287776	=E40	=E40	False	False	
+R84p143	recalc-R84.xlsx	Sheet1	C41	read	n	3.3769066632879499	=B41*$B$1	=B41*$B$1	False	False	
+R84p144	recalc-R84.xlsx	Sheet1	D41	read	n	750.42370295286969	=$B$4-C41	=$B$4-C41	False	False	
+R84p145	recalc-R84.xlsx	Sheet1	E41	read	n	8.0717654782347381E-12	=B41-D41	=B41-D41	False	False	
+R84q001	recalc-R84.xlsx	Sheet2	B6	read	n	25001	=B3	=B3	False	False	
+R84q002	recalc-R84.xlsx	Sheet2	C6	read	n	112.50449999999999	=B6*$B$1	=B6*$B$1	False	False	
+R84q003	recalc-R84.xlsx	Sheet2	D6	read	n	641.26595879780575	=$B$4-C6	=$B$4-C6	False	False	
+R84q004	recalc-R84.xlsx	Sheet2	E6	read	n	24359.734041202195	=B6-D6	=B6-D6	False	False	
+R84q005	recalc-R84.xlsx	Sheet2	B7	read	n	24359.734041202195	=E6	=E6	False	False	
+R84q006	recalc-R84.xlsx	Sheet2	C7	read	n	109.61880318540987	=B7*$B$1	=B7*$B$1	False	False	
+R84q007	recalc-R84.xlsx	Sheet2	D7	read	n	644.15165561239587	=$B$4-C7	=$B$4-C7	False	False	
+R84q008	recalc-R84.xlsx	Sheet2	E7	read	n	23715.582385589798	=B7-D7	=B7-D7	False	False	
+R84q009	recalc-R84.xlsx	Sheet2	B8	read	n	23715.582385589798	=E7	=E7	False	False	
+R84q010	recalc-R84.xlsx	Sheet2	C8	read	n	106.72012073515408	=B8*$B$1	=B8*$B$1	False	False	
+R84q011	recalc-R84.xlsx	Sheet2	D8	read	n	647.05033806265169	=$B$4-C8	=$B$4-C8	False	False	
+R84q012	recalc-R84.xlsx	Sheet2	E8	read	n	23068.532047527147	=B8-D8	=B8-D8	False	False	
+R84q013	recalc-R84.xlsx	Sheet2	B9	read	n	23068.532047527147	=E8	=E8	False	False	
+R84q014	recalc-R84.xlsx	Sheet2	C9	read	n	103.80839421387215	=B9*$B$1	=B9*$B$1	False	False	
+R84q015	recalc-R84.xlsx	Sheet2	D9	read	n	649.96206458393362	=$B$4-C9	=$B$4-C9	False	False	
+R84q016	recalc-R84.xlsx	Sheet2	E9	read	n	22418.569982943212	=B9-D9	=B9-D9	False	False	
+R84q017	recalc-R84.xlsx	Sheet2	B10	read	n	22418.569982943212	=E9	=E9	False	False	
+R84q018	recalc-R84.xlsx	Sheet2	C10	read	n	100.88356492324445	=B10*$B$1	=B10*$B$1	False	False	
+R84q019	recalc-R84.xlsx	Sheet2	D10	read	n	652.88689387456134	=$B$4-C10	=$B$4-C10	False	False	
+R84q020	recalc-R84.xlsx	Sheet2	E10	read	n	21765.683089068651	=B10-D10	=B10-D10	False	False	
+R84q021	recalc-R84.xlsx	Sheet2	B11	read	n	21765.683089068651	=E10	=E10	False	False	
+R84q022	recalc-R84.xlsx	Sheet2	C11	read	n	97.945573900808924	=B11*$B$1	=B11*$B$1	False	False	
+R84q023	recalc-R84.xlsx	Sheet2	D11	read	n	655.82488489699688	=$B$4-C11	=$B$4-C11	False	False	
+R84q024	recalc-R84.xlsx	Sheet2	E11	read	n	21109.858204171655	=B11-D11	=B11-D11	False	False	
+R84q025	recalc-R84.xlsx	Sheet2	B12	read	n	21109.858204171655	=E11	=E11	False	False	
+R84q026	recalc-R84.xlsx	Sheet2	C12	read	n	94.994361918772441	=B12*$B$1	=B12*$B$1	False	False	
+R84q027	recalc-R84.xlsx	Sheet2	D12	read	n	658.77609687903328	=$B$4-C12	=$B$4-C12	False	False	
+R84q028	recalc-R84.xlsx	Sheet2	E12	read	n	20451.082107292623	=B12-D12	=B12-D12	False	False	
+R84q029	recalc-R84.xlsx	Sheet2	B13	read	n	20451.082107292623	=E12	=E12	False	False	
+R84q030	recalc-R84.xlsx	Sheet2	C13	read	n	92.029869482816792	=B13*$B$1	=B13*$B$1	False	False	
+R84q031	recalc-R84.xlsx	Sheet2	D13	read	n	661.74058931498894	=$B$4-C13	=$B$4-C13	False	False	
+R84q032	recalc-R84.xlsx	Sheet2	E13	read	n	19789.341517977635	=B13-D13	=B13-D13	False	False	
+R84q033	recalc-R84.xlsx	Sheet2	B14	read	n	19789.341517977635	=E13	=E13	False	False	
+R84q034	recalc-R84.xlsx	Sheet2	C14	read	n	89.052036830899354	=B14*$B$1	=B14*$B$1	False	False	
+R84q035	recalc-R84.xlsx	Sheet2	D14	read	n	664.71842196690636	=$B$4-C14	=$B$4-C14	False	False	
+R84q036	recalc-R84.xlsx	Sheet2	E14	read	n	19124.623096010728	=B14-D14	=B14-D14	False	False	
+R84q037	recalc-R84.xlsx	Sheet2	B15	read	n	19124.623096010728	=E14	=E14	False	False	
+R84q038	recalc-R84.xlsx	Sheet2	C15	read	n	86.060803932048273	=B15*$B$1	=B15*$B$1	False	False	
+R84q039	recalc-R84.xlsx	Sheet2	D15	read	n	667.70965486575744	=$B$4-C15	=$B$4-C15	False	False	
+R84q040	recalc-R84.xlsx	Sheet2	E15	read	n	18456.91344114497	=B15-D15	=B15-D15	False	False	
+R84q041	recalc-R84.xlsx	Sheet2	B16	read	n	18456.91344114497	=E15	=E15	False	False	
+R84q042	recalc-R84.xlsx	Sheet2	C16	read	n	83.05611048515236	=B16*$B$1	=B16*$B$1	False	False	
+R84q043	recalc-R84.xlsx	Sheet2	D16	read	n	670.71434831265344	=$B$4-C16	=$B$4-C16	False	False	
+R84q044	recalc-R84.xlsx	Sheet2	E16	read	n	17786.199092832318	=B16-D16	=B16-D16	False	False	
+R84q045	recalc-R84.xlsx	Sheet2	B17	read	n	17786.199092832318	=E16	=E16	False	False	
+R84q046	recalc-R84.xlsx	Sheet2	C17	read	n	80.037895917745416	=B17*$B$1	=B17*$B$1	False	False	
+R84q047	recalc-R84.xlsx	Sheet2	D17	read	n	673.7325628800603	=$B$4-C17	=$B$4-C17	False	False	
+R84q048	recalc-R84.xlsx	Sheet2	E17	read	n	17112.466529952257	=B17-D17	=B17-D17	False	False	
+R84q049	recalc-R84.xlsx	Sheet2	B18	read	n	17112.466529952257	=E17	=E17	False	False	
+R84q050	recalc-R84.xlsx	Sheet2	C18	read	n	77.006099384785145	=B18*$B$1	=B18*$B$1	False	False	
+R84q051	recalc-R84.xlsx	Sheet2	D18	read	n	676.76435941302066	=$B$4-C18	=$B$4-C18	False	False	
+R84q052	recalc-R84.xlsx	Sheet2	E18	read	n	16435.702170539236	=B18-D18	=B18-D18	False	False	
+R84q053	recalc-R84.xlsx	Sheet2	B19	read	n	16435.702170539236	=E18	=E18	False	False	
+R84q054	recalc-R84.xlsx	Sheet2	C19	read	n	73.960659767426563	=B19*$B$1	=B19*$B$1	False	False	
+R84q055	recalc-R84.xlsx	Sheet2	D19	read	n	679.80979903037917	=$B$4-C19	=$B$4-C19	False	False	
+R84q056	recalc-R84.xlsx	Sheet2	E19	read	n	15755.892371508857	=B19-D19	=B19-D19	False	False	
+R84q057	recalc-R84.xlsx	Sheet2	B20	read	n	15755.892371508857	=E19	=E19	False	False	
+R84q058	recalc-R84.xlsx	Sheet2	C20	read	n	70.901515671789852	=B20*$B$1	=B20*$B$1	False	False	
+R84q059	recalc-R84.xlsx	Sheet2	D20	read	n	682.86894312601589	=$B$4-C20	=$B$4-C20	False	False	
+R84q060	recalc-R84.xlsx	Sheet2	E20	read	n	15073.023428382841	=B20-D20	=B20-D20	False	False	
+R84q061	recalc-R84.xlsx	Sheet2	B21	read	n	15073.023428382841	=E20	=E20	False	False	
+R84q062	recalc-R84.xlsx	Sheet2	C21	read	n	67.828605427722778	=B21*$B$1	=B21*$B$1	False	False	
+R84q063	recalc-R84.xlsx	Sheet2	D21	read	n	685.94185337008298	=$B$4-C21	=$B$4-C21	False	False	
+R84q064	recalc-R84.xlsx	Sheet2	E21	read	n	14387.081575012759	=B21-D21	=B21-D21	False	False	
+R84q065	recalc-R84.xlsx	Sheet2	B22	read	n	14387.081575012759	=E21	=E21	False	False	
+R84q066	recalc-R84.xlsx	Sheet2	C22	read	n	64.741867087557409	=B22*$B$1	=B22*$B$1	False	False	
+R84q067	recalc-R84.xlsx	Sheet2	D22	read	n	689.02859171024829	=$B$4-C22	=$B$4-C22	False	False	
+R84q068	recalc-R84.xlsx	Sheet2	E22	read	n	13698.05298330251	=B22-D22	=B22-D22	False	False	
+R84q069	recalc-R84.xlsx	Sheet2	B23	read	n	13698.05298330251	=E22	=E22	False	False	
+R84q070	recalc-R84.xlsx	Sheet2	C23	read	n	61.641238424861292	=B23*$B$1	=B23*$B$1	False	False	
+R84q071	recalc-R84.xlsx	Sheet2	D23	read	n	692.12922037294447	=$B$4-C23	=$B$4-C23	False	False	
+R84q072	recalc-R84.xlsx	Sheet2	E23	read	n	13005.923762929566	=B23-D23	=B23-D23	False	False	
+R84q073	recalc-R84.xlsx	Sheet2	B24	read	n	13005.923762929566	=E23	=E23	False	False	
+R84q074	recalc-R84.xlsx	Sheet2	C24	read	n	58.526656933183041	=B24*$B$1	=B24*$B$1	False	False	
+R84q075	recalc-R84.xlsx	Sheet2	D24	read	n	695.2438018646227	=$B$4-C24	=$B$4-C24	False	False	
+R84q076	recalc-R84.xlsx	Sheet2	E24	read	n	12310.679961064943	=B24-D24	=B24-D24	False	False	
+R84q077	recalc-R84.xlsx	Sheet2	B25	read	n	12310.679961064943	=E24	=E24	False	False	
+R84q078	recalc-R84.xlsx	Sheet2	C25	read	n	55.398059824792242	=B25*$B$1	=B25*$B$1	False	False	
+R84q079	recalc-R84.xlsx	Sheet2	D25	read	n	698.37239897301356	=$B$4-C25	=$B$4-C25	False	False	
+R84q080	recalc-R84.xlsx	Sheet2	E25	read	n	11612.30756209193	=B25-D25	=B25-D25	False	False	
+R84q081	recalc-R84.xlsx	Sheet2	B26	read	n	11612.30756209193	=E25	=E25	False	False	
+R84q082	recalc-R84.xlsx	Sheet2	C26	read	n	52.255384029413683	=B26*$B$1	=B26*$B$1	False	False	
+R84q083	recalc-R84.xlsx	Sheet2	D26	read	n	701.51507476839208	=$B$4-C26	=$B$4-C26	False	False	
+R84q084	recalc-R84.xlsx	Sheet2	E26	read	n	10910.792487323537	=B26-D26	=B26-D26	False	False	
+R84q085	recalc-R84.xlsx	Sheet2	B27	read	n	10910.792487323537	=E26	=E26	False	False	
+R84q086	recalc-R84.xlsx	Sheet2	C27	read	n	49.098566192955914	=B27*$B$1	=B27*$B$1	False	False	
+R84q087	recalc-R84.xlsx	Sheet2	D27	read	n	704.67189260484986	=$B$4-C27	=$B$4-C27	False	False	
+R84q088	recalc-R84.xlsx	Sheet2	E27	read	n	10206.120594718686	=B27-D27	=B27-D27	False	False	
+R84q089	recalc-R84.xlsx	Sheet2	B28	read	n	10206.120594718686	=E27	=E27	False	False	
+R84q090	recalc-R84.xlsx	Sheet2	C28	read	n	45.927542676234083	=B28*$B$1	=B28*$B$1	False	False	
+R84q091	recalc-R84.xlsx	Sheet2	D28	read	n	707.84291612157165	=$B$4-C28	=$B$4-C28	False	False	
+R84q092	recalc-R84.xlsx	Sheet2	E28	read	n	9498.2776785971146	=B28-D28	=B28-D28	False	False	
+R84q093	recalc-R84.xlsx	Sheet2	B29	read	n	9498.2776785971146	=E28	=E28	False	False	
+R84q094	recalc-R84.xlsx	Sheet2	C29	read	n	42.74224955368701	=B29*$B$1	=B29*$B$1	False	False	
+R84q095	recalc-R84.xlsx	Sheet2	D29	read	n	711.02820924411878	=$B$4-C29	=$B$4-C29	False	False	
+R84q096	recalc-R84.xlsx	Sheet2	E29	read	n	8787.2494693529952	=B29-D29	=B29-D29	False	False	
+R84q097	recalc-R84.xlsx	Sheet2	B30	read	n	8787.2494693529952	=E29	=E29	False	False	
+R84q098	recalc-R84.xlsx	Sheet2	C30	read	n	39.542622612088472	=B30*$B$1	=B30*$B$1	False	False	
+R84q099	recalc-R84.xlsx	Sheet2	D30	read	n	714.22783618571725	=$B$4-C30	=$B$4-C30	False	False	
+R84q100	recalc-R84.xlsx	Sheet2	E30	read	n	8073.0216331672782	=B30-D30	=B30-D30	False	False	
+R84q101	recalc-R84.xlsx	Sheet2	B31	read	n	8073.0216331672782	=E30	=E30	False	False	
+R84q102	recalc-R84.xlsx	Sheet2	C31	read	n	36.328597349252746	=B31*$B$1	=B31*$B$1	False	False	
+R84q103	recalc-R84.xlsx	Sheet2	D31	read	n	717.44186144855303	=$B$4-C31	=$B$4-C31	False	False	
+R84q104	recalc-R84.xlsx	Sheet2	E31	read	n	7355.5797717187252	=B31-D31	=B31-D31	False	False	
+R84q105	recalc-R84.xlsx	Sheet2	B32	read	n	7355.5797717187252	=E31	=E31	False	False	
+R84q106	recalc-R84.xlsx	Sheet2	C32	read	n	33.100108972734262	=B32*$B$1	=B32*$B$1	False	False	
+R84q107	recalc-R84.xlsx	Sheet2	D32	read	n	720.67034982507153	=$B$4-C32	=$B$4-C32	False	False	
+R84q108	recalc-R84.xlsx	Sheet2	E32	read	n	6634.9094218936534	=B32-D32	=B32-D32	False	False	
+R84q109	recalc-R84.xlsx	Sheet2	B33	read	n	6634.9094218936534	=E32	=E32	False	False	
+R84q110	recalc-R84.xlsx	Sheet2	C33	read	n	29.857092398521438	=B33*$B$1	=B33*$B$1	False	False	
+R84q111	recalc-R84.xlsx	Sheet2	D33	read	n	723.91336639928431	=$B$4-C33	=$B$4-C33	False	False	
+R84q112	recalc-R84.xlsx	Sheet2	E33	read	n	5910.9960554943691	=B33-D33	=B33-D33	False	False	
+R84q113	recalc-R84.xlsx	Sheet2	B34	read	n	5910.9960554943691	=E33	=E33	False	False	
+R84q114	recalc-R84.xlsx	Sheet2	C34	read	n	26.599482249724659	=B34*$B$1	=B34*$B$1	False	False	
+R84q115	recalc-R84.xlsx	Sheet2	D34	read	n	727.17097654808106	=$B$4-C34	=$B$4-C34	False	False	
+R84q116	recalc-R84.xlsx	Sheet2	E34	read	n	5183.8250789462882	=B34-D34	=B34-D34	False	False	
+R84q117	recalc-R84.xlsx	Sheet2	B35	read	n	5183.8250789462882	=E34	=E34	False	False	
+R84q118	recalc-R84.xlsx	Sheet2	C35	read	n	23.327212855258296	=B35*$B$1	=B35*$B$1	False	False	
+R84q119	recalc-R84.xlsx	Sheet2	D35	read	n	730.44324594254749	=$B$4-C35	=$B$4-C35	False	False	
+R84q120	recalc-R84.xlsx	Sheet2	E35	read	n	4453.3818330037411	=B35-D35	=B35-D35	False	False	
+R84q121	recalc-R84.xlsx	Sheet2	B36	read	n	4453.3818330037411	=E35	=E35	False	False	
+R84q122	recalc-R84.xlsx	Sheet2	C36	read	n	20.040218248516833	=B36*$B$1	=B36*$B$1	False	False	
+R84q123	recalc-R84.xlsx	Sheet2	D36	read	n	733.73024054928896	=$B$4-C36	=$B$4-C36	False	False	
+R84q124	recalc-R84.xlsx	Sheet2	E36	read	n	3719.6515924544519	=B36-D36	=B36-D36	False	False	
+R84q125	recalc-R84.xlsx	Sheet2	B37	read	n	3719.6515924544519	=E36	=E36	False	False	
+R84q126	recalc-R84.xlsx	Sheet2	C37	read	n	16.738432166045033	=B37*$B$1	=B37*$B$1	False	False	
+R84q127	recalc-R84.xlsx	Sheet2	D37	read	n	737.03202663176069	=$B$4-C37	=$B$4-C37	False	False	
+R84q128	recalc-R84.xlsx	Sheet2	E37	read	n	2982.6195658226911	=B37-D37	=B37-D37	False	False	
+R84q129	recalc-R84.xlsx	Sheet2	B38	read	n	2982.6195658226911	=E37	=E37	False	False	
+R84q130	recalc-R84.xlsx	Sheet2	C38	read	n	13.421788046202108	=B38*$B$1	=B38*$B$1	False	False	
+R84q131	recalc-R84.xlsx	Sheet2	D38	read	n	740.34867075160366	=$B$4-C38	=$B$4-C38	False	False	
+R84q132	recalc-R84.xlsx	Sheet2	E38	read	n	2242.2708950710876	=B38-D38	=B38-D38	False	False	
+R84q133	recalc-R84.xlsx	Sheet2	B39	read	n	2242.2708950710876	=E38	=E38	False	False	
+R84q134	recalc-R84.xlsx	Sheet2	C39	read	n	10.090219027819893	=B39*$B$1	=B39*$B$1	False	False	
+R84q135	recalc-R84.xlsx	Sheet2	D39	read	n	743.68023976998586	=$B$4-C39	=$B$4-C39	False	False	
+R84q136	recalc-R84.xlsx	Sheet2	E39	read	n	1498.5906553011018	=B39-D39	=B39-D39	False	False	
+R84q137	recalc-R84.xlsx	Sheet2	B40	read	n	1498.5906553011018	=E39	=E39	False	False	
+R84q138	recalc-R84.xlsx	Sheet2	C40	read	n	6.743657948854958	=B40*$B$1	=B40*$B$1	False	False	
+R84q139	recalc-R84.xlsx	Sheet2	D40	read	n	747.02680084895076	=$B$4-C40	=$B$4-C40	False	False	
+R84q140	recalc-R84.xlsx	Sheet2	E40	read	n	751.56385445215108	=B40-D40	=B40-D40	False	False	
+R84q141	recalc-R84.xlsx	Sheet2	B41	read	n	751.56385445215108	=E40	=E40	False	False	
+R84q142	recalc-R84.xlsx	Sheet2	C41	read	n	3.3820373450346795	=B41*$B$1	=B41*$B$1	False	False	
+R84q143	recalc-R84.xlsx	Sheet2	D41	read	n	750.38842145277113	=$B$4-C41	=$B$4-C41	False	False	
+R84q144	recalc-R84.xlsx	Sheet2	E41	read	n	1.1754329993799502	=B41-D41	=B41-D41	False	False	
+R85a	recalc-R84.xlsx	Sheet3	E2	read	n	5.5511151231257827E-17	=0.1+0.2-0.3	=0.1+0.2-0.3	False	False	
+R85b	recalc-R84.xlsx	Sheet3	E3	read	n	5.5511151231257827E-17	=(0.1+0.2)-0.3	=(0.1+0.2)-0.3	False	False	
+R85c	recalc-R84.xlsx	Sheet3	E4	read	n	2.7755575615628914E-17	=0.1+(0.2-0.3)	=0.1+(0.2-0.3)	False	False	
+R85d	recalc-R84.xlsx	Sheet3	E5	read	n	-5.5511151231257827E-17	=0.3-(0.1+0.2)	=0.3-(0.1+0.2)	False	False	
+R85e	recalc-R84.xlsx	Sheet3	E6	read	n	-2.7755575615628914E-17	=0.3-0.1-0.2	=0.3-0.1-0.2	False	False	
+R85f	recalc-R84.xlsx	Sheet3	E7	read	n	-2.7755575615628914E-17	=1-0.9-0.1	=1-0.9-0.1	False	False	
+R85g	recalc-R84.xlsx	Sheet3	E8	read	n	8.3266726846886741E-17	=1.1-1-0.1	=1.1-1-0.1	False	False	
+R85h	recalc-R84.xlsx	Sheet3	E9	read	n	-1.1102230246251565E-16	=0.7+0.1-0.8	=0.7+0.1-0.8	False	False	
+R85i	recalc-R84.xlsx	Sheet3	E10	read	n	-5.6898930012039273E-15	=100.1-100-0.1	=100.1-100-0.1	False	False	
+R85j	recalc-R84.xlsx	Sheet3	E11	read	n	5.5511151231257827E-17	=A1+B1-C1	=A1+B1-C1	False	False	
+R85k	recalc-R84.xlsx	Sheet3	E12	read	n	5.5511151231257827E-17	=(A1+B1)-C1	=(A1+B1)-C1	False	False	
+R85l	recalc-R84.xlsx	Sheet3	E13	read	n	2.7755575615628914E-17	=A1+(B1-C1)	=A1+(B1-C1)	False	False	
+R85m	recalc-R84.xlsx	Sheet3	E14	read	n	-2.7755575615628914E-17	=C1-A1-B1	=C1-A1-B1	False	False	
+R85n	recalc-R84.xlsx	Sheet3	E15	read	n	-5.5511151231257827E-17	=C1-(A1+B1)	=C1-(A1+B1)	False	False	
+F06t001	probe-F06t001.xlsx	F06 t-ev	Z1	read	n	3	=ROUND(2.5,0)	=ROUND(2.5,0)	False	False	
+F06t002	probe-F06t002.xlsx	F06 t-ev	Z2	read	n	-3	=ROUND(-2.5,0)	=ROUND(-2.5,0)	False	False	
+F06t003	probe-F06t003.xlsx	F06 t-ev	Z3	read	n	2	=ROUND(2.4,0)	=ROUND(2.4,0)	False	False	
+F06t004	probe-F06t004.xlsx	F06 t-ev	Z4	read	n	1.01	=ROUND(1.005,2)	=ROUND(1.005,2)	False	False	
+F06t005	probe-F06t005.xlsx	F06 t-ev	Z5	read	n	2.6800000000000002	=ROUND(2.675,2)	=ROUND(2.675,2)	False	False	
+F06t006	probe-F06t006.xlsx	F06 t-ev	Z6	read	n	-2.6800000000000002	=ROUND(-2.675,2)	=ROUND(-2.675,2)	False	False	
+F06t007	probe-F06t007.xlsx	F06 t-ev	Z7	read	n	1234.5999999999999	=ROUND(1234.5678,1)	=ROUND(1234.5678,1)	False	False	
+F06t008	probe-F06t008.xlsx	F06 t-ev	Z8	read	n	1300	=ROUND(1250,-2)	=ROUND(1250,-2)	False	False	
+F06t009	probe-F06t009.xlsx	F06 t-ev	Z9	read	n	1200	=ROUND(1249,-2)	=ROUND(1249,-2)	False	False	
+F06t010	probe-F06t010.xlsx	F06 t-ev	Z10	read	n	-1300	=ROUND(-1250,-2)	=ROUND(-1250,-2)	False	False	
+F06t011	probe-F06t011.xlsx	F06 t-ev	Z11	read	n	0	=ROUND(4,-1)	=ROUND(4,-1)	False	False	
+F06t012	probe-F06t012.xlsx	F06 t-ev	Z12	read	n	10	=ROUND(5,-1)	=ROUND(5,-1)	False	False	
+F06t013	probe-F06t013.xlsx	F06 t-ev	Z13	read	n	0	=ROUND(9.99,-3)	=ROUND(9.99,-3)	False	False	
+F06t014	probe-F06t014.xlsx	F06 t-ev	Z14	read	n	1000	=ROUND(950,-3)	=ROUND(950,-3)	False	False	
+F06t015	probe-F06t015.xlsx	F06 t-ev	Z15	read	n	1.3	=ROUND(1.25,1.9)	=ROUND(1.25,1.9)	False	False	
+F06t016	probe-F06t016.xlsx	F06 t-ev	Z16	read	n	130	=ROUND(125,-1.9)	=ROUND(125,-1.9)	False	False	
+F06t017	probe-F06t017.xlsx	F06 t-ev	Z17	read	n	0.33333333333333331	=ROUND(1/3,20)	=ROUND(1/3,20)	False	False	
+F06t018	probe-F06t018.xlsx	F06 t-ev	Z18	read	n	0.33333333333333331	=ROUND(1/3,10000000000)	=ROUND(1/3,10000000000)	False	False	
+F06t019	probe-F06t019.xlsx	F06 t-ev	Z19	read	n	0	=ROUND(123,-10000000000)	=ROUND(123,-10000000000)	False	False	
+F06t020	probe-F06t020.xlsx	F06 t-ev	Z20	read	n	0	=ROUND(0,2)	=ROUND(0,2)	False	False	
+F06t021	probe-F06t021.xlsx	F06 t-ev	Z21	read	e	#VALUE!	=ROUND("x",2)	=ROUND("x",2)	False	False	
+F06t022	probe-F06t022.xlsx	F06 t-ev	Z22	read	e	#N/A	=ROUND(#N/A,#DIV/0!)	=ROUND(#N/A,#DIV/0!)	False	False	
+F06t023	probe-F06t023.xlsx	F06 t-ev	Z23	read	n	2	=ROUND(1.5,)	=ROUND(1.5,)	False	False	
+F06t024	probe-F06t024.xlsx	F06 t-ev	Z24	read	e	#NUM!	#NUM!	#NUM!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+F12x001	probe-F12x001.xlsx	F12 t-aggregate	B2	read	e	#N/A	=NA()	=NA()	False	False	
+F12t002	probe-F12t002.xlsx	F12 t-aggregate	Z1	read	n	1	=RANK(5,C1:C4)	=RANK(5,C1:C4)	False	False	
+F12t003	probe-F12t003.xlsx	F12 t-aggregate	Z2	read	n	3	=RANK(3,C1:C4)	=RANK(3,C1:C4)	False	False	
+F12t004	probe-F12t004.xlsx	F12 t-aggregate	Z3	read	n	4	=RANK(1,C1:C4)	=RANK(1,C1:C4)	False	False	
+F12t005	probe-F12t005.xlsx	F12 t-aggregate	Z4	read	n	1	=RANK(1,C1:C4,1)	=RANK(1,C1:C4,1)	False	False	
+F12t006	probe-F12t006.xlsx	F12 t-aggregate	Z5	read	n	3	=RANK(5,C1:C4,1)	=RANK(5,C1:C4,1)	False	False	
+F12t007	probe-F12t007.xlsx	F12 t-aggregate	Z6	read	n	2	=RANK(3,C1:C4,-1)	=RANK(3,C1:C4,-1)	False	False	
+F12t008	probe-F12t008.xlsx	F12 t-aggregate	Z7	read	e	#N/A	=RANK(4,C1:C4)	=RANK(4,C1:C4)	False	False	
+F12t009	probe-F12t009.xlsx	F12 t-aggregate	Z8	read	n	3	=RANK("3",C1:C4)	=RANK("3",C1:C4)	False	False	
+F12t010	probe-F12t010.xlsx	F12 t-aggregate	Z9	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+F12t011	probe-F12t011.xlsx	F12 t-aggregate	Z10	read	e	#N/A	=RANK(10,B1:B3)	=RANK(10,B1:B3)	False	False	
+F12t012	probe-F12t012.xlsx	F12 t-aggregate	Z11	read	e	#DIV/0!	=RANK(#DIV/0!,C1:C4)	=RANK(#DIV/0!,C1:C4)	False	False	
+F14x001	probe-F14x001.xlsx	F14 t-criteria	C1	read	e	#N/A	=NA()	=NA()	False	False	
+F14t002	probe-F14t002.xlsx	F14 t-criteria	Z1	read	n	2	=COUNTIF(A1:A8,2)	=COUNTIF(A1:A8,2)	False	False	
+F14t003	probe-F14t003.xlsx	F14 t-criteria	Z2	read	n	2	=COUNTIF(A1:A8,"=2")	=COUNTIF(A1:A8,"=2")	False	False	
+F14t004	probe-F14t004.xlsx	F14 t-criteria	Z3	read	n	1	=COUNTIF(A1:A8,"<2")	=COUNTIF(A1:A8,"<2")	False	False	
+F14t005	probe-F14t005.xlsx	F14 t-criteria	Z4	read	n	2	=COUNTIF(A1:A8,"<=2")	=COUNTIF(A1:A8,"<=2")	False	False	
+F14t006	probe-F14t006.xlsx	F14 t-criteria	Z5	read	n	0	=COUNTIF(A1:A8,">2")	=COUNTIF(A1:A8,">2")	False	False	
+F14t007	probe-F14t007.xlsx	F14 t-criteria	Z6	read	n	1	=COUNTIF(A1:A8,">=2")	=COUNTIF(A1:A8,">=2")	False	False	
+F14t008	probe-F14t008.xlsx	F14 t-criteria	Z7	read	n	2	=COUNTIF(A1:A8,">=1")	=COUNTIF(A1:A8,">=1")	False	False	
+F14t009	probe-F14t009.xlsx	F14 t-criteria	Z8	read	n	2	=COUNTIF(A1:A8,">0.999")	=COUNTIF(A1:A8,">0.999")	False	False	
+F14t010	probe-F14t010.xlsx	F14 t-criteria	Z9	read	n	1	=COUNTIF(A1:A8,"<1.001")	=COUNTIF(A1:A8,"<1.001")	False	False	
+F14t011	probe-F14t011.xlsx	F14 t-criteria	Z10	read	n	1	=COUNTIF(A1:A8,">1.999")	=COUNTIF(A1:A8,">1.999")	False	False	
+F14t012	probe-F14t012.xlsx	F14 t-criteria	Z11	read	n	2	=COUNTIF(A1:A8,"<2.001")	=COUNTIF(A1:A8,"<2.001")	False	False	
+F14t013	probe-F14t013.xlsx	F14 t-criteria	Z12	read	n	6	=COUNTIF(A1:A8,"<>2")	=COUNTIF(A1:A8,"<>2")	False	False	
+F14t014	probe-F14t014.xlsx	F14 t-criteria	Z13	read	n	0	=COUNTIF(A1:A8,1.5)	=COUNTIF(A1:A8,1.5)	False	False	
+F14t015	probe-F14t015.xlsx	F14 t-criteria	Z14	read	n	1	=COUNTIF(A1:A8,"apple")	=COUNTIF(A1:A8,"apple")	False	False	
+F14t016	probe-F14t016.xlsx	F14 t-criteria	Z15	read	n	1	=COUNTIF(A1:A8,"APPLE")	=COUNTIF(A1:A8,"APPLE")	False	False	
+F14t017	probe-F14t017.xlsx	F14 t-criteria	Z16	read	n	1	=COUNTIF(A1:A8,"=banana")	=COUNTIF(A1:A8,"=banana")	False	False	
+F14t018	probe-F14t018.xlsx	F14 t-criteria	Z17	read	n	7	=COUNTIF(A1:A8,"<>apple")	=COUNTIF(A1:A8,"<>apple")	False	False	
+F14t019	probe-F14t019.xlsx	F14 t-criteria	Z18	read	n	3	=COUNTIF(A1:A8,"<b")	=COUNTIF(A1:A8,"<b")	False	False	
+F14t020	probe-F14t020.xlsx	F14 t-criteria	Z19	read	n	2	=COUNTIF(A1:A8,">=apple")	=COUNTIF(A1:A8,">=apple")	False	False	
+F14t021	probe-F14t021.xlsx	F14 t-criteria	Z20	read	n	1	=COUNTIF(A1:A8,">apple")	=COUNTIF(A1:A8,">apple")	False	False	
+F14t022	probe-F14t022.xlsx	F14 t-criteria	Z21	read	n	2	=COUNTIF(A1:A8,"<apple")	=COUNTIF(A1:A8,"<apple")	False	False	
+F14t023	probe-F14t023.xlsx	F14 t-criteria	Z22	read	n	1	=COUNTIF(A1:A8,"TRUE")	=COUNTIF(A1:A8,"TRUE")	False	False	
+F14t024	probe-F14t024.xlsx	F14 t-criteria	Z23	read	n	1	=COUNTIF(A1:A8,TRUE)	=COUNTIF(A1:A8,TRUE)	False	False	
+F14t025	probe-F14t025.xlsx	F14 t-criteria	Z24	read	n	7	=COUNTIF(A1:A8,"<>true")	=COUNTIF(A1:A8,"<>true")	False	False	
+F14t026	probe-F14t026.xlsx	F14 t-criteria	Z25	read	n	1	=COUNTIF(C1:C2,"#N/A")	=COUNTIF(C1:C2,"#N/A")	False	False	
+F14t027	probe-F14t027.xlsx	F14 t-criteria	Z26	read	n	1	=COUNTIF(C1:C2,NA())	=COUNTIF(C1:C2,NA())	False	False	
+F14t028	probe-F14t028.xlsx	F14 t-criteria	Z27	read	n	1	=COUNTIF(C1:C2,"<>#N/A")	=COUNTIF(C1:C2,"<>#N/A")	False	False	
+F14t029	probe-F14t029.xlsx	F14 t-criteria	Z28	read	n	1	=COUNTIF(C1:C2,">0")	=COUNTIF(C1:C2,">0")	False	False	
+F14t030	probe-F14t030.xlsx	F14 t-criteria	Z29	read	n	1	=COUNTIF(A1:A8,"a*")	=COUNTIF(A1:A8,"a*")	False	False	
+F14t031	probe-F14t031.xlsx	F14 t-criteria	Z30	read	n	2	=COUNTIF(A1:A8,"*a*")	=COUNTIF(A1:A8,"*a*")	False	False	
+F14t032	probe-F14t032.xlsx	F14 t-criteria	Z31	read	n	1	=COUNTIF(A1:A8,"?pple")	=COUNTIF(A1:A8,"?pple")	False	False	
+F14t033	probe-F14t033.xlsx	F14 t-criteria	Z32	read	n	0	=COUNTIF(A1:A8,"??pple")	=COUNTIF(A1:A8,"??pple")	False	False	
+F14t034	probe-F14t034.xlsx	F14 t-criteria	Z33	read	n	1	=COUNTIF(A1:A8,"b*a")	=COUNTIF(A1:A8,"b*a")	False	False	
+F14t035	probe-F14t035.xlsx	F14 t-criteria	Z34	read	n	4	=COUNTIF(A1:A8,"*")	=COUNTIF(A1:A8,"*")	False	False	
+F14t036	probe-F14t036.xlsx	F14 t-criteria	Z35	read	n	7	=COUNTIF(A1:A8,"<>a*")	=COUNTIF(A1:A8,"<>a*")	False	False	
+F14t037	probe-F14t037.xlsx	F14 t-criteria	Z36	read	n	2	=COUNTIF(A1:A8,"")	=COUNTIF(A1:A8,"")	False	False	
+F14t038	probe-F14t038.xlsx	F14 t-criteria	Z37	read	n	1	=COUNTIF(A1:A8,"=")	=COUNTIF(A1:A8,"=")	False	False	
+F14t039	probe-F14t039.xlsx	F14 t-criteria	Z38	read	n	7	=COUNTIF(A1:A8,"<>")	=COUNTIF(A1:A8,"<>")	False	False	
+F14t040	probe-F14t040.xlsx	F14 t-criteria	Z39	read	n	0	=COUNTIF(B1:B8,A7)	=COUNTIF(B1:B8,A7)	False	False	
+F14t041	probe-F14t041.xlsx	F14 t-criteria	Z40	read	n	14	=COUNTIF(A1:A20,"")	=COUNTIF(A1:A20,"")	False	False	
+F14t042	probe-F14t042.xlsx	F14 t-criteria	Z41	read	n	18	=COUNTIF(A1:A20,"<>2")	=COUNTIF(A1:A20,"<>2")	False	False	
+F14t043	probe-F14t043.xlsx	F14 t-criteria	Z42	read	n	1048569	=COUNTIF(A:A,"=")	=COUNTIF(A:A,"=")	False	False	
+F14t044	probe-F14t044.xlsx	F14 t-criteria	Z43	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+F18t001	probe-F18t001.xlsx	F18 t-lookup	Z1	read	s	c	=OFFSET(A1,2,1)	=OFFSET(A1,2,1)	False	False	
+F18t002	probe-F18t002.xlsx	F18 t-lookup	Z2	read	n	10	=OFFSET(A1,0,0)	=OFFSET(A1,0,0)	False	False	
+F18t003	probe-F18t003.xlsx	F18 t-lookup	Z3	read	n	90	=SUM(OFFSET(A1,1,0,3))	=SUM(OFFSET(A1,1,0,3))	False	False	
+F18t004	probe-F18t004.xlsx	F18 t-lookup	Z4	read	n	90	=SUM(OFFSET(A1,1,0,3,1))	=SUM(OFFSET(A1,1,0,3,1))	False	False	
+F18t005	probe-F18t005.xlsx	F18 t-lookup	Z5	read	n	50	=SUM(OFFSET(A1:A2,1,0))	=SUM(OFFSET(A1:A2,1,0))	False	False	
+F18t006	probe-F18t006.xlsx	F18 t-lookup	Z6	read	n	30	=SUM(OFFSET(A1:A2,0,0,,1))	=SUM(OFFSET(A1:A2,0,0,,1))	False	False	
+F18t007	probe-F18t007.xlsx	F18 t-lookup	Z7	read	n	4	=ROW(OFFSET(A1,3,0))	=ROW(OFFSET(A1,3,0))	False	False	
+F18t008	probe-F18t008.xlsx	F18 t-lookup	Z8	read	n	50	=SUM(OFFSET(A5,0,0,-1))	=SUM(OFFSET(A5,0,0,-1))	False	False	
+F18t009	probe-F18t009.xlsx	F18 t-lookup	Z9	read	e	#REF!	=OFFSET(A5,0,0,0)	=@OFFSET(A5,0,0,0)	False	False	
+F18t010	probe-F18t010.xlsx	F18 t-lookup	Z10	read	n	50	=SUM(OFFSET(A5,0,0,1))	=SUM(OFFSET(A5,0,0,1))	False	False	
+F18t011	probe-F18t011.xlsx	F18 t-lookup	Z11	read	n	120	=SUM(OFFSET(A5,0,0,-3))	=SUM(OFFSET(A5,0,0,-3))	False	False	
+F18t012	probe-F18t012.xlsx	F18 t-lookup	Z12	read	n	60	=SUM(OFFSET(A3,0,0,-3))	=SUM(OFFSET(A3,0,0,-3))	False	False	
+F18t013	probe-F18t013.xlsx	F18 t-lookup	Z13	read	e	#REF!	=OFFSET(A3,0,0,-4)	=@OFFSET(A3,0,0,-4)	False	False	
+F18t014	probe-F18t014.xlsx	F18 t-lookup	Z14	read	e	#REF!	=OFFSET(A1,0,0,1,0)	=@OFFSET(A1,0,0,1,0)	False	False	
+F18t015	probe-F18t015.xlsx	F18 t-lookup	Z15	read	n	10	=SUM(OFFSET(B1,0,0,1,-2))	=SUM(OFFSET(B1,0,0,1,-2))	False	False	
+F18t016	probe-F18t016.xlsx	F18 t-lookup	Z16	read	e	#REF!	=OFFSET(B1,0,0,1,-3)	=@OFFSET(B1,0,0,1,-3)	False	False	
+F18t017	probe-F18t017.xlsx	F18 t-lookup	Z17	read	n	10	=OFFSET(A2,-1,0)	=OFFSET(A2,-1,0)	False	False	
+F18t018	probe-F18t018.xlsx	F18 t-lookup	Z18	read	e	#REF!	=OFFSET(A1,-1,0)	=OFFSET(A1,-1,0)	False	False	
+F18t019	probe-F18t019.xlsx	F18 t-lookup	Z19	read	n	10	=OFFSET(B1,0,-1)	=OFFSET(B1,0,-1)	False	False	
+F18t020	probe-F18t020.xlsx	F18 t-lookup	Z20	read	e	#REF!	=OFFSET(A1,0,-1)	=OFFSET(A1,0,-1)	False	False	
+F18t021	probe-F18t021.xlsx	F18 t-lookup	Z21	read	n	1048575	=ROW(OFFSET(A1,1048574,0))	=ROW(OFFSET(A1,1048574,0))	False	False	
+F18t022	probe-F18t022.xlsx	F18 t-lookup	Z22	read	n	1048576	=ROW(OFFSET(A1,1048575,0))	=ROW(OFFSET(A1,1048575,0))	False	False	
+F18t023	probe-F18t023.xlsx	F18 t-lookup	Z23	read	e	#REF!	=OFFSET(A1,1048576,0)	=OFFSET(A1,1048576,0)	False	False	
+F18t024	probe-F18t024.xlsx	F18 t-lookup	Z24	read	n	16384	=COLUMN(OFFSET(A1,0,16383))	=COLUMN(OFFSET(A1,0,16383))	False	False	
+F18t025	probe-F18t025.xlsx	F18 t-lookup	Z25	read	e	#REF!	=OFFSET(A1,0,16384)	=OFFSET(A1,0,16384)	False	False	
+F18t026	probe-F18t026.xlsx	F18 t-lookup	Z26	read	e	#REF!	=OFFSET(A1,0,0,1048577)	=@OFFSET(A1,0,0,1048577)	False	False	
+F18t027	probe-F18t027.xlsx	F18 t-lookup	Z27	read	e	#REF!	=OFFSET(A1,1E+300,0)	=OFFSET(A1,1E+300,0)	False	False	
+F18t028	probe-F18t028.xlsx	F18 t-lookup	Z28	read	s	c	=OFFSET(A1,2.9,1.9)	=OFFSET(A1,2.9,1.9)	False	False	
+F18t029	probe-F18t029.xlsx	F18 t-lookup	Z29	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+F18t030	probe-F18t030.xlsx	F18 t-lookup	Z30	read	e	#N/A	#N/A	#N/A	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+F18t031	probe-F18t031.xlsx	F18 t-lookup	Z31	read	e	#N/A	=OFFSET(A1,#N/A,0)	=OFFSET(A1,#N/A,0)	False	False	
+F18t032	probe-F18t032.xlsx	F18 t-lookup	Z32	read	e	#DIV/0!	=OFFSET(A1,0,0,#DIV/0!)	=@OFFSET(A1,0,0,#DIV/0!)	False	False	
+R14a	probe-R14a.xlsx	R14	Z1	read	n	0.5	=AVERAGE(1,)	=AVERAGE(1,)	False	False	
+R14b	probe-R14b.xlsx	R14	Z2	read	n	2	=COUNTA(1,)	=COUNTA(1,)	False	False	
+R14c	probe-R14c.xlsx	R14	Z3	read	n	4	=AVERAGE(IFERROR(A4,0),4)	=AVERAGE(IFERROR(A4,0),4)	False	False	
+R14d	probe-R14d.xlsx	R14	Z4	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R16a	probe-R16a.xlsx	R16	Z1	read	n	3	=RANK("3",C1:C4)	=RANK("3",C1:C4)	False	False	
+R16b	probe-R16b.xlsx	R16	Z2	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R16c	probe-R16c.xlsx	R16	Z3	read	e	#N/A	=RANK(0.1+0.2,G1)	=RANK(0.1+0.2,G1)	False	False	
+R17a	probe-R17a.xlsx	R17	Z1	read	e	#VALUE!	=SUBTOTAL(12,C1:C4)	=SUBTOTAL(12,C1:C4)	False	False	
+R17b	probe-R17b.xlsx	R17	Z2	read	n	4	=SUBTOTAL(2.9,C1:C4)	=SUBTOTAL(2.9,C1:C4)	False	False	
+R17c	probe-R17c.xlsx	R17	Z3	read	n	0	=SUBTOTAL(6,E1:E2)	=SUBTOTAL(6,E1:E2)	False	False	
+R17d	probe-R17d.xlsx	R17	Z4	read	e	#DIV/0!	=SUBTOTAL(7,C1)	=SUBTOTAL(7,C1)	False	False	
+R17e	probe-R17e.xlsx	R17	Z5	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R17f	probe-R17f.xlsx	R17	Z6	read	n	1	=SUBTOTAL(10,H1:H3)	=SUBTOTAL(10,H1:H3)	False	False	
+R28a	probe-R28a.xlsx	R28	Z1	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R28b	probe-R28b.xlsx	R28	Z2	read	e	#VALUE!	=SUMIF(A1:A2,">0",B1048576)	=SUMIF(A1:A2,">0",B1048576)	False	False	
+R37a	probe-R37a.xlsx	R37	Z1	read	e	#REF!	=OFFSET(A1,0,0,0)	=@OFFSET(A1,0,0,0)	False	False	
+R37b	probe-R37b.xlsx	R37	Z2	read	n	50	=SUM(OFFSET(A3,0,0,-2))	=SUM(OFFSET(A3,0,0,-2))	False	False	
+R37c	probe-R37c.xlsx	R37	Z3	read	e	#VALUE!	#VALUE!	#VALUE!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R86a	probe-R86a.xlsx	R86	Z1	read	e	#NUM!	=0^0	=0^0	False	False	
+R86b	probe-R86b.xlsx	R86	Z2	read	e	#DIV/0!	=0^-1	=0^-1	False	False	
+R86c	probe-R86c.xlsx	R86	Z3	read	e	#NUM!	=(-8)^(1/3)	=(-8)^(1/3)	False	False	
+R86d	probe-R86d.xlsx	R86	Z4	read	s	a	=+"a"	=+"a"	False	False	
+R86e	probe-R86e.xlsx	R86	Z5	read	e	#VALUE!	="a"+NA()	="a"+NA()	False	False	
+R86f	probe-R86f.xlsx	R86	Z6	read	n	0	=A1	=A1	False	False	
+R86g	probe-R86g.xlsx	R86	Z7	read	e	#REF!	#REF!	#REF!	False	False	repaired; first: Unable to get the Open property of the Workbooks class
+R41d	probe-R41.xlsx	Sheet1	D5	read	e	#VALUE!	=A1:B2	=@A1:B2	False	False	
+R41e	probe-R41.xlsx	Sheet2	D5	read	e	#VALUE!	=Sheet1!A1:B2	=@Sheet1!A1:B2	False	False	
+R71c	probe-R71.xlsx	Sheet1	A1	read	n	10	=Z	=@Z	False	False	
+R71d	probe-R71.xlsx	Sheet2	A1	read	n	10	=Sheet1!Z	=@Sheet1!Z	False	False	
+R72b	probe-R72.xlsx	Sheet1	F2	read	n	2	=Whole	=@Whole	False	False	
+R72c	probe-R72.xlsx	Sheet1	F5	read	e	#VALUE!	=Whole	=@Whole	False	False	
+R85p01	probe-R85.xlsx	Sheet1	C1	read	n	2.2204460492503131E-16	=A1-B1	=A1-B1	False	False	
+R85p02	probe-R85.xlsx	Sheet1	C2	read	n	4.4408920985006262E-16	=A2-B2	=A2-B2	False	False	
+R85p03	probe-R85.xlsx	Sheet1	C3	read	n	8.8817841970012523E-16	=A3-B3	=A3-B3	False	False	
+R85p04	probe-R85.xlsx	Sheet1	C4	read	n	1.7763568394002505E-15	=A4-B4	=A4-B4	False	False	
+R85p05	probe-R85.xlsx	Sheet1	C5	read	n	3.5527136788005009E-15	=A5-B5	=A5-B5	False	False	
+R85p06	probe-R85.xlsx	Sheet1	C6	read	n	7.1054273576010019E-15	=A6-B6	=A6-B6	False	False	
+R85p07	probe-R85.xlsx	Sheet1	C7	read	n	1.4210854715202004E-14	=A7-B7	=A7-B7	False	False	
+R85p08	probe-R85.xlsx	Sheet1	C8	read	n	2.8421709430404007E-14	=A8-B8	=A8-B8	False	False	
+R85p09	probe-R85.xlsx	Sheet1	C9	read	n	2.2737367544323206E-13	=A9-B9	=A9-B9	False	False	
+R85p10	probe-R85.xlsx	Sheet1	C10	read	n	4.5474735088646412E-13	=A10-B10	=A10-B10	False	False	
+R85p11	probe-R85.xlsx	Sheet1	C11	read	n	9.0949470177292824E-13	=A11-B11	=A11-B11	False	False	
+R85p12	probe-R85.xlsx	Sheet1	C12	read	n	1.8189894035458565E-12	=A12-B12	=A12-B12	False	False	
+R85p13	probe-R85.xlsx	Sheet1	C13	read	n	3.637978807091713E-12	=A13-B13	=A13-B13	False	False	
+R85p14	probe-R85.xlsx	Sheet1	C14	read	n	7.2759576141834259E-12	=A14-B14	=A14-B14	False	False	
+R85p15	probe-R85.xlsx	Sheet1	C15	read	n	1.4551915228366852E-11	=A15-B15	=A15-B15	False	False	
+R85p16	probe-R85.xlsx	Sheet1	C16	read	n	2.9103830456733704E-11	=A16-B16	=A16-B16	False	False	
+R85p17	probe-R85.xlsx	Sheet1	C17	read	n	2.1175823681357508E-22	=A17-B17	=A17-B17	False	False	
+R85p18	probe-R85.xlsx	Sheet1	C18	read	n	4.2351647362715017E-22	=A18-B18	=A18-B18	False	False	
+R85p19	probe-R85.xlsx	Sheet1	C19	read	n	8.4703294725430034E-22	=A19-B19	=A19-B19	False	False	
+R85p20	probe-R85.xlsx	Sheet1	C20	read	n	1.6940658945086007E-21	=A20-B20	=A20-B20	False	False	
+R85p21	probe-R85.xlsx	Sheet1	C21	read	n	3.3881317890172014E-21	=A21-B21	=A21-B21	False	False	
+R85p22	probe-R85.xlsx	Sheet1	C22	read	n	6.7762635780344027E-21	=A22-B22	=A22-B22	False	False	
+R85p23	probe-R85.xlsx	Sheet1	C23	read	n	1.3552527156068805E-20	=A23-B23	=A23-B23	False	False	
+R85p24	probe-R85.xlsx	Sheet1	C24	read	n	2.7105054312137611E-20	=A24-B24	=A24-B24	False	False	
+R85p25	probe-R85.xlsx	Sheet1	D1	read	n	2.2204460492503131E-16	=(A1-B1)*1	=(A1-B1)*1	False	False	
+R85p26	probe-R85.xlsx	Sheet1	D2	read	n	2.2204460492503131E-16	=ABS(A1-B1)	=ABS(A1-B1)	False	False	
+R85p27	probe-R85.xlsx	Sheet1	D3	read	n	2.2204460492503131E-16	=SUM(A1,-B1)	=SUM(A1,-B1)	False	False	
+R85p28	probe-R85.xlsx	Sheet1	D4	read	n	-2.2204460492503131E-16	=-(A1-B1)	=-(A1-B1)	False	False	
+R85p29	probe-R85.xlsx	Sheet1	D5	read	n	2.2204460492503131E-16	=A1-B1+0	=A1-B1+0	False	False	
+R85p30	probe-R85.xlsx	Sheet1	D6	read	n	2.2204460492503131E-16	=(A1-B1)	=(A1-B1)	False	False	
+R66b	probe-R66b.xlsx	Sheet1	D3	read	n	7	=Sales[@Qty]	=Sales[@Qty]	False	False	
+R66c	probe-R66c.xlsx	Sheet1	D3	read	e	#VALUE!	=Sales[@]	=@Sales[@]	False	False	
+R66d	probe-R66d.xlsx	Sheet1	A6	read	e	#VALUE!	=Sales[@Qty]	=Sales[@Qty]	False	False	
+R67b	probe-R67b.xlsx	Sheet2	B3	read	e	#VALUE!	=Sales[@Qty]	=Sales[@Qty]	False	False	
+R66e	probe-R66e.xlsx	Sheet1	C3	read	n	7	=#REF!	=#REF!	False	False	
+R66f	probe-R66f.xlsx	Sheet1	C3	read	n	7	=[@Qty]	=[@Qty]	False	False	
