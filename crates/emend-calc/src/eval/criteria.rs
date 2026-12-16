@@ -43,13 +43,22 @@
 //!   `TRUE` or `FALSE` in any case; as an error when it is one of the
 //!   error values; else as a text.
 //! - A number criterion compared by `=` matches a number cell equal to it
-//!   and a text cell that reads as that number; `<>` matches every cell `=`
-//!   does not. `<`, `<=`, `>` and `>=` match number cells alone: a text
-//!   that reads as 5 is not counted by `">0"` (planning's ruling I 2).
-//!   Numbers are compared exactly, as doubles. A boolean or an empty cell
-//!   is matched only by `<>`.
-//! - So for each kind of criterion: `<>` matches every cell its `=` does
-//!   not, empty cells included; `<`, `<=`, `>`, `>=` match only cells of
+//!   and a text cell that reads as that number, or, reading as no number,
+//!   as a date whose serial it is: Excel counted the text `15 Jan 2020`
+//!   for `"2020-01-15"`, `"15 Jan 2020"` and `"43845"` (`specs/0066`
+//!   ruling J 8, round 2's F14t045, F14t046, F14t050). A text cell the
+//!   date reader does not read but Excel may read as a date is refused as
+//!   [`super::Class::DateTextNotRead`] at the function's name. `<>`
+//!   matches a number cell not equal to it and every other cell, a text
+//!   that reads as the number included: Excel's `"<>2"` counted the text
+//!   `2` (ruling J 7, round 2's F14t013, F14t042), though `=` takes it.
+//!   `<`, `<=`, `>` and `>=` match number cells alone: a text that reads
+//!   as 5 is not counted by `">0"` (planning's ruling I 2). Numbers are
+//!   compared exactly, as doubles. A boolean or an empty cell is matched
+//!   only by `<>`. These rules were read for `COUNTIF`; the other four
+//!   functions share them and are unread.
+//! - So for each other kind of criterion: `<>` matches every cell its `=`
+//!   does not, empty cells included; `<`, `<=`, `>`, `>=` match only cells of
 //!   the criterion's kind (numbers, texts, booleans with `FALSE` below
 //!   `TRUE`), texts compared as `=` compares them, case ignored, with no
 //!   wildcard.
@@ -64,8 +73,12 @@
 //! - A criterion that is an area gives one cell by implicit intersection;
 //!   a missing criterion is the number 0, as an empty cell's.
 //! - A criteria area or sum area that is not an area (a value or a missing
-//!   argument) is `#VALUE!`. A `SUMIF` sum area whose top left and the
-//!   criteria area's shape would leave the sheet is `#VALUE!`.
+//!   argument) is `#VALUE!`. A `SUMIF` or `AVERAGEIF` sum area whose top
+//!   left and the criteria area's shape would leave the sheet is cut at
+//!   the sheet's edge, and the cells past it sum nothing: Excel gave 0 for
+//!   `SUMIF(A1:A2,">0",B1048576)` (ruling J 7, round 2's R28b). A number
+//!   in the part inside the sheet, `AVERAGEIF` so, and the edge past the
+//!   last column are unread.
 //! - The first error in a summed cell, in reading order, is the result.
 //! - Cells past those in use are empty. `COUNTIF` and `COUNTIFS` count
 //!   them when every criterion matches an empty cell, so
@@ -74,7 +87,7 @@
 
 use std::cmp::Ordering;
 
-use super::area::Area;
+use super::area::{Area, MAX_COLUMN, MAX_ROW};
 use super::dates::{DateText, text_to_date};
 use super::functions::Function;
 use super::{Cells, Class, Epoch, Item, Refusal, extent_of, refuse, refuse_cell, scalar};
@@ -191,9 +204,11 @@ impl Criterion {
         Ok(Criterion::Text(op, pattern(rest), rest.to_string()))
     }
 
-    /// Whether a cell's value matches.
-    fn matches(&self, v: &Value) -> bool {
-        match self {
+    /// Whether a cell's value matches, in the date system `epoch` with
+    /// `today`; the refusal's class for a text cell `=` would read as a
+    /// date that the date reader does not read (ruling J 8).
+    fn matches(&self, v: &Value, epoch: Epoch, today: Option<f64>) -> Result<bool, Class> {
+        Ok(match self {
             Criterion::Blank => {
                 matches!(v, Value::Empty) || matches!(v, Value::Text(t) if t.is_empty())
             }
@@ -202,7 +217,15 @@ impl Criterion {
             Criterion::Number(op, n) => {
                 let cell = match v {
                     Value::Number(x) => Some(*x),
-                    Value::Text(t) if matches!(op, Op::Equal | Op::NotEqual) => text_to_number(t),
+                    Value::Text(t) if *op == Op::Equal => match text_to_number(t) {
+                        Some(x) => Some(x),
+                        None => match text_to_date(t, epoch, today) {
+                            DateText::Serial(x) => Some(x),
+                            DateText::NotRead => return Err(Class::DateTextNotRead),
+                            DateText::TodayNotGiven => return Err(Class::TodayNotGiven),
+                            DateText::NotADate => None,
+                        },
+                    },
                     _ => None,
                 };
                 match cell {
@@ -228,7 +251,7 @@ impl Criterion {
                     .is_ok_and(|o| op.holds(o)),
                 _ => false,
             },
-        }
+        })
     }
 }
 
@@ -338,10 +361,19 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         Function::SumIf | Function::AverageIf => match args.get(2) {
             None => sum = Some(((*pairs[0].0).clone(), pairs[0].1)),
-            Some(Item::Area(a, at)) => match a.sub_area(1, 1, shape.0, shape.1) {
-                Some(s) => sum = Some((s, *at)),
-                None => return Ok(Value::Error(ErrorValue::Value)),
-            },
+            Some(Item::Area(a, at)) => {
+                // Cut at the sheet's edge (ruling J 7).
+                let fit = a.top_left().map(|(top, left)| {
+                    (
+                        shape.0.min(MAX_ROW - top + 1),
+                        shape.1.min(MAX_COLUMN - left + 1),
+                    )
+                });
+                match fit.and_then(|(r, c)| a.sub_area(1, 1, r, c)) {
+                    Some(s) => sum = Some((s, *at)),
+                    None => return Ok(Value::Error(ErrorValue::Value)),
+                }
+            }
             Some(_) => return Ok(Value::Error(ErrorValue::Value)),
         },
         _ => {}
@@ -373,7 +405,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             let mut all = true;
             for (a, at, criterion) in &pairs {
                 let v = a.value(row, column, cells).map_err(|_| refuse_cell(*at))?;
-                if !criterion.matches(&v) {
+                let today = cells.today();
+                if !criterion
+                    .matches(&v, epoch, today)
+                    .map_err(|class| refuse(class, name_at))?
+                {
                     all = false;
                     break;
                 }
@@ -382,7 +418,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                 continue;
             }
             count += 1;
-            if let Some((a, at)) = &sum {
+            if let Some((a, at)) = &sum
+                && row <= a.rows()
+                && column <= a.columns()
+            {
                 match a.value(row, column, cells).map_err(|_| refuse_cell(*at))? {
                     Value::Number(n) => {
                         total += n;
@@ -396,7 +435,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
     // Past the extents every cell is empty: it counts when every criterion
     // matches an empty cell.
-    if pairs.iter().all(|(_, _, c)| c.matches(&Value::Empty)) {
+    if pairs
+        .iter()
+        .all(|(_, _, c)| c.matches(&Value::Empty, epoch, None) == Ok(true))
+    {
         let all = u64::from(shape.0) * u64::from(shape.1);
         count += all - u64::from(rows.min(shape.0)) * u64::from(columns.min(shape.1));
     }
