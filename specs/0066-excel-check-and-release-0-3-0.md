@@ -244,7 +244,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | DONE 2026-12-14 (docs 9e035ae, d362aaa, 3afd4fa; code c177528 to e2aaa36; record ab76df2, local; 28 workbooks, 1003 cases, 18 edits; rulings C to E) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
 | P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
-| P3b | the late fixes that follow round 2, proven against round 2's values | briefed 2026-12-16 (ruling I: 22 causes, the writer's cached text, no third round) |
+| P3b | the late fixes that follow round 2, proven against round 2's values | doc 290264e; design note ruled 2026-12-16 (rulings I and J: 22 causes, the writer's cached text, no third round); code next |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
 | P5 | the two publications verified | not started |
@@ -1075,3 +1075,79 @@ not_loaded 11; gate 85. For `read11`: rows 1045; same_double
 13. The one record `records/excel-check-m11-<utc-date>.md`
     covers both rounds and P3b's comparison. Planning assembles
     it after P3b's logged run.
+
+## Planning ruling J: P3b's design note (2026-12-16)
+
+Read from primaries: doc commit 290264e holds this spec and
+`ROADMAP.md` with the hashes briefed, the trailer alone, the
+tree clean. The design note (a46674f2, 489 lines, outside the
+tree) was read in full. Planning recomputed its measure of
+section A for six cases and read the rows it leans on (R7a,
+R7b, R85i, F11t009, F14t047) in the comparison's rows file.
+Item numbers of the note are written "note A 1" and so on.
+
+1. Ruling I 5 is corrected, and the slip is planning's. The
+   boundary is not in units in the last place: R85g and the
+   two R84 cells lie at 6 and 5 such units and Excel gave 0.
+   Measured as the result's magnitude over 2^-52 times the
+   operand larger in magnitude, every case read fits one
+   rule: 0 up to 4, kept from 8, between them unread. The
+   rule of note A 2 is taken with that measure, and the
+   documents use that wording.
+2. SUM as the outermost operation takes the rule only with
+   exactly two arguments that are each one number. Any other
+   SUM is unchanged and stated unread.
+3. Comparison. The near pair is equal for `=`, and `<>` is
+   its negation, so the two never both hold. The four order
+   operators are unchanged. The documents say `=` was read,
+   `<>` follows from it, and the order operators are unread.
+   The rule applies where the comparison is the formula's
+   outermost operation, as read.
+4. MOD (note B 1): `#NUM!` from the read point, a quotient of
+   magnitude 1E15 / 7 or more. No rounder number is chosen.
+5. The power and the number as text (note B 2, B 3): as
+   proposed.
+6. Ruling I 7's line on IFERROR is corrected by note C 3.
+   IFERROR is unchanged. An empty value given as an argument,
+   and not as a cell of an area, is the number 0 to the
+   number reader of the aggregates, to COUNTA and to AND.
+   MIN, MAX and SUM share that reader and change with it,
+   stated unread.
+7. Note C 1, C 2, C 4, C 6 to C 14: as proposed, each with the
+   tests named.
+8. COUNTIF with `=` (note C 5): as proposed. A cell of the
+   corpus that agreed and is now refused under the date
+   reader's class is a finding at the stop, by count.
+9. Text read as a number (note C 15): a reader for arithmetic
+   apart from the criteria's, as proposed. The documents say
+   the two forms were read in an English (United States)
+   Excel and that criteria were not read with them.
+10. The long text (note C 16): cut to the first 32767 UTF-16
+    units. Where the cut would fall inside a pair, the whole
+    character is dropped. That case is unread.
+11. Names (note C 17): `name_is_the_sheets` and the refusal
+    it fed are removed, with their callers. The trait is not
+    yet published, so nothing public is withdrawn.
+    `workbook_name` stays. P4's review of public names (T15)
+    then covers one new method, not two.
+12. Tables (note C 18): as proposed. The wording of
+    `specs/0065` ruling D 4 is not edited. This item records
+    that this row is taken by the calling cell's row on any
+    sheet, and the module's own text says so.
+13. The writer (note D). By the maintainer's decision of
+    2026-12-16 the writer puts `xml:space="preserve"` on the
+    value element of a cached text with white space at either
+    end, as Excel-written files of the corpus do for a space.
+    The documents say this form is Excel's own for a space
+    and that a tab was not read back. This is the one fix of
+    P3b not tied to a case round 2 read, accepted by that
+    decision, and it calls for no third round. The reader
+    must give the same text with and without the attribute;
+    a test holds it. The core's size is measured in the
+    logged run with the feature off and on.
+14. Fidelity. A cell the writer does not touch keeps its
+    bytes. The harness gate of the logged run shows it as
+    before.
+15. Now: the doc commit of this spec by rule GN; the code, one
+    commit a cause or a small group of causes; one dry run
+    with the proof of ruling I 12; a stop and the report.
