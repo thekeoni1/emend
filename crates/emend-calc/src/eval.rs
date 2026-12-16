@@ -65,6 +65,8 @@
 //! read and `<>` follows from it; the order operators, any other `SUM`
 //! and every operation not outermost (in parentheses, under a prefix
 //! minus, under `*1` or `+0`, inside a function) keep the IEEE result.
+//! Excel's result for the order operators, for any other `SUM` and for an
+//! operation not outermost was not read (`specs/0066` ruling M 1).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!

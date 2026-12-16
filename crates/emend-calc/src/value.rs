@@ -28,8 +28,8 @@
 //!   scientific notation with the mantissa's trailing zeros removed and a
 //!   signed exponent of at least two digits (`1E+16`,
 //!   `1.23456789012346E+17`, `1.5E-10`). Excel wrote `1E15` so in full
-//!   (`specs/0066` ruling J 5, round 2's R87b); from exponent 16 up the
-//!   form is unread. The
+//!   (`specs/0066` ruling J 5, round 2's R87b). The rest of exponent 15,
+//!   and exponent 16 and up, are unread (ruling M 2). The
 //!   decimal rounding is Rust's, of the double's exact value. Negative
 //!   zero is written `0`.
 //! - [`text_to_number`]: spaces around the text are ignored; the rest is an
@@ -43,7 +43,9 @@
 //!   itself, as an English (United States) Excel gave `"(1)"+0` and
 //!   `"$1"+0` (`specs/0066` ruling J 9, round 2's R87g, R87h). Other forms
 //!   (`($1)`, `$(1)`, `-$1`, `$ 1`, `1$`, other currency signs, `$1,000`),
-//!   and these forms in criteria, are unread. A text read by neither is
+//!   these forms in criteria, and these forms as a function's number
+//!   argument given as text, are unread (ruling M 3): the two forms were
+//!   read under `+0` alone. A text read by neither is
 //!   `#VALUE!` from [`Value::to_number`]. The evaluator reads a text in
 //!   arithmetic and in
 //!   a function's number argument by this rule first and then by its date
@@ -220,7 +222,9 @@ impl Value {
 
 /// The number a text reads as in arithmetic and in a function's number
 /// argument, or `None`: [`text_to_number`]'s, a number in parentheses as
-/// its negative, a number after `$` as itself (ruling J 9).
+/// its negative, a number after `$` as itself (ruling J 9). Excel was read
+/// with these two forms under `+0` alone; as a function's argument they
+/// are unread (ruling M 3).
 pub fn text_to_number_in_arithmetic(text: &str) -> Option<f64> {
     if let Some(n) = text_to_number(text) {
         return Some(n);
