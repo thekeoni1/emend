@@ -406,15 +406,19 @@ fn control_3_is_the_committed_fixture_and_its_run_writes_both_forms() {
             .count()
     };
     assert_eq!((on("0"), on("1"), on("2")), (145, 144, 0));
-    // A copy that holds the output's own values agrees in every cell, and
-    // its cells near 0 are IEEE's.
+    // A copy that holds the output's own values agrees in every cell. Of
+    // its cells near 0, emend-calc gives 0 for the 13 Excel gave 0 for
+    // (specs/0066 ruling J 1), and the IEEE double for 100.1-100-0.1.
     let (counts, lines) = control_3_compare(&output, &manifest, &output).expect("compared");
     assert_eq!(counts.get("control3.pmt.agree.same_double"), Some(&145));
     assert_eq!(counts.get("control3.number.agree.same_double"), Some(&144));
     assert_eq!(counts.get("control3.pmt.differ"), Some(&0));
     let n = near_zero().len() as u64;
-    assert_eq!(counts.get("control3.near_zero.lo.ieee_15"), Some(&n));
-    assert_eq!(counts.get("control3.near_zero.emend.same_double"), Some(&n));
+    assert_eq!(n, 14);
+    assert_eq!(counts.get("control3.near_zero.lo.ieee_15"), Some(&1));
+    assert_eq!(counts.get("control3.near_zero.lo.zero"), Some(&13));
+    assert_eq!(counts.get("control3.near_zero.emend.same_double"), Some(&1));
+    assert_eq!(counts.get("control3.near_zero.emend.differ"), Some(&13));
     assert_eq!(lines.len() as u64, 289 + n);
     assert!(lines[0].starts_with(
         "control3\tpmt\tB4\temend 753.8006096161577\tlibreoffice 753.8006096161577\t"

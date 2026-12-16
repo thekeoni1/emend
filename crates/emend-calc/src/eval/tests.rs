@@ -993,3 +993,88 @@ fn a_merged_range_is_read_by_implicit_intersection_as_any_area() {
     assert_eq!(one(Some((9, 9)), "SUM(Sheet2!A1:B2)"), "5");
     assert_eq!(one(Some((9, 9)), "COUNTA(Sheet2!A1:B2)"), "2");
 }
+
+/// Round 2 of part 6's check (`specs/0066` rulings I 5 and J 1 to J 3):
+/// a result near 0 of the outermost `+` or `-` is 0, kept from 8 times
+/// 2^-52 of the larger operand; `=` of near numbers is TRUE.
+#[test]
+fn an_outermost_sum_or_difference_near_0_is_0() {
+    // R85a to R85h, R85i.
+    for text in [
+        "0.1+0.2-0.3",
+        "(0.1+0.2)-0.3",
+        "0.1+(0.2-0.3)",
+        "0.3-(0.1+0.2)",
+        "0.3-0.1-0.2",
+        "1-0.9-0.1",
+        "1.1-1-0.1",
+        "0.7+0.1-0.8",
+    ] {
+        assert_eq!(ev(text), "0", "{text}");
+    }
+    let r85i = eval_in(&mut Grid::default(), "100.1-100-0.1").unwrap();
+    assert_eq!(r85i, Value::Number(100.1 - 100.0 - 0.1));
+    // R85p: A = m(1 + k 2^-52), B = m; 0 for k up to 4, kept from 8.
+    for m in [1.0, 1024.0, 1.0 / 1_048_576.0] {
+        for k in [1u32, 2, 4, 8, 16, 32, 64, 128] {
+            let a = m * (1.0 + f64::from(k) * f64::EPSILON);
+            let mut grid =
+                Grid::default()
+                    .with("", 1, 1, Value::Number(a))
+                    .with("", 1, 2, Value::Number(m));
+            let got = eval_in(&mut grid, "A1-B1").unwrap();
+            let expected = if k <= 4 { 0.0 } else { a - m };
+            assert_eq!(got, Value::Number(expected), "m {m} k {k}");
+        }
+    }
+    // R85p25 to R85p30 at k = 1, m = 1: only SUM of two numbers is 0.
+    let one = 1.0 + f64::EPSILON;
+    let grid = || {
+        Grid::default()
+            .with("", 1, 1, Value::Number(one))
+            .with("", 1, 2, Value::Number(1.0))
+    };
+    for (text, expected) in [
+        ("(A1-B1)*1", f64::EPSILON),
+        ("ABS(A1-B1)", f64::EPSILON),
+        ("SUM(A1,-B1)", 0.0),
+        ("-(A1-B1)", -f64::EPSILON),
+        ("A1-B1+0", f64::EPSILON),
+        ("(A1-B1)", f64::EPSILON),
+    ] {
+        assert_eq!(
+            eval_in(&mut grid(), text).unwrap(),
+            Value::Number(expected),
+            "{text}"
+        );
+    }
+    // Any other SUM keeps the IEEE result (ruling J 2).
+    assert_eq!(
+        eval_in(&mut grid(), "SUM(A1,-B1,0)").unwrap(),
+        Value::Number(f64::EPSILON)
+    );
+    assert_eq!(
+        eval_in(&mut grid(), "SUM(A1:A1,-B1)").unwrap(),
+        Value::Number(0.0)
+    );
+    // R84p145 before the edit: 5 units in the last place of 750.39..., 0.
+    let mut grid = Grid::default()
+        .with("", 41, 2, Value::Number(750.393_687_205_382_1))
+        .with("", 41, 4, Value::Number(750.393_687_205_381_5));
+    assert_eq!(eval_in(&mut grid, "B41-D41").unwrap(), Value::Number(0.0));
+    // And after it, kept.
+    let mut grid = Grid::default()
+        .with("", 41, 2, Value::Number(750.423_702_952_877_8))
+        .with("", 41, 4, Value::Number(750.423_702_952_869_7));
+    assert_eq!(
+        eval_in(&mut grid, "B41-D41").unwrap(),
+        Value::Number(750.423_702_952_877_8 - 750.423_702_952_869_7)
+    );
+    // R87k, R87l; <> the negation; the order operators unchanged.
+    assert_eq!(ev("(0.1+0.2)=0.3"), "TRUE");
+    assert_eq!(ev("0.1+0.2=0.3"), "TRUE");
+    assert_eq!(ev("0.1+0.2<>0.3"), "FALSE");
+    assert_eq!(ev("0.1+0.2>0.3"), "TRUE");
+    // Not outermost: kept.
+    assert_eq!(ev("IF(0.1+0.2=0.3,1,2)"), "2");
+}

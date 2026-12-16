@@ -56,6 +56,11 @@ Written again by the same mode at the commit of `specs/0066` ruling G 2,
 which changes how emend-calc works out `PMT`: the payment at `B4` of
 both sheets and the 65 cells of each that follow from it changed in
 their last digits; nothing else.
+Written again by the same mode at the commit of `specs/0066` ruling J 1,
+by which emend-calc gives 0 for a result near 0 of a formula's outermost
+`+` or `-`: on `Sheet3` thirteen of the fourteen cells near 0 (all but
+`100.1-100-0.1`), and `E41` of `Sheet1` and of `Sheet2`, now hold 0;
+nothing else.
 
 The same mode also writes the run's output, `control-3-out.xlsx`, and its
 manifest `control-3.tsv`. These are not committed. The run raises the

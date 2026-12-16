@@ -52,6 +52,20 @@
 //! an error, that error is the result; else the right operand's. Division
 //! by zero is `#DIV/0!`; a result that is NaN or infinite is `#NUM!`.
 //!
+//! # Results near 0
+//!
+//! Where the formula's outermost operation is a `+` or `-` (not in
+//! parentheses), and the result's magnitude is at most 4 times 2^-52 times
+//! the operand larger in magnitude, the result is 0. The same holds for
+//! `SUM` outermost with exactly two arguments that are each one number.
+//! Where the outermost operation is `=` of two numbers whose difference
+//! is near 0 so, it is TRUE; `<>` is its negation. Excel showed this in
+//! part 6's check of `specs/0066` (rulings I 5 and J 1 to J 3): 0 up to 4
+//! times, the result kept from 8 times; between 4 and 8 is unread. `=` was
+//! read and `<>` follows from it; the order operators, any other `SUM`
+//! and every operation not outermost (in parentheses, under a prefix
+//! minus, under `*1` or `+0`, inside a function) keep the IEEE result.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each of these is a rule chosen here and named in the P2 stop report;
@@ -475,6 +489,7 @@ enum Task<'a> {
 /// caller refused.
 pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<Value, Refusal> {
     let names = Names::resolve(formula, cells);
+    let outer = Outer::of(&formula.expr);
     let own = cells.own_cell();
     let entered = std::cell::Cell::new(0);
     let mut tasks = vec![Task::Eval(&formula.expr, None, false)];
@@ -526,7 +541,12 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                 let right = pop(&mut items);
                 let left = scalar(pop(&mut items), cells)?;
                 let right = scalar(right, cells)?;
-                items.push(Item::Value(binary(kind, &left, &right, at, cells)?));
+                let mut v = binary(kind, &left, &right, at, cells)?;
+                // The last task is the formula's outermost operation.
+                if outer == Outer::Chain && tasks.is_empty() {
+                    v = near_zero(kind, &left, &right, v, at, cells)?;
+                }
+                items.push(Item::Value(v));
             }
             Task::Apply(f, count, at, array) => {
                 let args = items.split_off(items.len().saturating_sub(count));
@@ -541,7 +561,18 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
                     let name = if f == Function::Offset { "OFFSET" } else { "INDEX" };
                     return Err(functions::refused(Class::ArrayArgument, at, name));
                 }
-                items.push(functions::apply(f, args, at, cells)?);
+                let pair = if outer == Outer::Sum && f == Function::Sum && tasks.is_empty() {
+                    two_numbers(&args, cells)?
+                } else {
+                    None
+                };
+                let mut item = functions::apply(f, args, at, cells)?;
+                if let (Some((a, b)), Item::Value(Value::Number(r))) = (pair, &item)
+                    && near(*r, a, b)
+                {
+                    item = Item::Value(Value::Number(0.0));
+                }
+                items.push(item);
             }
             Task::If(args, ctx) => {
                 let condition = scalar(pop(&mut items), cells)?;
@@ -586,6 +617,110 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
     Ok(match scalar(pop(&mut items), cells)? {
         Value::Empty => Value::Number(0.0),
         v => v,
+    })
+}
+
+/// The formula's outermost operation, where a result near 0 is 0
+/// (`specs/0066` rulings I 5 and J 1 to J 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Outer {
+    /// A chain whose last step is `+`, `-`, `=` or `<>`, not in
+    /// parentheses.
+    Chain,
+    /// `SUM` with two arguments, neither written empty.
+    Sum,
+    /// Anything else.
+    Other,
+}
+
+impl Outer {
+    fn of(expr: &Expr) -> Outer {
+        match expr {
+            Expr::Chain { steps, .. }
+                if steps.last().is_some_and(|s| {
+                    matches!(
+                        s.kind,
+                        Binary::Add | Binary::Subtract | Binary::Equal | Binary::NotEqual
+                    )
+                }) =>
+            {
+                Outer::Chain
+            }
+            Expr::Call {
+                name,
+                qualifier: None,
+                arguments,
+                ..
+            } if name.text.eq_ignore_ascii_case("SUM")
+                && arguments.len() == 2
+                && arguments.iter().all(|a| a.value.is_some()) =>
+            {
+                Outer::Sum
+            }
+            _ => Outer::Other,
+        }
+    }
+}
+
+/// Whether `r`, the result of `a + b` or `a - b`, is near 0: its
+/// magnitude at most 4 times 2^-52 times the operand larger in magnitude
+/// (ruling J 1). Excel gave 0 up to 4 and kept the result from 8.
+fn near(r: f64, a: f64, b: f64) -> bool {
+    r.abs() <= 4.0 * f64::EPSILON * a.abs().max(b.abs())
+}
+
+/// The outermost operation's value with Excel's rule near 0: a `+` or `-`
+/// whose result is near 0 gives 0; `=` of two numbers whose difference is
+/// near 0 is TRUE, and `<>` its negation (rulings J 1 and J 3). Any other
+/// value is returned as it is.
+fn near_zero<C: Cells + ?Sized>(
+    kind: Binary,
+    left: &Value,
+    right: &Value,
+    v: Value,
+    at: usize,
+    cells: &C,
+) -> Result<Value, Refusal> {
+    Ok(match (kind, &v) {
+        (Binary::Add | Binary::Subtract, Value::Number(r)) => {
+            match (number(left, at, cells)?, number(right, at, cells)?) {
+                (Ok(a), Ok(b)) if near(*r, a, b) => Value::Number(0.0),
+                _ => v,
+            }
+        }
+        (Binary::Equal | Binary::NotEqual, Value::Boolean(_)) => match (left, right) {
+            (Value::Number(a), Value::Number(b)) if near(a - b, *a, *b) => {
+                Value::Boolean(kind == Binary::Equal)
+            }
+            _ => v,
+        },
+        _ => v,
+    })
+}
+
+/// `SUM`'s two arguments when each is one number: a number, or an area of
+/// one cell holding one (ruling J 2).
+fn two_numbers<C: Cells + ?Sized>(
+    args: &[Item],
+    cells: &mut C,
+) -> Result<Option<(f64, f64)>, Refusal> {
+    let mut out = Vec::with_capacity(2);
+    for arg in args {
+        let v = match arg {
+            Item::Value(v) => v.clone(),
+            Item::Area(area, _) if area.rows() == 1 && area.columns() == 1 => {
+                scalar(arg.clone(), cells)?
+            }
+            _ => return Ok(None),
+        };
+        match v {
+            Value::Number(n) => out.push(n),
+            _ => return Ok(None),
+        }
+    }
+    Ok(match out.as_slice() {
+        [a, b] => Some((*a, *b)),
+        _ => None,
     })
 }
 
