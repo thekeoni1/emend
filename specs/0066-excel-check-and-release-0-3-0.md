@@ -245,8 +245,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
 | P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
 | P3b | the late fixes that follow round 2, proven against round 2's values | DONE 2026-12-16 (docs 290264e and 0959c41, code 1ccd475 to b0a48f4, record a3e037f local; excel11 gate 85 to 0, read11 gate 0; one input of 175 departs by 15 cached values; the writer's cost 272 with the feature on, the budget 456360; rulings I to M) |
-| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | briefed 2026-12-16 (ruling O; the Excel record 30f2861 local, `records/excel-check-m11-2026-12-16.md`, rulings N and O); design note first |
-| Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
+| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-16 but for ruling S 1 (docs d41d579 to 9ea833d, code and texts 6221dac to 0c8cc0d, record 9f1970e local; budget 456344, 2408 under; `numfmt` 52544, `autofit` 103976 and 53872, `cache` 11420; Excel-written 1633 of 1640 agree; heading dated 2026-12-17 by the maintainer's decision; rulings O to S) |
+| Close | the close-out push with the tag `v0.3.0`, carrying da7796a | briefed 2026-12-16 (ruling S 4 to S 7); the tag on 2026-12-17 UTC |
 | P5 | the two publications verified | not started |
 
 ## Out of scope
@@ -1522,3 +1522,63 @@ reaches the registry names `emend` alone, and no line names
    under `records/logs/m11p6-p4` with the README the texts
    cite; local; stop. Nothing is pushed. The close-out's
    brief follows planning's verification.
+
+## Planning verification of P4 (2026-12-16)
+
+Read from primaries at 9f1970e, the tree clean, main on the
+remote at 38bc04a.
+
+- Doc commit 9ea833d holds this spec with the hash briefed.
+- 0c8cc0d changes four texts, 34 lines in and 34 out: the
+  markers filled with the figures of ruling R 2, the heading
+  `## 0.3.0 (2026-12-17)`, and the one rewrapped line.
+- Record 9f1970e holds 13 files under `records/logs/m11p6-p4`.
+  The run log (sha256 beginning 77620dd7, 3212 lines) ends
+  with 0 checks not as expected, 0 FINDING and exit 0. No file
+  of the record holds a home path of this machine or U+2014.
+- Every message of the range is ASCII with the trailer alone.
+- The independent check (`independent-check-1.md`) answers
+  yes with exceptions, yes, yes with two exceptions mended in
+  the record. Ruling S disposes its points.
+
+P4 is DONE but for the one commit of ruling S 1.
+
+## Planning ruling S: the check's points and the close-out (2026-12-16)
+
+1. Two defects of the README are fixed in one commit, the
+   README alone:
+   - Source 5 lost its citation. The size sentence gains "At
+     0.2.0 it measured 456360 [5]." after its figure.
+   - "calculated 1045 generated cases in two rounds" becomes
+     "calculated generated cases in two rounds, 1045 in the
+     second".
+2. The CHANGELOG's section "Measured" stays. The texts need
+   not attribute the late fixes' proof to its rulings; the
+   record does. The gate's fourth reading follows from T14.
+   The stale note of the logged run's line 3005 is recorded.
+3. P4's logged run stands for 0c8cc0d. The commit of item 1
+   is covered by the close-out's pre checks, which run the
+   gate, the text check and the offline packaging commands at
+   the tip.
+4. The close-out is the spec's section "Close-out push". The
+   range is 38bc04a to the tip, as an exact list printed by
+   the driver. The pre mode runs at the tip: the gate, the
+   text check of P4 with its figures, packaging commands 1 to
+   3, the private content scan over the whole history, and a
+   check that the CHANGELOG's date is the UTC date of the run.
+   The driver corrects the phase note of `specs/0065` ruling
+   AB 2.
+5. After the pre mode: a stop and the report. Planning reads
+   the pre log and gives its word. The push then needs the
+   maintainer's typed authorisation in the implementing
+   session, naming the branch `main` and the tag `v0.3.0`.
+   Planning's message is not that authorisation.
+6. The lightweight tag `v0.3.0` is made on the tip after the
+   word and the authorisation, on 2026-12-17 UTC, and one
+   `git push origin main v0.3.0` follows. If the UTC date is
+   no longer 2026-12-17 at that moment, nothing is tagged and
+   planning returns to the maintainer.
+7. Then the post mode, the runs of the pushed commit, and the
+   record under `records/logs/m11p6-close`, local.
+8. No command names `emend-calc` to the registry before the
+   maintainer's word for P5 in the implementing session.
