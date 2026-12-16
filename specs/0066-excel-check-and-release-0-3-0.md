@@ -243,7 +243,8 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P1 | doc commit (this spec, `specs/0065`, `ROADMAP.md`); the list; a stop; the list's record | DONE 2026-12-14 (doc 17163a1, record 52d303d, local; 28 functions, 87 rules, 15 owed texts, 30 limits; rulings A and B) |
 | P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | DONE 2026-12-14 (docs 9e035ae, d362aaa, 3afd4fa; code c177528 to e2aaa36; record ab76df2, local; 28 workbooks, 1003 cases, 18 edits; rulings C to E) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
-| P3a | the fixes that follow Excel, the set generated again, the second round | briefed 2026-12-15 (ruling G) |
+| P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
+| P3b | the late fixes that follow round 2, proven against round 2's values | briefed 2026-12-16 (ruling I: 22 causes, the writer's cached text, no third round) |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
 | P5 | the two publications verified | not started |
@@ -829,3 +830,248 @@ proven by tests that hold round 2's values.
     planning's word; the parse check; the logged run with the
     stage and its zip; the independent check; the record,
     local. Then the maintainer's second round.
+
+
+## Planning ruling H: P3a's dry run and the word (2026-12-15)
+
+Drafted outside the tree while it stays clean for the runs, and
+written here afterwards. Read from primaries: the ten commits
+on 1e85fa0 (doc 02f701f with the hashes briefed, code 61f707d
+to dd9cb97); the opener's and the comparison's diffs in full;
+the dry log (b38ced74, 2489 lines: 209 as expected, 1 not, 0
+FINDING, exit 1); the one-line difference between the dry
+driver (d0bddfa1) and the working driver (5c23c033).
+
+1. The one check that failed is a fault of the driver: it read
+   a time line in the hash file as a hash. The two hashes in
+   the file are planning's. The fix is named: the check reads
+   64-character hexadecimal first fields alone.
+2. A failed dry run is followed by a second dry run with the
+   fix. If the second ends with 0 not as expected, 0 FINDING
+   and exit 0, the implementing session goes on without
+   another stop: the parse check of G 8 on the maintainer's
+   word in its session, the logged run, the independent check,
+   the record, local. Any other end is a stop.
+3. The readings of the stop report are accepted. A probe
+   carries its sheet's error input cells as inputs. A probe's
+   formula counts as removed when Excel's formula text does not
+   begin with the equals sign. Probe rows gate by class as any
+   row. `name_area` is the 17th class key. The cell sink of the
+   survey tool writes one file named by the environment and
+   nothing is recorded from it but counts.
+4. Ruling G 4 grows the public traits of `emend-calc` by two
+   methods with defaults. A caller that does not implement the
+   second gets a name refusal for a name inside a name's text.
+   Accepted. It joins the review of public names (T15) and the
+   CHANGELOG.
+5. Ruling G 2 changed the survey tool's third recalculation
+   fixture, regenerated with its README. LibreOffice's value
+   for its payment cell is now one unit in the last place above
+   emend's. The figures of part 5's records stand as measured
+   at their commits. `docs/measurements.md` says so in P4.
+6. The corpus (G 10): 263156 cells in one mode and 263528 in
+   the other. Three cells that agreed now differ, in one
+   workbook, each exactly a merged range: ruling G 3's three.
+   Two cells that agreed are now refused as `name_area`.
+   Accepted: a refusal keeps the cached value. The limits state
+   both counts. No other cell changed class.
+7. A row of a file outside the group `probe` that opened only
+   with repair is classed `repaired` and not compared by value.
+   If a large workbook comes back so in round 2, planning reads
+   its rows itself and rules.
+8. Round 2: the set is 175 workbooks, 1045 cases (1003 and 42
+   new), 18 edits. The maintainer's steps are those of "P3: the
+   maintainer's steps", with the new zip.
+
+## Planning verification of P3a (2026-12-15)
+
+Read from primaries after the record commit 7dd00e1 on dd9cb97;
+the tree clean, nothing pushed, no session link in any message.
+
+- The record holds 18 files under `records/logs/m11p6-p3a`, each
+  mode 100644, each with the sha256 the report gives. run.log is
+  b352c2f7 and ends with 210 as expected, 0 not, 0 FINDING, exit
+  0; the second dry log (ba16ed27) ends the same. The gate's
+  nine steps print PASS; the comparison's test prints PASS with
+  56 ok; the privacy scan prints PASS.
+- The two drivers differ in the one line of H 1. The working
+  driver has no push, no forced removal, no stash, no elevation
+  and no PowerShell call but a lookup of its name.
+- The parse check (parse-check.txt, 989f073e): the opener at
+  dd9cb97 (f41a9a84), 0 parse errors, the control 3. The opener
+  and the comparison in the stage equal the repository's.
+- The stage: its six tables equal the record's six files byte
+  for byte. The zip is 1352822 bytes, 358 files, each equal to
+  the stage's file; 350 are under `files`. Its sha256:
+  6617b70b7dcb5c4429975f2fda6b811792fd72c5bc456a608f6393b3dcf3a505
+- The corpus measure in run.log is that of H 6: three cells per
+  mode from agree to differ, each exactly a merged range; two
+  per mode from agree to refused as `name_area`; none from
+  differ to agree; no cell present on one side alone.
+- The independent check (independent-check-1.md, d5752d0e) was
+  read. It answers yes three times. Its three points:
+
+1. The limits of G 3 and H 6 (three merged cells of the corpus,
+   two `name_area` cells) are stated in P4's documents, with
+   the other limits. Not sooner.
+2. The `name_area` limit is stated in `docs/` in P4, beside its
+   rustdoc. Not sooner.
+3. The 28 payment cases are proven or refuted by round 2, which
+   reads them in Excel. No change now.
+
+P3a is DONE as far as the second round. The maintainer's steps
+are those of "P3: the maintainer's steps" with the zip above.
+
+## Planning ruling I: round 2 as it came back (2026-12-16)
+
+The maintainer ran both modes on 2026-12-16 and brought back
+seven files. Planning copied them into the stage's folder
+`returned` and hashed them there:
+
+| File | sha256 |
+| --- | --- |
+| `results-read11.txt` | 162d7b1756c12823ad6037c6ff4c65ffb66c8a5cfc49f8462da8339b92911d47 |
+| `results-excel11.txt` | b8872dd04a4ff5f8356f2358c9ddfdca2bb6a02fcd2b7426c73ad52ce4f7cf22 |
+| `cycles-read11.txt` | 34e03d285176fe4f93982c8163fc8c7da0a38d4c91389cd2dc5905dfa0425e29 |
+| `cycles-excel11.txt` | 05256956ab564a52a5a89930e5a8b991aa5c807135ceb827deab8880e58a4dac |
+| `machine-read11.txt` | 459f9811c5cbdb61dd39e917c753e90ff5753c3b8beda59f1317e1a0ee33d47c |
+| `machine-excel11.txt` | b0c4b97e600191d65849a32ade94d079c44c7d719347e53ef746a252b6d8b3bc |
+| `checklist.txt` | 31b7c598cf432c642638ef4f196cba93fb529f460ff5314a6709096db2727a94 |
+
+The stage's comparison passed its 18 controls. In mode `set11`
+with the three tables it printed, for `excel11`: rows 1383;
+same_double 993, digits_15 11, same 223, differ_value 38,
+differ_kind 32, missing 0, error 0, not_calculated 0,
+control_differ 0, recalc_differ 0, pre_differ 15, array 0,
+refused 40, after_pre_differ 13, eye 5, created 2, repaired 0,
+not_loaded 11; gate 85. For `read11`: rows 1045; same_double
+751, same 240, differ_value 2, refused 36, eye 5, not_loaded
+11, every other class 0; gate 0. The rows file is
+`returned/comparison.tsv`, sha256
+9f04245241c979dd20496d7c28d193da005b87ee451beb9b3f3f7e60a995dd01.
+
+1. Round 2 is a full reading: all 1045 cases have a row, none
+   missing, none an open error outside the files of items 2
+   and 3. No control differs. It does not pass: 85 gate rows,
+   sorted by cause in items 5 to 8.
+2. Formulas Excel does not load. Of the 137 probe workbooks,
+   Excel opened 126 as they are. The other 11 opened only by
+   repair, which removed the formula: `=ROUND(` the largest
+   double `,-308)`, `=RANK(3,7)`, `=RANK(3,5)`,
+   `=COUNTIF("a","a")`, `=OFFSET(5,1,1)`, `=OFFSET(5,0,0)`,
+   `=OFFSET(#N/A,1,1)`, `=SUBTOTAL(9,IFERROR(A4,0))`,
+   `=SUBTOTAL(9,5)`, `=SUMIF(5,">0")`, `=#REF!A1`. This proves
+   ruling F 3's guess for these shapes and no further.
+3. The five `eye` files did not open under automation, repair
+   included. By hand Excel removed the formula from four
+   (`=ABS(1,2)`, the R38c case, `=#FOO!`, `=1E999`) and the
+   table from the fifth (R68). Recorded, gating nothing.
+4. By the maintainer's decision of 2026-12-16 `emend-calc`
+   keeps computing the formulas of items 2 and 3 as it does
+   now. The documents list these shapes as ones Excel does not
+   load. No code changes for them.
+5. Results near 0 (27 gate rows: the 13 `pre` rows of R85a to
+   R85n, R84p145, R84q144, R85p01 to 03, 09 to 11 and 17 to
+   19, R85p27, R87k, R87l; and 13 `after_pre_differ` rows that
+   gate nothing). What Excel showed: where the outermost
+   operation of a cell's formula is `+` or `-`, and the result
+   is within 4 units in the last place of the operand larger in
+   magnitude, the value is 0. At 8 units and above the result
+   is kept. 5 to 7 units were not read. The same holds for
+   `=SUM(A1,-B1)` and, as equality, for `=0.1+0.2=0.3` with
+   and without parentheses on the left. Inside parentheses,
+   under a unary minus, under `*1`, under `+0` and inside ABS
+   the IEEE result is kept. By the maintainer's decision
+   `emend-calc` follows this as read, with tests holding round
+   2's values, and the documents say the 5 to 7 unit boundary
+   is unread. PMT's fix of ruling G 2 is proven: no PMT case of
+   R84 differs any more.
+6. Rules read at one point only (4 gate rows). By the
+   maintainer's decision each is fixed to the case read, and
+   the documents say where the boundary is unread:
+   - F05t012, F05t013: `=MOD(1000000000000000,7)` is `#NUM!`
+     in Excel. `emend-calc` gave a number.
+   - R86c: `=(-8)^(1/3)` is -1.9999999999999998 in Excel.
+     `emend-calc` gave `#NUM!`.
+   - R87b: `="x"&1E15` is the x and 16 digits in Excel.
+     `emend-calc` gave `x1E+15`.
+7. Differences with one plain cause each (54 gate rows). By
+   decision 3 and ruling G 9 each is fixed in `emend-calc`
+   with a test that holds round 2's value. The first value is
+   emend's, the second Excel's:
+   - UPPER of the sharp s (F25a, F25t002): `STRASSE`; Excel
+     leaves the letter as it is.
+   - MOD of a tiny negative (F05t014, R2a): 1; 0.
+   - IFERROR over an empty cell (F07t005, F10t002, R3e, R14c):
+     an empty value; Excel passes the number 0 on.
+   - LARGE (F11t010, F11t013): a fraction as k gave 5, Excel
+     `#NUM!`; a text as k gave `#N/A`, Excel `#VALUE!`.
+   - COUNTIF with a text criterion that reads as a date or a
+     number (F14t045, F14t046, F14t050): 1; 2.
+   - COUNTIF with `<>` (F14t013, F14t042): one fewer than
+     Excel in each.
+   - A boolean or the cell A6 of that sheet as a date or a
+     month count in EDATE, EOMONTH and NETWORKDAYS (16 rows:
+     F19t017 to 020, F20t011 to 015, F21t004 to 007, F21t030,
+     R47a, R47b): a number; `#VALUE!`.
+   - The first two months of 1900 (F19t021, F20t009, R45a: 60;
+     59. F20t010, `=EOMONTH(0,0)`: 0; 31).
+   - LEFT over a character outside the basic plane (F23t012,
+     F23t013, R51a): Excel counts the character as one.
+   - PMT with a rate of -1 or below (F27t015, F27t017, R56b):
+     a number; `#NUM!`.
+   - R35a `=SUM(INDEX(A1:B2,2))`: 7; `#REF!`.
+   - R43a `=DATE(2020,-0.5,1)`: 43800; 43770.
+   - R58b `=SLOPE(A1:A3,)`: `#N/A`; `#VALUE!`.
+   - R28b `=SUMIF(A1:A2,">0",B1048576)`: `#VALUE!`; 0.
+   - R87g `="(1)"+0` and R87h `="$1"+0`: `#VALUE!`; -1 and 1.
+   - R87m, a long text joined to one more character:
+     `#VALUE!`; Excel gave the text.
+   - R71c, R71d, the sheet-name half of ruling G 4: 10;
+     `#NAME?`. Corrected under G 9.
+   - R66a, R67a, R66e: Excel replaced the formula by `#REF!`
+     on load, where emend gave `#VALUE!`, `#VALUE!` and 7.
+     R67b: `#VALUE!`; 7.
+8. Proven by round 2 and closed: R41 (five cases agree, the
+   corpus's shape among them, so ruling G 3 stands and planning
+   does not return to the maintainer); R72b and R72c agree,
+   R72a is refused as decided; the 28 payment cases of ruling
+   G 2.
+9. Outside `emend-calc`. A formula's cached text that begins
+   with a tab is written into the cell's value element as it
+   is, and Excel reads it back without the tab (`read11`,
+   F26b and F26t005, gating nothing; in `excel11` both agree,
+   so the computed value is right). By the maintainer's
+   decision the writer is fixed for cached text with white
+   space at either end. The design note names the primary that
+   shows how Excel itself stores such a text. If no primary in
+   reach shows it, planning returns to the maintainer before
+   any code. The core's size is measured against its ceiling
+   before the fix is accepted.
+10. The checklist. The circular warning showed again for the
+    three cycle files with alerts off; Excel named the cells
+    in `excel11` and none in `read11`. The two prompt files
+    opened with no prompt. The maintainer did not open the
+    other files by hand and saw no output calculate on open.
+    Planning adds from the data: no `read11` row differs from
+    emend's output except the two of item 9.
+11. P3b, the late fixes. Order: the doc commit of this spec
+    and `ROADMAP.md` by rule GN; a design note, no code, giving
+    for each cause of items 5 to 7 and 9 its place in the code,
+    the rule proposed, the cases whose values the tests hold,
+    and what stays unread; planning's ruling on the note; the
+    code; one dry run; a stop; planning's word; one logged
+    run; the independent check; the record, local.
+12. P3b's proof. The set's inputs, cases, edits and manifest
+    stay as round 2 read them, byte for byte. The logged run
+    regenerates emend's results for the same set and runs the
+    comparison against round 2's `results-excel11.txt`. Every
+    gate row left is named in the stop report with its cause.
+    Planning expects none outside items 2 to 4. The run repeats
+    the corpus measure of ruling G 10 and prints, by count
+    alone, what changed since 7dd00e1. There is no third round
+    unless the design note shows a fix that cannot be tied to
+    a case round 2 read.
+13. The one record `records/excel-check-m11-<utc-date>.md`
+    covers both rounds and P3b's comparison. Planning assembles
+    it after P3b's logged run.
