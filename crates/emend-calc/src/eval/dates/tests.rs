@@ -78,8 +78,10 @@ fn date_outside_the_serials_is_num() {
 #[test]
 fn date_truncates_its_arguments_toward_zero() {
     assert_eq!(d("DATE(2020.9,1.9,15.9)"), "43845");
-    // Month -0.5 is month 0: December 2019.
-    assert_eq!(d("DATE(2020,-0.5,1)"), "43800");
+    // The month is taken down: month -0.5 is month -1, November 2019
+    // (specs/0066 ruling J 7, round 2's R43a).
+    assert_eq!(d("DATE(2020,-0.5,1)"), "43770");
+    assert_eq!(d("DATE(2020,-1,1)"), "43770");
 }
 
 #[test]
@@ -199,14 +201,14 @@ fn edate_keeps_the_day_or_the_month_end() {
     assert_eq!(d("EDATE(1,-1)"), NUM);
 }
 
-/// Choice 5: a boolean is read as a number, so TRUE is serial 1
-/// (1900-01-01) and FALSE serial 0.
+/// Round 2 of part 6's check (specs/0066 ruling J 7): a boolean is
+/// #VALUE!, written or from a cell (A6 is TRUE).
 #[test]
-fn edate_reads_a_boolean_as_a_number() {
-    assert_eq!(d("EDATE(TRUE,1)"), "32");
-    assert_eq!(d("EDATE(FALSE,1)"), "31");
-    assert_eq!(d("EDATE(43845,TRUE)"), "43876");
-    assert_eq!(d("EDATE(A6,0)"), "1");
+fn edate_takes_a_boolean_as_value() {
+    assert_eq!(d("EDATE(TRUE,1)"), V);
+    assert_eq!(d("EDATE(FALSE,1)"), V);
+    assert_eq!(d("EDATE(43845,TRUE)"), V);
+    assert_eq!(d("EDATE(A6,0)"), V);
 }
 
 #[test]
@@ -222,39 +224,40 @@ fn eomonth_gives_the_last_day() {
 
 #[test]
 fn edate_and_eomonth_in_february_1900() {
-    // Choices 3 and 4: February 1900 has 29 days; serial 0 is 31
-    // December 1899.
-    assert_eq!(d("EOMONTH(DATE(1900,1,15),1)"), "60");
-    assert_eq!(d("EDATE(DATE(1900,1,31),1)"), "60");
-    assert_eq!(d("EDATE(60,1)"), d("DATE(1900,3,29)"));
+    // Round 2 of part 6's check (specs/0066 ruling J 7): February 1900
+    // has 28 days here; serial 0 is day 0 of January 1900 (F19t021,
+    // F20t009, R45a, F20t010; F19t022, F19t023 agreed).
+    assert_eq!(d("EOMONTH(DATE(1900,1,15),1)"), "59");
+    assert_eq!(d("EDATE(DATE(1900,1,31),1)"), "59");
+    assert_eq!(d("EDATE(60,1)"), "89");
     assert_eq!(d("EDATE(0,1)"), "31");
-    assert_eq!(d("EOMONTH(0,0)"), "0");
+    assert_eq!(d("EOMONTH(0,0)"), "31");
     // In the 1904 system the 1900 calendar is not reached; 1904 is a leap
     // year.
     assert_eq!(d4("EOMONTH(0,1)"), d4("DATE(1904,2,29)"));
 }
 
-/// Choice 5, as for `EDATE`.
+/// As for `EDATE` (ruling J 7).
 #[test]
-fn eomonth_reads_a_boolean_as_a_number() {
-    assert_eq!(d("EOMONTH(TRUE,0)"), "31");
-    // FALSE is serial 0, 31 December 1899 (choice 4): a month on is
-    // January 1900.
-    assert_eq!(d("EOMONTH(FALSE,1)"), "31");
-    assert_eq!(d("EOMONTH(FALSE,2)"), "60");
-    assert_eq!(d("EOMONTH(43845,TRUE)"), "43890");
-    assert_eq!(d("EOMONTH(A6,0)"), "31");
+fn eomonth_takes_a_boolean_as_value() {
+    assert_eq!(d("EOMONTH(TRUE,0)"), V);
+    assert_eq!(d("EOMONTH(FALSE,1)"), V);
+    assert_eq!(d("EOMONTH(FALSE,2)"), V);
+    assert_eq!(d("EOMONTH(43845,TRUE)"), V);
+    assert_eq!(d("EOMONTH(A6,0)"), V);
 }
 
-/// Choice 5: a start or an end that is a boolean is a serial. Serials 1
-/// to 7 are Sunday to Saturday as Excel counts them, so 2 to 6 are the
-/// working days.
+/// As for `EDATE` (ruling J 7): a start, an end or a holiday given as one
+/// value.
 #[test]
-fn networkdays_reads_a_boolean_start_or_end_as_a_number() {
-    assert_eq!(d("NETWORKDAYS(TRUE,7)"), "5");
-    assert_eq!(d("NETWORKDAYS(A6,7)"), "5");
-    assert_eq!(d("NETWORKDAYS(7,TRUE)"), "-5");
-    assert_eq!(d("NETWORKDAYS(FALSE,TRUE)"), "0");
+fn networkdays_takes_a_boolean_as_value() {
+    assert_eq!(d("NETWORKDAYS(TRUE,7)"), V);
+    assert_eq!(d("NETWORKDAYS(A6,7)"), V);
+    assert_eq!(d("NETWORKDAYS(7,TRUE)"), V);
+    assert_eq!(d("NETWORKDAYS(FALSE,TRUE)"), V);
+    assert_eq!(d("NETWORKDAYS(43831,43861,TRUE)"), V);
+    // Serials 1 to 7 are Sunday to Saturday as Excel counts them.
+    assert_eq!(d("NETWORKDAYS(1,7)"), "5");
 }
 
 #[test]
@@ -307,7 +310,6 @@ fn networkdays_takes_holidays_as_an_area_or_a_value() {
     assert_eq!(d("NETWORKDAYS(43831,43861,A2:A4)"), V);
     assert_eq!(d("NETWORKDAYS(43831,43861,A7:A8)"), "23");
     assert_eq!(d("NETWORKDAYS(43831,43861,-1)"), NUM);
-    assert_eq!(d("NETWORKDAYS(43831,43861,TRUE)"), "23");
     assert_eq!(d("NETWORKDAYS(43831,43861,)"), "23");
 }
 

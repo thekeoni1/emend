@@ -41,11 +41,21 @@
 //!   1900 are one day off the calendar.
 //! - `EDATE(start, months)`: the same day `months` months on, the last
 //!   day of the month when the month is shorter. `EOMONTH(start, months)`:
-//!   the last day of the month `months` months on.
+//!   the last day of the month `months` months on. In the 1900 system both
+//!   take February 1900 as 28 days long and serial 0 as day 0 of January
+//!   1900, as Excel gave `EDATE(DATE(1900,1,31),1)` and
+//!   `EOMONTH(DATE(1900,1,15),1)` as 59 and `EOMONTH(0,0)` as 31
+//!   (`specs/0066` ruling J 7, round 2's F19t021, F20t009, R45a, F20t010).
+//!   A start of serial 60, and `EDATE(0,0)`, are unread.
 //! - `NETWORKDAYS(start, end, holidays)`: the days Monday to Friday from
 //!   `start` to `end`, both counted, less the holidays among them, each
 //!   date once; negative when `end` is before `start`. The holidays are an
 //!   area, or one value.
+//! - A boolean given to `EDATE`, `EOMONTH` or `NETWORKDAYS` (written, or
+//!   from a cell; any argument, a holiday given as one value included) is
+//!   `#VALUE!`, as Excel gave it (ruling J 7, round 2's F19t017 to
+//!   F19t020, F20t011 to F20t015, F21t004 to F21t007, F21t030). The other
+//!   date functions read a boolean as a number, unread.
 //! - `TODAY()`: the date the caller gives ([`Cells::today`]); with none
 //!   the formula is refused as [`Class::TodayNotGiven`] (decision 2).
 //! - `DATEVALUE(text)`: the serial of a date text, by [`text_to_date`]. A
@@ -59,17 +69,16 @@
 //! Excel check.
 //!
 //! 1. Arguments that are not whole are truncated toward 0, a negative
-//!    month or day included (`DATE(2020,-0.5,1)` is 1 December 2019's
-//!    month 0, not month -1).
+//!    day included, but `DATE`'s month is taken down to the whole number
+//!    below it: Excel gave `DATE(2020,-0.5,1)` as 1 November 2019, month
+//!    -1 (ruling J 7, round 2's R43a). A negative fraction for `DATE`'s
+//!    year or day is unread.
 //! 2. In the 1904 system a year from 0 to 1899 is added to 1900, as in the
 //!    1900 system, and a date before 1 January 1904 is `#NUM!`.
-//! 3. In the 1900 system `EDATE` and `EOMONTH` take February 1900 as 29
-//!    days long, as `DATE` and `DAY` do (`EOMONTH(DATE(1900,1,15),1)` is
-//!    60).
-//! 4. Serial 0 of the 1900 system is taken as 31 December 1899 by `EDATE`
-//!    and `EOMONTH` (`EDATE(0,1)` is 31).
-//! 5. `EDATE`, `EOMONTH` and `NETWORKDAYS` read a boolean as a number,
-//!    as arithmetic does.
+//! 3. (Withdrawn: February 1900 in `EDATE` and `EOMONTH`, ruling J 7.)
+//! 4. (Withdrawn: serial 0 in `EDATE` and `EOMONTH`, ruling J 7.)
+//! 5. (Withdrawn: a boolean in `EDATE`, `EOMONTH` and `NETWORKDAYS`,
+//!    ruling J 7.)
 //! 6. A holiday that is a text or a boolean in an area is `#VALUE!`; an
 //!    empty cell is skipped; a holiday below 0 or past the last serial is
 //!    `#NUM!`; a holiday given as one value is read as arithmetic reads
@@ -467,6 +476,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
     let mut numbers = Vec::new();
     for v in &values {
+        // A boolean is #VALUE! to EDATE and EOMONTH (ruling J 7).
+        if matches!(f, Function::EDate | Function::EoMonth) && matches!(v, Value::Boolean(_)) {
+            return Ok(Value::Error(ErrorValue::Value));
+        }
         match number(v, at, cells)? {
             Ok(n) => numbers.push(n),
             Err(e) => return Ok(Value::Error(e)),
@@ -500,7 +513,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 
 /// `DATE(year, month, day)`.
 fn date(year: f64, month: f64, day: f64, epoch: Epoch) -> Value {
-    let (year, month, day) = (year.trunc(), month.trunc(), day.trunc());
+    // The month taken down, the others toward 0 (choice 1).
+    let (year, month, day) = (year.trunc(), month.floor(), day.trunc());
     if !(0.0..10000.0).contains(&year) || month.abs() > 1e9 || day.abs() > 1e9 {
         return Value::Error(ErrorValue::Num);
     }
@@ -544,15 +558,19 @@ fn months_on(f: Function, start: f64, months: f64, epoch: Epoch) -> Value {
     if months.abs() > 1e9 {
         return Value::Error(ErrorValue::Num);
     }
-    let (y, m, d) = match civil(day, epoch) {
-        // Serial 0 of the 1900 system: 31 December 1899 (choice 4).
-        Some((1900, 1, 0)) => (1899, 12, 31),
-        Some(c) => c,
-        None => return Value::Error(ErrorValue::Num),
+    // Serial 0 of the 1900 system is day 0 of January 1900 (ruling J 7).
+    let Some((y, m, d)) = civil(day, epoch) else {
+        return Value::Error(ErrorValue::Num);
     };
     // Whole and within 1e9.
     let (year, month) = add_months(y, i64::from(m), months as i64);
-    let Some(length) = month_days(year, month, epoch) else {
+    // February 1900 has 28 days here (ruling J 7).
+    let length = if epoch == Epoch::Y1900 && (year, month) == (1900, 2) {
+        Some(28)
+    } else {
+        month_days(year, month, epoch)
+    };
+    let Some(length) = length else {
         return Value::Error(ErrorValue::Num);
     };
     let day = if f == Function::EoMonth {
@@ -573,7 +591,12 @@ fn network_days<C: Cells + ?Sized>(
     at: usize,
     cells: &mut C,
 ) -> Result<Value, Refusal> {
-    let (start, end) = match (number(start, at, cells)?, number(end, at, cells)?) {
+    // A boolean is #VALUE! (ruling J 7).
+    let read = |v: &Value, cells: &C| match v {
+        Value::Boolean(_) => Ok(Err(ErrorValue::Value)),
+        v => number(v, at, cells),
+    };
+    let (start, end) = match (read(start, cells)?, read(end, cells)?) {
         (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
         (Ok(s), Ok(e)) => (s, e),
     };
@@ -607,7 +630,7 @@ fn network_days<C: Cells + ?Sized>(
     match holidays {
         None | Some(Item::Missing) => {}
         Some(Item::Value(v)) => {
-            let v = match number(&v, at, cells)? {
+            let v = match read(&v, cells)? {
                 Ok(n) => Value::Number(n),
                 Err(e) => Value::Error(e),
             };
