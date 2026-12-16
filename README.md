@@ -234,7 +234,8 @@ where
 }
 ```
 
-The same function is in `crates/emend-calc/examples/recalculate.rs`:
+The same function is in `crates/emend-calc/examples/recalculate.rs`,
+where it also prints the flag when `recalculate` sets it:
 
 ```sh
 cargo run -p emend-calc --example recalculate -- <input> <output> <sheet> <cell> <number>
@@ -251,8 +252,10 @@ workbooks uses. In the corpus's workbooks that Excel wrote, its value
 agreed with Excel's cached value in @P4:excel_agree@ of
 @P4:excel_read@ formula cells. @P4:excel_differ@ differ, each an area
 that is exactly a merged range, which `emend-calc` reads as Excel
-does when it calculates (see "Limits"), and @P4:excel_kept@ keep
-their cached value [11]. Desktop Excel checked the release on a
+does when it calculates (see "Limits"); @P4:excel_kept@ keep their
+cached value; and @P4:excel_refused@ are refused as `name_area`, a
+name over an area of more than one cell where one value is wanted
+[11]. Desktop Excel checked the release on a
 generated set, 1045 cases in its second round; after the fixes that
 followed, the comparison with Excel's values leaves no difference
 outside the stated limits [10]. Each function, what proves it,

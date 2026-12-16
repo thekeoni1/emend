@@ -211,15 +211,18 @@ was not read, the rule says so.
 ## Formulas Excel does not load
 
 Excel removes these formulas when it opens a file that holds them, or
-opens the file only by repair. `emend-calc` computes them all the
-same [2]:
+opens the file only by repair [2]. `emend-calc` gives each of these
+thirteen an error value [3]:
 
 - `=ROUND(` the largest double `,-308)`, `=RANK(3,7)`,
   `=RANK(3,5)`, `=COUNTIF("a","a")`, `=OFFSET(5,1,1)`,
   `=OFFSET(5,0,0)`, `=OFFSET(#N/A,1,1)`,
   `=SUBTOTAL(9,IFERROR(A4,0))`, `=SUBTOTAL(9,5)`,
-  `=SUMIF(5,">0")`, `=#REF!A1`;
-- `=ABS(1,2)`, `=ROW(5)`, `=#FOO!`, `=1E999`.
+  `=SUMIF(5,">0")`, `=#REF!A1`, `=ROW(5)`, `=1E999`.
+
+Two more are not computed [3]. `=ABS(1,2)` is refused
+(`argument_count`), and `=#FOO!` keeps its cached value because it
+does not parse.
 
 ## Other limits
 
@@ -255,13 +258,14 @@ same [2]:
 - The Excel check of 0.3.0 [2]. Round 1 read 389 of 1003 cases and
   found six differences; four were fixed before round 2. Round 2 read
   all 1045 cases with Excel 16.0 (build 17932, en-US) and left 85
-  differences, each fixed in `emend-calc` to follow Excel or stated
-  above as a limit. The fixed code against round 2's Excel values:
+  compared values that differ, each fixed in `emend-calc` to follow
+  Excel or stated above as a limit. The fixed code against round 2's Excel values:
   gate 0.
 - The test corpus [1] [3]: in the workbooks Excel wrote,
   @P4:excel_agree@ of @P4:excel_read@ formula cells agree with
   Excel's cached value, @P4:excel_differ@ differ by the merged-range
-  rule, and @P4:excel_kept@ keep their cached value. The other
+  rule, @P4:excel_kept@ keep their cached value, and
+  @P4:excel_refused@ are refused as `name_area`. The other
   figures are in [Measurements](measurements.md#calculation).
 
 ## Sources

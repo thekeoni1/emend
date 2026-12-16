@@ -203,11 +203,12 @@ Milestone 11's check of formula calculation ran in desktop Excel
 rounds [26]. Excel opened `emend-calc`'s outputs to read the values
 it wrote, and calculated the same inputs itself. Round 1 read 389 of
 1003 cases and found six differences; four were fixed before round
-2. Round 2 read all 1045 cases and left 85 differences. Each was
-fixed in `emend-calc` to follow Excel or stated as a limit, and the
-fixed code's values against round 2's Excel values leave none. Of
-round 2's 147 probe workbooks, Excel opened 136 as they are and 11
-only by repair, which removed a formula Excel does not load.
+2. Round 2 read all 1045 cases and left 85 compared values that
+differ. Each was fixed in `emend-calc` to follow Excel or stated as a
+limit, and the fixed code's values against round 2's Excel values
+leave none. Of round 2's 147 probe workbooks, Excel opened 136 as
+they are and 11 only by repair, which removed a formula Excel does
+not load.
 
 Milestone 10's check ran in desktop Excel on a generated,
 fictional set, in two rounds, and compared emend's outputs with
@@ -300,7 +301,8 @@ At the release commit of 0.3.0, over the 39 workbooks [24]:
 
 - In the workbooks Excel wrote: @P4:excel_read@ formula cells read,
   @P4:excel_agree@ agree, @P4:excel_differ@ differ, @P4:excel_kept@
-  keep their cached value. The cells that differ are areas that are
+  keep their cached value, and @P4:excel_refused@ are refused as
+  `name_area`. The cells that differ are areas that are
   exactly a merged range, which `emend-calc` reads as `#VALUE!` as
   Excel does when it calculates; the cached value is the range's
   top-left cell [27] [29].
