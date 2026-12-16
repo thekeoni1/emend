@@ -2,10 +2,10 @@
 //! (P2)", "Aggregates (P3)" and "Lookup and the comparison (P4)"; and
 //! `specs/0064-calc-functions-second-set.md`, "Dates (P1)" and "Text and
 //! the rest (P2)"): the nine of logic and information and the three of
-//! arithmetic here; the nine aggregates in [`super::aggregate`], the five
-//! by criteria in [`super::criteria`], the seven of lookup and reference in
-//! [`super::lookup`], the ten of dates in [`super::dates`], the seven of
-//! text in [`super::text`], and `PMT` and `SLOPE` in [`super::numeric`].
+//! arithmetic here; the nine aggregates in `super::aggregate`, the five
+//! by criteria in `super::criteria`, the seven of lookup and reference in
+//! `super::lookup`, the ten of dates in [`super::dates`], the seven of
+//! text in `super::text`, and `PMT` and `SLOPE` in `super::numeric`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a

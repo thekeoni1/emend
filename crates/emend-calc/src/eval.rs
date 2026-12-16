@@ -122,16 +122,16 @@ use emend::refs::{Axis, Form, Qualifier, Sheets};
 use crate::parser::{Argument, Binary, Expr, Formula, Prefix, Token};
 use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
 
-pub mod aggregate;
+mod aggregate;
 pub mod area;
-pub mod criteria;
+mod criteria;
 pub mod dates;
 pub mod functions;
-pub mod lookup;
+mod lookup;
 pub mod names;
-pub mod numeric;
+mod numeric;
 pub mod table;
-pub mod text;
+mod text;
 
 pub use area::Area;
 use area::{Located, MAX_COLUMN, MAX_ROW};
@@ -206,7 +206,7 @@ pub trait Cells {
     /// `SUBTOTAL` skips so that a total over subtotals does not count them
     /// twice (planning's rulings I 3 and L 3). `false`, the default, when it
     /// is not known: then such a cell is read as any other, a stated limit
-    /// ([`aggregate`]).
+    /// (`aggregate`).
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
         let _ = cell;
         false
@@ -215,7 +215,7 @@ pub trait Cells {
     /// Whether a row of a sheet (`None` for the formula's own) is shown,
     /// hidden by a filter or hidden by hand, which `SUBTOTAL` reads
     /// (planning's ruling N 4). [`RowState::Shown`], the default, when it
-    /// is not known: then every row is read ([`aggregate`]).
+    /// is not known: then every row is read (`aggregate`).
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
         let _ = (sheet, row);
         RowState::Shown
@@ -343,7 +343,7 @@ pub enum Class {
     DateTextNotRead,
     /// A call of `TEXT` whose code, or whose value under the code, is one
     /// where the renderer's text is not the text Excel's `TEXT` gives
-    /// (`specs/0064` decision 1 and ruling F 4; [`text`]).
+    /// (`specs/0064` decision 1 and ruling F 4; `text`).
     FormatCodeNotRead,
     /// A cell on a cycle of cells, as the graph finds it
     /// ([`crate::graph`]; `specs/0065` ruling I 5). The evaluator does not
