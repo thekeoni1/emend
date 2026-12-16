@@ -41,6 +41,29 @@ fn a_cached_value_is_written_beside_a_normal_formula_kept_byte_for_byte() {
             "<c r=\"A1\" t=\"str\">{f}<v>a&lt;b &amp; &quot;c&quot;</v></c>"
         )))
     );
+    // A text with white space at either end: `xml:space="preserve"` on
+    // `<v>` (specs/0066 ruling J 13); none inside alone.
+    for (text, written) in [
+        (" a", " xml:space=\"preserve\"> a"),
+        ("a ", " xml:space=\"preserve\">a "),
+        ("\ta", " xml:space=\"preserve\">\ta"),
+        ("a\n", " xml:space=\"preserve\">a\n"),
+        ("\ra", " xml:space=\"preserve\">&#13;a"),
+        ("a b", ">a b"),
+        ("", ">"),
+    ] {
+        let out = beside(
+            &rows(&format!("<c r=\"A1\">{f}<v>4</v></c>")),
+            Cached::Text(text.to_string()),
+        );
+        assert_eq!(
+            out,
+            sheet_with(&rows(&format!(
+                "<c r=\"A1\" t=\"str\">{f}<v{written}</v></c>"
+            ))),
+            "{text:?}"
+        );
+    }
     // A boolean and an error.
     let out = beside(
         &rows(&format!("<c r=\"A1\">{f}<v>4</v></c>")),

@@ -24,7 +24,13 @@
 //!   refused.
 //! - A text: `t="str"`, `<v>` holding the text escaped for XML as
 //!   [`crate::Value::Text`] escapes it, a text holding a character XML 1.0
-//!   forbids refused.
+//!   forbids refused. A text that begins or ends with a space, a tab, a
+//!   line feed or a carriage return takes `xml:space="preserve"` on `<v>`,
+//!   as a `<t>` does: Excel's own form for a cached text with a space at
+//!   either end (`specs/0066` ruling J 13; every such `<v>` of the
+//!   corpus's Excel files carries it). A tab at either end was not read
+//!   back by Excel. The reader gives the same text with and without the
+//!   attribute.
 //! - A boolean: `t="b"`, `<v>` holding `1` or `0`.
 //! - An error: `t="e"`, `<v>` holding one of [`ERRORS`]; any other text is
 //!   refused.
@@ -107,7 +113,14 @@ impl Cached {
             Cached::Boolean(value) => if *value { b"1" } else { b"0" }.to_vec(),
             Cached::Error(text) => text.as_bytes().to_vec(),
         };
-        let mut out = [b"<".as_slice(), prefix, b"v>"].concat();
+        let mut out = [b"<".as_slice(), prefix, b"v"].concat();
+        if let Cached::Text(text) = self {
+            let space = |c: Option<char>| c.is_some_and(|c| matches!(c, ' ' | '\t' | '\n' | '\r'));
+            if space(text.chars().next()) || space(text.chars().last()) {
+                out.extend_from_slice(b" xml:space=\"preserve\"");
+            }
+        }
+        out.push(b'>');
         out.extend_from_slice(&text);
         out.extend_from_slice(&[b"</".as_slice(), prefix, b"v>"].concat());
         out

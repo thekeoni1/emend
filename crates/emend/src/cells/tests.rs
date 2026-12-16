@@ -804,6 +804,24 @@ fn a_formulas_other_attributes_are_not_modelled() {
     );
 }
 
+/// `specs/0066` ruling J 13: a cached text reads the same with and
+/// without `xml:space="preserve"` on its `<v>`, which emend's writer puts
+/// there when the text has white space at either end.
+#[test]
+fn a_cached_text_reads_the_same_with_and_without_space_preserve() {
+    let cells = read_cells(&one_row(
+        "<c r=\"A1\" t=\"str\"><f>B1</f><v xml:space=\"preserve\"> a\t</v></c>\
+         <c r=\"B1\" t=\"str\"><f>B1</f><v> a\t</v></c>\
+         <c r=\"C1\" t=\"str\"><f>B1</f><v xml:space=\"preserve\">&#13;b </v></c>\
+         <c r=\"D1\" t=\"str\"><f>B1</f><v>&#13;b </v></c>",
+    ));
+    let values: Vec<Option<&str>> = cells.iter().map(|cell| cell.value.as_deref()).collect();
+    assert_eq!(
+        values,
+        [Some(" a\t"), Some(" a\t"), Some("\rb "), Some("\rb ")]
+    );
+}
+
 #[test]
 fn a_character_reference_is_expanded_in_a_value_a_formula_and_a_text() {
     // One function assembles all three, so this proves the one place rather
