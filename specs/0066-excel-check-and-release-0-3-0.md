@@ -1485,3 +1485,40 @@ two checks not as expected, 0 FINDING, exit 1).
 9. The gate builds into the repository's own target, which
    grew by about 7 GiB in the dry run. Accepted. The stop
    report gives both sizes again.
+
+## Planning ruling R: P4's second dry run, the date and the word (2026-12-16)
+
+Read from primaries at c699aad, the tree clean: doc commit
+4298adc with the hash briefed; b32eab2 and c699aad, whose diff
+is rulings Q 2 to Q 6 and nothing else; the second dry log
+(sha256 beginning b72dce82, 3096 lines: 0 checks not as
+expected, 0 FINDING, exit 0). The gate printed PASS for its
+nine steps. The four packaging commands exit 0, the one that
+reaches the registry names `emend` alone, and no line names
+`emend-calc`.
+
+1. The date. The maintainer decided on 2026-12-16 that the
+   CHANGELOG's heading reads `## 0.3.0 (2026-12-17)`. The tag
+   `v0.3.0` is therefore made on 2026-12-17 UTC. If the push
+   is not authorised on that day, planning returns to the
+   maintainer before any tag.
+2. One commit fills the markers and the date, and rewraps the
+   one long line ruling Q 5 left in `docs/calculation.md`. The
+   figures are the second dry run's: budget 456344, 2408
+   under; `numfmt` 52544; `autofit` 103976, and 53872 over a
+   build that has `read`; `cache` 11420; `emend-calc` 249828
+   and 403416; in the workbooks Excel wrote, 1640 read, 1633
+   agree, 3 differ, 2 kept, 2 refused; in all workbooks,
+   263528 read, 263043 agree, 175 differ.
+3. The word is given for ONE logged run at that commit. The
+   driver changes only for the longer commit list and for the
+   markers being filled: it measures each figure again and
+   compares it with the number in the texts. A figure that
+   differs from its text is a finding and the run stops.
+4. Ruling Q 9's premise is corrected: the gate builds into
+   the phase target. The repository's own target grew from
+   the implementing session's builds before its commits.
+5. After the logged run: the independent check; the record
+   under `records/logs/m11p6-p4` with the README the texts
+   cite; local; stop. Nothing is pushed. The close-out's
+   brief follows planning's verification.
