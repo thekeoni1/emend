@@ -1384,3 +1384,62 @@ nothing is pushed.
    the repository's own target directory or one phase target,
    not one per run, and the stop report gives the size of
    what it wrote.
+
+## Planning ruling P: P4's design note (2026-12-16)
+
+Read from primaries: doc commit d41d579 holds this spec and
+`ROADMAP.md` with the hashes briefed, the trailer alone, the
+tree clean. The design note (sha256 beginning 5a5765cf, 551
+lines, outside the tree) was read in full. Planning counted
+its section C against the two files it names: 24 functions
+proven by the corpus, 28 items in the Excel rows, no row of
+them in a gate class. Sections of the note are written "note
+A" and so on.
+
+1. T15, the names (note A). The public items are accepted as
+   listed and are public from 0.3.0, with three points:
+   - The five public modules that hold no public item become
+     private. Their module text stays where it is. The docs
+     build with warnings denied proves no link broke.
+   - Both text-to-number readers stay public.
+   - `graph` stays public.
+   The documents say that `emend-calc` shows types of `emend`
+   in its interface, and that before 1.0 a minor release of
+   either crate may change the interface.
+2. T14 (note B): as proposed.
+3. The 52 functions (note C): as proposed. The proof rule also
+   names the five cases of its items that Excel does not load.
+   They prove nothing and are stated with the shapes of ruling
+   I 2. The table of `docs/calculation.md` gives, for each
+   function, "corpus" or "Excel check" and the item.
+4. The limits (note D): the 39 lines as proposed. The note
+   says the README carries six of them and marks four. The
+   README carries the four marked (note D 1, 2, 3 and 14) and
+   points to the page for the rest.
+5. The agreement sentence (note I 1): A. P4's runs print the
+   whole-workbook totals by producer at the release commit,
+   by count alone, and the README cites that run. The three
+   merged-range cells are named beside the figure as the
+   limit they are.
+6. The sizes (note I 2): A. `numfmt`, `autofit` (both
+   figures), `cache`, the budget and the two figures of
+   `emend-calc` are measured at the release commit. Every
+   other row stays at its record, and the page says which
+   commit each row was measured at.
+7. The example (note I 4) and the README's sentence (note
+   I 5): as proposed.
+8. The packaging dry run (note G): commands 1 to 4 as
+   written, in the logged run and the dry run alone. Command
+   4 asks the registry about `emend` and its dependencies and
+   names no other crate; it is allowed, as for 0.2.0. If a
+   command prints a line showing a request that names
+   `emend-calc`, the run stops there. The commands of note G 5
+   are not run by any session before the maintainer's word in
+   the implementing session.
+9. The order (note H): as proposed. The CHANGELOG keeps
+   "Unreleased" until planning gives the date at the stop
+   after the dry run.
+10. One target for the phase, shared by the dry run and the
+    logged run. Each stop report gives its size.
+11. Now: the doc commit of this spec by rule GN; the commits
+    of note H; one dry run; a stop and the report.
