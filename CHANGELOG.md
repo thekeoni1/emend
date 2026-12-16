@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-17)
 
 ### Changed
 
@@ -87,11 +87,11 @@
 
 ### Measured
 
-- The core's budget at the 0.3.0 manifest is @P4:budget@ section bytes,
-  @P4:under@ under the ceiling of 458752. The feature `numfmt` costs
-  @P4:numfmt@ over a build that has `dates`, `autofit` @P4:autofit@ over
-  the core probe and @P4:autofit_read@ over a build that has `read`, and
-  `cache` @P4:cache@ (`records/logs/m11p6-p4/README.md`).
+- The core's budget at the 0.3.0 manifest is 456344 section bytes,
+  2408 under the ceiling of 458752. The feature `numfmt` costs
+  52544 over a build that has `dates`, `autofit` 103976 over
+  the core probe and 53872 over a build that has `read`, and
+  `cache` 11420 (`records/logs/m11p6-p4/README.md`).
 - In desktop Excel, on a generated, fictional set of 1045 cases in its
   second round, every difference from `emend-calc` was fixed or is a
   stated limit (`records/excel-check-m11-2026-12-16.md`).

@@ -249,11 +249,11 @@ a formula that calls `TODAY` is not computed.
 
 `emend-calc` evaluates the 52 functions a test corpus of real
 workbooks uses. In the corpus's workbooks that Excel wrote, its value
-agreed with Excel's cached value in @P4:excel_agree@ of
-@P4:excel_read@ formula cells. @P4:excel_differ@ differ, each an area
+agreed with Excel's cached value in 1633 of
+1640 formula cells. 3 differ, each an area
 that is exactly a merged range, which `emend-calc` reads as Excel
-does when it calculates (see "Limits"); @P4:excel_kept@ keep their
-cached value; and @P4:excel_refused@ are refused as `name_area`, a
+does when it calculates (see "Limits"); 2 keep their
+cached value; and 2 are refused as `name_area`, a
 name over an area of more than one cell where one value is wanted
 [11]. Desktop Excel checked the release on a
 generated set, 1045 cases in its second round; after the fixes that
@@ -285,15 +285,15 @@ core unless the row says otherwise [4].
 | `copy` | worksheet copy | 13508 |
 | `charts` | charts read, added, formatted and removed; chartsheets | 168160 |
 | `refs` | the reference lexer; with `rowcol`, reference repair | 7236 alone; 58780 over a build that has `rowcol` [9] |
-| `numfmt` | the text a number shows under a format code; turns on `dates` | @P4:numfmt@ over a build that has `dates` [11] |
-| `autofit` | column autofit; turns on `dates`, `read` and `numfmt` | @P4:autofit@, or @P4:autofit_read@ over a build that has `read` [11] |
-| `cache` | a formula's cached value written beside it, for `emend-calc` | @P4:cache@ [11] |
+| `numfmt` | the text a number shows under a format code; turns on `dates` | 52544 over a build that has `dates` [11] |
+| `autofit` | column autofit; turns on `dates`, `read` and `numfmt` | 103976, or 53872 over a build that has `read` [11] |
+| `cache` | a formula's cached value written beside it, for `emend-calc` | 11420 [11] |
 
 `dates` is measured over the styles probe. The core writes and
 reads gradient fills and named styles with no feature.
 
-The core itself measures @P4:budget@ section bytes over a static 32-bit
-binary that already links `zip` and `quick-xml`, @P4:under@ under its
+The core itself measures 456344 section bytes over a static 32-bit
+binary that already links `zip` and `quick-xml`, 2408 under its
 ceiling of 458752 [11]. Each row's commit is in
 [Measurements][measurements].
 
@@ -393,7 +393,7 @@ The records behind each figure, and the full results, are in
   from `emend-calc` was fixed or is a stated limit, and the fixed
   code leaves none against Excel's values of the second round [10].
 - Formula calculation over the test corpus: in the workbooks Excel
-  wrote, @P4:excel_agree@ of @P4:excel_read@ formula cells agree
+  wrote, 1633 of 1640 formula cells agree
   with Excel's cached value [11].
 
 The real workbooks used for testing are private. The records name

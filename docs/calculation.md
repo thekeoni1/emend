@@ -259,13 +259,13 @@ does not parse.
   found six differences; four were fixed before round 2. Round 2 read
   all 1045 cases with Excel 16.0 (build 17932, en-US) and left 85
   compared values that differ, each fixed in `emend-calc` to follow
-  Excel or stated above as a limit. The fixed code against round 2's Excel values:
-  gate 0.
+  Excel or stated above as a limit. The fixed code against round 2's
+  Excel values: gate 0.
 - The test corpus [1] [3]: in the workbooks Excel wrote,
-  @P4:excel_agree@ of @P4:excel_read@ formula cells agree with
-  Excel's cached value, @P4:excel_differ@ differ by the merged-range
-  rule, @P4:excel_kept@ keep their cached value, and
-  @P4:excel_refused@ are refused as `name_area`. The other
+  1633 of 1640 formula cells agree with
+  Excel's cached value, 3 differ by the merged-range
+  rule, 2 keep their cached value, and
+  2 are refused as `name_area`. The other
   figures are in [Measurements](measurements.md#calculation).
 
 ## Sources

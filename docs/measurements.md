@@ -37,8 +37,8 @@ the eleven it did not [5].
 ## Size
 
 The core's budget figure is the core probe over a binary that
-links only `zip` and `quick-xml`. It is @P4:budget@ section bytes,
-@P4:under@ under the ceiling of 458752, at the 0.3.0 manifest [24].
+links only `zip` and `quick-xml`. It is 456344 section bytes,
+2408 under the ceiling of 458752, at the 0.3.0 manifest [24].
 The 0.2.0 manifest measured 456360 [6], and the 0.1.2 manifest
 456264 [7].
 
@@ -69,9 +69,9 @@ the 0.3.0 release.
 | `copy` | 13508 | `specs/0028-images-and-comments-second-half.md` | [21] |
 | `charts` | 168160 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [21] |
 | `refs` | 7236 alone (996812 - 989576); 58780 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [22] |
-| `numfmt` | @P4:numfmt@ over a build that has `dates` | `specs/0064-calc-functions-second-set.md` | [24] |
-| `autofit` | @P4:autofit@, or @P4:autofit_read@ over a build that has `read`; it turns on `numfmt` | `specs/0057-autofit.md`, `specs/0064-calc-functions-second-set.md` | [24] |
-| `cache` | @P4:cache@ | `specs/0065-calc-recalculation.md` | [24] |
+| `numfmt` | 52544 over a build that has `dates` | `specs/0064-calc-functions-second-set.md` | [24] |
+| `autofit` | 103976, or 53872 over a build that has `read`; it turns on `numfmt` | `specs/0057-autofit.md`, `specs/0064-calc-functions-second-set.md` | [24] |
+| `cache` | 11420 | `specs/0065-calc-recalculation.md` | [24] |
 
 The core writes and reads gradient fills and named styles with no
 feature (`specs/0042-gradient-fills-and-named-styles.md`). The size
@@ -79,8 +79,8 @@ record's `probe-emend-fullstyles-write-xml` adds a gradient fill
 and a named style among its styles [18].
 
 `emend-calc` is measured over a build of `emend` with `refs`, which
-it turns on: @P4:calc_eval@ section bytes with the evaluator linked
-and the call `recalculate` not, and @P4:calc_recalc@ with
+it turns on: 249828 section bytes with the evaluator linked
+and the call `recalculate` not, and 403416 with
 `recalculate` linked [24].
 
 The writer of the feature `cache` puts `xml:space="preserve"` on a
@@ -299,15 +299,15 @@ significant digits, or the same text, boolean or error.
 
 At the release commit of 0.3.0, over the 39 workbooks [24]:
 
-- In the workbooks Excel wrote: @P4:excel_read@ formula cells read,
-  @P4:excel_agree@ agree, @P4:excel_differ@ differ, @P4:excel_kept@
-  keep their cached value, and @P4:excel_refused@ are refused as
+- In the workbooks Excel wrote: 1640 formula cells read,
+  1633 agree, 3 differ, 2
+  keep their cached value, and 2 are refused as
   `name_area`. The cells that differ are areas that are
   exactly a merged range, which `emend-calc` reads as `#VALUE!` as
   Excel does when it calculates; the cached value is the range's
   top-left cell [27] [29].
-- In all workbooks: @P4:all_read@ formula cells read, @P4:all_agree@
-  agree, @P4:all_differ@ differ.
+- In all workbooks: 263528 formula cells read, 263043
+  agree, 175 differ.
 
 The cells that differ in workbooks Excel did not write are stated
 limits, each with its count [29] [30]:
