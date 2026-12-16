@@ -13,14 +13,19 @@
 //!   rate of -1 with numerator and denominator divided by the growth
 //!   `(1 + rate)^periods` (`specs/0066` ruling G 2): Excel's two values
 //!   read in the first round of part 6's check are given bit for bit. It
-//!   is not claimed exact beyond the cases Excel has read.
+//!   is not claimed exact beyond the cases Excel has read. A rate of -1 or
+//!   below is `#NUM!`, as Excel gave `PMT(-1,3,100)` and `PMT(-2,3,100)`
+//!   (ruling J 7, round 2's F27t015, F27t017, R56b); a rate below -2 is
+//!   unread.
 //! - `SLOPE(ys, xs)`: the slope of the least-squares line through the
 //!   pairs, `sum((x - mean x) * (y - mean y)) / sum((x - mean x)^2)`. Both
 //!   arguments are read as arrays (`specs/0063` ruling I, the evaluator's
 //!   array-argument rule): an area, or a value as an array of one. The
 //!   values pair by place, row by row; a pair with a text, a boolean or an
 //!   empty cell on either side is skipped. An error in either is the
-//!   result, the first by place, `ys` before `xs` at one place. Two
+//!   result, the first by place, `ys` before `xs` at one place. An
+//!   argument written empty is `#VALUE!`, as Excel gave `SLOPE(A1:A3,)`
+//!   (ruling J 7, round 2's R58b; the first argument empty is unread). Two
 //!   arguments of different numbers of cells are `#N/A`; no pair, or `xs`
 //!   all equal, is `#DIV/0!`.
 //!
@@ -33,8 +38,7 @@
 //!    is not a finite number is `#NUM!`.
 //! 2. `PMT`'s `type` is 0 when it reads as 0 and 1 otherwise.
 //! 3. `SLOPE` over two arguments of different shapes but as many cells
-//!    pairs the cells by their place row by row in each; an argument left
-//!    out is an empty array of one.
+//!    pairs the cells by their place row by row in each.
 
 use super::area::Area;
 use super::{Cells, Item, Refusal, extent_of, number, refuse_cell, scalar};
@@ -69,26 +73,23 @@ fn pmt<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<V
     if periods == 0.0 {
         return Ok(Value::Error(ErrorValue::Num));
     }
+    // A rate of -1 or below is #NUM! (specs/0066 ruling J 7).
+    if rate <= -1.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
     let payment = if rate == 0.0 {
         -(present + future) / periods
     } else {
         let kind = if kind == 0.0 { 0.0 } else { 1.0 };
-        if rate > -1.0 {
-            // Numerator and denominator divided by the growth (1 +
-            // rate)^periods (specs/0066 ruling G 2). The shrink less 1,
-            // (1 + rate)^-periods - 1, is exp(-periods * ln(1 + rate)) - 1,
-            // worked out by ln_1p and exp_m1 so that neither the rounding
-            // of 1 + rate nor the subtraction of 1 costs digits (planning's
-            // ruling V 3 of specs/0065).
-            let shrink_less_one = (-periods * rate.ln_1p()).exp_m1();
-            let shrink = shrink_less_one + 1.0;
-            -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
-        } else {
-            // At -1 and below the logarithm has no real value, and the
-            // power is taken as written.
-            let growth = (1.0 + rate).powf(periods);
-            -(rate * (future + present * growth)) / ((1.0 + rate * kind) * (growth - 1.0))
-        }
+        // Numerator and denominator divided by the growth (1 +
+        // rate)^periods (specs/0066 ruling G 2). The shrink less 1,
+        // (1 + rate)^-periods - 1, is exp(-periods * ln(1 + rate)) - 1,
+        // worked out by ln_1p and exp_m1 so that neither the rounding of
+        // 1 + rate nor the subtraction of 1 costs digits (planning's ruling
+        // V 3 of specs/0065).
+        let shrink_less_one = (-periods * rate.ln_1p()).exp_m1();
+        let shrink = shrink_less_one + 1.0;
+        -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
     };
     Ok(Value::number(payment))
 }
@@ -142,8 +143,15 @@ impl Array {
 /// `SLOPE(ys, xs)`.
 fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
     let mut args = args.into_iter();
-    let ys = Array::of(args.next().unwrap_or(Item::Missing));
-    let xs = Array::of(args.next().unwrap_or(Item::Missing));
+    let (ys, xs) = (
+        args.next().unwrap_or(Item::Missing),
+        args.next().unwrap_or(Item::Missing),
+    );
+    // An argument written empty is #VALUE! (ruling J 7).
+    if matches!(ys, Item::Missing) || matches!(xs, Item::Missing) {
+        return Ok(Value::Error(ErrorValue::Value));
+    }
+    let (ys, xs) = (Array::of(ys), Array::of(xs));
     let (ys_shape, xs_shape) = (ys.shape(), xs.shape());
     let count = |(r, c): (u32, u32)| u64::from(r) * u64::from(c);
     if count(ys_shape) != count(xs_shape) {

@@ -20,7 +20,11 @@
 //!   reference, counted from 1; a row of 0 gives the whole column, a column
 //!   of 0 the whole row; for a reference of one row (or one column) the
 //!   one number given picks a column (a row). A row or column past the
-//!   reference is `#REF!`.
+//!   reference is `#REF!`. A reference of more than one row and more than
+//!   one column with the column not given is `#REF!`, as Excel gave
+//!   `SUM(INDEX(A1:B2,2))` (`specs/0066` ruling J 7, round 2's R35a); the
+//!   column written empty, a row of 0 so, and an array constant with one
+//!   number are unread (an array constant keeps the row it names).
 //! - `MATCH(value, array, type)`: the position, from 1, of `value` in an
 //!   array of one row or one column, else `#N/A`. Type 0 is the first value
 //!   equal to it, texts compared case ignored with the wildcards `*`, `?`
@@ -177,6 +181,8 @@ fn index<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result
         Some(c) => (row, c),
         None if rows == 1 => (1.0, row),
         None if columns == 1 => (row, 1.0),
+        // Ruling J 7.
+        None if !area.is_array() => return error(ErrorValue::Ref),
         None => (row, 0.0),
     };
     if r < 0.0 || c < 0.0 {

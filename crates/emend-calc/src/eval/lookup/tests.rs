@@ -75,11 +75,12 @@ fn index_picks_a_cell_a_row_or_a_column() {
     assert_eq!(g("SUM(INDEX(A1:B5,0,1))"), "150");
     assert_eq!(g("SUM(INDEX(A1:C5,2,0))"), "60");
     assert_eq!(g("SUM(INDEX(A1:A5,0,0))"), "150");
-    // One number: a column's row, a row's column; two dimensions, a row.
+    // One number: a column's row, a row's column; two dimensions, #REF!
+    // (specs/0066 ruling J 7, round 2's R35a).
     assert_eq!(g("INDEX(A1:A5,3)"), "30");
     assert_eq!(g("INDEX(A1:C1,3)"), "50");
     assert_eq!(g("INDEX(A1:C1,4)"), RF);
-    assert_eq!(g("SUM(INDEX(A1:C5,2))"), "60");
+    assert_eq!(g("SUM(INDEX(A1:C5,2))"), RF);
     // Truncated; negative is #VALUE!.
     assert_eq!(g("INDEX(A1:A5,2.9)"), "20");
     assert_eq!(g("INDEX(A1:A5,-1)"), V);

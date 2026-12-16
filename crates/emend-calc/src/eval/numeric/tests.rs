@@ -98,13 +98,14 @@ fn pmt_gives_excels_two_values_of_the_first_round_bit_for_bit() {
 }
 
 #[test]
-fn pmt_at_a_rate_of_minus_1_and_below_takes_the_power_as_written() {
-    // (1 - 2)^3 = -1, so the payment is -(-2 * (100 * -1)) / (-1 - 1) = 100.
-    assert_eq!(n("PMT(-2,3,100)"), "100");
-    // (1 - 2)^2 = 1: no growth, a division by 0.
+fn pmt_at_a_rate_of_minus_1_and_below_is_num() {
+    // Round 2 of part 6's check (specs/0066 ruling J 7): F27t015,
+    // F27t017, R56b; F27t016 agreed.
+    assert_eq!(n("PMT(-2,3,100)"), NUM);
     assert_eq!(n("PMT(-2,2,100)"), NUM);
-    // (1 - 1)^3 = 0: -(-1 * 100 * 0) / (0 - 1) = 0.
-    assert_eq!(n("PMT(-1,3,100)"), "0");
+    assert_eq!(n("PMT(-1,3,100)"), NUM);
+    // Just above -1 the payment is worked out.
+    assert!(n("PMT(-0.5,3,100)").parse::<f64>().is_ok());
 }
 
 #[test]
@@ -136,6 +137,9 @@ fn slope_reads_pairs() {
     assert_eq!(n("SLOPE(B4:B5,A4:A5)"), DIV0);
     // Shapes that differ with as many cells pair by place (choice 3).
     assert_eq!(n("SLOPE(A1:A3,D1:F1)"), "0.5");
+    // An argument written empty is #VALUE! (specs/0066 ruling J 7, R58b).
+    assert_eq!(n("SLOPE(A1:A3,)"), V);
+    assert_eq!(n("SLOPE(,A1:A3)"), V);
 }
 
 #[test]
