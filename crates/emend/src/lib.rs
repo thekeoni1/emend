@@ -8,7 +8,9 @@
 //!
 //! emend's core has the scope of Python's openpyxl and the same limits: it
 //! does not evaluate formulas, render, or autofit. Reference repair and
-//! column autofit are features built on top of it.
+//! column autofit are features built on top of it. Formula calculation is
+//! the separate crate `emend-calc`, which uses the features `refs`,
+//! `dates`, `numfmt`, `metadata`, `tables` and `cache`.
 //!
 //! The core (open, read, edit, write back) depends on `zip` and `quick-xml`
 //! and nothing else. Everything heavier is a Cargo feature, off by default,
@@ -32,6 +34,9 @@
 //!   on `dates`.
 //! - `autofit`: a column's width fitted to what its cells show; it turns on
 //!   `numfmt`, `dates` and `read`.
+//! - `cache`: a formula cell's cached value written beside its formula, and
+//!   a formula edit that does not ask Excel to recalculate on open, for
+//!   `emend-calc`.
 //!
 //! With `rowcol` and `refs` both on, `Package::set_reference_repair` makes
 //! a row or column insertion or deletion rewrite the references that point

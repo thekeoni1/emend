@@ -1,15 +1,32 @@
-//! emend-calc: formulas for emend (`specs/0061-calc-survey-and-parser.md`).
+//! emend-calc: formula calculation for emend.
 //!
-//! [`parser::parse`] reads a formula's text, as a cell's `f` element holds
-//! it, into a tree on `emend::refs::spans`, and [`parser::print_back`] writes
-//! a tree back to the same bytes. [`eval::evaluate`] gives the value of a
-//! tree from its cells' values (`specs/0062-calc-values-and-operators.md`),
-//! with areas and the functions of [`eval::functions`]
-//! (`specs/0063-calc-functions-first-set.md`); [`value`] holds the values
+//! [`recalc::recalculate`] takes a workbook opened with
+//! `emend::package::Package`, a list of edits and the date `TODAY` returns.
+//! It applies the edits, computes every formula cell they feed, and records
+//! each value beside its formula; `Package::write_to` writes the result. A
+//! formula it does not compute keeps its cached value, is listed in the
+//! [`recalc::Report`], and makes the workbook ask Excel to recalculate on
+//! open.
+//!
+//! The crate evaluates the 52 functions of [`eval::functions::FUNCTIONS`],
+//! the ones a test corpus of real workbooks uses. Each is proved either by
+//! that corpus or by a check in desktop Excel; the repository's
+//! `docs/calculation.md` lists which, with the limits.
+//!
+//! The modules, in the order a formula meets them: [`parser::parse`] reads
+//! a formula's text, as a cell's `f` element holds it, into a tree on
+//! `emend::refs::spans`, and [`parser::print_back`] writes a tree back to
+//! the same bytes (`specs/0061-calc-survey-and-parser.md`).
+//! [`eval::evaluate`] gives the value of a tree from its cells' values
+//! (`specs/0062-calc-values-and-operators.md`), with areas and the
+//! functions of [`eval::functions`] (`specs/0063-calc-functions-first-set.md`,
+//! `specs/0064-calc-functions-second-set.md`); [`value`] holds the values
 //! and Excel's coercion rules. [`graph`] orders a workbook's formula cells
-//! by what they read (`specs/0065-calc-recalculation.md`), and
-//! [`recalc::recalculate`] recalculates the formulas an edit feeds and
-//! records their values beside their formulas.
+//! by what they read, and [`recalc`] recalculates
+//! (`specs/0065-calc-recalculation.md`).
+//!
+//! The interface shows types of `emend`, such as `Package` and `CellRef`.
+//! Before 1.0, a minor release of either crate may change the interface.
 
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
