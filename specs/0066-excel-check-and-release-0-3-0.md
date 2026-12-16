@@ -1310,3 +1310,14 @@ hashes briefed, the trailer alone, the tree clean.
    primary is reported to planning and not mended by the
    implementing session: the text is planning's.
 5. Then stop. Nothing is pushed. P4's brief follows.
+6. The check of item 4 answered PARTLY, YES, YES on the first
+   text (answer sha256 beginning 9303642b) with six points and
+   no wrong number. Planning took all six and revised the
+   record: the result names the five `eye` files beside the
+   probes; the reading "passed" is marked planning's own; the
+   `name_area` limit gives its two corpus cells; the size
+   passage gives the check that printed "no", both figures
+   and that the cause is read from the code; the list of what
+   gates nothing follows the spec; the sources name rulings F
+   to N. The check is run once more on the revised text. Both
+   answers are committed verbatim with the record.
