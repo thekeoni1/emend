@@ -1,11 +1,13 @@
 # Column autofit
 
 Column autofit sets a column's width to fit what its cells show.
-It needs the feature `autofit`, which turns on `dates` and `read`.
+It needs the feature `autofit`, which turns on `dates`, `read` and
+`numfmt`. A number's text comes from the `numfmt` renderer, the one
+`emend-calc`'s `TEXT` uses.
 
 ```toml
 [dependencies]
-emend = { version = "0.2", features = ["autofit"] }
+emend = { version = "0.3", features = ["autofit"] }
 ```
 
 The fit reads the worksheet as the input holds it. A cell or style
@@ -82,6 +84,9 @@ length of its code. Month and day names are English.
 - Row heights are not fitted.
 - Widths are measured on substitute fonts, so a fitted width can
   differ from Excel's [2].
+- A format code with a comma after the decimal point, which Excel
+  reads as scaling by 1000, is rendered with the comma written out,
+  so such a cell is measured on a text Excel does not show [3].
 
 The 0.2.0 Excel check compared fitted widths with Excel's own
 AutoFit and documents these differences [2]:
@@ -104,3 +109,4 @@ The figures for autofit over the test corpus are in
 
 1. `specs/0057-autofit.md`
 2. `records/excel-check-m10-2026-12-11.md`
+3. `specs/0064-calc-functions-second-set.md`, planning's ruling H 2

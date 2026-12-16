@@ -37,9 +37,10 @@ the eleven it did not [5].
 ## Size
 
 The core's budget figure is the core probe over a binary that
-links only `zip` and `quick-xml`. It is 456360 section bytes, 2392
-under the ceiling of 458752, at the 0.2.0 manifest [6]. The 0.1.2
-manifest measured 456264 [7].
+links only `zip` and `quick-xml`. It is @P4:budget@ section bytes,
+@P4:under@ under the ceiling of 458752, at the 0.3.0 manifest [24].
+The 0.2.0 manifest measured 456360 [6], and the 0.1.2 manifest
+456264 [7].
 
 Each feature's cost is in section bytes over the core probe, unless
 its row says otherwise. One run measured every size probe at one
@@ -47,7 +48,11 @@ commit, and every cost below is that run's [21], except the `refs`
 row, measured again after the lexer's fix [22]. It measured the
 same budget figure, 456360. Two earlier size records read the
 costs at earlier commits [18] [19]. No cost of that run differs from
-its newest earlier reading by more than 128 section bytes.
+its newest earlier reading by more than 128 section bytes. The run
+of 0.3.0 measured the rows `numfmt`, `autofit` and `cache` again at
+the release commit [24]. Each row's record names the commit it was
+measured at: [21] at e629446, [22] at 9cda41d, [24] at the commit of
+the 0.3.0 release.
 
 | Feature | Cost | Spec | Record |
 |---|---|---|---|
@@ -64,12 +69,26 @@ its newest earlier reading by more than 128 section bytes.
 | `copy` | 13508 | `specs/0028-images-and-comments-second-half.md` | [21] |
 | `charts` | 168160 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [21] |
 | `refs` | 7236 alone (996812 - 989576); 58780 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [22] |
-| `autofit` | 104040, or 54000 over a build that has `read` | `specs/0057-autofit.md` | [21] |
+| `numfmt` | @P4:numfmt@ over a build that has `dates` | `specs/0064-calc-functions-second-set.md` | [24] |
+| `autofit` | @P4:autofit@, or @P4:autofit_read@ over a build that has `read`; it turns on `numfmt` | `specs/0057-autofit.md`, `specs/0064-calc-functions-second-set.md` | [24] |
+| `cache` | @P4:cache@ | `specs/0065-calc-recalculation.md` | [24] |
 
 The core writes and reads gradient fills and named styles with no
 feature (`specs/0042-gradient-fills-and-named-styles.md`). The size
 record's `probe-emend-fullstyles-write-xml` adds a gradient fill
 and a named style among its styles [18].
+
+`emend-calc` is measured over a build of `emend` with `refs`, which
+it turns on: @P4:calc_eval@ section bytes with the evaluator linked
+and the call `recalculate` not, and @P4:calc_recalc@ with
+`recalculate` linked [24].
+
+The writer of the feature `cache` puts `xml:space="preserve"` on a
+cached text with white space at either end since Milestone 11 part
+6. With the feature on and its calls not linked, that change costs
+272 section bytes; with them linked, 256. That the writer's code is
+linked whenever the feature is on is read from the code and was not
+measured on its own [28].
 
 ## Speed and memory
 
@@ -179,6 +198,17 @@ by hand with a repair offered. Of the kept outputs 1905 passed and
 363 were refused, and of their inputs 1907 passed and 361 were
 refused [12].
 
+Milestone 11's check of formula calculation ran in desktop Excel
+16.0 (build 17932, en-US) on a generated, fictional set, in two
+rounds [26]. Excel opened `emend-calc`'s outputs to read the values
+it wrote, and calculated the same inputs itself. Round 1 read 389 of
+1003 cases and found six differences; four were fixed before round
+2. Round 2 read all 1045 cases and left 85 differences. Each was
+fixed in `emend-calc` to follow Excel or stated as a limit, and the
+fixed code's values against round 2's Excel values leave none. Of
+round 2's 147 probe workbooks, Excel opened 136 as they are and 11
+only by repair, which removed a formula Excel does not load.
+
 Milestone 10's check ran in desktop Excel on a generated,
 fictional set, in two rounds, and compared emend's outputs with
 Excel's own edits of the same inputs. In round 2, after two fixes
@@ -259,6 +289,63 @@ column was set and the output was identical [17].
 
 Excel's own AutoFit is compared under "Excel" above.
 
+## Calculation
+
+`emend-calc`'s value for each formula cell of the private test
+corpus was compared with the value the workbook cached. A cell
+agrees when its value is the same double, the same in 15
+significant digits, or the same text, boolean or error.
+
+At the release commit of 0.3.0, over the 39 workbooks [24]:
+
+- In the workbooks Excel wrote: @P4:excel_read@ formula cells read,
+  @P4:excel_agree@ agree, @P4:excel_differ@ differ, @P4:excel_kept@
+  keep their cached value. The cells that differ are areas that are
+  exactly a merged range, which `emend-calc` reads as `#VALUE!` as
+  Excel does when it calculates; the cached value is the range's
+  top-left cell [27] [29].
+- In all workbooks: @P4:all_read@ formula cells read, @P4:all_agree@
+  agree, @P4:all_differ@ differ.
+
+The cells that differ in workbooks Excel did not write are stated
+limits, each with its count [29] [30]:
+
+- 14 number differences in two workbooks of another application,
+  which stores each value rounded to 13 to 15 digits, and four SUM
+  cells of another application whose last digits differ.
+- Cached values written with fewer digits: 91 cells of the first
+  function set and 4 of the operators', in workbooks that state no
+  producer.
+- 40 booleans that another application wrote as numbers, and the
+  `COUNTIF` over them.
+- A `SUBTOTAL` cell of another application whose cached value leaves
+  out a hidden row its part does not mark as filtered.
+
+Milestone 11 part 5 recalculated edits over the same 39 workbooks
+[23] [25]:
+
+- The whole-workbook comparison read 263528 formula cells. 222
+  changed cells were carried through from the limits above, and 30
+  cells were stale because they read a `TODAY` with no date given.
+- 32 runs of edits wrote 1157 formula cells, and LibreOffice
+  recalculated each output. 1 written cell is a new difference from
+  LibreOffice's value. In 5 workbooks every edit sets the flag. The
+  third recalculation fixture's 1181 cells agree with LibreOffice
+  and 0 differ.
+
+Those figures stand as measured at part 5's commits [25] [27].
+Part 5 measured that, near 0, LibreOffice gives 0 where
+`emend-calc` then gave the IEEE result. Since then `emend-calc`
+follows Excel's rule near 0 (see
+[Formula calculation](calculation.md#rules-read-in-excel)), and the
+fixes of part 6 changed the third fixture's values; the LibreOffice
+comparison was not made again.
+
+The comparison of part 6, before the release commit, in each of its
+two modes (263156 and 263528 cells): 3 cells that agreed now differ
+(the merged ranges above) and 2 are refused as `name_area`; no other
+cell changed class [27] [28].
+
 ## Sources
 
 1. `records/m3p6-p4-copy-2026-10-08-9cfd92e.md`,
@@ -295,3 +382,11 @@ Excel's own AutoFit is compared under "Excel" above.
 20. `records/compare-umya-2026-12-12-55269ed.md`
 21. `records/size-0060-2026-12-12-e629446.md`
 22. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
+23. `records/logs/m11p5-p3/README.md`
+24. `records/logs/m11p6-p4/README.md`
+25. `records/logs/m11p5-p4b/README.md`
+26. `records/excel-check-m11-2026-12-16.md`
+27. `records/logs/m11p6-p3a/README.md`
+28. `records/logs/m11p6-p3b/README.md`
+29. `records/logs/m11p3-p4/README.md`
+30. `records/logs/m11p2-p3/README.md`
