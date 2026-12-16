@@ -52,7 +52,7 @@ you rely on either.
 
 ## Install
 
-emend builds with Rust 1.89 and later [3].
+emend and emend-calc build with Rust 1.89 and later [3].
 
 ```toml
 [dependencies]

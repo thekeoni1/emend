@@ -1,8 +1,8 @@
-# emend MSRV: build and test the crate with the lowest Rust it declares
-# (specs/0051-msrv.md), on every push. The version installed here, the
-# crate manifest's rust-version and the README's sentence are one value; the
-# gate's hygiene step refuses a disagreement. The gate itself runs in ci.yml
-# with the pinned toolchain.
+# emend MSRV: build and test emend and emend-calc with the lowest Rust they
+# declare (specs/0051-msrv.md; specs/0066 ruling A 11), on every push. The
+# version installed here, the two crate manifests' rust-version and the
+# README's sentence are one value; the gate's hygiene step refuses a
+# disagreement. The gate itself runs in ci.yml with the pinned toolchain.
 name: msrv
 
 on:

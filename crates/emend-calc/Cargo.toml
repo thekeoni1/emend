@@ -3,7 +3,10 @@ name = "emend-calc"
 version = "0.0.0"
 edition.workspace = true
 license.workspace = true
-rust-version.workspace = true
+# The lowest Rust this crate builds and passes its tests with, emend's
+# (specs/0066 ruling A 11, T14); scripts/msrv.sh checks it. The
+# workspace's rust-version stays the pin for the gate and the tools.
+rust-version = "1.89"
 publish = false
 description = "Formula parsing (and, from later parts of Milestone 11, evaluation) for emend."
 
