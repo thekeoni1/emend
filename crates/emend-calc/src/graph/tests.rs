@@ -193,8 +193,8 @@ fn a_table_reference_reads_its_area_at_the_calling_cell() {
         (1, 2, 1, "1"),
         (1, 3, 1, "2"),
         (1, 4, 1, "SUBTOTAL(9,[Qty])"),
-        (1, 2, 2, "[@Qty]*2"),
-        (1, 3, 2, "Sales[@Qty]*2"),
+        (1, 2, 2, "[[#This Row],[Qty]]*2"),
+        (1, 3, 2, "Sales[[#This Row],[Qty]]*2"),
         (0, 1, 1, "SUM(Sales[Qty])+Sales[[#Totals],[Qty]]"),
         (0, 2, 1, "SUM(Sales)"),
     ];

@@ -22,7 +22,7 @@ fn each_form_is_read() {
         ("Sales[#Totals]", Some("Sales"), spec(Part::Totals, None)),
         ("Sales[#All]", Some("Sales"), spec(Part::All, None)),
         ("Sales[#This Row]", Some("Sales"), spec(Part::ThisRow, None)),
-        ("Sales[@]", Some("Sales"), spec(Part::ThisRow, None)),
+        ("Sales[@]", Some("Sales"), spec(Part::Short, None)),
         ("Sales[Qty]", Some("Sales"), spec(Part::Data, col("Qty"))),
         ("Sales[[Qty]]", Some("Sales"), spec(Part::Data, col("Qty"))),
         (
@@ -45,16 +45,16 @@ fn each_form_is_read() {
             Some("Sales"),
             spec(Part::ThisRow, col("Qty")),
         ),
-        ("[@Qty]", None, spec(Part::ThisRow, col("Qty"))),
+        ("[@Qty]", None, spec(Part::Short, col("Qty"))),
         (
             "[@[Unit Price]]",
             None,
-            spec(Part::ThisRow, col("Unit Price")),
+            spec(Part::Short, col("Unit Price")),
         ),
         (
             "[@[Qty]:[Price]]",
             None,
-            spec(Part::ThisRow, Some(("Qty", "Price"))),
+            spec(Part::Short, Some(("Qty", "Price"))),
         ),
         (
             "Sales[[#All],[Qty]]",
@@ -170,13 +170,22 @@ fn what_a_form_gives_at_each_side_of_its_limits() {
         );
     }
     assert_eq!(area(&t, &spec(Part::ThisRow, None), None), Got::Refused);
-    // A table on another sheet: this row is #VALUE!.
+    // A table on another sheet: this row is the calling cell's row
+    // (specs/0066 ruling J 12, round 2's R67b).
     let mut other = sales();
     other.sheet = Some(Sheet::named("Data"));
-    assert_eq!(
+    assert!(matches!(
         area(&other, &spec(Part::ThisRow, None), Some((2, 1))),
-        Got::Error(ErrorValue::Value)
-    );
+        Got::Area(_)
+    ));
+    // The short form is #REF!, wherever the calling cell is (R66a, R67a,
+    // R66e).
+    for own in [Some((2, 1)), Some((9, 9)), None] {
+        assert_eq!(
+            area(&t, &spec(Part::Short, col("Qty")), own),
+            Got::Error(ErrorValue::Ref)
+        );
+    }
     assert!(matches!(
         area(&other, &spec(Part::Data, None), None),
         Got::Area(_)
@@ -242,12 +251,18 @@ fn a_table_reference_in_a_formula() {
     assert_eq!(ev(&mut g, "COUNTA(Sales[#Headers])"), "2");
     assert_eq!(ev(&mut g, "ROWS(Sales[])"), "2");
     assert_eq!(ev(&mut g, "ROWS(Sales[#All])"), "4");
-    assert_eq!(ev(&mut g, "[@Qty]*[@Price]"), "60");
-    assert_eq!(ev(&mut g, "Sales[@Price]"), "20");
+    assert_eq!(
+        ev(&mut g, "[[#This Row],[Qty]]*Sales[[#This Row],[Price]]"),
+        "60"
+    );
+    assert_eq!(ev(&mut g, "Sales[[#This Row],[Price]]"), "20");
+    // The short form stored in a file is #REF! (specs/0066 ruling J 12).
+    assert_eq!(ev(&mut g, "[@Qty]*[@Price]"), "#REF!");
+    assert_eq!(ev(&mut g, "Sales[@Price]"), "#REF!");
     assert_eq!(ev(&mut g, "SUM(Sales[[Qty]:[Price]])"), "35");
     assert_eq!(ev(&mut g, "Sales[Nope]"), "#REF!");
     let mut g = grid().at(1, 3);
-    assert_eq!(ev(&mut g, "Sales[@Qty]"), "#VALUE!");
+    assert_eq!(ev(&mut g, "Sales[[#This Row],[Qty]]"), "#VALUE!");
     // Refused: a table not given, a form not read, this row with no
     // calling cell.
     let mut g = grid().at(3, 3);
@@ -259,7 +274,7 @@ fn a_table_reference_in_a_formula() {
         );
     }
     let mut g = grid();
-    let r = eval_in(&mut g, "1+Sales[@Qty]").unwrap_err();
+    let r = eval_in(&mut g, "1+Sales[[#This Row],[Qty]]").unwrap_err();
     assert_eq!((r.class, r.at), (Class::Table, 2));
 }
 

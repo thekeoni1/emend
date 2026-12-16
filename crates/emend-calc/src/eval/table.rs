@@ -9,11 +9,17 @@
 //! # Forms
 //!
 //! - an item: `[#Data]`, `[#Headers]`, `[#Totals]`, `[#All]`,
-//!   `[#This Row]`, and `[@]` for this row;
+//!   `[#This Row]`;
 //! - a column, `[Qty]` or `[[Qty]]`, and a column range, `[[Qty]:[Price]]`,
 //!   each over the data;
 //! - an item with a column or a column range, `[[#Totals],[Qty]]`,
-//!   `[@Qty]`, `[@[Unit Price]]`, `[@[Qty]:[Price]]`.
+//!   `[[#This Row],[Qty]]`;
+//! - the short form of this row, `[@]`, `[@Qty]`, `[@[Unit Price]]`,
+//!   `[@[Qty]:[Price]]`: Excel shows this row so, but a file stores it as
+//!   `[#This Row]`. Stored in a file, Excel loaded `Sales[@]` and
+//!   `Sales[@Qty]` as `#REF!` (`specs/0066` ruling J 12, round 2's R66a,
+//!   R67a, R66e), so the short form gives `#REF!`. The other short forms,
+//!   and one with no table's name, give it too, unread.
 //!
 //! In a column's name `'` takes the character after it as written (`'[`,
 //! `']`, `'#`, `''`). Spaces around `,` and `:` between brackets are read
@@ -27,9 +33,13 @@
 //! - The headers of a table with no header row, and the totals of one with
 //!   no totals row, give `#REF!` (ruling D 4).
 //! - A column the table does not hold gives `#REF!` (ruling D 4).
-//! - This row needs the calling cell, on the table's sheet and in a row of
-//!   its data, whatever its column; else `#VALUE!` (ruling D 4). With the
-//!   calling cell not known it is refused as [`Class::Table`].
+//! - This row needs the calling cell in a row of the table's data,
+//!   whatever its column, on any sheet: Excel gave the table's row 3 for
+//!   a cell in row 3 of another sheet (ruling J 12, round 2's R67b; this
+//!   wording replaces "on the table's sheet" of `specs/0065` ruling D 4).
+//!   Else `#VALUE!` (ruling D 4); this row from another sheet outside the
+//!   data's rows is unread. With the calling cell not known it is refused
+//!   as [`Class::Table`].
 //! - A table the caller does not give, a qualifier before the reference,
 //!   and a table whose columns the caller gives are not as many as its
 //!   area's are refused as [`Class::Table`].
@@ -101,6 +111,9 @@ pub(crate) enum Part {
     Totals,
     All,
     ThisRow,
+    /// This row in its short form, `[@...]`, which a file does not store:
+    /// `#REF!` (ruling J 12).
+    Short,
 }
 
 /// A structured reference's form: its rows, and its first and last column
@@ -179,7 +192,7 @@ fn form(inner: &str) -> Option<Spec> {
             Some((c.clone(), c))
         };
         return Some(Spec {
-            part: Part::ThisRow,
+            part: Part::Short,
             columns,
         });
     }
@@ -307,14 +320,13 @@ pub(crate) fn area(table: &Table, spec: &Spec, own: Option<(u32, u32)>) -> Got {
         Part::Totals if table.totals => (table.bottom, table.bottom),
         Part::Headers | Part::Totals => return Got::Error(ErrorValue::Ref),
         Part::All => (table.top, table.bottom),
+        Part::Short => return Got::Error(ErrorValue::Ref),
         Part::ThisRow => {
             let Some((row, _)) = own else {
                 return Got::Refused;
             };
             match data {
-                Some(last) if table.sheet.is_none() && (first_data..=last).contains(&row) => {
-                    (row, row)
-                }
+                Some(last) if (first_data..=last).contains(&row) => (row, row),
                 _ => return Got::Error(ErrorValue::Value),
             }
         }
