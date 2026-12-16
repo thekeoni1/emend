@@ -1284,3 +1284,29 @@ P3b is DONE. Nothing is pushed.
    and J.
 9. Next: the doc commit of this spec and ROADMAP by rule GN; then
    planning assembles the one record of ruling I 12 and briefs P4.
+
+## Planning ruling N: the one record of the Excel check (2026-12-16)
+
+Doc commit 873e176 was read from primaries: two files with the
+hashes briefed, the trailer alone, the tree clean.
+
+1. Planning assembled the record of ruling I 13 outside the
+   tree. Its name is `records/excel-check-m11-2026-12-16.md`.
+   The implementing session writes it byte for byte, checks
+   the sha256 briefed, and changes no word of it.
+2. Round 2's returned files are committed with it under
+   `records/logs/m11p6-round2`: the seven files of ruling I
+   under their names there, and planning's rows file as
+   `rows-set11.txt`. Each must carry the sha256 of ruling I.
+   A short `README.md` beside them names each file, its hash
+   and its source, and nothing else.
+3. Order: the doc commit of this spec by rule GN; then one
+   record commit with the record and the nine files of item
+   2, its message naming the record and the README by sha256.
+   The privacy scan runs on the commit. No build, no run.
+4. The independent check reads the record against the four
+   log directories it names and the spec, and answers the
+   three questions. A wrong number or a statement without a
+   primary is reported to planning and not mended by the
+   implementing session: the text is planning's.
+5. Then stop. Nothing is pushed. P4's brief follows.
