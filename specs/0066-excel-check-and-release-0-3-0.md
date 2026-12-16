@@ -244,7 +244,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P2 | the generator, the opener's change, the comparison, the checklist, the stage and its zip | DONE 2026-12-14 (docs 9e035ae, d362aaa, 3afd4fa; code c177528 to e2aaa36; record ab76df2, local; 28 workbooks, 1003 cases, 18 edits; rulings C to E) |
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
 | P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
-| P3b | the late fixes that follow round 2, proven against round 2's values | doc 290264e; design note ruled 2026-12-16 (rulings I and J: 22 causes, the writer's cached text, no third round); code next |
+| P3b | the late fixes that follow round 2, proven against round 2's values | DONE 2026-12-16 (docs 290264e and 0959c41, code 1ccd475 to b0a48f4, record a3e037f local; excel11 gate 85 to 0, read11 gate 0; one input of 175 departs by 15 cached values; the writer's cost 272 with the feature on, the budget 456360; rulings I to M) |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
 | P5 | the two publications verified | not started |
@@ -1151,3 +1151,136 @@ Item numbers of the note are written "note A 1" and so on.
 15. Now: the doc commit of this spec by rule GN; the code, one
     commit a cause or a small group of causes; one dry run
     with the proof of ruling I 12; a stop and the report.
+
+## Planning ruling K: P3b's dry run and the word (2026-12-16)
+
+Planning read the dry run from primaries: driver sha256
+8c7591ef18a8b1f6964fff98c6adafba22b39ec29e5bba27358846234a4a6c9f,
+log sha256
+f6a137d1bbad6323f2d505ac5e527b66d53439e05478c8ea70be47ce9ce28988
+(3881 lines), HEAD b0a48f4, thirteen commits on 7dd00e1, each
+message ASCII with one Co-Authored-By line, last. Planning's own
+run of the stage's comparison on the new results (sha256
+afa6d61c4b39081c69807f81b30231a9b41f8a6b8af23a61074f2f2a99249b41)
+against round 2's returned files gave 18 controls yes, excel11
+gate 0 and read11 gate 0, and a rows file equal to the run's
+byte for byte (sha256
+4f13005c8a976d4f3722c791143e914e8ae872828569416d6c2683bcc89a15d3).
+
+1. The word is given for ONE logged run at b0a48f4 with the
+   driver changed only as items 3 and 4 say.
+2. The finding is accepted as stated. One input of 175 differs
+   from round 2's: the third recalculation file, in 15 cached
+   values that are now 0 (one cell on each of two sheets, 13 on
+   the third). No formula element changed and no byte outside
+   those cells changed. Excel's values for those cells come from a
+   full recalculation of formulas that are the same in both
+   files, so I 12's proof stands. The generator is not changed.
+   The record states the departure with these counts. The logged
+   run keeps the FINDING line and the driver expects exactly this
+   one finding: the same file, 15 cells, 0 formula changes, 0
+   entries differing outside the cells. Anything else fails.
+3. The trailer check's pattern becomes a name, a colon and a
+   space (`^[A-Za-z-]+: `). No commit message is rewritten.
+4. The two size checks stay as written. The driver builds the
+   old and the new tree from paths of equal length (the new tree
+   exported beside the old one), so the consumers' embedded
+   paths cancel. If a core consumer still differs between the
+   trees, that is a finding: stop and report. The record takes
+   the writer's cost from the logged run's figures only.
+5. read11's class changes are information and gate nothing. No
+   third round is asked for.
+6. After the logged run: the independent check, the record
+   commit (local), stop. Nothing is pushed.
+
+## Planning ruling L: P3b's logged run and its one failing check (2026-12-16)
+
+The logged run at b0a48f4 stopped under K 4. Its log has 3900 lines,
+196 lines with "as-expected", one check "no", one FINDING (the
+departure K 2 expects) and exit status 1. Planning read the log and
+the driver from primaries. The driver differs from the dry run's only
+by K 2, K 3 and K 4.
+
+1. The logged run stands as P3b's one logged run. No second run is
+   made and the driver is not changed.
+2. The failing check is "the core consumer with the feature on, its
+   calls not linked, is the same size at 7dd00e1 and at HEAD":
+   874100 and 874372, a difference of 272. The expectation was
+   planning's, in K 4, and it was wrong. J 13 changes
+   `Cached::element`, and the sheet writer reaches that code whenever
+   the feature `cache` is on, whether or not the consumer calls the
+   feature. The 272 bytes are the writer's cost and are accepted.
+3. The record states the check as "no" with both figures and this
+   cause, as a finding recorded and not fixed. It also states the
+   cost with the feature's calls linked: 875036 - 874780 = 256, and
+   the feature's own cost over the core, 11164 before and 11420
+   after.
+4. The core without the feature is 863616 at both trees. The format
+   probe is 989576 at both, the budget stays 456360, 2392 under the
+   ceiling 458752. The record states these.
+5. The cause in item 2 is read from the code. The record says so and
+   does not call it measured.
+6. Next: the independent check, the record commit kept local, then
+   stop. Nothing is pushed.
+
+## Planning verification of P3b (2026-12-16)
+
+Read from primaries at a3e037f (parent b0a48f4), the tree clean and
+main on the remote at 38bc04a.
+
+- The record commit holds eleven files under
+  `records/logs/m11p6-p3b`. Each file's sha256 equals the one the
+  implementing session reported. The run log, the two drivers and
+  the rows file are byte for byte the files of the phase directory.
+- The commit message is ASCII, ends with the Co-Authored-By line
+  alone and holds no session line. No file of the record holds an
+  absolute home path or U+2014.
+- The logged run's driver differs from the dry run's by K 2, K 3
+  and K 4 alone (33 changed lines, read one by one).
+- The log: 3900 lines, one check "no" (ruling L), one FINDING (the
+  departure of K 2), exit status 1.
+- Planning's own run of the comparison on the regenerated results
+  gave 18 controls yes, excel11 gate 0 and read11 gate 0, and a
+  rows file equal to the record's (sha256 beginning 4f13005c).
+- The corpus measure: 263156 cells compared and 263528 in the
+  whole-workbook mode, every transition count 0.
+- The size figures are those of ruling L.
+- Independent check 1 (`independent-check-1.md`, sha256 beginning
+  ed937dae) answers PARTLY, YES, YES. Ruling M disposes its points.
+
+P3b is DONE. Nothing is pushed.
+
+## Planning ruling M: the independent check's points (2026-12-16)
+
+1. J 2 and J 3. The module text of `eval.rs` says the order
+   operators, any other `SUM` and every operation not outermost
+   "keep the IEEE result". It gains the word the rulings ask for:
+   Excel's result for these was not read. No behaviour changes.
+2. J 5. `general` writes every number of decimal exponent 15 in
+   fixed notation. Round 2 read 1E15 alone. The behaviour stays,
+   one rule by exponent. The module text and the documents state
+   that the rest of exponent 15 is unread.
+3. J 9. The arithmetic reader also serves a function's number
+   argument given as text. Round 2 read the forms under `+0`
+   alone. The behaviour stays, one reader for both. The module
+   text and the documents state that the forms in parentheses or
+   after `$` as a function's argument are unread.
+4. Items 1 to 3 change comments and documents only. They are the
+   first code commit of P4, and P4's gate and logged run cover
+   them. P3b's run is not repeated.
+5. The log prints no sha256 for round 2's returned results or its
+   rows file. The stage's 366 files hashed unchanged and the
+   control that gives round 2's rows byte for byte tie them.
+   Accepted.
+6. The changes no ruling names (the regenerated third control
+   fixture, the harness counts, the survey's long form, AVERAGEIF
+   cut like SUMIF) follow from J 1, J 7 and J 12. Accepted.
+   AVERAGEIF's cut stays stated unread.
+7. The comments cite four cases outside ruling I's lists (F24t005,
+   F19t022, F19t023, F27t016) as agreeing. Planning read them in
+   the record's rows file: each is `same_double` or `same` in both
+   sources. Accepted.
+8. P4's limits list gains items 2 and 3 beside those of rulings I
+   and J.
+9. Next: the doc commit of this spec and ROADMAP by rule GN; then
+   planning assembles the one record of ruling I 12 and briefs P4.
