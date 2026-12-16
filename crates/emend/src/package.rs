@@ -435,8 +435,8 @@
 //! The cached values add these (`specs/0065-calc-recalculation.md`,
 //! planning's rulings M 3 and N 2), the Cargo feature `cache`'s messages
 //! (without the feature no call records such an edit and none is raised),
-//! raised by [`Package::write_to`]; the value checks of
-//! [`crate::cache::Cached`] are listed there:
+//! raised by [`Package::write_to`]; the value checks of `Cached` (the
+//! module `cache`) are listed there:
 //!
 //! - "a cached value is set on a cell that holds no normal or shared formula"
 //!   (`cache::a_cell_without_a_normal_or_shared_formula_is_refused`).
