@@ -245,7 +245,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
 | P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
 | P3b | the late fixes that follow round 2, proven against round 2's values | DONE 2026-12-16 (docs 290264e and 0959c41, code 1ccd475 to b0a48f4, record a3e037f local; excel11 gate 85 to 0, read11 gate 0; one input of 175 departs by 15 cached values; the writer's cost 272 with the feature on, the budget 456360; rulings I to M) |
-| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | not started |
+| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | briefed 2026-12-16 (ruling O; the Excel record 30f2861 local, `records/excel-check-m11-2026-12-16.md`, rulings N and O); design note first |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | not started |
 | P5 | the two publications verified | not started |
 
@@ -1321,3 +1321,66 @@ hashes briefed, the trailer alone, the tree clean.
    gates nothing follows the spec; the sources name rulings F
    to N. The check is run once more on the revised text. Both
    answers are committed verbatim with the record.
+
+## Planning ruling O: the Excel record verified, and P4 (2026-12-16)
+
+Read from primaries: doc commits 0b94c94 and 40c7fa9 hold this
+spec with the hashes briefed. Record commit 30f2861 holds twelve
+files: the record (sha256 beginning 62fd7be2, planning's text
+byte for byte), the two answers of the independent check
+(beginning c72eb96f and 95015cfc) and round 2's nine files. The
+messages are ASCII with the trailer alone. The tree is clean and
+nothing is pushed.
+
+1. The second answer found no wrong number and no false
+   statement. Its five points are disposed here. The record
+   stands as committed, and P4's documents follow this item
+   where it adds to the record:
+   - A criterion with `<>` and a date over a text that reads
+     as the same date was not read. The documents say so.
+   - The spec's list of what gates nothing also holds a
+     difference in a formula's text alone. The record's list
+     leaves it out.
+   - Round 2 had 147 probe workbooks: the 137 of the ten
+     sheets, of which 126 opened as they are and 11 by
+     repair, and 10 new ones that opened as they are.
+   - The late fixes rest on tests by the maintainer's
+     decision (G 9). The comparison against round 2's files
+     is planning's (I 12).
+   - The feature's own cost, 11164 before and 11420 after,
+     and the format probe's 989576 are in P3b's record.
+2. P4 is the spec's section "The release texts and the
+   manifests (P4)" with T14 and T15 of ruling A, the items of
+   rulings G 3, G 5, H 4 to H 6, I 4 to I 6, J 1 to J 13 and
+   M 1 to M 3 that name the documents, the record's section
+   "What 0.3.0 documents from this check" and item 1.
+3. P4's first step is a design note, no code and no text in
+   the tree. It gives:
+   - T15's list: every public item of `emend-calc` and of the
+     features `numfmt` and `cache`;
+   - T14's plan: the floor, the msrv check and its workflow;
+   - the table of the 52 functions, each with what proves it
+     (the corpus, the Excel check with its case ids, or
+     neither) and the two counts;
+   - every limit the documents will state, one line each with
+     its source, and where it goes;
+   - every figure the README, the pages and the CHANGELOG
+     will carry, each beside the record and the line it is
+     read from;
+   - the outline of each text by heading;
+   - the packaging dry run's commands, and for each whether
+     it reaches the network and what it asks. No command that
+     names `emend-calc` to the registry is run.
+4. The feature `cache` costs 11420 at b0a48f4
+   (`records/logs/m11p6-p3b`). That figure replaces 11320 of
+   "Facts at drafting" in the documents.
+5. The release date in the CHANGELOG is the UTC date of the
+   tag. P4 writes the date planning gives at P4's stop.
+6. Then a stop. Planning rules on the note. After that: the
+   code and text commits, the first being M 1 to M 3; one dry
+   run; a stop; planning's word; one logged run; the
+   independent check; the record, local.
+7. Disk. The host's drive is short of space. P4 builds into
+   the repository's own target directory or one phase target,
+   not one per run, and the stop report gives the size of
+   what it wrote.
