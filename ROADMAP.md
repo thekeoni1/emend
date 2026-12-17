@@ -1653,7 +1653,7 @@ each crate is for. No library code, no release.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the measuring program, the runs, the three controls, the record | not started |
+| P1 | the measuring program, the runs, the three controls, the record | DONE 2026-12-17 (code f2435df, 3790d2a, f7d5939; record 2c0108f, local; ironcalc 0.9.1 over the 39: 38 written, 1 import error, 0 entries identical; values in `records/compare-ironcalc-2026-12-17-f7d5939.md`; rulings A to C) |
 | P1b | office_oxide's round trip and one-cell edit, measured as umya's were (Amendment 1, the maintainer 2026-12-17) | not started |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
 | Close | the close-out push, no tag | not started |

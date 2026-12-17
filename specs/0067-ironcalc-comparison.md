@@ -174,7 +174,7 @@ The implementing session commits them verbatim.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the program, the runs, the three controls, the record | not started |
+| P1 | the program, the runs, the three controls, the record | DONE 2026-12-17 (docs 09b0f5d, 998fd15, f9d7f81; code f2435df, 3790d2a, f7d5939; record 2c0108f, local; ironcalc 0.9.1 over the 39: 38 written, 1 import error; `records/compare-ironcalc-2026-12-17-f7d5939.md`; rulings A to C) |
 | P1b | office_oxide: the program, the runs, the record (Amendment 1) | not started |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
 | Close | the close-out push, no tag | not started |
@@ -311,3 +311,81 @@ unfair to ironcalc.
    about ironcalc's correctness. The cached value is the
    oracle for both tools, and the record says where a producer
    other than Excel wrote it.
+
+## Planning ruling C: P1's dry run d2 and the word (2026-12-17)
+
+Read: the doc commit f9d7f81 (both files at the brief's hashes),
+the code commit 3790d2a (three files, none under `crates/`, the
+root lock file unchanged), the driver (sha256 4db230ae...; its
+difference from d1's driver, 49 lines, read), the log of d2
+(sha256 ba2941b3..., 930 lines, 0 FINDING, 0 STOP, exit 0, no
+home path) and the draft record in it (sha256 915f4152..., no
+percent sign).
+
+1. The splits are accepted as built: the sum check
+   `differ_splits_add_up`, the unit test, the same splits for
+   both tools. `root.fn.unparsed` and the statement that dynamic
+   references are not edges are accepted; the record says the
+   second in one sentence.
+2. The refused workbook's line "import Zip" is accepted.
+3. The word: one logged run with the driver at sha256
+   4db230aeef501cc69b1e7d8155cda6282f5e0fa3afb005c156aff86d5918b8e4,
+   mode `logged`, at the tip 3790d2a with a clean tree. Round
+   trips and values over all 39.
+4. A figure that differs from d2's values figures is reported in
+   the stop report, not a stop: the run day is the same, so none
+   is expected.
+5. Then the independent check and the record commit:
+   `records/compare-ironcalc-<utc-date>-3790d2a.md`, the run
+   directory's logs and the driver under `records/logs/0067-p1`.
+   Then stop. No push. P1b waits for planning's brief.
+
+6. (Added the same day.) The sentence of item 1 needs a change to
+   `scripts/compare-ironcalc-record.py`. Route (a) is taken: one
+   sentence in the root and dependent paragraph, one commit, the
+   driver unchanged at 4db230ae. Item 3's tip becomes that
+   commit. Planning reads its diff before the run; the word is
+   then given for that tip by name.
+
+7. The commit f7d59397ebc8751683b4bfe466399b6fb57eedde is read:
+   parent 3790d2a, one file, one sentence in one string. The word
+   of item 3 is given for the tip f7d5939, the driver 4db230ae,
+   mode `logged`. The record is
+   `records/compare-ironcalc-<utc-date>-f7d5939.md`.
+
+## Planning verification of P1 (2026-12-17)
+
+Read from primaries at the record commit 2c0108f.
+
+- The tree is clean; main is 7 commits ahead of the remote. The
+  record commit holds 9 files, and each file's sha256 is in the
+  commit message. The message is ASCII with one trailer.
+- The committed run log is byte-equal to the phase directory's
+  (sha256 de87ae51..., 1086 lines): 0 FINDING, 0 STOP, exit 0,
+  run 18:06:12Z to 18:17:48Z at the tip f7d5939.
+- The record (sha256 48cd7280...) holds no percent sign, no home
+  path, no address and no U+2014. Each log holds one values
+  line of the form checked, control 3's fictional one.
+- Round trip over the 39: emend 39 written, 1045 entries
+  identical, none changed, dropped or added. ironcalc 38 written
+  and 1 error; 0 identical, 397 changed, 589 dropped, 344 added;
+  LibreOffice opened the 38. Over the 27: emend 870 identical;
+  ironcalc 26 written, 280 changed, 531 dropped, 246 added.
+- Values, written by Excel: ironcalc read 1640, agree 892,
+  differ 533 (root 85, dependent 448), unread 215; `emend-calc`
+  1633, 3, kept 2, refused 2. All: ironcalc agree 262042, differ
+  1271 (root 508, dependent 763; number near 347, far 174),
+  unread 215; `emend-calc` agree 263043, differ 175 (root 145,
+  dependent 30; near 131, far 1). Of ironcalc's 85 roots in the
+  workbooks Excel wrote, 68 call `TODAY`.
+- The independent check answers yes, yes and partly. Its two
+  notes (the displayed record command omits one argument that
+  the command run passes; the unread sentence omits `crash`,
+  count 0) are recorded as findings in the record's README and
+  stand. Its three unsourced statements were attributed in the
+  README.
+- The check's remark that no gate run is in these logs is right.
+  The acceptance line "the gate passes on both targets" is met
+  by the close-out's logged gate, not by P1.
+
+P1 is DONE. The commits stay local until the close-out.
