@@ -170,3 +170,50 @@ The other 44 of the 89 (parts 2 and 3). The documents, the Excel
 check and the release (part 4). Functions outside the standard's
 list, `IFS`, `IFNA` and `XOR` among them. Array formulas, which
 keep their cached values. Any change to the core.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-17)
+
+Read: the doc commit 4293234 (both files at the brief's hashes,
+tree clean) and the design note (sha256 b94482f2..., 270 lines,
+no home path), whole.
+
+1. The sentence "the IS functions take one argument and return
+   a boolean for any value" means the seven of this set whose
+   result is a test of the value's kind: `ISBLANK`, `ISTEXT`,
+   `ISNONTEXT`, `ISERROR`, `ISERR`, `ISNA`, `ISLOGICAL`. The
+   note's "nine" is a miscount and is corrected in the code's
+   comments. `ISEVEN` and `ISODD` follow the note: the
+   argument's error is returned, a text that is not a number is
+   `#VALUE!`, and a boolean is `#VALUE!` as a named choice.
+2. `AVERAGEIFS` follows the spec: the criteria reader of
+   `SUMIFS`, with no rule of its own for an empty criteria cell.
+   P3 holds a case for it and part 4's set holds one.
+3. `SUBTOTAL` 2 and 102 are not changed in P1. The note's
+   finding stands as a finding: an error cell in the area is
+   their result today, and Excel's `COUNT` skips errors. P3's
+   workbook holds a case for `SUBTOTAL` 2, 3, 102 and 103 over
+   an area with an error cell. A fix, if the reference run
+   shows one is due, is its own commit in P3 with the corpus
+   counts compared before and after.
+4. "No document sentence" means the README, the CHANGELOG,
+   `docs/` and the manifest's description. The "52" in `lib.rs`
+   and in the manifest stays until part 4. The rule text in
+   each module's own documentation is written in P1, as the 52
+   have it.
+5. The acceptance line on the 39 workbooks compares counts. The
+   survey's output gains lines for the 29, each zero on the
+   corpus, and is not compared byte for byte.
+6. The note's unread choices stand as named choices, each with
+   a P3 case: `ISBLANK` of a function's empty value, `N` of an
+   area of more than one cell, `COUNT` and `PRODUCT` with a
+   missing argument, `MODE`'s equality, the order of
+   `PERCENTILE`'s and `QUARTILE`'s errors, `ISEVEN` at or above
+   2^53, `COUNTBLANK` and the empty text. None is settled by
+   P1's tests; a test states the choice, it does not prove it.
+7. The code placement, the shared `pairs` helper with `SLOPE`'s
+   tests unchanged, the two new modules and the unchanged graph
+   are as the note has them.
+8. The word: code P1 as the note and this ruling have it. Then
+   ONE dry run of the phase driver (the tests on both targets,
+   the gate, the count comparison of item 5 over the 39), a
+   stop report, and planning's reading before the logged run.
