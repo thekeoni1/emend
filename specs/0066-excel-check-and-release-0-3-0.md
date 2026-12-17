@@ -247,7 +247,7 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3b | the late fixes that follow round 2, proven against round 2's values | DONE 2026-12-16 (docs 290264e and 0959c41, code 1ccd475 to b0a48f4, record a3e037f local; excel11 gate 85 to 0, read11 gate 0; one input of 175 departs by 15 cached values; the writer's cost 272 with the feature on, the budget 456360; rulings I to M) |
 | P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-16, ruling S 1 in d4af471 (docs d41d579 to 9ea833d, code and texts 6221dac to 0c8cc0d, record 9f1970e local; budget 456344, 2408 under; `numfmt` 52544, `autofit` 103976 and 53872, `cache` 11420; Excel-written 1633 of 1640 agree; heading dated 2026-12-17 by the maintainer's decision; rulings O to S) |
 | Close | the close-out push with the tag `v0.3.0`, carrying da7796a | DONE and PUSHED 2026-12-17 (docs 107fcf1 and abe0c19; pushed 38bc04a..abe0c19, 65 commits, the lightweight tag `v0.3.0` on abe0c19; runs `ci` 49946442076 and `msrv` 49946442083 success; whole history 1277 commits, 5988 blobs, 0 findings; record 7a3e3d7 local; rulings S to U) |
-| P5 | the two publications verified | briefed 2026-12-17 (ruling V); waits for the maintainer's publications |
+| P5 | the two publications verified | DONE 2026-12-17 (doc 2812868, record ac29eb7, local; `emend` 0.3.0 cksum aaf19c17..., 93 files; `emend-calc` 0.3.0 cksum 555da6e1..., 40 files; each file equal to the tag's; rulings V and W) |
 
 ## Out of scope
 
@@ -1737,3 +1737,90 @@ with the next push.
     planning's word, one logged run on a clean tree, one
     independent check, the record under `records/logs/m11p6-p5`,
     local. No push, no token.
+
+## Planning ruling W: P5's dry run (2026-12-17)
+
+Drafted outside the tree, which held the phase commit 2812868
+that the driver pins, and written here after P5's record.
+
+1. Ruling V 10's "one dry run with its negative" is read with
+   V 4's "once per crate": the dry run makes four runs, a
+   positive and a negative for each crate. Given by message
+   after the doc commit 2812868 was read (the two hashes
+   briefed, the message ASCII with the one trailer).
+2. The maintainer's word: the implementing session's transcript
+   holds the typed "yes both published" at 02:34:37Z, after
+   that session asked which crates "great, should be up" meant.
+3. Read from primaries at 2812868, the tree clean: the driver
+   (sha256 beginning 32321356), its whole difference from
+   `specs/0058` P5's driver, which the record's copy equals by
+   bytes; the four dry logs (sha256 beginning 80cdab1d,
+   3322a235, 91efbd20, aa1f2aba): each positive 0 not as
+   expected, 0 FINDING, exit 0; each negative one FINDING at
+   the changed file, one STOP, exit 1. The driver's requests
+   are four for `emend` and three for `emend-calc`, by `curl
+   -q` with the client name "emend-verify" and no credentials.
+4. Planning's word is given for one logged run per crate on a
+   clean tree at 2812868, `emend` first. Before them, outside
+   the log, one read of each crate's index address with the
+   same client, to see 200.
+5. The dry index and page were written by the dry driver. If
+   the registry's own form of a dependency line differs from
+   the manifest reader's, the run ends in a FINDING: that is
+   a stop and a report, and no second run without planning.
+6. Then the independent check and the record under
+   `records/logs/m11p6-p5`, local. No push, no token.
+
+## Planning verification of P5 (2026-12-17)
+
+Read from primaries at ac29eb7, the tree clean, three commits
+ahead of the remote.
+
+- Planning's own read of the index, after the maintainer's
+  word: `emend` holds 0.1.0 to 0.3.0, each yanked false,
+  0.3.0's cksum beginning aaf19c17 with rust_version 1.89;
+  `emend-calc` holds 0.3.0 alone, yanked false, its cksum
+  beginning 555da6e1, rust_version 1.89, its one dependency
+  `emend` with the requirement ^0.3.0.
+- The two index reads of W 4: 200 and 200.
+- The logged run for `emend` (log sha256 beginning f4da5561,
+  2665 lines): 107 checks as expected, 0 not, 0 FINDING, 0
+  STOP, exit 0. The crate file's sha256 equals the index's
+  cksum. 93 files, each equal to the tag's by bytes; the two
+  examples alone are not packaged.
+- The logged run for `emend-calc` (log sha256 beginning
+  4b7f4dbd, 1806 lines): 97 checks as expected, 0 not, 0
+  FINDING, 0 STOP, exit 0. 40 files, each equal to the tag's
+  by bytes. The index's dependency line equals the manifest
+  reader's.
+- The modes, a NOTE: `emend` 90 files 755 against the tag's
+  644, and none different from 0.2.0's published crate file;
+  `emend-calc` 37 files 755 against the tag's 644. This is
+  the form the maintainer accepted for 0.2.0.
+- The record ac29eb7, `records/logs/m11p6-p5`, eleven files:
+  each sha256 equals the message's; the message is ASCII with
+  the one trailer and no session line; no file holds a home
+  path, U+2014 or a token.
+
+The independent check
+(`records/logs/m11p6-p5/independent-check-1.md`, sha256
+beginning 549675f8) answered yes with exceptions, yes, and yes.
+Its doubts:
+
+1. D1: for `emend-calc` the control on the list of files not
+   packaged cannot refuse an empty reading, since the expected
+   reading is none. The count of 40 and the comparison of
+   every file by bytes cover the same ground. Accepted.
+2. D2: the W 4 reads were made in the session and not by a
+   script. Their command and their codes are in the record.
+   Accepted.
+3. D3: ruling W was in no file at the run. It is above,
+   written after the record as the ruling says.
+4. D4: the six files new in 0.3.0 have no 0.2.0 mode to
+   compare with. They are compared with the tag's tree.
+   Accepted.
+
+P5 is DONE. Both crates are published at 0.3.0 and read back
+equal to the tag `v0.3.0`. Part 6 is DONE. The commits 7a3e3d7,
+2812868 and ac29eb7 and this section's doc commit stay local
+and go with the next push.
