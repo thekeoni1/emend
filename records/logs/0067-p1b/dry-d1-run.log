@@ -1,0 +1,650 @@
+# ## 0067 P1b run.log: the office_oxide measurement
+# mode dry; run d1; started 2026-12-17T18:50:41Z
+# roots: <phase> <home>/.cache/emend-build/0067-p1b; <run> <phase>/d1; <corpus> <home>/emend-testing; <repo> the repository
+$ sha256sum <phase>/0067-p1b-run.sh
+688c18d72dcc5aa12958ee043c4df47b3f2d5c024eb4b02cb6df25e8ffbc163a  <phase>/0067-p1b-run.sh
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+# ## 2. the commit, crates/ and the root lock file
+$ git rev-parse HEAD
+1f7ee826c0339c21ff5d50e760030738cd0d7ca0
+$ git merge-base --is-ancestor 839c78a492fdd975212f1cebe06cfae31df19c5a HEAD
+# HEAD descends from the ruling D doc commit 839c78a492fdd975212f1cebe06cfae31df19c5a: as-expected
+$ git diff --stat 839c78a492fdd975212f1cebe06cfae31df19c5a HEAD -- crates Cargo.lock
+# crates/ and the root Cargo.lock are unchanged since the doc commit: as-expected
+# the root Cargo.lock: at the doc commit f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d; in the tree f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d
+# the root Cargo.lock's sha256 is the doc commit's: as-expected
+$ git diff --stat 99393a010d5250188202ab89f2bb34f397199f9a^ 99393a010d5250188202ab89f2bb34f397199f9a -- Cargo.lock
+ Cargo.lock | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+# control: the same diff check sees the last commit that changed Cargo.lock (99393a010d5250188202ab89f2bb34f397199f9a): as-expected
+# ## 3. the root workspace holds no office_oxide package
+$ cargo metadata --format-version 1 --locked --offline | <package names>
+autofit-survey
+calc-survey
+cfg-if
+crc32fast
+emend
+emend-calc
+emend-copy
+equivalent
+excel-set
+flate2
+hashbrown
+indexmap
+memchr
+passthrough
+quick-xml
+ref-survey
+size-probe
+ttf-parser
+typed-path
+width-table
+xlsx-diff
+zip
+zlib-rs
+# root workspace packages, members and dependencies: 23
+# the root metadata reads: as-expected
+# no package office_oxide or office-oxide-roundtrip in the root workspace's metadata: as-expected
+# the root manifest's exclude names tools/office-oxide-roundtrip: as-expected
+$ (cd tools/office-oxide-roundtrip && cargo metadata --format-version 1 --locked --offline) | <package names>
+atoi_simd
+bitflags
+bumpalo
+cfg-if
+cfg_aliases
+constant_time_eq
+core_detect
+crc32fast
+debug_unsafe
+encoding_rs
+equivalent
+fast-float2
+flate2
+getrandom
+hashbrown
+indexmap
+itoa
+js-sys
+libc
+log
+memchr
+multiversion_no_op
+nix
+office-oxide-roundtrip
+office_oxide
+proc-macro2
+quick-xml
+quote
+r-efi
+rustversion
+scopeguard
+serde
+serde_core
+serde_derive
+serde_json
+simd-adler32
+simdutf8
+syn
+thiserror
+thiserror-impl
+typed-path
+unicode-ident
+wasm-bindgen
+wasm-bindgen-macro
+wasm-bindgen-macro-support
+wasm-bindgen-shared
+windows-link
+windows-sys
+zeroize
+zeroize_derive
+zip
+zlib-rs
+zmij
+zopfli
+# control: the same reader finds office_oxide and office-oxide-roundtrip in the program's own metadata: as-expected
+# ## 4. the office_oxide version
+$ curl -q -sS --fail -A emend-verify https://crates.io/api/v1/crates/office_oxide | <max_stable_version, max_version>
+max_stable_version 0.1.17
+max_version 0.1.17
+# crates.io answers: as-expected
+# the newest stable version is 0.1.17: as-expected
+# the newest version of any kind: 0.1.17
+$ grep -n -F office_oxide =  tools/office-oxide-roundtrip/Cargo.toml
+16:office_oxide = "=0.1.17"
+# the program's manifest pins office_oxide = "=0.1.17": as-expected
+# the program's lock file names office_oxide 0.1.17: as-expected
+# control: the same reading refuses a planted lock naming 0.1.16: as-expected
+# tools/office-oxide-roundtrip: Cargo.lock 3bdb1536547d4d028a9722e7cbc659f86501af5396a39825a8187baac1d2c024; Cargo.toml 1bd5f6620d08177208004ce508a27c08d6e1cc36149869ed0180c0e218ecc0ae; src/main.rs 27c45fa47a4189b4d1969ae7ab74eb08d47ab25c21ee0966179267319699e0e1
+# ## 5. the licences of the program's whole dependency tree, and C in the build
+$ (cd tools/office-oxide-roundtrip && cargo metadata --format-version 1 --locked --offline) >w/meta.json
+# the program's metadata is read: as-expected
+$ (cd tools/office-oxide-roundtrip && cargo tree --locked --offline -e normal,build --prefix none) | sort -u
+atoi_simd v0.18.1
+bumpalo v3.20.4
+cfg-if v1.0.5
+constant_time_eq v0.6.2
+core_detect v1.0.0
+crc32fast v1.5.6
+crc32fast v1.5.6 (*)
+debug_unsafe v0.1.4
+encoding_rs v0.8.44
+equivalent v1.0.3
+fast-float2 v0.2.4
+flate2 v1.1.11
+flate2 v1.1.11 (*)
+getrandom v0.4.4
+hashbrown v0.17.2
+indexmap v2.15.0
+itoa v1.0.19
+libc v0.2.191
+log v0.4.35
+memchr v2.8.4
+multiversion_no_op v1.0.0 (proc-macro)
+office-oxide-roundtrip v0.0.0 (<repo>/tools/office-oxide-roundtrip)
+office_oxide v0.1.17
+proc-macro2 v1.0.107
+proc-macro2 v1.0.107 (*)
+quick-xml v0.42.0
+quote v1.0.47
+quote v1.0.47 (*)
+rustversion v1.0.23 (proc-macro)
+scopeguard v1.2.0
+serde v1.0.230
+serde v1.0.230 (*)
+serde_core v1.0.230
+serde_derive v1.0.230 (proc-macro)
+serde_json v1.0.157
+simd-adler32 v0.3.10
+simdutf8 v0.1.5
+syn v2.0.119
+syn v3.0.10
+syn v3.0.10 (*)
+thiserror v2.0.21
+thiserror-impl v2.0.21 (proc-macro)
+typed-path v0.13.0
+unicode-ident v1.0.27
+zeroize v1.9.2
+zeroize_derive v1.5.0 (proc-macro)
+zip v9.9.0
+zlib-rs v0.6.10
+zmij v1.0.23
+zopfli v0.8.4
+# the program's host build tree is read: as-expected
+$ python3 -I -B w/licence.py tree w/meta.json w/host-tree w/licences.tsv
+packages 54; on this host 43; refused 0
+$ cat w/licences.tsv  (package, version, licence, in this host's build tree)
+atoi_simd	0.18.1	MIT OR Apache-2.0	yes
+bitflags	2.13.2	MIT OR Apache-2.0	no
+bumpalo	3.20.4	MIT OR Apache-2.0	yes
+cfg-if	1.0.5	MIT OR Apache-2.0	yes
+cfg_aliases	0.2.2	MIT	no
+constant_time_eq	0.6.2	CC0-1.0 OR MIT-0 OR Apache-2.0	yes
+core_detect	1.0.0	MIT/Apache-2.0	yes
+crc32fast	1.5.6	MIT OR Apache-2.0	yes
+debug_unsafe	0.1.4	MIT OR Apache-2.0	yes
+encoding_rs	0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	yes
+equivalent	1.0.3	Apache-2.0 OR MIT	yes
+fast-float2	0.2.4	MIT OR Apache-2.0	yes
+flate2	1.1.11	MIT OR Apache-2.0	yes
+getrandom	0.4.4	MIT OR Apache-2.0	yes
+hashbrown	0.17.2	MIT OR Apache-2.0	yes
+indexmap	2.15.0	Apache-2.0 OR MIT	yes
+itoa	1.0.19	MIT OR Apache-2.0	yes
+js-sys	0.3.107	MIT OR Apache-2.0	no
+libc	0.2.191	MIT OR Apache-2.0	yes
+log	0.4.35	MIT OR Apache-2.0	yes
+memchr	2.8.4	Unlicense OR MIT	yes
+multiversion_no_op	1.0.0	Apache-2.0 OR MIT	yes
+nix	0.32.0	MIT	no
+office_oxide	0.1.17	MIT OR Apache-2.0	yes
+proc-macro2	1.0.107	MIT OR Apache-2.0	yes
+quick-xml	0.42.0	MIT	yes
+quote	1.0.47	MIT OR Apache-2.0	yes
+r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	no
+rustversion	1.0.23	MIT OR Apache-2.0	yes
+scopeguard	1.2.0	MIT OR Apache-2.0	yes
+serde	1.0.230	MIT OR Apache-2.0	yes
+serde_core	1.0.230	MIT OR Apache-2.0	yes
+serde_derive	1.0.230	MIT OR Apache-2.0	yes
+serde_json	1.0.157	MIT OR Apache-2.0	yes
+simd-adler32	0.3.10	MIT	yes
+simdutf8	0.1.5	MIT OR Apache-2.0	yes
+syn	2.0.119	MIT OR Apache-2.0	yes
+syn	3.0.10	MIT OR Apache-2.0	yes
+thiserror	2.0.21	MIT OR Apache-2.0	yes
+thiserror-impl	2.0.21	MIT OR Apache-2.0	yes
+typed-path	0.13.0	MIT OR Apache-2.0	yes
+unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	yes
+wasm-bindgen	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	no
+windows-link	0.2.1	MIT OR Apache-2.0	no
+windows-sys	0.61.2	MIT OR Apache-2.0	no
+zeroize	1.9.2	Apache-2.0 OR MIT	yes
+zeroize_derive	1.5.0	Apache-2.0 OR MIT	yes
+zip	9.9.0	MIT	yes
+zlib-rs	0.6.10	Zlib	yes
+zmij	1.0.23	MIT	yes
+zopfli	0.8.4	Apache-2.0	yes
+# every package allows a licence of CLAUDE.md's permissive list: as-expected
+$ python3 -I -B w/licence.py expr <planted expressions>
+refused	GPL-3.0
+allowed	MIT OR GPL-3.0
+refused	(Apache-2.0 OR MIT) AND LGPL-2.1
+allowed	Unlicense OR MIT
+refused	CC0-1.0 OR MIT-0
+allowed	MIT/Apache-2.0
+# control: the same check refuses GPL-3.0, an AND with LGPL and CC0-1.0 OR MIT-0, and allows MIT OR GPL-3.0, Unlicense OR MIT and MIT/Apache-2.0: as-expected
+# cc, cmake or bindgen in this host's build tree: none
+# this host's build tree holds no cc, cmake or bindgen: as-expected
+# in the whole tree for every target: none
+# the whole tree for every target holds no cc, cmake or bindgen (ruling D 4): as-expected
+# office_oxide build-script targets: 0
+# office_oxide has no build script: as-expected
+# control: the same reading finds cc in a planted tree: as-expected
+# ## 6. free space (specs/0058 ruling E 3)
+$ df -BG --output=avail <phase>
+Avail
+ 167G
+# free: 167 GB
+# at least 40 GB free: as-expected
+# ## 7. the builds, into <run>/target
+$ build_prog
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling rustversion v1.0.23
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling libc v0.2.191
+   Compiling serde v1.0.230
+   Compiling zmij v1.0.23
+   Compiling getrandom v0.4.4
+   Compiling memchr v2.8.4
+   Compiling thiserror v2.0.21
+   Compiling simd-adler32 v0.3.10
+   Compiling equivalent v1.0.3
+   Compiling log v0.4.35
+   Compiling zlib-rs v0.6.10
+   Compiling serde_json v1.0.157
+   Compiling hashbrown v0.17.2
+   Compiling bumpalo v3.20.4
+   Compiling core_detect v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling debug_unsafe v0.1.4
+   Compiling typed-path v0.13.0
+   Compiling itoa v1.0.19
+   Compiling fast-float2 v0.2.4
+   Compiling zopfli v0.8.4
+   Compiling constant_time_eq v0.6.2
+   Compiling encoding_rs v0.8.44
+   Compiling atoi_simd v0.18.1
+   Compiling indexmap v2.15.0
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling flate2 v1.1.11
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.2
+   Compiling zip v9.9.0
+   Compiling quick-xml v0.42.0
+   Compiling office_oxide v0.1.17
+   Compiling office-oxide-roundtrip v0.0.0 (<repo>/tools/office-oxide-roundtrip)
+    Finished `release` profile [optimized] target(s) in 58.75s
+# the program builds: as-expected
+# crates compiled: 44
+# no Compiling line names cc, cmake or bindgen: as-expected
+# control: the same count finds a planted Compiling cc line: as-expected
+$ build_emend
+   Compiling crc32fast v1.5.2
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling xlsx-diff v0.1.0 (<repo>/tools/xlsx-diff)
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling emend-copy v0.1.0 (<repo>/tools/emend-copy)
+    Finished `release` profile [optimized] target(s) in 32.13s
+# emend-copy and xlsx-diff build at HEAD: as-expected
+# the three binaries are there: as-expected
+# sha256: office-oxide-roundtrip 26b2d00dfca3a89480f681b3deb743776987dd885dd4f32786d48d4ed1e4c9cb; emend-copy a887b8f4c327c303351fa5e258e48506f31b569e668c01a9a31cc059b79f5f29; xlsx-diff 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b
+# the root Cargo.lock is unchanged after the builds: as-expected
+$ git status --porcelain
+# the tree is clean after the builds: as-expected
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# ## 8. the runs
+# workbooks per run: 5
+$ scripts/passthrough-run.sh --label host --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-roundtrip-emend --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>]
+d8245b84086f host ok 0 0.01 8048
+f56906d42e0a host ok 0 0.01 8200
+0fbf4e5e3be9 host ok 0 0.01 8204
+ed2fbd304d51 host ok 0 0.01 8244
+4bd861696651 host ok 0 0.01 8172
+files 5 ok 5 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for roundtrip emend and counts 5 files: as-expected
+$ scripts/passthrough-run.sh --label host --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-edit-emend --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg --edit-sample
+d8245b84086f host ok 1 0.01 8076
+f56906d42e0a host ok 1 0.01 7940
+0fbf4e5e3be9 host ok 1 0.01 8088
+ed2fbd304d51 host ok 1 0.01 8132
+4bd861696651 host ok 1 0.01 8012
+files 5 ok 5 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for edit emend and counts 5 files: as-expected
+$ scripts/passthrough-run.sh --label office-oxide --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-roundtrip-office_oxide --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg roundtrip
+d8245b84086f office-oxide ok 1 0.01 8112
+f56906d42e0a office-oxide ok 1 0.01 8008
+0fbf4e5e3be9 office-oxide ok 1 0.01 8036
+ed2fbd304d51 office-oxide ok 1 0.01 8116
+4bd861696651 office-oxide ok 1 0.01 7960
+files 5 ok 5 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for roundtrip office_oxide and counts 5 files: as-expected
+$ <each error row of summary.office-oxide.tsv>: id, the call and the error variant of its stderr's first line
+# each office_oxide error of roundtrip has a call and a variant: as-expected
+$ scripts/passthrough-run.sh --label office-oxide --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-edit-office_oxide --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg edit
+d8245b84086f office-oxide ok 1 0.01 8052
+f56906d42e0a office-oxide ok 1 0.01 8120
+0fbf4e5e3be9 office-oxide ok 1 0.01 8244
+ed2fbd304d51 office-oxide ok 1 0.01 8056
+4bd861696651 office-oxide ok 1 0.01 8308
+files 5 ok 5 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for edit office_oxide and counts 5 files: as-expected
+$ <each error row of summary.office-oxide.tsv>: id, the call and the error variant of its stderr's first line
+# each office_oxide error of edit has a call and a variant: as-expected
+# control: the same reading gives "open Xlsx(Core(Io(Os" for a planted line, and nothing of its message: as-expected
+# ## 9. the negative controls (dry only): two stub tools, exit 101 and exit 2
+$ scripts/passthrough-run.sh --label office-oxide --passthrough <stub exiting panic> ... --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-stub-panic --ids <one id>
+d8245b84086f office-oxide panic - 0.00 7900
+files 1 ok 0 error 0 timeout 0 panic 1 crash 0
+# the runner exits 0 over the stub: as-expected
+$ scripts/passthrough-run.sh --label office-oxide --passthrough <stub exiting error> ... --out <corpus>/runs/2026-12-17-1f7ee82-0067-d1-stub-error --ids <one id>
+d8245b84086f office-oxide error - 0.00 8140
+files 1 ok 0 error 1 timeout 0 panic 0 crash 0
+# the runner exits 0 over the stub: as-expected
+$ python3 -I -B scripts/compare-office-oxide-record.py <the two stub runs> > w/neg-record.md
+# office_oxide comparison, specs/0067 P1b
+
+Written by `scripts/compare-office-oxide-record.py` from the run directories' summary and run files (`specs/0067-ironcalc-comparison.md`, Amendment 1 and planning's ruling D). Counts, times and bytes only; ids, never a name. Each tool's output is compared with its input by `xlsx-diff`; the two tools' outputs are never compared with each other. Wall time and peak RSS are the process's own, as `scripts/passthrough-run.sh` measures them. Medians are over the rows that hold a value. A refusal (error), panic or timeout is a result, counted, not fixed and not retried.
+
+## What the library says its save does, and what its source does
+
+The documentation says: "EditableDocument runs read-modify-write while preserving every unmodified OPC part (images, charts, styles, relationships) verbatim." (office.oxide.fyi, `/docs/getting-started/rust`, its section "Editing"), and "The document is loaded in its entirety (all OPC parts) so that unmodified parts are preserved verbatim on save." (docs.rs, `office_oxide::edit::EditableDocument`, 0.1.17).
+
+The rest of this section is the implementing session's reading of the 0.1.17 source (`src/core/editable.rs` and `src/core/opc.rs`), not a measurement; the tables below are the measurement. Opening reads every zip entry into memory except directories, `[Content_Types].xml` and the relationships parts, and an XML part not in UTF-8 is transcoded to UTF-8 as it is read. Saving writes a new archive: every part's bytes in name order, each compressed with Deflate; each part's relationships, `_rels/.rels` and `[Content_Types].xml` serialised again from the parsed model; a relationships part whose source part is not in the package is not written. Nothing here is a conclusion about the figures.
+
+The edit (planning's ruling D 1 and 2): the cells of the `edit` op of `scripts/openpyxl-ops.py`, 42.5 in column A, "emend compare" in B and true in C of the row below M, written with `EditableDocument::set_cell` and `save`. The first worksheet and M are found by one read with the library's own reader, `office_oxide::xlsx::XlsxDocument::open`: the first sheet of kind worksheet, and M the largest row number among its rows. That read writes nothing. M can differ from openpyxl's `max_row` where a row holds no cell.
+
+## Facts
+
+- kind: negative control
+
+## Totals over all 1 workbooks of the corpus manifest
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | office-oxide | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 7900.00 | 7900 |
+| stub-error | stub | office-oxide | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8140.00 | 8140 |
+
+## Totals over the 1 workbooks of records/compare-m6p6-2026-10-24-d88f735.md
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | office-oxide | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 7900.00 | 7900 |
+| stub-error | stub | office-oxide | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8140.00 | 8140 |
+
+## The runs
+
+| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | office-oxide | 2026-12-17-1f7ee82-0067-d1-stub-panic | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | c2bcd9decf63ff2c0d9f473f38bc3607900530aad80f99139855d56678456230 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T18:53:34Z | 2026-12-17T18:53:34Z |
+| stub-error | stub | office-oxide | 2026-12-17-1f7ee82-0067-d1-stub-error | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | f004b40c754174ea11980965e2755c84a77693e27d7bcc874f95f94ecb764cbd | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T18:53:34Z | 2026-12-17T18:53:34Z |
+
+## Every workbook, every run
+
+| id | in subset | op | tool | outcome | exit | wall s | peak RSS kB | identical | recompressed | changed | dropped | added | lo | lo_in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d8245b84086f | yes | stub-panic | stub | panic | 101 | 0.00 | 7900 | - | - | - | - | - | - | - |
+| d8245b84086f | yes | stub-error | stub | error | 2 | 0.00 | 8140 | - | - | - | - | - | - | - |
+
+## The program's dependency tree and its licences
+
+Every package of `tools/office-oxide-roundtrip/Cargo.lock` for every target, from `cargo metadata`; "host" yes for a package in this host's build tree (`cargo tree -e normal,build`).
+
+| package | version | licence | host |
+| --- | --- | --- | --- |
+| atoi_simd | 0.18.1 | MIT OR Apache-2.0 | yes |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | no |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | yes |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | yes |
+| cfg_aliases | 0.2.2 | MIT | no |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | yes |
+| core_detect | 1.0.0 | MIT/Apache-2.0 | yes |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | yes |
+| debug_unsafe | 0.1.4 | MIT OR Apache-2.0 | yes |
+| encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | yes |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | yes |
+| fast-float2 | 0.2.4 | MIT OR Apache-2.0 | yes |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | yes |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | yes |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | yes |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | yes |
+| itoa | 1.0.19 | MIT OR Apache-2.0 | yes |
+| js-sys | 0.3.107 | MIT OR Apache-2.0 | no |
+| libc | 0.2.191 | MIT OR Apache-2.0 | yes |
+| log | 0.4.35 | MIT OR Apache-2.0 | yes |
+| memchr | 2.8.4 | Unlicense OR MIT | yes |
+| multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT | yes |
+| nix | 0.32.0 | MIT | no |
+| office_oxide | 0.1.17 | MIT OR Apache-2.0 | yes |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | yes |
+| quick-xml | 0.42.0 | MIT | yes |
+| quote | 1.0.47 | MIT OR Apache-2.0 | yes |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | no |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | yes |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | yes |
+| serde | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | yes |
+| simd-adler32 | 0.3.10 | MIT | yes |
+| simdutf8 | 0.1.5 | MIT OR Apache-2.0 | yes |
+| syn | 2.0.119 | MIT OR Apache-2.0 | yes |
+| syn | 3.0.10 | MIT OR Apache-2.0 | yes |
+| thiserror | 2.0.21 | MIT OR Apache-2.0 | yes |
+| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | yes |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 | yes |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
+| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | no |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | no |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | no |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | yes |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | yes |
+| zip | 9.9.0 | MIT | yes |
+| zlib-rs | 0.6.10 | Zlib | yes |
+| zmij | 1.0.23 | MIT | yes |
+| zopfli | 0.8.4 | Apache-2.0 | yes |
+# the stub rows read (ok error panic): panic stub 0 0 1; error stub 0 1 0
+# control: the record counts the exit-101 stub as panic 1 and the exit-2 stub as error 1: as-expected
+# ## 10. the record
+# ids in the m6p6 emend roundtrip run: 27
+# that run holds the 27 workbooks: as-expected
+# subset ids among this run's workbooks: 4
+$ python3 -I -B scripts/compare-office-oxide-record.py --facts w/facts --licences w/licences.tsv --subset w/subset <the four runs> > <run>/compare-office-oxide-2026-12-17-1f7ee82.md
+# office_oxide comparison, specs/0067 P1b
+
+Written by `scripts/compare-office-oxide-record.py` from the run directories' summary and run files (`specs/0067-ironcalc-comparison.md`, Amendment 1 and planning's ruling D). Counts, times and bytes only; ids, never a name. Each tool's output is compared with its input by `xlsx-diff`; the two tools' outputs are never compared with each other. Wall time and peak RSS are the process's own, as `scripts/passthrough-run.sh` measures them. Medians are over the rows that hold a value. A refusal (error), panic or timeout is a result, counted, not fixed and not retried.
+
+## What the library says its save does, and what its source does
+
+The documentation says: "EditableDocument runs read-modify-write while preserving every unmodified OPC part (images, charts, styles, relationships) verbatim." (office.oxide.fyi, `/docs/getting-started/rust`, its section "Editing"), and "The document is loaded in its entirety (all OPC parts) so that unmodified parts are preserved verbatim on save." (docs.rs, `office_oxide::edit::EditableDocument`, 0.1.17).
+
+The rest of this section is the implementing session's reading of the 0.1.17 source (`src/core/editable.rs` and `src/core/opc.rs`), not a measurement; the tables below are the measurement. Opening reads every zip entry into memory except directories, `[Content_Types].xml` and the relationships parts, and an XML part not in UTF-8 is transcoded to UTF-8 as it is read. Saving writes a new archive: every part's bytes in name order, each compressed with Deflate; each part's relationships, `_rels/.rels` and `[Content_Types].xml` serialised again from the parsed model; a relationships part whose source part is not in the package is not written. Nothing here is a conclusion about the figures.
+
+The edit (planning's ruling D 1 and 2): the cells of the `edit` op of `scripts/openpyxl-ops.py`, 42.5 in column A, "emend compare" in B and true in C of the row below M, written with `EditableDocument::set_cell` and `save`. The first worksheet and M are found by one read with the library's own reader, `office_oxide::xlsx::XlsxDocument::open`: the first sheet of kind worksheet, and M the largest row number among its rows. That read writes nothing. M can differ from openpyxl's `max_row` where a row holds no cell.
+
+## Facts
+
+- mode: dry
+- commit (the phase HEAD): 1f7ee826c0339c21ff5d50e760030738cd0d7ca0
+- office_oxide: 0.1.17, pinned exactly (=0.1.17), default features (none); crates.io at the run: newest stable 0.1.17, newest of any kind 0.1.17
+- tools/office-oxide-roundtrip/Cargo.lock sha256: 3bdb1536547d4d028a9722e7cbc659f86501af5396a39825a8187baac1d2c024
+- tools/office-oxide-roundtrip/Cargo.toml sha256: 1bd5f6620d08177208004ce508a27c08d6e1cc36149869ed0180c0e218ecc0ae
+- tools/office-oxide-roundtrip/src/main.rs sha256: 27c45fa47a4189b4d1969ae7ab74eb08d47ab25c21ee0966179267319699e0e1
+- root Cargo.lock sha256: f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d, equal to the ruling D doc commit 839c78a
+- office_oxide roundtrip: EditableDocument::open, then save; no call between them
+- office_oxide edit: XlsxDocument::open to find the first worksheet and M (the sheet mapping checked); EditableDocument::open; set_cell for 42.5 in (M+1, A), "emend compare" in (M+1, B), true in (M+1, C), as the edit op of scripts/openpyxl-ops.py; save
+- emend edit: emend-copy --edit-sample, as records/compare-m6p6-2026-10-24-d88f735.md ran it
+- settings: timeout 600 s and memory 4096 MiB, as the openpyxl comparison ran, for all four runs; host, LibreOffice image localhost/emend-lo:25.2.3-2-deb13u6, lo-timeout 600 s
+- rustc: rustc 1.98.1 (48a229cea 2026-09-01)
+- C in the build: no cc, cmake or bindgen in the tree for any target; office_oxide has no build script; no Compiling line of the build names cc
+- workbooks: 5 per run; the second totals over 4 of the 27 ids of records/compare-m6p6-2026-10-24-d88f735.md
+
+## Totals over all 5 workbooks of the corpus manifest
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 5 | 5 | 0 | 0 | 0 | 0 | 83 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0.01 | 0.01 | 8200.00 | 8244 |
+| edit | emend | host | 5 | 5 | 0 | 0 | 0 | 0 | 78 | 0 | 5 | 0 | 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0.01 | 0.01 | 8076.00 | 8132 |
+| roundtrip | office_oxide | office-oxide | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 59 | 24 | 0 | 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0.01 | 0.01 | 8036.00 | 8116 |
+| edit | office_oxide | office-oxide | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 54 | 29 | 0 | 0 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0.01 | 0.01 | 8120.00 | 8308 |
+
+## Totals over the 4 workbooks of records/compare-m6p6-2026-10-24-d88f735.md
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 4 | 4 | 0 | 0 | 0 | 0 | 72 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 8202.00 | 8244 |
+| edit | emend | host | 4 | 4 | 0 | 0 | 0 | 0 | 68 | 0 | 4 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 8082.00 | 8132 |
+| roundtrip | office_oxide | office-oxide | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 51 | 21 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 8074.00 | 8116 |
+| edit | office_oxide | office-oxide | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 47 | 25 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 8088.00 | 8244 |
+
+## The runs
+
+| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 2026-12-17-1f7ee82-0067-d1-roundtrip-emend | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | a887b8f4c327c303351fa5e258e48506f31b569e668c01a9a31cc059b79f5f29 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T18:52:13Z | 2026-12-17T18:52:33Z |
+| edit | emend | host | 2026-12-17-1f7ee82-0067-d1-edit-emend | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | a887b8f4c327c303351fa5e258e48506f31b569e668c01a9a31cc059b79f5f29 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | --edit-sample | 2026-12-17T18:52:33Z | 2026-12-17T18:52:53Z |
+| roundtrip | office_oxide | office-oxide | 2026-12-17-1f7ee82-0067-d1-roundtrip-office_oxide | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | 26b2d00dfca3a89480f681b3deb743776987dd885dd4f32786d48d4ed1e4c9cb | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | roundtrip | 2026-12-17T18:52:53Z | 2026-12-17T18:53:14Z |
+| edit | office_oxide | office-oxide | 2026-12-17-1f7ee82-0067-d1-edit-office_oxide | 1f7ee826c0339c21ff5d50e760030738cd0d7ca0 | 600 | 4096 | 600 | 26b2d00dfca3a89480f681b3deb743776987dd885dd4f32786d48d4ed1e4c9cb | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | edit | 2026-12-17T18:53:14Z | 2026-12-17T18:53:34Z |
+
+## Every workbook, every run
+
+| id | in subset | op | tool | outcome | exit | wall s | peak RSS kB | identical | recompressed | changed | dropped | added | lo | lo_in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0fbf4e5e3be9 | yes | roundtrip | emend | ok | 0 | 0.01 | 8204 | 21 | 0 | 0 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | edit | emend | ok | 0 | 0.01 | 8088 | 20 | 0 | 1 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | roundtrip | office_oxide | ok | 0 | 0.01 | 8036 | 0 | 14 | 7 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | edit | office_oxide | ok | 0 | 0.01 | 8244 | 0 | 13 | 8 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | roundtrip | emend | ok | 0 | 0.01 | 8172 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | edit | emend | ok | 0 | 0.01 | 8012 | 10 | 0 | 1 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | roundtrip | office_oxide | ok | 0 | 0.01 | 7960 | 0 | 8 | 3 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | edit | office_oxide | ok | 0 | 0.01 | 8308 | 0 | 7 | 4 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | roundtrip | emend | ok | 0 | 0.01 | 8048 | 15 | 0 | 0 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | edit | emend | ok | 0 | 0.01 | 8076 | 14 | 0 | 1 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | roundtrip | office_oxide | ok | 0 | 0.01 | 8112 | 0 | 11 | 4 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | edit | office_oxide | ok | 0 | 0.01 | 8052 | 0 | 10 | 5 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | roundtrip | emend | ok | 0 | 0.01 | 8244 | 18 | 0 | 0 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | edit | emend | ok | 0 | 0.01 | 8132 | 17 | 0 | 1 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | roundtrip | office_oxide | ok | 0 | 0.01 | 8116 | 0 | 13 | 5 | 0 | 0 | ok | ok |
+| ed2fbd304d51 | yes | edit | office_oxide | ok | 0 | 0.01 | 8056 | 0 | 12 | 6 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | roundtrip | emend | ok | 0 | 0.01 | 8200 | 18 | 0 | 0 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | edit | emend | ok | 0 | 0.01 | 7940 | 17 | 0 | 1 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | roundtrip | office_oxide | ok | 0 | 0.01 | 8008 | 0 | 13 | 5 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | edit | office_oxide | ok | 0 | 0.01 | 8120 | 0 | 12 | 6 | 0 | 0 | ok | ok |
+
+## The program's dependency tree and its licences
+
+Every package of `tools/office-oxide-roundtrip/Cargo.lock` for every target, from `cargo metadata`; "host" yes for a package in this host's build tree (`cargo tree -e normal,build`).
+
+| package | version | licence | host |
+| --- | --- | --- | --- |
+| atoi_simd | 0.18.1 | MIT OR Apache-2.0 | yes |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | no |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | yes |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | yes |
+| cfg_aliases | 0.2.2 | MIT | no |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | yes |
+| core_detect | 1.0.0 | MIT/Apache-2.0 | yes |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | yes |
+| debug_unsafe | 0.1.4 | MIT OR Apache-2.0 | yes |
+| encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | yes |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | yes |
+| fast-float2 | 0.2.4 | MIT OR Apache-2.0 | yes |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | yes |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | yes |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | yes |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | yes |
+| itoa | 1.0.19 | MIT OR Apache-2.0 | yes |
+| js-sys | 0.3.107 | MIT OR Apache-2.0 | no |
+| libc | 0.2.191 | MIT OR Apache-2.0 | yes |
+| log | 0.4.35 | MIT OR Apache-2.0 | yes |
+| memchr | 2.8.4 | Unlicense OR MIT | yes |
+| multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT | yes |
+| nix | 0.32.0 | MIT | no |
+| office_oxide | 0.1.17 | MIT OR Apache-2.0 | yes |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | yes |
+| quick-xml | 0.42.0 | MIT | yes |
+| quote | 1.0.47 | MIT OR Apache-2.0 | yes |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | no |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | yes |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | yes |
+| serde | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | yes |
+| simd-adler32 | 0.3.10 | MIT | yes |
+| simdutf8 | 0.1.5 | MIT OR Apache-2.0 | yes |
+| syn | 2.0.119 | MIT OR Apache-2.0 | yes |
+| syn | 3.0.10 | MIT OR Apache-2.0 | yes |
+| thiserror | 2.0.21 | MIT OR Apache-2.0 | yes |
+| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | yes |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 | yes |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
+| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | no |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | no |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | no |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | yes |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | yes |
+| zip | 9.9.0 | MIT | yes |
+| zlib-rs | 0.6.10 | Zlib | yes |
+| zmij | 1.0.23 | MIT | yes |
+| zopfli | 0.8.4 | Apache-2.0 | yes |
+# the record generator exits 0: as-expected
+# record compare-office-oxide-2026-12-17-1f7ee82.md: 141 lines, sha256 efdd81d9a059f37577a88d4c8c5a246c4c9c037169e63863ec0929a5de26891f
+# the record holds no byte outside ASCII: as-expected
+# the record holds no home path: as-expected
+# manifest original names in the record (found outside the scripts' own text, left out as in it): 0 1
+# the record holds none of the manifest's original names outside the scripts' own text: as-expected
+# a planted file holding the longest original name reads: 2 0
+# control: the same count finds the planted name (counts printed, never the name): as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# STOP lines: 0
+# ## 11. the target
+$ du -sh <run>/target
+229M	<run>/target
+# removed: yes
+# run ended 2026-12-17T18:53:34Z
+# run log checks all as expected: yes
+# script exit status: 0
