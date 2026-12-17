@@ -1642,6 +1642,21 @@ number with a cached one is set in part 2; `emend-calc`'s size is
 measured by a probe of its own and the core's budget is not
 touched; rendering stays out.
 
+## Docs: the ironcalc comparison (`specs/0067-ironcalc-comparison.md`, APPROVED 2026-12-17)
+
+A standalone task after 0.3.0's publication, approved by the
+maintainer 2026-12-17. ironcalc's round trip, and its calculated
+values against the values each workbook cached, are measured on
+the corpus by a program outside the workspace. The README and
+`docs/measurements.md` gain a short comparison that says what
+each crate is for. No library code, no release.
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | the measuring program, the runs, the three controls, the record | not started |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
+| Close | the close-out push, no tag | not started |
+
 ## Unscoped
 
 Listed so they are not lost. Scoping any of them needs the maintainer's

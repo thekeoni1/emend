@@ -1824,3 +1824,50 @@ P5 is DONE. Both crates are published at 0.3.0 and read back
 equal to the tag `v0.3.0`. Part 6 is DONE. The commits 7a3e3d7,
 2812868 and ac29eb7 and this section's doc commit stay local
 and go with the next push.
+
+## Ruling X: the word for the push of the four local commits (2026-12-17)
+
+1. This is planning's word for one `git push origin main`, no tag,
+   carrying 7a3e3d7, 2812868, ac29eb7 and 208e5e5 (records and
+   planning docs; 22 files changed against abe0c19). It is not the
+   authorisation. The push runs only after the maintainer types the
+   authorisation in the implementing session.
+2. Preconditions, checked in the same script before the push: the
+   tip is 208e5e5fb3d55e9cc834b182d1cce45da55b5d55, the tree is
+   clean, the remote main is abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf,
+   and the privacy scan of `scripts/privacy.sh` over the range
+   abe0c19..208e5e5 (identities, messages, paths, blobs) prints 0
+   findings. Any other result is a stop, with no push.
+3. After the push: read back the remote main (208e5e5), the tag
+   `v0.3.0` still on abe0c19, and the `ci` and `msrv` runs for
+   208e5e5 to their conclusion.
+4. No new commit. The pre and post output stays in a phase
+   directory outside the tree (`<scratch>/m11p6-push2`); report the
+   files' sha256 and the run ids. No independent check is needed:
+   no product changes.
+
+## Planning verification of the push under ruling X (2026-12-17)
+
+Read from primaries, not from the implementing session's report.
+
+- The authorisation: the maintainer typed "push" in the implementing
+  session at 14:57:20Z, after that session asked for main alone, no
+  tag, four commits. The push ran at 14:59:11Z.
+- The remote: main is 208e5e5 and the tag `v0.3.0` is on abe0c19,
+  read by `git ls-remote`.
+- The runs for 208e5e5: `ci` 50082996661 and `msrv` 50082996611,
+  push event, success.
+- The scan in the push log: 4 commits, 3754 blobs, 0 findings, and
+  the same from the pre-push hook. The log shows
+  "abe0c19..208e5e5  main -> main".
+- The phase directory's files, by sha256: the pre log 0884567a...,
+  the push log 38ba423f..., the post log d9534c4f..., the script
+  eeebe564.... No home path in the three logs.
+- The tree is clean and main is level with the remote.
+
+The maintainer accepted the published crates' file modes on
+2026-12-17 ("i accept", typed in the implementing session at
+13:04:25Z), as for 0.2.0.
+
+This section and ruling X are uncommitted and go with the next doc
+commit.
