@@ -549,3 +549,8 @@ are corrected outside the tree and the brief gives new hashes.
    holds none", the record's words.
 7. The README's values bullet now carries all three cautions:
    the function set, the day source and the unread workbook.
+
+8. (Added the same day, on a second stop.) "A cell that reads a
+   differing cell usually differs too" claimed a frequency no
+   record measures. The sentence now reads "A cell may differ
+   only because a cell it reads differs", the record's sense.
