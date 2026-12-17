@@ -177,7 +177,7 @@ The implementing session commits them verbatim.
 | P1 | the program, the runs, the three controls, the record | DONE 2026-12-17 (docs 09b0f5d, 998fd15, f9d7f81; code f2435df, 3790d2a, f7d5939; record 2c0108f, local; ironcalc 0.9.1 over the 39: 38 written, 1 import error; `records/compare-ironcalc-2026-12-17-f7d5939.md`; rulings A to C) |
 | P1b | office_oxide: the program, the runs, the record (Amendment 1) | DONE 2026-12-17 (docs 524b02c, 839c78a, 107d8ff; code 1f7ee82, df82441; record 3b0a8a9, local; office_oxide 0.1.17 over the 39: 39 written, none dropped; `records/compare-office-oxide-2026-12-17-df82441.md`; rulings D to F) |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | DONE 2026-12-17 (docs 8d904c9, ec12f78, 4a2e826, f2e20e4, 6601cab; texts e863e9e, b10718a, 8e415dc; records 4af271c, 6ea3cbc, local; run 2 failed at the driver and is recorded; run 3: gate 9 PASS; `records/logs/0067-p2/`; rulings G to L) |
-| Close | the close-out push, no tag | not started |
+| Close | the close-out push, no tag | DONE and PUSHED 2026-12-17 (main at 9611f15, 24 commits, no tag; ci 50167258676 and msrv 50167258727 success; ruling M) |
 
 Each phase follows the usual order: doc commit, design note, code,
 one dry run, stop report, planning's word, one logged run, the
@@ -712,3 +712,52 @@ the remote main, nothing pushed.
   for the independent check, as check 1 had.
 
 P2 is DONE. The commits stay local until the close-out.
+
+## Planning ruling M: the word for the close-out push (2026-12-17)
+
+Read: the doc commit 9611f15 (the spec 568c4b57... and ROADMAP
+a843b2c2..., two files). The range 208e5e5..9611f15 holds 24
+commits and changes 47 files. Its messages are ASCII with no
+session line, its one identity is the noreply address, and the
+three added lines that hold a home pattern are the drivers' own
+generic grep.
+
+1. This is planning's word for one `git push origin main`, no
+   tag, carrying the 24 commits 208e5e5..9611f15. It is not the
+   authorisation. The push runs only after the maintainer types
+   the authorisation in the implementing session.
+2. Preconditions, checked in the same script before the push:
+   the tip is 9611f1583d1561110723ee9bf412e0818b537be2, the tree
+   is clean, the remote main is
+   208e5e5fb3d55e9cc834b182d1cce45da55b5d55, and the privacy
+   scan of `scripts/privacy.sh` over the range 208e5e5..9611f15
+   (identities, messages, paths, blobs) prints 0 findings. Any
+   other result is a stop, with no push.
+3. No gate run is added: run 3's gate passed at 8e415dc, and the
+   two commits since change records and planning docs alone.
+4. After the push: read back the remote main (9611f15), the tag
+   `v0.3.0` still on abe0c19, and the `ci` and `msrv` runs for
+   9611f15 to their conclusion.
+5. No new commit. The pre and post output stays in a phase
+   directory outside the tree (`<scratch>/0067-close`); report
+   the files' sha256 and the run ids. No independent check is
+   needed: no product changes after P2's.
+
+## Planning verification of the close-out (2026-12-17)
+
+- The maintainer typed "push" in the implementing session at
+  21:51:41Z, read in that session's transcript.
+- The push log (sha256 a9f4a55b...) shows the tip, the clean tree
+  and the remote main as ruling M 2 names them, the privacy scan
+  over 24 commits and 3821 blobs with 0 findings, the pre-push
+  hook's scan with 0 findings, and "208e5e5..9611f15 main ->
+  main" with exit 0. The pre log is cfc2ce1e... and the post log
+  990a3bed....
+- Read by planning from the remote: main is
+  9611f1583d1561110723ee9bf412e0818b537be2 and the tag `v0.3.0`
+  is still abe0c19. The `ci` run 50167258676 and the `msrv` run
+  50167258727 for 9611f15 both completed with success.
+- The tree is clean and main is level with the remote.
+
+The close-out is DONE and the task is complete. This section and
+ruling M are committed locally and go with the next push.
