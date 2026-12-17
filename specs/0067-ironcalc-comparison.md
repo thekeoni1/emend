@@ -559,3 +559,60 @@ are corrected outside the tree and the brief gives new hashes.
    are in no record. The sentence gives the parts the record
    prints: 2, 2 and 0 in the workbooks Excel wrote, and 277, 3
    and 30 in all. Ruling G 2's number check stays strict.
+
+## Planning ruling I: P2's dry run and the word (2026-12-17)
+
+Read: the commits f2e20e4 (the spec at the brief's hash), e863e9e
+and b10718a (the three texts at planning's hashes: README
+23888f2e..., `docs/measurements.md` ca13f68b..., CHANGELOG
+b591de76...), the driver (sha256 67088164...) and the log of d1
+(sha256 546a5509..., 111 lines, 0 FINDING, 0 STOP, exit 0, no
+home path; the gate 9 PASS, 0 FAIL). From 3b0a8a9 to the tip
+five files changed: the three texts, this spec and the ROADMAP.
+
+1. The driver's step 2 as changed is accepted: one text at
+   least from BASE, and the exact five from 3b0a8a9.
+2. The word: one logged run at the tip b10718a with a clean
+   tree, the driver at sha256
+   67088164ab74f65706f335c7d2b86a0887913c577b62f1669c3a4afdc1ed1f7e,
+   mode `logged`.
+3. Then the independent check and the record commit under
+   `records/logs/0067-p2`. Then stop. No push.
+
+## Planning ruling J: P2's independent check (2026-12-17)
+
+Read: the record commit 4af271c and the check's five points. The
+logged run stands as run: 0 FINDING, the gate 9 PASS. Its texts
+do not stand; the check found what planning's reading and the
+implementing session's both missed.
+
+1. Point 1 is right: 22 is a sum in no record. The sentence
+   gives the record's figures: Excel wrote 17, another producer
+   17, and 5 name none.
+2. Point 3 is right and is the gravest: the text gave every
+   time and memory figure but the one where emend is slower. It
+   now gives the edit's largest wall time, 4.16 s for emend and
+   2.07 s for office_oxide.
+3. Point 2. "The nearest to emend's job" is a judgement and is
+   replaced by what the library does: it also sets cells in an
+   existing workbook. "The same two ops over the same 39
+   workbooks as the umya-spreadsheet comparison" becomes "two
+   ops over the 39 workbooks", and the edit sentence says which
+   edit is whose. "Read many Office formats" stands: it
+   describes the crate from its documentation, quoted in
+   `records/logs/0067-p1/design-note.md`, as the table's other
+   rows describe theirs. The CHANGELOG's sentence about the
+   tools stands: the root manifest's `exclude` shows it, and
+   the 0.3.0 entry says the same of the umya tool.
+4. Point 4: "formula cells read in the 39 workbooks", and
+   "evaluated each workbook it imported".
+5. Point 5 stands as two recorded limits of the driver: the
+   five-file comparison has no control of its own, and the
+   number check proves presence alone.
+6. The corrected texts are committed as one text commit. The
+   driver's text hashes and BASE change and nothing else in it.
+   Report the commit and the driver's diff, then stop; planning
+   reads both and gives the word for a second logged run, named
+   run 2, whose fix is this ruling's items 1 to 4. Its log is
+   added to `records/logs/0067-p2` beside the first, with a
+   second independent check on the changed sentences alone.
