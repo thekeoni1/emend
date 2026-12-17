@@ -245,9 +245,9 @@ Each phase as `specs/0001` "Rules for every phase". Target root
 | P3 | after the maintainer's check: the record, the comparison, the gate items | DONE 2026-12-15 for round 1 (doc 01d0893, record 1e85fa0, local; 614 of 1003 cases unread, gate 653; ruling F); the one record follows round 2 |
 | P3a | the fixes that follow Excel, the set generated again, the second round | DONE 2026-12-15 as far as round 2 (doc 02f701f, record 7dd00e1, local; rulings G and H); round 2 back 2026-12-16, every case read, gate 85 (ruling I) |
 | P3b | the late fixes that follow round 2, proven against round 2's values | DONE 2026-12-16 (docs 290264e and 0959c41, code 1ccd475 to b0a48f4, record a3e037f local; excel11 gate 85 to 0, read11 gate 0; one input of 175 departs by 15 cached values; the writer's cost 272 with the feature on, the budget 456360; rulings I to M) |
-| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-16 but for ruling S 1 (docs d41d579 to 9ea833d, code and texts 6221dac to 0c8cc0d, record 9f1970e local; budget 456344, 2408 under; `numfmt` 52544, `autofit` 103976 and 53872, `cache` 11420; Excel-written 1633 of 1640 agree; heading dated 2026-12-17 by the maintainer's decision; rulings O to S) |
-| Close | the close-out push with the tag `v0.3.0`, carrying da7796a | briefed 2026-12-16 (ruling S 4 to S 7); the tag on 2026-12-17 UTC |
-| P5 | the two publications verified | not started |
+| P4 | the manifests, the README, the pages, the CHANGELOG, the crate documents, the packaging dry run | DONE 2026-12-16, ruling S 1 in d4af471 (docs d41d579 to 9ea833d, code and texts 6221dac to 0c8cc0d, record 9f1970e local; budget 456344, 2408 under; `numfmt` 52544, `autofit` 103976 and 53872, `cache` 11420; Excel-written 1633 of 1640 agree; heading dated 2026-12-17 by the maintainer's decision; rulings O to S) |
+| Close | the close-out push with the tag `v0.3.0`, carrying da7796a | DONE and PUSHED 2026-12-17 (docs 107fcf1 and abe0c19; pushed 38bc04a..abe0c19, 65 commits, the lightweight tag `v0.3.0` on abe0c19; runs `ci` 49946442076 and `msrv` 49946442083 success; whole history 1277 commits, 5988 blobs, 0 findings; record 7a3e3d7 local; rulings S to U) |
+| P5 | the two publications verified | briefed 2026-12-17 (ruling V); waits for the maintainer's publications |
 
 ## Out of scope
 
@@ -1609,3 +1609,131 @@ driver holds no push and no tag command.
    authorisation in the implementing session, the tag and
    the push on 2026-12-17 UTC alone, the post mode, the
    record.
+
+## Planning ruling U: the logged pre run and the word (2026-12-17)
+
+Drafted outside the tree, which stays clean from the pre run to
+the push, and written here afterwards. Read from primaries at
+abe0c19, the tree clean, main on the remote at 38bc04a, the tags
+those of 0.2.0: the doc commit (this spec alone, the hash
+briefed); the final driver (sha256 beginning a9f86f7a), which
+differs from the fixed one by ruling T 2 alone and holds no
+push, no tag and no removal; the logged pre log (sha256
+beginning d668144e, 2909 lines: 0 checks not as expected, 0
+FINDING, exit 0; the gate's nine steps PASS; the whole-history
+scan 1277 commits, 5988 blobs, 0 findings).
+
+Planning's own reading of the range 38bc04a to abe0c19, 65
+commits: one identity, already on the remote's main; no added
+line holds a home path of this machine or an address but the
+trailer's; no message holds a session line or a non-ASCII byte;
+the one spreadsheet file changed is the survey tool's generated
+fixture.
+
+1. Planning's word is given for the close-out push: the
+   lightweight tag `v0.3.0` on abe0c19 and one
+   `git push origin main v0.3.0`.
+2. The word is not the authorisation. The push waits for the
+   maintainer's typed authorisation in the implementing
+   session, naming the branch `main` and the tag `v0.3.0`.
+3. The tag and the push are made on 2026-12-17 UTC alone, and
+   only while the tip is abe0c19, the tree is clean and the
+   remote's main is 38bc04a. Each is checked in the moment
+   before the tag. If one fails, nothing is tagged.
+4. Then the post mode, the runs of the pushed commit, the
+   independent check and the record under
+   `records/logs/m11p6-close`, local. No registry request
+   names `emend-calc` before the maintainer's word for P5.
+
+## Planning verification of the close-out (2026-12-17)
+
+Read from primaries at 7a3e3d7, the tree clean, one commit ahead
+of the remote.
+
+- The authorisation: the implementing session's transcript holds
+  two typed messages of the maintainer, "push" at 00:47:03Z and
+  "push main and v0.3.0" at 00:47:11Z. The second names the
+  branch and the tag. No command ran between them. The tag was
+  made after the second.
+- The remote, read by planning: `main` and `refs/tags/v0.3.0`
+  are abe0c19, the tag's object is a commit (lightweight), the
+  four earlier tags are unchanged.
+- The runs of abe0c19, read by planning: `ci` 49946442076 and
+  `msrv` 49946442083, each a push event, each success, every
+  job success.
+- The push output: the hook's range scan 65 commits, 3892
+  blobs, 0 findings; the tag's whole history 1277 commits, 5988
+  blobs, 0 findings; "38bc04a..abe0c19  main -> main" and the
+  new tag.
+- The post log (sha256 beginning 813091f3, 2492 lines, ended
+  01:12:32Z): 380 checks as expected, 0 not, 0 FINDING, exit 0.
+- The record 7a3e3d7, `records/logs/m11p6-close`, nine files:
+  each sha256 equals the message's; the pre log, the post log
+  and the driver equal the phase directory's by bytes; the
+  message is ASCII with the one trailer and no session line; no
+  file holds a home path or U+2014; the one address is the
+  trailer's.
+- The date: the tag, the push, the runs and the post mode fall
+  on 2026-12-17 UTC. GitHub's clock is about 62 seconds ahead of
+  the local one, which changes no date.
+
+The independent check answered yes with one exception, yes, and
+yes with exceptions. Its points:
+
+1. Ruling T 2 names the fixed driver by a hash beginning
+   aadb0ccc, and the driver that ran begins a9f86f7a. The
+   naming was planning's slip: T 2 also moves the tip by one
+   commit, so the range list and the tip checks had to change
+   and the hash with them. Planning read a9f86f7a against
+   aadb0ccc before its word (ruling U, first paragraph: the
+   two differ by T 2 alone). The run stands.
+2. The reading before the tag and the maintainer's words are in
+   the implementing session's transcript and in no file of the
+   record, as `specs/0065` ruling AB 3 found for 0.2.0.
+   Planning read the words there (first point above). Accepted.
+3. The clock offset applies to every time in the record. The
+   record's README says so. Accepted.
+
+The close-out is DONE. The record 7a3e3d7 stays local and goes
+with the next push.
+
+## Planning ruling V: P5's brief (2026-12-17)
+
+1. The doc commit (rule GN) holds this spec and `ROADMAP.md` as
+   they stand in the tree: ruling U, the close-out's
+   verification, this ruling.
+2. The maintainer publishes from a clean clone of `v0.3.0`,
+   its tip abe0c19, with their own token, which no session
+   sees: `cargo publish -p emend`, then
+   `cargo publish -p emend-calc`. The order is fixed, since
+   `emend-calc` 0.3.0 needs `emend` 0.3.0 in the index.
+3. Until the maintainer says in the implementing session that
+   both are published, no session sends a registry request
+   that names `emend-calc`, and none about `emend` 0.3.0
+   beyond what ruling P allowed.
+4. Before that word the implementing session may write the
+   driver, offline. It is `specs/0058` P5's
+   (`records/logs/m10p5-p5`), run once per crate: the client
+   name "emend-verify", `curl -q`, no credentials.
+5. The reads for `emend`: the crate file's sha256 equal to the
+   index's cksum for 0.3.0, yanked false, rust_version 1.89;
+   0.1.0 to 0.2.0 each one line, yanked false, cksums equal to
+   those of `records/logs/m10p5-p5/verify.log`.
+6. The reads for `emend-calc`: the index holds 0.3.0 alone,
+   yanked false, rust_version 1.89, its dependency `emend`
+   with the requirement the manifest gives; the crate file's
+   sha256 equal to the index's cksum.
+7. Every packaged file of each crate against the tree of
+   `v0.3.0` by bytes. Expected: 93 files for `emend` and 40
+   for `emend-calc` (the close-out's 92 and 39, and
+   `.cargo_vcs_info.json`); the files cargo writes are named.
+8. File modes are read and compared with the tag's tree, a
+   NOTE and not a FINDING, as the maintainer accepted for
+   0.2.0.
+9. A byte difference, a cksum difference, a missing or yanked
+   version is a FINDING and a stop.
+10. After the maintainer's word: one dry run with its negative
+    (one changed byte gives one FINDING, exit 1), a stop,
+    planning's word, one logged run on a clean tree, one
+    independent check, the record under `records/logs/m11p6-p5`,
+    local. No push, no token.
