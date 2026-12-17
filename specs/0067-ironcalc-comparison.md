@@ -414,3 +414,35 @@ Nothing was added to the repository. The note is accepted.
    "verbatim" claim beside them and draws no conclusion; the
    entry counts are the measurement.
 6. Then code, one dry run, the stop report.
+
+## Planning ruling E: P1b's dry run d1 (2026-12-17)
+
+Read: the doc commit 839c78a, the code commit 1f7ee82 (six
+files, none under `crates/`, the root lock file and the umya
+script unchanged, the runner changed by the label alone), the
+driver (sha256 688c18d7...; 200 lines differ from the driver of
+`specs/0059` P1) and the log of d1 (sha256 7baaeaa5..., 650
+lines, 0 FINDING, 0 STOP, exit 0, no home path). Over the 5
+workbooks office_oxide's round trip gave 0 entries identical,
+59 recompressed, 24 changed, none dropped, none added.
+
+No word for the logged run yet, for one reason. "Changed" as a
+single count would be read as changed data, and the source
+reading says the entries rewritten are the relationships parts
+and the content types part. The record must show which it is.
+
+1. `scripts/compare-office-oxide-record.py` splits each
+   `changed` count three ways, for each tool and op, over the 39
+   and over the 27: the content types part; relationships parts
+   (a name ending `.rels`); every other part. These are package
+   names fixed by the format, not corpus content. If the run
+   files do not carry the entry names the split needs, stop and
+   say what they carry.
+2. The same split is printed for emend's rows.
+3. The change is one commit to that script alone, checked on
+   d1's files outside the driver. No second dry run of the
+   corpus is needed. Then report the commit and stop; planning
+   reads the diff and gives the word for that tip by name.
+4. P2's texts will say plainly that office_oxide dropped no
+   entry in this measurement and carried most parts' content
+   under new compression, if the logged run shows the same.
