@@ -332,7 +332,9 @@ def main(argv):
     w("Each split is made the same way for both tools: ironcalc's values and `emend-calc`'s own, "
       "read by `calc-survey --values`. A differing cell is root when no formula cell it reads "
       "directly (by a reference, a name or a table) differs or is unread, and dependent when one "
-      "does, so a dependent cell may differ only because what it reads differs. Near means the two "
+      "does, so a dependent cell may differ only because what it reads differs. A reference made "
+      "while the formula is evaluated (OFFSET, INDIRECT) is not an edge, so a cell that reads "
+      "another only that way counts as root. Near means the two "
       "numbers agree to a relative 1e-9; far means they do not.")
     w("")
     tools = (("ironcalc 0.9.1", values), ("emend-calc", emend_values))
