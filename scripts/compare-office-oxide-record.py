@@ -10,8 +10,10 @@ documentation's own words (ruling D 5), and how the edit finds its row.
 usage: python3 -I -B compare-office-oxide-record.py --facts <file> --licences <file>
            --subset <ids file> --run <op>:<tool>:<label>:<run dir> ... > <record.md>
 
-Reads, for each --run, the run directory's summary.<label>.tsv and
-run.<label>.tsv, as scripts/passthrough-run.sh writes them. Prints counts,
+Reads, for each --run, the run directory's summary.<label>.tsv,
+run.<label>.tsv and entries.<label>.tsv, as scripts/passthrough-run.sh writes
+them; the entries file gives the split of each changed count by entry name
+(planning's ruling E 1 and 2), printed as counts. Prints counts,
 times and bytes only: ids, never a name or a path under the corpus.
 
 --facts holds "key<TAB>value" lines printed in the record's head, in order.
@@ -30,6 +32,17 @@ SUMMARY_COLUMNS = ("id label producer tags outcome exit signal wall_s peak_rss_k
                    "comment_equal files_identical leftover lo lo_in").split()
 OUTCOMES = ("ok", "error", "timeout", "panic", "crash")
 ENTRY_COLUMNS = ("identical", "recompressed", "changed", "dropped", "added")
+ENTRIES_HEAD = ("id", "label", "row", "name", "status")
+SPLIT = ("content types", "relationships", "other")
+
+
+def part_class(name):
+    """The class of a changed entry by its name (ruling E 1)."""
+    if name.lower() == "[content_types].xml":
+        return "content types"
+    if name.endswith(".rels"):
+        return "relationships"
+    return "other"
 VERDICTS = ("ok", "fail", "error", "-")
 
 
@@ -140,7 +153,19 @@ def main(argv):
         missing = [x for x in subset if x not in ids]
         if missing:
             die("%d subset ids are not in a run" % len(missing))
-        tables.append((op, tool, label, directory, rows, settings[0]))
+        entries = read_tsv("%s/entries.%s.tsv" % (directory, label))
+        if entries and tuple(list(entries[0].keys())[:5]) != ENTRIES_HEAD:
+            die("an entries file has another header")
+        changed = {}
+        for e in entries:
+            if e["status"] == "changed":
+                key = (e["id"], part_class(e["name"]))
+                changed[key] = changed.get(key, 0) + 1
+        for r in rows:
+            want = int(r["changed"]) if r["changed"] != "" else 0
+            if sum(changed.get((r["id"], c), 0) for c in SPLIT) != want:
+                die("an entries file does not give a summary row's changed count")
+        tables.append((op, tool, label, directory, rows, settings[0], changed))
 
     out = []
     w = out.append
@@ -199,10 +224,31 @@ def main(argv):
         w("")
         w("| " + " | ".join(head) + " |")
         w("| " + " | ".join("---" for _ in head) + " |")
-        for op, tool, label, _, rows, _ in tables:
+        for op, tool, label, _, rows, _, _ in tables:
             picked = [r for r in rows if keep is None or r["id"] in keep]
             t = totals(picked)
             cells = [op, tool, label] + [str(t[k]) for k in head[3:]]
+            w("| " + " | ".join(cells) + " |")
+        w("")
+
+    w("## The changed entries, split by part")
+    w("")
+    w("Each changed count of the totals above, split by the entry's name (planning's ruling E): the "
+      "content types part `[Content_Types].xml`; the relationships parts, whose names end `.rels`; "
+      "every other part. A changed entry's uncompressed bytes differ from the input's; a recompressed "
+      "one holds the same uncompressed bytes under other compression.")
+    w("")
+    split_head = ["op", "tool", "label", "files", "changed"] + list(SPLIT)
+    for title, keep in (("all %d workbooks" % len(every), None),
+                        ("the %d workbooks of records/compare-m6p6-2026-10-24-d88f735.md" % len(subset), set(subset))):
+        w("Over %s:" % title)
+        w("")
+        w("| " + " | ".join(split_head) + " |")
+        w("| " + " | ".join("---" for _ in split_head) + " |")
+        for op, tool, label, _, rows, _, changed in tables:
+            ids = [r["id"] for r in rows if keep is None or r["id"] in keep]
+            parts = [sum(changed.get((x, c), 0) for x in ids) for c in SPLIT]
+            cells = [op, tool, label, str(len(ids)), str(sum(parts))] + [str(n) for n in parts]
             w("| " + " | ".join(cells) + " |")
         w("")
 
@@ -210,7 +256,7 @@ def main(argv):
     w("")
     w("| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |")
     w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
-    for op, tool, label, directory, _, s in tables:
+    for op, tool, label, directory, _, s, _ in tables:
         name = directory.rstrip("/").rsplit("/", 1)[-1]
         w("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
             op, tool, label, name, s["commit"], s["timeout_s"], s["memory_mib"], s["lo_timeout_s"],
@@ -223,7 +269,7 @@ def main(argv):
     w("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
     keep = set(subset)
     for x in every:
-        for op, tool, _, _, rows, _ in tables:
+        for op, tool, _, _, rows, _, _ in tables:
             r = next(r for r in rows if r["id"] == x)
             w("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |" % (
                 x, "yes" if x in keep else "no", op, tool, r["outcome"], r["exit"] or "-", r["wall_s"] or "-",
