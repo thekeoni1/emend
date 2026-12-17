@@ -1658,6 +1658,38 @@ each crate is for. No library code, no release.
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | DONE 2026-12-17 (texts e863e9e, b10718a, 8e415dc; records 4af271c, 6ea3cbc, local; office_oxide and ironcalc rows in the README table, two sections in `docs/measurements.md`; rulings G to L) |
 | Close | the close-out push, no tag | DONE and PUSHED 2026-12-17 (main at 9611f15, 24 commits, no tag; ci 50167258676 and msrv 50167258727 success; ruling M) |
 
+## Milestone 12: emend-calc coverage, 0.4.0 (APPROVED 2026-12-17)
+
+`emend-calc` computes 52 functions, the ones the corpus uses. The
+comparison with `ironcalc` (`specs/0067-ironcalc-comparison.md`)
+showed the gap for other users' workbooks. Milestone 12 adds 89
+functions and releases 0.4.0.
+
+The corpus cannot choose them: its 207 calls outside the 52 name
+nothing in the standard's function list and carry no prefix, so
+they are a user's own or an add-in's functions and stay kept.
+
+Decisions taken 2026-12-17 by the maintainer, each the
+recommended option:
+
+1. The list is the corpus's functions (none new) and a common
+   set: 8 from the top 15 of the Enron and EUSES corpora (Jansen,
+   arXiv 1503.04055, table IV) and 81 chosen by planning from the
+   standard's list, approved by name, 89 in all. `IFS`, `IFNA`
+   and `XOR` are out: the standard does not list them.
+2. `NOW` takes the caller's date and time, as `TODAY` takes the
+   caller's date since 0.3.0. No clock is read.
+3. Proof as for 0.3.0: a generated, fictional set the maintainer
+   opens in desktop Excel once. Before that each part compares
+   with the pinned LibreOffice image.
+
+| Part | Scope | Status |
+|---|---|---|
+| 1 | functions, third set: logic and information, counting and statistics, math (45) | `specs/0068-calc-functions-third-set.md` APPROVED 2026-12-17; not started |
+| 2 | functions, fourth set: text, date and time with `NOW`, lookup with `INDIRECT` and `HYPERLINK` (31) | not scoped |
+| 3 | functions, fifth set: financial and database (13) | not scoped |
+| 4 | the Excel check, the documents, the comparison with `ironcalc` rerun, the release of 0.4.0 | not scoped |
+
 ## Unscoped
 
 Listed so they are not lost. Scoping any of them needs the maintainer's
