@@ -1,0 +1,51 @@
+# ## 0067 P2 run.log: the texts and the gate
+# mode logged; run logged; started 2026-12-17T20:42:05Z
+# roots: <phase> <home>/.cache/emend-build/0067-p2; <run> <phase>/logged; <repo> the repository
+$ sha256sum <phase>/0067-p2-run.sh
+832932503358c6b2dd9e076a95385f53c784a5b0e252b3ba7c698c00862b472f  <phase>/0067-p2-run.sh
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+# ## 2. the commit and the files changed
+$ git rev-parse HEAD
+8e415dc47de2ac97b8b4714389f6bda37f70660d
+$ git log --format=%h %s 3b0a8a9376d326b9b4c51aaecc7bf1d1bd46d5e8..HEAD
+8e415dc specs/0067 P2: the texts as ruling J corrects them
+6601cab specs/0067 P2: commit planning docs (0067 rulings I and J)
+4af271c specs/0067 P2 record: the texts and the gate
+b10718a specs/0067 P2: docs/measurements.md gives the parts, not their sums (ruling H 9)
+f2e20e4 specs/0067 P2: commit planning docs (0067 ruling H 9)
+e863e9e specs/0067 P2: the ironcalc and office_oxide comparisons in the texts
+4a2e826 specs/0067 P2: commit planning docs (0067 ruling H 8)
+ec12f78 specs/0067 P2: commit planning docs (0067 ruling H)
+8d904c9 specs/0067 P2: commit planning docs (0067 ruling F, P1b verification, ruling G; ROADMAP)
+$ git merge-base --is-ancestor 6601cabfab80e5b56e70ea6021211ed15d7acab0 HEAD
+# HEAD descends from the ruling H 9 doc commit 6601cabfab80e5b56e70ea6021211ed15d7acab0: as-expected
+$ git diff --name-only 6601cabfab80e5b56e70ea6021211ed15d7acab0 HEAD
+README.md
+docs/measurements.md
+# 6601cabfab80e5b56e70ea6021211ed15d7acab0..HEAD changes the three texts alone, one at least: as-expected
+$ git diff --name-only 3b0a8a9376d326b9b4c51aaecc7bf1d1bd46d5e8 HEAD
+CHANGELOG.md
+README.md
+ROADMAP.md
+docs/measurements.md
+records/logs/0067-p2/0067-p2-run.sh
+records/logs/0067-p2/README.md
+records/logs/0067-p2/dry-d1-run.log
+records/logs/0067-p2/independent-check-1.md
+records/logs/0067-p2/run.log
+specs/0067-ironcalc-comparison.md
+# 3b0a8a9..HEAD changes the three texts, specs/0067 and ROADMAP.md alone: no
+# STOP: s_commit found a check not as expected; no later step runs but the summary and the target removal
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 1
+# STOP lines: 1
+# ## 8. the target
+# no target was built
+# run ended 2026-12-17T20:42:06Z
+# run log checks all as expected: no
+# script exit status: 1

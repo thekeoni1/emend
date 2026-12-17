@@ -1,0 +1,121 @@
+# ## 0067 P2 run.log: the texts and the gate
+# mode logged; run logged; started 2026-12-17T20:43:23Z
+# roots: <phase> <home>/.cache/emend-build/0067-p2; <run> <phase>/logged; <repo> the repository
+$ sha256sum <phase>/0067-p2-run.sh
+a2af3edc443057d79c384039b7c876b7de33c54d68a1130deebbb0797b5b738e  <phase>/0067-p2-run.sh
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+# ## 2. the commit and the files changed
+$ git rev-parse HEAD
+8e415dc47de2ac97b8b4714389f6bda37f70660d
+$ git log --format=%h %s 3b0a8a9376d326b9b4c51aaecc7bf1d1bd46d5e8..HEAD
+8e415dc specs/0067 P2: the texts as ruling J corrects them
+6601cab specs/0067 P2: commit planning docs (0067 rulings I and J)
+4af271c specs/0067 P2 record: the texts and the gate
+b10718a specs/0067 P2: docs/measurements.md gives the parts, not their sums (ruling H 9)
+f2e20e4 specs/0067 P2: commit planning docs (0067 ruling H 9)
+e863e9e specs/0067 P2: the ironcalc and office_oxide comparisons in the texts
+4a2e826 specs/0067 P2: commit planning docs (0067 ruling H 8)
+ec12f78 specs/0067 P2: commit planning docs (0067 ruling H)
+8d904c9 specs/0067 P2: commit planning docs (0067 ruling F, P1b verification, ruling G; ROADMAP)
+$ git merge-base --is-ancestor 6601cabfab80e5b56e70ea6021211ed15d7acab0 HEAD
+# HEAD descends from the ruling H 9 doc commit 6601cabfab80e5b56e70ea6021211ed15d7acab0: as-expected
+$ git diff --name-only 6601cabfab80e5b56e70ea6021211ed15d7acab0 HEAD
+README.md
+docs/measurements.md
+# 6601cabfab80e5b56e70ea6021211ed15d7acab0..HEAD changes the three texts alone, one at least: as-expected
+$ git diff --name-only 3b0a8a9376d326b9b4c51aaecc7bf1d1bd46d5e8 HEAD
+CHANGELOG.md
+README.md
+ROADMAP.md
+docs/measurements.md
+records/logs/0067-p2/0067-p2-run.sh
+records/logs/0067-p2/README.md
+records/logs/0067-p2/dry-d1-run.log
+records/logs/0067-p2/independent-check-1.md
+records/logs/0067-p2/run.log
+specs/0067-ironcalc-comparison.md
+# 3b0a8a9..HEAD changes the three texts, specs/0067, ROADMAP.md and run 1's five record files alone (ruling L 2): as-expected
+# control: the same comparison refuses a planted sixth path under records/logs/0067-p2: as-expected
+# control: the same comparisons refuse a planted list with a fourth file: as-expected
+# ## 3. the texts
+# README.md: 419469322ce051c6a24b557127a082e15ae4f3ee490e56c4ca17acfaa3a50ca4
+# README.md is at planning's sha256: as-expected
+# README.md holds no byte outside ASCII: as-expected
+# docs/measurements.md: f192747ea10bca89ddf8b4faa3f7add7afba2d02bb4fa9ba361b43e3a575e51e
+# docs/measurements.md is at planning's sha256: as-expected
+# docs/measurements.md holds no byte outside ASCII: as-expected
+# CHANGELOG.md: b591de768ab2c4cbf1c01f23d279a1685ab96ed8be44d56d433d2e99ee2fd00a
+# CHANGELOG.md is at planning's sha256: as-expected
+# CHANGELOG.md holds no byte outside ASCII: as-expected
+# ## 4. the record paths the texts cite
+$ python3 -I -B w/texts.py paths <texts>
+README.md: record paths cited 10, missing 0
+docs/measurements.md: record paths cited 42, missing 0
+CHANGELOG.md: record paths cited 21, missing 0
+total not as expected 0
+# every record path the three texts cite exists at HEAD: as-expected
+$ python3 -I -B w/texts.py paths <texts> <planted records/compare-planted-0000-00-00-0000000.md>
+README.md: record paths cited 11, missing 1
+MISSING	records/compare-planted-0000-00-00-0000000.md
+docs/measurements.md: record paths cited 42, missing 0
+CHANGELOG.md: record paths cited 21, missing 0
+total not as expected 1
+# control: the same check finds a planted missing path: as-expected
+# ## 5. the numbers in the added lines
+$ python3 -I -B w/texts.py numbers 3b0a8a9 <texts> records/compare-ironcalc-2026-12-17-f7d5939.md records/compare-office-oxide-2026-12-17-df82441.md
+README.md: added lines 28, numbers 20, in neither record nor the text before 0
+docs/measurements.md: added lines 136, numbers 71, in neither record nor the text before 0
+CHANGELOG.md: added lines 14, numbers 3, in neither record nor the text before 0
+total not as expected 0
+# every number in the added lines is in a record or in the text before: as-expected
+$ python3 -I -B w/texts.py numbers ... <a planted added line holding 987654321>
+README.md: added lines 29, numbers 21, in neither record nor the text before 1
+MISSING	987654321
+docs/measurements.md: added lines 136, numbers 71, in neither record nor the text before 0
+CHANGELOG.md: added lines 14, numbers 3, in neither record nor the text before 0
+total not as expected 1
+# control: the same check finds the planted number: as-expected
+# ## 6. the lines the texts' diffs remove
+$ python3 -I -B w/texts.py removed 3b0a8a9 <texts>
+README.md: removed lines 2, not inside the additions 0
+docs/measurements.md: removed lines 0, not inside the additions 0
+CHANGELOG.md: removed lines 0, not inside the additions 0
+total not as expected 0
+# every removed line is inside the additions (a rewrap): as-expected
+$ python3 -I -B w/texts.py removed ... <a planted removed line>
+README.md: removed lines 3, not inside the additions 1
+docs/measurements.md: removed lines 0, not inside the additions 0
+CHANGELOG.md: removed lines 0, not inside the additions 0
+total not as expected 1
+# control: the same check refuses a planted removed line: as-expected
+# ## 7. the gate, all nine steps, both targets (ruling G 3)
+$ CARGO_TARGET_DIR=<run>/target bash scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# PASS lines: 9; FAIL lines: 0
+# the gate exits 0: as-expected
+# the gate's nine steps pass, host and i686 among them: as-expected
+$ git status --porcelain
+# the tree is clean after the gate: as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# STOP lines: 0
+# ## 8. the target
+$ du -sh <run>/target
+4.5G	<run>/target
+# removed: yes
+# run ended 2026-12-17T20:54:20Z
+# run log checks all as expected: yes
+# script exit status: 0

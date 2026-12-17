@@ -105,3 +105,62 @@ go to planning with this record (ruling G 4), the texts unchanged:
   records is the implementing session's and planning's, not the
   driver's.
 - The gate's own step logs are not kept; the log holds its PASS lines.
+
+## Runs 2 and 3 (rulings J, K and L)
+
+Ruling J (in the spec) read run 1's record 4af271c: the run stands as
+run, its texts do not. Planning corrected the texts (J items 1 to 4:
+the derived 22 replaced by 17 and 5, the edit's largest wall times
+given, three sentences reworded, two wordings narrowed). Two commits
+followed:
+- 6601cab, rulings I and J;
+- 8e415dc, the corrected README.md and docs/measurements.md.
+Rulings K and L were given by planning's messages and are written into
+the spec after this record.
+
+- Run 2 (ruling K 3): tip 8e415dc, the driver 0067-p2-run-2.sh
+  (83293250...), whose diff from run 1's driver is BASE and the two
+  text hashes alone. Before it, run 1's directory was moved to
+  `<phase>/logged-1` (K 2). It stopped at step 2 with exit 1
+  (run-2-failed.log line 41, "3b0a8a9..HEAD changes the three texts,
+  specs/0067 and ROADMAP.md alone: no"): the range from 3b0a8a9 now
+  held run 1's record commit and its five files under
+  records/logs/0067-p2. The five-file comparison had no control
+  (independent check 1), and the implementing session's by-hand trial
+  before run 2 covered the text checks but not step 2. The run was
+  recorded, not repeated (ruling L 1), and its directory moved to
+  `<phase>/logged-2-failed`.
+- Run 3 (ruling L 4): tip 8e415dc, the driver 0067-p2-run-3.sh
+  (a2af3edc...). Its diff from run 2's driver is the fix of ruling L
+  2: the check from 3b0a8a9 also allows run 1's five record paths,
+  named one by one, with a control that refuses a planted sixth. The
+  changed step 2 was run by hand outside the driver first. Run 3 went
+  from 2026-12-17T20:43:23Z to 2026-12-17T20:54:20Z (run-3.log lines 2
+  and 119), exit 0 (line 121). There were 22 lines ending
+  ": as-expected" and none ending ": no"; 0 FINDING and 0 STOP (lines
+  112-114). Its checks:
+  - step 2 and both its controls (lines 25-43);
+  - the texts at their sha256 (lines 44-53);
+  - paths 10, 42 and 21 cited, 0 missing (lines 56-59);
+  - numbers 20, 71 and 3, 0 missing (lines 70-73);
+  - removed lines: README's 2 are rewraps (lines 84-87);
+  - the gate's nine steps, host and i686 among them (lines 97-106);
+  - each check with its control, and the target (4.5G) removed
+    (lines 117-118).
+- The stale label (ruling K 1): run-3.log lines 25 and 29 name BASE,
+  6601cab, as "the ruling H 9 doc commit"; it is the rulings I and J
+  doc commit. Ruling K let the label stand.
+
+| File | sha256 |
+|---|---|
+| run-2-failed.log | 737f74ec09a1039dd8780e65d34cc90dc44096607f6e4925d71bfb6aadfe2b74 |
+| run-3.log | 984370062af1a1dfae7a11c61c2bbfb3ad0019be8828963916b5e736c97472da |
+| 0067-p2-run-2.sh, run 2's driver | 832932503358c6b2dd9e076a95385f53c784a5b0e252b3ba7c698c00862b472f |
+| 0067-p2-run-3.sh, run 3's driver | a2af3edc443057d79c384039b7c876b7de33c54d68a1130deebbb0797b5b738e |
+| independent-check-2.md | its header names the answer's sha256 |
+
+Independent check 2 (independent-check-2.md) answers yes on the changed
+sentences: each does what ruling J says and nothing else, each is
+supported by a record line, and no number in them is in no record as
+written. Its other disagreements follow from the briefing omission its
+header names.
