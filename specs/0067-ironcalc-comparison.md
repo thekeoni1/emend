@@ -522,3 +522,30 @@ and relationships parts.
 5. One dry run, the stop report, planning's word, one logged
    run, the independent check, the record commit under
    `records/logs/0067-p2`, stop.
+
+## Planning ruling H: P2's stop on the texts (2026-12-17)
+
+The implementing session read each added sentence against the two
+records and stopped on seven points before the driver (ruling
+G 4). Each is right, and each was planning's wording. The texts
+are corrected outside the tree and the brief gives new hashes.
+
+1. "Split by cause" contradicted the record's own caution. The
+   README now says the cells that differ are split into root and
+   dependent cells.
+2. "Each part's content" was wrong for the relationships parts,
+   which are parts and are counted as changed. The README's row
+   and passage now except the content types part and the
+   relationships parts, as `docs/measurements.md` does.
+3. "None of them is a fault of ironcalc" is removed. The record
+   says nothing of fault, and the third item is ironcalc's own
+   refusal.
+4. "The edited sheet" is removed. The record's split names no
+   part; the sentence says each tool changed one more part per
+   workbook.
+5. The values table gives "-" for `emend-calc`'s unread, as the
+   record does, with a sentence that the class does not apply.
+6. "Where the cache holds a value" becomes "where the cache
+   holds none", the record's words.
+7. The README's values bullet now carries all three cautions:
+   the function set, the day source and the unread workbook.
