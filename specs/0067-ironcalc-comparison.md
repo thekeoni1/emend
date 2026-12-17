@@ -554,3 +554,8 @@ are corrected outside the tree and the brief gives new hashes.
    differing cell usually differs too" claimed a frequency no
    record measures. The sentence now reads "A cell may differ
    only because a cell it reads differs", the record's sense.
+
+9. (Added the same day, on a third stop.) The sums 4 and 310
+   are in no record. The sentence gives the parts the record
+   prints: 2, 2 and 0 in the workbooks Excel wrote, and 277, 3
+   and 30 in all. Ruling G 2's number check stays strict.
