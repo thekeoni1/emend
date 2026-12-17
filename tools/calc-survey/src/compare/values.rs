@@ -47,6 +47,19 @@
 //! - `absent`: no line for the cell, or one of type `none`.
 //! - `unread.<reason>`, as above.
 //!
+//! The splits of `differ` (planning's ruling B 2), each as
+//! `values.differ.<split>` and `by.values.<producer>.differ.<split>`:
+//! `types.<cache>_<tool>`, the pair of types (number, text, boolean,
+//! error, other; a cached value that does not read is other);
+//! `number.<near|far>` for number against number, near when they agree to
+//! a relative 1e-9; `root` or `dependent`, dependent when a formula cell
+//! the cell reads directly (a precedent in `emend_calc::graph`, through a
+//! reference, a name or a table) differs or is unread, and for each root
+//! `root.fn.<NAME>` for each listed function its formula calls,
+//! `root.fn.unlisted` when it calls any other, `root.fn.none` when it calls
+//! none and `root.fn.unparsed` when it does not parse; `graph_not_built`
+//! when the graph has too many edges.
+//!
 //! Beside the classes: `values.differ.error` for a `differ` whose value is
 //! an error while the cached value is not; `values.differ.error_text` for
 //! one whose error text is not Excel's; `values.differ.fn.TODAY` and
@@ -61,6 +74,7 @@ use std::fmt::Write as _;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
+use emend_calc::graph::{self, Node};
 use emend_calc::parser::{self, Expr, Formula};
 use emend_calc::value::{ErrorValue, Value};
 
@@ -109,6 +123,42 @@ pub fn keys() -> Vec<String> {
         for c in &classes {
             keys.push(format!("by.values.{p}.{c}"));
         }
+    }
+    let splits = split_keys();
+    for k in &splits {
+        keys.push(format!("values.differ.{k}"));
+    }
+    for p in crate::byfunction::PRODUCERS {
+        for k in &splits {
+            keys.push(format!("by.values.{p}.differ.{k}"));
+        }
+    }
+    keys
+}
+
+/// The types a split by the pair of types names.
+pub const TYPES: &[&str] = &["number", "text", "boolean", "error", "other"];
+
+/// The fixed split keys of `differ` (ruling B 2), after `differ.`; the
+/// root's function keys for the listed functions come when counted.
+pub fn split_keys() -> Vec<String> {
+    let mut keys = Vec::new();
+    for a in TYPES {
+        for b in TYPES {
+            keys.push(format!("types.{a}_{b}"));
+        }
+    }
+    for k in [
+        "number.near",
+        "number.far",
+        "root",
+        "dependent",
+        "graph_not_built",
+        "root.fn.unlisted",
+        "root.fn.none",
+        "root.fn.unparsed",
+    ] {
+        keys.push(k.to_string());
     }
     keys
 }
@@ -389,37 +439,61 @@ pub fn book<R: Read + Seek + 'static>(reader: R, dir: &Path, id: &str) -> Result
         unread(&mut counts, "sheets_differ");
         return Ok(counts);
     }
-    for c in &loaded.all {
+    // Each cell's outcome, and for a `differ` its split (ruling B 2).
+    let mut outcomes: Vec<String> = Vec::with_capacity(loaded.all.len());
+    let mut differs: Vec<usize> = Vec::new();
+    for (i, c) in loaded.all.iter().enumerate() {
         let key = ordinal.get(&c.sheet).map(|o| (*o, c.at.0, c.at.1));
         let line = key.and_then(|k| cells.remove(&k));
         let Some((kind, v)) = line else {
             class(&mut counts, "absent");
+            outcomes.push("absent".to_string());
             continue;
         };
         // Every line read before any cell was counted.
         let Some(read) = read_value(&kind, &v) else {
             return Err(());
         };
-        let (out, is_error) = match read {
+        let (out, tool, near) = match read {
             Line::None => {
                 class(&mut counts, "absent");
+                outcomes.push("absent".to_string());
                 continue;
             }
-            Line::Value(value) => (
-                decide(&value, c.value(), &dummy),
-                matches!(value, Value::Error(_)),
-            ),
+            Line::Value(value) => {
+                let out = decide(&value, c.value(), &dummy);
+                let near = match (&value, c.value()) {
+                    (Value::Number(a), Ok(Value::Number(b))) => {
+                        Some(if (a - b).abs() <= NEAR * a.abs().max(b.abs()) {
+                            "near"
+                        } else {
+                            "far"
+                        })
+                    }
+                    _ => None,
+                };
+                (out, kind_of_value(&value), near)
+            }
             Line::Differ(error_text) => {
                 if error_text {
                     add(&mut counts, "values.differ.error_text", 1);
                 }
-                ("differ".to_string(), error_text)
+                (
+                    "differ".to_string(),
+                    if error_text { "error" } else { "other" },
+                    None,
+                )
             }
         };
         class(&mut counts, &out);
         if out == "differ" {
-            if is_error && !matches!(c.value(), Ok(Value::Error(_))) {
+            let cache = kind_of_cached(c.value());
+            if tool == "error" && cache != "error" {
                 add(&mut counts, "values.differ.error", 1);
+            }
+            split(&mut counts, producer, &format!("types.{cache}_{tool}"));
+            if let Some(n) = near {
+                split(&mut counts, producer, &format!("number.{n}"));
             }
             if let Ok(text) = &c.text
                 && let Ok(f) = parser::parse(text)
@@ -430,10 +504,110 @@ pub fn book<R: Read + Seek + 'static>(reader: R, dir: &Path, id: &str) -> Result
                     }
                 }
             }
+            differs.push(i);
         }
+        outcomes.push(out);
+    }
+    if !differs.is_empty() {
+        roots(&loaded, &outcomes, &differs, producer, &mut counts);
     }
     add(&mut counts, "values.extra", cells.len() as u64);
     Ok(counts)
+}
+
+/// The relative gap within which two numbers are `near` (ruling B 2 b).
+const NEAR: f64 = 1e-9;
+
+/// The pair-of-types part of a value: number, text, boolean, error or
+/// other.
+fn kind_of_value(value: &Value) -> &'static str {
+    match value {
+        Value::Number(_) => "number",
+        Value::Text(_) => "text",
+        Value::Boolean(_) => "boolean",
+        Value::Error(_) => "error",
+        _ => "other",
+    }
+}
+
+/// The same for a cached value; one that does not read is `other`.
+fn kind_of_cached(cached: &Cached) -> &'static str {
+    match cached {
+        Ok(v) => kind_of_value(v),
+        Err(_) => "other",
+    }
+}
+
+/// Adds a split's key, `values.differ.<key>` and by producer.
+fn split(counts: &mut Counts, producer: &str, key: &str) {
+    add(counts, &format!("values.differ.{key}"), 1);
+    add(counts, &format!("by.values.{producer}.differ.{key}"), 1);
+}
+
+/// Root and dependent (ruling B 2 c): a differing cell is dependent when a
+/// formula cell it reads directly (a precedent of `emend_calc::graph`,
+/// through a reference, a name or a table) differs or is unread, and root
+/// otherwise; each root by the listed functions its formula calls,
+/// `unlisted` for any other name, `none` for no call. Every formula that
+/// parses is a node, kept or not; one that does not parse has no
+/// precedent. When the graph is not built (too many edges) every differing
+/// cell counts `differ.graph_not_built`.
+fn roots(
+    loaded: &super::Loaded,
+    outcomes: &[String],
+    differs: &[usize],
+    producer: &str,
+    counts: &mut Counts,
+) {
+    let formulas: Vec<Option<Formula>> = loaded
+        .all
+        .iter()
+        .map(|c| c.text.as_ref().ok().and_then(|t| parser::parse(t).ok()))
+        .collect();
+    let nodes: Vec<Node<'_>> = loaded
+        .all
+        .iter()
+        .zip(&formulas)
+        .map(|(c, f)| Node {
+            sheet: c.sheet,
+            row: c.at.0,
+            column: c.at.1,
+            formula: f.as_ref(),
+        })
+        .collect();
+    let mut lookups = super::whole::lookups(&loaded.values);
+    let Ok(graph) = graph::build(&nodes, &mut lookups) else {
+        for _ in differs {
+            split(counts, producer, "graph_not_built");
+        }
+        return;
+    };
+    for v in differs {
+        let dependent = graph.precedents(*v).iter().any(|&p| {
+            let p = p as usize;
+            p != *v && (outcomes[p] == "differ" || outcomes[p].starts_with("unread."))
+        });
+        if dependent {
+            split(counts, producer, "dependent");
+            continue;
+        }
+        split(counts, producer, "root");
+        match &formulas[*v] {
+            None => split(counts, producer, "root.fn.unparsed"),
+            Some(f) => {
+                let (listed, other) = super::whole::calls(f);
+                for name in &listed {
+                    split(counts, producer, &format!("root.fn.{name}"));
+                }
+                if other {
+                    split(counts, producer, "root.fn.unlisted");
+                }
+                if listed.is_empty() && !other {
+                    split(counts, producer, "root.fn.none");
+                }
+            }
+        }
+    }
 }
 
 /// A value written and read back, for the unit tests.
@@ -531,6 +705,40 @@ mod tests {
         assert!(!calls_named(&f, "TODAY"));
         let g = parser::parse("today()-1").unwrap();
         assert!(calls_named(&g, "TODAY"));
+    }
+
+    #[test]
+    fn the_splits_of_differ_by_types_gap_and_root() {
+        // Home: A1 1; B1 =A1*2 (2); C1 =B1+1 (3); D1 =SUM(A1) (1);
+        // E1 =A1/3 cached to 12 digits. The values give B1 5 (a root),
+        // C1 6 (reads B1: dependent), D1 1 (agrees), E1 to 16 digits
+        // (near) and F1 =UPPER("a") a number against the cached text.
+        let home = r#"<c r="A1"><v>1</v></c><c r="B1"><f>A1*2</f><v>2</v></c><c r="C1"><f>B1+1</f><v>3</v></c><c r="D1"><f>SUM(A1)</f><v>1</v></c><c r="E1"><f>A1/3</f><v>0.333333333333</v></c><c r="F1" t="str"><f>UPPER("a")</f><v>A</v></c>"#;
+        let dir = std::env::temp_dir().join(format!("calc-survey-values-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = format!(
+            "sheet\t0\t{:016x}\nsheet\t1\t{:016x}\n0\t1\t2\tnumber\t5\n0\t1\t3\tnumber\t6\n0\t1\t4\tnumber\t1\n0\t1\t5\tnumber\t{}\n0\t1\t6\tnumber\t7\n",
+            hash("Home"),
+            hash("Data"),
+            1.0_f64 / 3.0
+        );
+        std::fs::write(dir.join("000000000001.tsv"), file).unwrap();
+        let book = super::super::tests::book_with_app(home, "", None);
+        let c = super::book(book, &dir, "000000000001").unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        let n = |k: &str| c.get(k).copied().unwrap_or(0);
+        assert_eq!(n("values.read"), 5);
+        assert_eq!(n("values.agree.same_double"), 1);
+        assert_eq!(n("values.differ"), 4);
+        assert_eq!(n("values.differ.types.number_number"), 3);
+        assert_eq!(n("values.differ.types.text_number"), 1);
+        assert_eq!(n("values.differ.number.far"), 2);
+        assert_eq!(n("values.differ.number.near"), 1);
+        assert_eq!(n("values.differ.root"), 3);
+        assert_eq!(n("values.differ.dependent"), 1);
+        assert_eq!(n("values.differ.root.fn.none"), 2);
+        assert_eq!(n("values.differ.root.fn.UPPER"), 1);
+        assert_eq!(n("by.values.absent.differ.dependent"), 1);
     }
 
     #[test]

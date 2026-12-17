@@ -1007,6 +1007,32 @@ fn print_values(
         ));
     }
     checks.push(("producers_are_the_cells".to_string(), producers == read));
+    // The splits of differ add up (ruling B 2), in total and by producer.
+    let sum = |prefix: &str| -> u64 {
+        totals
+            .iter()
+            .filter(|(k, _)| k.starts_with(prefix))
+            .map(|(_, n)| *n)
+            .sum()
+    };
+    let mut prefixes = vec!["values.".to_string()];
+    prefixes.extend(
+        byfunction::PRODUCERS
+            .iter()
+            .map(|p| format!("by.values.{p}.")),
+    );
+    let mut splits_add_up = true;
+    for pre in &prefixes {
+        let differ = get(&format!("{pre}differ"));
+        splits_add_up &= sum(&format!("{pre}differ.types.")) == differ
+            && get(&format!("{pre}differ.number.near")) + get(&format!("{pre}differ.number.far"))
+                == get(&format!("{pre}differ.types.number_number"))
+            && get(&format!("{pre}differ.root"))
+                + get(&format!("{pre}differ.dependent"))
+                + get(&format!("{pre}differ.graph_not_built"))
+                == differ;
+    }
+    checks.push(("differ_splits_add_up".to_string(), splits_add_up));
     let _ = writeln!(out, "summary\tworkbooks\t{}", books.len());
     let _ = writeln!(out, "summary\tother_files\t{other_files}");
     let _ = writeln!(out, "summary\tvalues_cells\t{read}");

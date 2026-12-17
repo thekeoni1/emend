@@ -7,6 +7,7 @@ names changed and the values tables added).
 usage: python3 -I -B compare-ironcalc-record.py --facts <file> --licences <file>
            --subset <ids file> --values <calc-survey --values output>
            --whole <calc-survey --whole output>
+           --emend-values <calc-survey --values output over emend-calc's values>
            --run <op>:<tool>:<label>:<run dir> ... > <record.md>
 
 Reads, for each --run, the run directory's summary.<label>.tsv and
@@ -20,8 +21,10 @@ alone needs. --subset holds one 12-digit id per line: the second total of
 every table is over these ids (the 27 of
 records/compare-m6p6-2026-10-24-d88f735.md).
 
---values and --whole are calc-survey's standard output for the ironcalc
-values and the fresh emend-calc run; only their `total` lines and the
+--values, --whole and --emend-values are calc-survey's standard output for
+the ironcalc values, the fresh emend-calc run and the --values run over
+emend-calc's own values (control 1's input, for the splits of differ made
+the same way; planning's ruling B 2); only their `total` lines and the
 workbook producer counts are read (ids, keys and counts alone). The values
 tables give each tool's classes twice: over the workbooks Excel wrote and
 over all.
@@ -156,12 +159,31 @@ def values_rows(values, whole):
     return rows
 
 
+def split_rows(tools):
+    """The splits of differ (ruling B 2): for each (title, totals) of
+    `tools`, over the workbooks Excel wrote and over all, the totals of
+    each split key after `differ.`."""
+    rows = []
+    for title, prefixes in (("written by Excel", ("by.values.excel.",)),
+                            ("all", tuple("by.values.%s." % p for p in PRODUCERS))):
+        for tool, table in tools:
+            got = {}
+            for pre in prefixes:
+                for k, n in table.items():
+                    if k.startswith(pre + "differ"):
+                        rest = k[len(pre):]
+                        got[rest] = got.get(rest, 0) + n
+            rows.append((title, tool, got))
+    return rows
+
+
 def main(argv):
-    facts = licences = subset_path = values_path = whole_path = None
+    facts = licences = subset_path = values_path = whole_path = emend_values_path = None
     runs = []
     i = 0
     while i < len(argv):
-        if argv[i] in ("--facts", "--licences", "--subset", "--run", "--values", "--whole") and i + 1 < len(argv):
+        if argv[i] in ("--facts", "--licences", "--subset", "--run", "--values", "--whole",
+                       "--emend-values") and i + 1 < len(argv):
             key, value = argv[i], argv[i + 1]
             if key == "--facts":
                 facts = value
@@ -173,6 +195,8 @@ def main(argv):
                 values_path = value
             elif key == "--whole":
                 whole_path = value
+            elif key == "--emend-values":
+                emend_values_path = value
             else:
                 parts = value.split(":", 3)
                 if len(parts) != 4:
@@ -181,9 +205,12 @@ def main(argv):
             i += 2
         else:
             die("unknown argument")
-    if not (facts and licences and subset_path and values_path and whole_path and runs):
-        die("--facts, --licences, --subset, --values, --whole and at least one --run are needed")
+    if not (facts and licences and subset_path and values_path and whole_path and emend_values_path
+            and runs):
+        die("--facts, --licences, --subset, --values, --whole, --emend-values and at least one --run "
+            "are needed")
     values = survey_totals(values_path)
+    emend_values = survey_totals(emend_values_path)
     whole = survey_totals(whole_path)
 
     try:
@@ -292,6 +319,61 @@ def main(argv):
     w("`values.differ.error` counts the cells where ironcalc gives an error and the cache holds "
       "none. `values.differ.fn.TODAY` and `.NOW` count the cells whose own formula calls the "
       "function; a cell that reads such a cell is not in those counts.")
+    w("")
+    w("The cached value is the oracle for both tools: each tool's value is compared with the value "
+      "the workbook's producer saved. Of the %d workbooks, Excel wrote %d; %d were written by "
+      "another producer and %d name no producer, and their cached values are what that producer "
+      "saved, not Excel's." % (sum(values.get("producer.%s" % p, 0) for p in PRODUCERS),
+                               values.get("producer.excel", 0), values.get("producer.other", 0),
+                               values.get("producer.absent", 0)))
+    w("")
+    w("## The cells that differ, split (planning's ruling B 2)")
+    w("")
+    w("Each split is made the same way for both tools: ironcalc's values and `emend-calc`'s own, "
+      "read by `calc-survey --values`. A differing cell is root when no formula cell it reads "
+      "directly (by a reference, a name or a table) differs or is unread, and dependent when one "
+      "does, so a dependent cell may differ only because what it reads differs. Near means the two "
+      "numbers agree to a relative 1e-9; far means they do not.")
+    w("")
+    tools = (("ironcalc 0.9.1", values), ("emend-calc", emend_values))
+    rows = split_rows(tools)
+    shead = ["workbooks", "tool", "differ", "root", "dependent", "number near", "number far"]
+    w("| " + " | ".join(shead) + " |")
+    w("| " + " | ".join("---" for _ in shead) + " |")
+    for title, tool, got in rows:
+        w("| %s | %s | %d | %d | %d | %d | %d |" % (
+            title, tool, got.get("differ", 0), got.get("differ.root", 0), got.get("differ.dependent", 0),
+            got.get("differ.number.near", 0), got.get("differ.number.far", 0)))
+    w("")
+    nb = sum(got.get("differ.graph_not_built", 0) for _, _, got in rows)
+    w("Cells whose workbook's graph was not built (too many edges), neither root nor dependent: %d."
+      % nb)
+    w("")
+    pairs = sorted({k for _, _, got in rows for k, n in got.items()
+                    if k.startswith("differ.types.") and n})
+    w("By the pair of types, the cache's and the tool's (a column for each pair counted):")
+    w("")
+    thead = ["workbooks", "tool"] + [k[len("differ.types."):].replace("_", " / ") for k in pairs]
+    w("| " + " | ".join(thead) + " |")
+    w("| " + " | ".join("---" for _ in thead) + " |")
+    for title, tool, got in rows:
+        w("| " + " | ".join([title, tool] + [str(got.get(k, 0)) for k in pairs]) + " |")
+    w("")
+    fns = sorted({k for _, _, got in rows for k, n in got.items()
+                  if k.startswith("differ.root.fn.") and n})
+    w("The root cells by each listed standard function the formula calls; `unlisted` when it calls "
+      "a function outside the list, `none` when it calls none, `unparsed` when it does not parse. "
+      "A cell that calls two functions counts under both, so a row's counts can add up to more "
+      "than its root cells. The counts name what a formula calls, which is not proof of the cause "
+      "of the difference.")
+    w("")
+    fhead = ["function", "Excel: ironcalc 0.9.1", "Excel: emend-calc", "all: ironcalc 0.9.1",
+             "all: emend-calc"]
+    w("| " + " | ".join(fhead) + " |")
+    w("| " + " | ".join("---" for _ in fhead) + " |")
+    for k in fns:
+        w("| %s | %s |" % (k[len("differ.root.fn."):],
+                           " | ".join(str(got.get(k, 0)) for _, _, got in rows)))
     w("")
     w("## The runs")
     w("")
