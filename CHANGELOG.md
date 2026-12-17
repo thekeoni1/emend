@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Measured comparisons with `ironcalc` 0.9.1 and `office_oxide`
+  0.1.17 over the test corpus, in the README and in
+  `docs/measurements.md`
+  (`records/compare-ironcalc-2026-12-17-f7d5939.md`,
+  `records/compare-office-oxide-2026-12-17-df82441.md`). The
+  measuring programs, `tools/ironcalc-compare` and
+  `tools/office-oxide-roundtrip`, are outside the workspace and are
+  not part of the published crates. No library code changed
+  (`specs/0067-ironcalc-comparison.md`).
+
 ## 0.3.0 (2026-12-17)
 
 ### Changed

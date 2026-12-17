@@ -171,6 +171,140 @@ emend's design was chosen before this measurement, from a reading
 of the `umya-spreadsheet` 3.1.0 source
 (`records/decision-architecture.md`).
 
+## Comparison with office_oxide
+
+`office_oxide` 0.1.17, the newest release at the run, was measured
+with a small program that calls its documented editing API
+(`tools/office-oxide-roundtrip`). Its documentation says the
+editing API preserves every unmodified part verbatim. The
+comparison ran the same two ops over the same 39 workbooks as the
+`umya-spreadsheet` comparison: a roundtrip, which opens and saves
+with no change, and a small cell edit on the first sheet. The
+`office_oxide` program adds a number, a text and a boolean in a
+new row after the last; emend's sample is the one described
+above. Each tool's output was compared with its own input [32].
+
+Over all 39 workbooks:
+
+| Run | Written | Identical | Recompressed | Changed | Dropped | Added |
+|---|---|---|---|---|---|---|
+| emend roundtrip | 39 | 1045 | 0 | 0 | 0 | 0 |
+| emend edit | 39 | 1006 | 0 | 39 | 0 | 0 |
+| office_oxide roundtrip | 39 | 2 | 745 | 298 | 0 | 0 |
+| office_oxide edit | 39 | 2 | 706 | 337 | 0 | 0 |
+
+`office_oxide` wrote every workbook, with no error, panic or
+timeout, and LibreOffice opened every output. It dropped no entry
+and added none.
+
+A recompressed entry holds the same content under new compression.
+A changed entry's content differs from the input's. The changed
+entries, by part:
+
+| Run | Changed | Content types | Relationships | Other parts |
+|---|---|---|---|---|
+| emend roundtrip | 0 | 0 | 0 | 0 |
+| emend edit | 39 | 0 | 0 | 39 |
+| office_oxide roundtrip | 298 | 39 | 259 | 0 |
+| office_oxide edit | 337 | 39 | 259 | 39 |
+
+So in a roundtrip `office_oxide` kept the content of every part
+but the content types part and the relationships parts, which it
+wrote again, and it compressed nearly every entry again. In an
+edit each tool changed one more part per workbook. emend left
+every other entry's bytes as they were.
+
+Over the 27 workbooks of the openpyxl comparison, `office_oxide`'s
+roundtrip left 2 entries identical, recompressed 625 and changed
+243: 27 content types parts and 216 relationships parts [32].
+
+The median wall time per workbook was 0.01 s for both tools. The
+largest was 0.03 s for emend's roundtrip and 0.87 s for
+`office_oxide`'s. The roundtrip's largest peak RSS was 8236 kB for
+emend and 69788 kB for `office_oxide`; the edit's was 8252 kB and
+263952 kB [32].
+
+## Comparison with ironcalc
+
+`ironcalc` 0.9.1, the newest release at the run, is a spreadsheet
+engine: it imports a workbook into its own model, calculates, and
+exports. It supports far more functions than `emend-calc`, which
+computes the 52 functions the test corpus uses and leaves the rest
+of the file as it was. The two do different jobs. The figures
+below were measured with a small program that calls `ironcalc`'s
+documented import, evaluation and export (`tools/ironcalc-compare`)
+[31].
+
+### Roundtrip
+
+`ironcalc` imported and exported 38 of the 39 workbooks. Its
+import returned an error on the other 1. It reached no panic and
+no timeout, and LibreOffice opened the 38 [31].
+
+| Run | Written | Identical | Recompressed | Changed | Dropped | Added |
+|---|---|---|---|---|---|---|
+| emend roundtrip | 39 | 1045 | 0 | 0 | 0 | 0 |
+| ironcalc roundtrip | 38 | 0 | 0 | 397 | 589 | 344 |
+
+Over the 27 workbooks of the openpyxl comparison `ironcalc` wrote
+26, changed 280 entries, dropped 531 and added 246. The largest
+wall time was 3.04 s and the largest peak RSS 300452 kB [31].
+
+### Calculated values
+
+`ironcalc` evaluated each workbook whole, and its value for each
+formula cell was compared with the value the workbook cached, by
+the rule under "Calculation" below and over the same cells.
+`emend-calc`'s row is a fresh run at the same commit [31].
+
+Three things favour `emend-calc` in these figures:
+
+- The corpus chose `emend-calc`'s function set.
+- `ironcalc` read `TODAY` from the clock on the run day,
+  2026-12-17. `emend-calc`'s comparison takes the day from each
+  workbook.
+- The 215 formula cells of the workbook `ironcalc` did not import
+  count as unread.
+
+| Workbooks | Tool | Read | Agree | Differ | Unread |
+|---|---|---|---|---|---|
+| written by Excel | ironcalc | 1640 | 892 | 533 | 215 |
+| written by Excel | emend-calc | 1640 | 1633 | 3 | - |
+| all 39 | ironcalc | 263528 | 262042 | 1271 | 215 |
+| all 39 | emend-calc | 263528 | 263043 | 175 | - |
+
+Unread does not apply to `emend-calc`. Its other cells keep their
+cached value, are refused or are stale: 4 in the workbooks Excel
+wrote and 310 in all.
+
+A cell may differ only because a cell it reads differs, so the
+cells that differ are split. A differing cell is dependent when a
+formula cell it reads directly also differs or is unread, and root
+otherwise. A reference made while the formula is evaluated
+(`OFFSET`, `INDIRECT`) is not followed, so a cell that reads
+another only that way counts as root. For two numbers, near means
+they agree to a relative 1e-9.
+
+| Workbooks | Tool | Differ | Root | Dependent | Numbers near | Numbers far |
+|---|---|---|---|---|---|---|
+| written by Excel | ironcalc | 533 | 85 | 448 | 0 | 79 |
+| written by Excel | emend-calc | 3 | 3 | 0 | 0 | 0 |
+| all 39 | ironcalc | 1271 | 508 | 763 | 347 | 174 |
+| all 39 | emend-calc | 175 | 145 | 30 | 131 | 1 |
+
+Of `ironcalc`'s 85 root cells in the workbooks Excel wrote, 68
+call `TODAY`, 25 call `YEAR`, 24 call `DATE`, 2 call `SUM`, 2 call
+`TEXT` and 15 call no function. A cell that calls two functions
+counts under both, and the counts name what a formula calls, which
+is not proof of the cause. In 588 of its 1271 differing cells
+`ironcalc` gives an error where the cache holds none [31].
+
+The cached value is the oracle for both tools. Excel wrote 17 of
+the 39 workbooks; in the other 22 the cached value is what another
+producer saved.
+
+`formualizer`, another formula engine for Rust, was not measured.
+
 ## Excel
 
 Microsoft Excel was asked to open the 6018 files of Milestone 7
@@ -392,3 +526,5 @@ cell changed class [27] [28].
 28. `records/logs/m11p6-p3b/README.md`
 29. `records/logs/m11p3-p4/README.md`
 30. `records/logs/m11p2-p3/README.md`
+31. `records/compare-ironcalc-2026-12-17-f7d5939.md`
+32. `records/compare-office-oxide-2026-12-17-df82441.md`

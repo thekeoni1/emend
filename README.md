@@ -26,7 +26,9 @@ parts an edit touches and copies the rest unchanged. On a round
 trip of 27 real workbooks it left 870 zip entries byte-identical
 and dropped none. On the same workbooks openpyxl left 28 identical
 and dropped 533 [1], and `umya-spreadsheet` 3.1.1 left 2 identical
-and dropped 321 in the 24 it wrote [2].
+and dropped 321 in the 24 it wrote [2]. `office_oxide` 0.1.17 also
+edits in place and dropped none: it writes a new zip, in which 625
+entries hold the same content under new compression [13].
 
 How it compares with the other Rust crates:
 
@@ -35,6 +37,8 @@ How it compares with the other Rust crates:
 | `calamine` | read data out of workbooks | is read and never written |
 | `rust_xlsxwriter` | build new workbooks | cannot be opened |
 | `umya-spreadsheet` | load, change and save workbooks through its own model | is written again from the model |
+| `office_oxide` | read many Office formats and set cells in an existing file | is written as a new zip that keeps the content of every part but the content types and relationships parts |
+| `ironcalc` | calculate: a spreadsheet engine with import and export | is imported into its model and exported from it |
 | `emend` | edit workbooks surgically | keeps every untouched part byte for byte |
 
 `rust_xlsxwriter` builds spreadsheets and `umya-spreadsheet`
@@ -42,7 +46,14 @@ manipulates them. emend edits them surgically: change one cell,
 and the rest of that sheet and every other part of the workbook
 stay as they were. If you are generating a workbook from nothing,
 `rust_xlsxwriter` is the better fit. If you only need the data,
-use `calamine`.
+use `calamine`. `office_oxide` is the nearest to emend's job: in
+the same measurement it wrote a new zip and kept the content of
+every part but the content types part and the relationships
+parts, which it wrote again. emend leaves all of those bytes as
+they were [13]. If you need a full
+calculation engine, use `ironcalc`: it supports far more functions
+than `emend-calc`, and it writes a new file from its own model
+[12].
 
 The core has the scope of Python's openpyxl and the same limits:
 it does not evaluate formulas, render, autofit, or repair
@@ -374,9 +385,15 @@ The records behind each figure, and the full results, are in
   | emend | 27 | 870 | 0 |
   | openpyxl | 27 | 28 | 533 |
   | `umya-spreadsheet` 3.1.1 | 24 | 2 | 321 |
+  | `office_oxide` 0.1.17 | 27 | 2 | 0 |
+  | `ironcalc` 0.9.1 | 26 | 0 | 531 |
 
   `umya-spreadsheet` panicked on the other 3 workbooks. It wrote
   26 more entries with the same content under new compression.
+  `office_oxide` wrote 625 more entries with the same content
+  under new compression; the 243 it changed are the content types
+  part and the relationships parts, and no other part [13].
+  `ironcalc` did not import 1 workbook [12].
 - Memory: a round trip of a 1159829654-byte workbook took 2.30 s
   at a peak of 7872 kB. openpyxl ended at its memory cap on the
   same workbook [1].
@@ -396,6 +413,14 @@ The records behind each figure, and the full results, are in
 - Formula calculation over the test corpus: in the workbooks Excel
   wrote, 1633 of 1640 formula cells agree
   with Excel's cached value [11].
+- Formula calculation beside `ironcalc` 0.9.1: of the 263528
+  formula cells in all 39 workbooks, `ironcalc`'s value agreed
+  with the cached value in 262042 and `emend-calc`'s in 263043.
+  These figures favour `emend-calc`: the test corpus chose its 52
+  functions, `ironcalc` read `TODAY` from the clock on the run
+  day, and 215 of the cells are in a workbook `ironcalc` did not
+  import. [Measurements][measurements] splits the cells that
+  differ into root and dependent cells [12].
 
 The real workbooks used for testing are private. The records name
 them by counts and hashes only.
@@ -424,6 +449,8 @@ licence (`LICENSE-APACHE`), at your option.
 9. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
 10. `records/excel-check-m11-2026-12-16.md`
 11. `records/logs/m11p6-p4/README.md`
+12. `records/compare-ironcalc-2026-12-17-f7d5939.md`
+13. `records/compare-office-oxide-2026-12-17-df82441.md`
 
 [repair]: https://github.com/thekeoni1/emend/blob/main/docs/reference-repair.md
 [autofit]: https://github.com/thekeoni1/emend/blob/main/docs/autofit.md
