@@ -1,0 +1,1011 @@
+# ## 0067 P1 run.log: the ironcalc comparison
+# mode dry; run d1; started 2026-12-17T17:26:45Z
+# roots: <phase> <home>/.cache/emend-build/0067-p1; <run> <phase>/d1; <corpus> <home>/emend-testing; <repo> the repository
+$ sha256sum <phase>/0067-p1-run.sh
+95140f383323481f115dc4f9c43f22232e3d46378067f1f62776c10c08944306  <phase>/0067-p1-run.sh
+# ## 1. the environment
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+$ git status --porcelain
+# the working tree is clean: as-expected
+# ## 2. the commit, crates/ and the root lock file
+$ git rev-parse HEAD
+f2435dffc5802ea04f80220bc5449ea0aa3ec254
+$ git merge-base --is-ancestor 998fd155a5c82c1768813bfa6cd1dbae28e6f61f HEAD
+# HEAD descends from the ruling A doc commit 998fd155a5c82c1768813bfa6cd1dbae28e6f61f: as-expected
+$ git diff --stat 998fd155a5c82c1768813bfa6cd1dbae28e6f61f HEAD -- crates Cargo.lock
+# crates/ and the root Cargo.lock are unchanged since the doc commit: as-expected
+# the root Cargo.lock: at the doc commit f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d; in the tree f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d
+# the root Cargo.lock's sha256 is the doc commit's: as-expected
+$ git diff --stat 99393a010d5250188202ab89f2bb34f397199f9a^ 99393a010d5250188202ab89f2bb34f397199f9a -- Cargo.lock
+ Cargo.lock | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+# control: the same diff check sees the last commit that changed Cargo.lock (99393a010d5250188202ab89f2bb34f397199f9a): as-expected
+$ git log --format='%h %s' 998fd155a5c82c1768813bfa6cd1dbae28e6f61f..HEAD
+f2435df specs/0067 P1: ironcalc-compare, calc-survey --values, the runner label
+# ## 3. the root workspace holds no ironcalc package
+$ cargo metadata --format-version 1 --locked --offline | <package names>
+autofit-survey
+calc-survey
+cfg-if
+crc32fast
+emend
+emend-calc
+emend-copy
+equivalent
+excel-set
+flate2
+hashbrown
+indexmap
+memchr
+passthrough
+quick-xml
+ref-survey
+size-probe
+ttf-parser
+typed-path
+width-table
+xlsx-diff
+zip
+zlib-rs
+# root workspace packages, members and dependencies: 23
+# the root metadata reads: as-expected
+# no package ironcalc, ironcalc_base or ironcalc-compare in the root workspace's metadata: as-expected
+$ grep -n -F exclude =  Cargo.toml
+20:exclude = ["tools/umya-roundtrip", "tools/ironcalc-compare"]
+# the root manifest's exclude names tools/ironcalc-compare: as-expected
+$ (cd tools/ironcalc-compare && cargo metadata --format-version 1 --locked --offline) | <package names>
+aho-corasick
+android_system_properties
+approx
+arrayvec
+autocfg
+bitcode
+bitcode_derive
+bitflags
+bumpalo
+bytemuck
+cc
+cfg-if
+cfg_aliases
+chacha20
+chrono
+chrono-tz
+constant_time_eq
+core-foundation-sys
+cpufeatures
+crc32fast
+csv
+csv-core
+either
+equivalent
+find-msvc-tools
+flate2
+futures-core
+futures-task
+futures-util
+getrandom
+glam
+hashbrown
+iana-time-zone
+iana-time-zone-haiku
+indexmap
+ironcalc
+ironcalc-compare
+ironcalc_base
+itertools
+itoa
+js-sys
+libc
+libm
+log
+memchr
+nix
+num-traits
+phf
+phf_shared
+pin-project-lite
+proc-macro2
+quick-xml
+quote
+r-efi
+rand
+rand_core
+regex
+regex-automata
+regex-lite
+regex-syntax
+rustversion
+ryu
+serde
+serde_core
+serde_derive
+serde_json
+shlex
+simd-adler32
+siphasher
+slab
+statrs
+syn
+thiserror
+thiserror-impl
+typed-path
+unicode-ident
+wasm-bindgen
+wasm-bindgen-macro
+wasm-bindgen-macro-support
+wasm-bindgen-shared
+windows-core
+windows-implement
+windows-interface
+windows-link
+windows-result
+windows-strings
+windows-sys
+zeroize
+zeroize_derive
+zip
+zlib-rs
+zmij
+zopfli
+# control: the same reader finds ironcalc, ironcalc_base and ironcalc-compare in the program's own metadata: as-expected
+# ## 4. the ironcalc version
+$ curl -q -sS --fail -A emend-verify https://crates.io/api/v1/crates/ironcalc | <max_stable_version, max_version>
+max_stable_version 0.9.1
+max_version 0.9.1
+# crates.io answers: as-expected
+# the newest stable version is 0.9.1: as-expected
+# the newest version of any kind: 0.9.1
+$ grep -n -F ironcalc =  tools/ironcalc-compare/Cargo.toml
+15:ironcalc = "=0.9.1"
+# the program's manifest pins ironcalc = "=0.9.1": as-expected
+# the program's lock file names ironcalc 0.9.1: as-expected
+# the program's lock file names ironcalc_base 0.9.1: as-expected
+# control: the same reading refuses a planted lock naming 0.9.0: as-expected
+# tools/ironcalc-compare: Cargo.lock 17de317126ad4f4b5c0a84dc601ed469ca0bda3561cbd13eb4d359e6b1a169d7; Cargo.toml 391040abaacb6130cd7afa5f74f04c6b63c803efa19b89a1e3195db0f09703b4; src/main.rs f5f5a2f1c547fbe820788bbcb62ca63f8dec992411de0d687c9370b929182097
+# ## 5. the licences of the program's whole dependency tree, and C in the build
+$ (cd tools/ironcalc-compare && cargo metadata --format-version 1 --locked --offline) >w/meta.json
+# the program's metadata is read: as-expected
+$ (cd tools/ironcalc-compare && cargo tree --locked --offline -e normal,build --prefix none) | sort -u
+aho-corasick v1.1.5
+approx v0.5.1
+autocfg v1.5.2
+bitcode v0.6.9
+bitcode_derive v0.6.9
+bumpalo v3.20.4
+bytemuck v1.25.2
+cfg-if v1.0.5
+chacha20 v0.10.2
+chrono v0.4.46
+chrono-tz v0.10.4
+constant_time_eq v0.6.2
+cpufeatures v0.3.2
+crc32fast v1.5.6
+csv v1.4.0
+csv-core v0.1.13
+either v1.19.0
+equivalent v1.0.3
+flate2 v1.1.11
+getrandom v0.4.4
+hashbrown v0.17.2
+iana-time-zone v0.1.65
+indexmap v2.15.0
+ironcalc v0.9.1
+ironcalc-compare v0.0.0 (<repo>/tools/ironcalc-compare)
+ironcalc_base v0.9.1
+itertools v0.15.0
+itoa v1.0.19
+libc v0.2.191
+libm v0.2.16
+log v0.4.35
+memchr v2.8.4
+num-traits v0.2.19
+phf v0.12.1
+phf_shared v0.12.1
+proc-macro2 v1.0.107
+quick-xml v0.42.0
+quote v1.0.47
+rand v0.10.5
+rand_core v0.10.1
+regex v1.13.2
+regex-automata v0.4.19
+regex-syntax v0.8.12
+rustversion v1.0.23
+ryu v1.0.23
+serde v1.0.230
+serde_core v1.0.230
+serde_derive v1.0.230
+serde_json v1.0.157
+simd-adler32 v0.3.10
+siphasher v1.0.5
+statrs v0.19.1
+syn v2.0.119
+syn v3.0.10
+thiserror v2.0.21
+thiserror-impl v2.0.21
+typed-path v0.13.0
+unicode-ident v1.0.27
+zeroize v1.9.2
+zeroize_derive v1.5.0
+zip v9.9.0
+zlib-rs v0.6.10
+zmij v1.0.23
+zopfli v0.8.4
+# the program's host build tree is read: as-expected
+$ python3 -I -B w/licence.py tree w/meta.json w/host-tree w/licences.tsv
+packages 93; on this host 63; refused 0
+$ cat w/licences.tsv  (package, version, licence, in this host's build tree)
+aho-corasick	1.1.5	Unlicense OR MIT	yes
+android_system_properties	0.1.7	MIT OR Apache-2.0	no
+approx	0.5.1	Apache-2.0	yes
+arrayvec	0.7.9	MIT OR Apache-2.0	no
+autocfg	1.5.2	Apache-2.0 OR MIT	yes
+bitcode	0.6.9	MIT OR Apache-2.0	yes
+bitcode_derive	0.6.9	MIT OR Apache-2.0	yes
+bitflags	2.13.2	MIT OR Apache-2.0	no
+bumpalo	3.20.4	MIT OR Apache-2.0	yes
+bytemuck	1.25.2	Zlib OR Apache-2.0 OR MIT	yes
+cc	1.14.0	MIT OR Apache-2.0	no
+cfg-if	1.0.5	MIT OR Apache-2.0	yes
+cfg_aliases	0.2.2	MIT	no
+chacha20	0.10.2	MIT OR Apache-2.0	yes
+chrono	0.4.46	MIT OR Apache-2.0	yes
+chrono-tz	0.10.4	MIT OR Apache-2.0	yes
+constant_time_eq	0.6.2	CC0-1.0 OR MIT-0 OR Apache-2.0	yes
+core-foundation-sys	0.8.7	MIT OR Apache-2.0	no
+cpufeatures	0.3.2	MIT OR Apache-2.0	yes
+crc32fast	1.5.6	MIT OR Apache-2.0	yes
+csv	1.4.0	Unlicense/MIT	yes
+csv-core	0.1.13	Unlicense/MIT	yes
+either	1.19.0	MIT OR Apache-2.0	yes
+equivalent	1.0.3	Apache-2.0 OR MIT	yes
+find-msvc-tools	0.1.18	MIT OR Apache-2.0	no
+flate2	1.1.11	MIT OR Apache-2.0	yes
+futures-core	0.3.34	MIT OR Apache-2.0	no
+futures-task	0.3.34	MIT OR Apache-2.0	no
+futures-util	0.3.34	MIT OR Apache-2.0	no
+getrandom	0.4.4	MIT OR Apache-2.0	yes
+glam	0.34.3	MIT OR Apache-2.0	no
+hashbrown	0.17.2	MIT OR Apache-2.0	yes
+iana-time-zone	0.1.65	MIT OR Apache-2.0	yes
+iana-time-zone-haiku	0.1.2	MIT OR Apache-2.0	no
+indexmap	2.15.0	Apache-2.0 OR MIT	yes
+ironcalc	0.9.1	MIT OR Apache-2.0	yes
+ironcalc_base	0.9.1	MIT OR Apache-2.0	yes
+itertools	0.15.0	MIT OR Apache-2.0	yes
+itoa	1.0.19	MIT OR Apache-2.0	yes
+js-sys	0.3.107	MIT OR Apache-2.0	no
+libc	0.2.191	MIT OR Apache-2.0	yes
+libm	0.2.16	MIT	yes
+log	0.4.35	MIT OR Apache-2.0	yes
+memchr	2.8.4	Unlicense OR MIT	yes
+nix	0.32.0	MIT	no
+num-traits	0.2.19	MIT OR Apache-2.0	yes
+phf	0.12.1	MIT	yes
+phf_shared	0.12.1	MIT	yes
+pin-project-lite	0.2.19	Apache-2.0 OR MIT	no
+proc-macro2	1.0.107	MIT OR Apache-2.0	yes
+quick-xml	0.42.0	MIT	yes
+quote	1.0.47	MIT OR Apache-2.0	yes
+r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	no
+rand	0.10.5	MIT OR Apache-2.0	yes
+rand_core	0.10.1	MIT OR Apache-2.0	yes
+regex	1.13.2	MIT OR Apache-2.0	yes
+regex-automata	0.4.19	MIT OR Apache-2.0	yes
+regex-lite	0.1.9	MIT OR Apache-2.0	no
+regex-syntax	0.8.12	MIT OR Apache-2.0	yes
+rustversion	1.0.23	MIT OR Apache-2.0	yes
+ryu	1.0.23	Apache-2.0 OR BSL-1.0	yes
+serde	1.0.230	MIT OR Apache-2.0	yes
+serde_core	1.0.230	MIT OR Apache-2.0	yes
+serde_derive	1.0.230	MIT OR Apache-2.0	yes
+serde_json	1.0.157	MIT OR Apache-2.0	yes
+shlex	2.0.1	MIT OR Apache-2.0	no
+simd-adler32	0.3.10	MIT	yes
+siphasher	1.0.5	MIT OR Apache-2.0	yes
+slab	0.4.12	MIT	no
+statrs	0.19.1	MIT	yes
+syn	2.0.119	MIT OR Apache-2.0	yes
+syn	3.0.10	MIT OR Apache-2.0	yes
+thiserror	2.0.21	MIT OR Apache-2.0	yes
+thiserror-impl	2.0.21	MIT OR Apache-2.0	yes
+typed-path	0.13.0	MIT OR Apache-2.0	yes
+unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	yes
+wasm-bindgen	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	no
+wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	no
+windows-core	0.62.2	MIT OR Apache-2.0	no
+windows-implement	0.60.2	MIT OR Apache-2.0	no
+windows-interface	0.59.3	MIT OR Apache-2.0	no
+windows-link	0.2.1	MIT OR Apache-2.0	no
+windows-result	0.4.1	MIT OR Apache-2.0	no
+windows-strings	0.5.1	MIT OR Apache-2.0	no
+windows-sys	0.61.2	MIT OR Apache-2.0	no
+zeroize	1.9.2	Apache-2.0 OR MIT	yes
+zeroize_derive	1.5.0	Apache-2.0 OR MIT	yes
+zip	9.9.0	MIT	yes
+zlib-rs	0.6.10	Zlib	yes
+zmij	1.0.23	MIT	yes
+zopfli	0.8.4	Apache-2.0	yes
+# the licence list holds no path (no /home, .cargo or registry): as-expected
+# every package allows a licence of CLAUDE.md's permissive list: as-expected
+$ python3 -I -B w/licence.py expr <planted expressions>
+refused	GPL-3.0
+allowed	MIT OR GPL-3.0
+refused	(Apache-2.0 OR MIT) AND LGPL-2.1
+allowed	Unlicense OR MIT
+refused	CC0-1.0 OR MIT-0
+allowed	MIT/Apache-2.0
+# control: the same check refuses GPL-3.0, an AND with LGPL and CC0-1.0 OR MIT-0, and allows MIT OR GPL-3.0, Unlicense OR MIT and MIT/Apache-2.0: as-expected
+# cc, cmake or bindgen in this host's build tree: none
+# this host's build tree holds no cc, cmake or bindgen: as-expected
+# in the whole tree for every target: cc 1.14.0 (host no) 
+# control: the same reading finds cc in a planted tree: as-expected
+# ## 6. free space
+$ df -BG --output=avail <phase>
+Avail
+ 167G
+# free: 167 GB
+# at least 40 GB free: as-expected
+# ## 7. the builds, into <run>/target
+$ build_prog
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling memchr v2.8.4
+   Compiling autocfg v1.5.2
+   Compiling libm v0.2.16
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling serde_core v1.0.230
+   Compiling rand_core v0.10.1
+   Compiling cpufeatures v0.3.2
+   Compiling getrandom v0.4.4
+   Compiling thiserror v2.0.21
+   Compiling crc32fast v1.5.6
+   Compiling siphasher v1.0.5
+   Compiling zmij v1.0.23
+   Compiling itoa v1.0.19
+   Compiling iana-time-zone v0.1.65
+   Compiling phf_shared v0.12.1
+   Compiling serde v1.0.230
+   Compiling regex-syntax v0.8.12
+   Compiling chrono-tz v0.10.4
+   Compiling phf v0.12.1
+   Compiling num-traits v0.2.19
+   Compiling chacha20 v0.10.2
+   Compiling ironcalc_base v0.9.1
+   Compiling serde_json v1.0.157
+   Compiling log v0.4.35
+   Compiling equivalent v1.0.3
+   Compiling ryu v1.0.23
+   Compiling simd-adler32 v0.3.10
+   Compiling aho-corasick v1.1.5
+   Compiling csv-core v0.1.13
+   Compiling hashbrown v0.17.2
+   Compiling bytemuck v1.25.2
+   Compiling bumpalo v3.20.4
+   Compiling zlib-rs v0.6.10
+   Compiling typed-path v0.13.0
+   Compiling either v1.19.0
+   Compiling constant_time_eq v0.6.2
+   Compiling zopfli v0.8.4
+   Compiling ironcalc v0.9.1
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling itertools v0.15.0
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.15.0
+   Compiling rand v0.10.5
+   Compiling chrono v0.4.46
+   Compiling approx v0.5.1
+   Compiling regex-automata v0.4.19
+   Compiling flate2 v1.1.11
+   Compiling csv v1.4.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.230
+   Compiling statrs v0.19.1
+   Compiling bitcode_derive v0.6.9
+   Compiling zeroize_derive v1.5.0
+   Compiling regex v1.13.2
+   Compiling zeroize v1.9.2
+   Compiling zip v9.9.0
+   Compiling bitcode v0.6.9
+   Compiling ironcalc-compare v0.0.0 (<repo>/tools/ironcalc-compare)
+    Finished `release` profile [optimized] target(s) in 2m 56s
+# the program builds: as-expected
+# crates compiled: 64
+# no Compiling line names cc, cmake or bindgen: as-expected
+# control: the same count finds a planted Compiling cc line: as-expected
+$ build_emend
+   Compiling crc32fast v1.5.2
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling hashbrown v0.17.1
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling xlsx-diff v0.1.0 (<repo>/tools/xlsx-diff)
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+   Compiling emend-copy v0.1.0 (<repo>/tools/emend-copy)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 37.27s
+# emend-copy, xlsx-diff and calc-survey build at HEAD: as-expected
+# the four binaries are there: as-expected
+# sha256: ironcalc-compare 2c48a872d97c9dfe7afb6a39bc0c3ea53965fcd87c0bfa4e1e3087f3103bcb25; emend-copy 5ca79e69babc7799501a1aa727711018ab041d2724bf65cdfc2ba269092a4899; xlsx-diff 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b; calc-survey 1b35e108677889f4a9a9e9fa4268cfaca4cd067ced5087b07d155c6fcdbfdb9f
+# the root Cargo.lock is unchanged after the builds: as-expected
+# the program's Cargo.lock is unchanged after the builds: as-expected
+$ git status --porcelain
+# the tree is clean after the builds: as-expected
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+$ <target>/ironcalc/release/ironcalc-compare --arguments
+locale	yes
+tz	yes
+# the import's locale "en" and time zone "UTC" are ironcalc's (locale yes, tz yes): as-expected
+# ## 8. the round-trip runs
+# workbooks per run: 4
+$ scripts/passthrough-run.sh --label host --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-f2435df-0067-d1-roundtrip-emend --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>]
+d8245b84086f host ok 0 0.01 7900
+f56906d42e0a host ok 0 0.01 8128
+0fbf4e5e3be9 host ok 0 0.01 7824
+4bd861696651 host ok 0 0.01 7936
+files 4 ok 4 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for emend and counts 4 files: as-expected
+$ scripts/passthrough-run.sh --label ironcalc --passthrough <tool> --xlsx-diff <xlsx-diff> --corpus <corpus> --out <corpus>/runs/2026-12-17-f2435df-0067-d1-roundtrip-ironcalc --timeout 600 --memory 4096 --libreoffice localhost/emend-lo:25.2.3-2-deb13u6 --lo-timeout 600 [--ids <ids>] --tool-arg roundtrip
+d8245b84086f ironcalc ok 1 0.01 9480
+f56906d42e0a ironcalc ok 1 0.01 8616
+0fbf4e5e3be9 ironcalc ok 1 0.01 9028
+4bd861696651 ironcalc ok 1 0.00 8376
+files 4 ok 4 error 0 timeout 0 panic 0 crash 0
+# the runner exits 0 for ironcalc and counts 4 files: as-expected
+# ## 8b. the negative controls (dry only): two stub tools, exit 101 and exit 2
+$ scripts/passthrough-run.sh --label ironcalc --passthrough <stub exiting panic> ... --out <corpus>/runs/2026-12-17-f2435df-0067-d1-stub-panic --ids <one id>
+d8245b84086f ironcalc panic - 0.00 8152
+files 1 ok 0 error 0 timeout 0 panic 1 crash 0
+# the runner exits 0 over the stub: as-expected
+$ scripts/passthrough-run.sh --label ironcalc --passthrough <stub exiting error> ... --out <corpus>/runs/2026-12-17-f2435df-0067-d1-stub-error --ids <one id>
+d8245b84086f ironcalc error - 0.00 8140
+files 1 ok 0 error 1 timeout 0 panic 0 crash 0
+# the runner exits 0 over the stub: as-expected
+# ## 9. the ironcalc values, each of the 39 (ulimit -v 4096 MiB, timeout --signal=KILL 600 s)
+# columns: id, exit status, unread reason (- for none), wall s, values file written
+d8245b84086f	0	-	0.02	yes
+f56906d42e0a	0	-	0.02	yes
+0fbf4e5e3be9	0	-	0.02	yes
+bdfe649d5b97	0	-	0.02	yes
+ae7e17525a35	0	-	0.02	yes
+63e820d98612	0	-	0.02	yes
+054df34b1472	0	-	0.02	yes
+9132ce5303d8	0	-	1.79	yes
+ed2fbd304d51	0	-	0.02	yes
+80adab651c77	0	-	0.02	yes
+9ada43d71c80	0	-	0.02	yes
+885819a9642e	0	-	0.02	yes
+f2ba081da509	0	-	0.02	yes
+16c3be622455	0	-	0.02	yes
+a72460f992a8	0	-	0.02	yes
+f8459281d739	0	-	0.02	yes
+ab0e6a529465	0	-	1.80	yes
+f9efcac9808f	0	-	0.03	yes
+8aaebea134fb	0	-	0.03	yes
+6778a242d1f9	0	-	0.02	yes
+75387404b8af	2	refused	0.02	no
+40d747fb5d9e	0	-	0.02	yes
+3084c0591814	0	-	0.02	yes
+f3a462783621	0	-	0.06	yes
+ed4c55f07c69	0	-	0.02	yes
+7935c5119065	0	-	0.02	yes
+18d1e8ba72b5	0	-	0.02	yes
+91d2bdffa46a	0	-	0.02	yes
+90a5b01f9541	0	-	0.02	yes
+453a166dcdfe	0	-	0.02	yes
+15205770ae5c	0	-	0.02	yes
+6e0be3d0f2b1	0	-	0.02	yes
+4bd861696651	0	-	0.02	yes
+7055450ada76	0	-	0.01	yes
+495c7b79b183	0	-	0.02	yes
+0d7a34c16e9d	0	-	0.01	yes
+9de2ee20fc6a	0	-	0.01	yes
+9956034c4326	0	-	0.01	yes
+2adafe76df11	0	-	0.01	yes
+# the 39 workbooks were run: as-expected
+# values files written: 38; unread: 1 (refused 1, panic 0, timeout 0, crash 0)
+# each workbook has a values file when its exit is 0 and none otherwise: as-expected
+# partial files left by a stopped run (<id>.tsv.part): 0
+# stderr bytes per unread workbook are kept in <run>/values, not printed
+# ## 10. the fresh emend-calc run, calc-survey --whole with the values sink on
+$ CALC_SURVEY_VALUES=<run>/emend-values CALC_SURVEY_CELLS=<run>/cells.tsv <target>/emend/release/calc-survey --whole <corpus>/corpus (output to a file, not printed: whole.txt)
+# exit 0; 1300 lines; stderr bytes 0
+# --whole exits 0 with nothing on stderr: as-expected
+summary	workbooks	39
+summary	other_files	0
+summary	whole_cells	263528
+summary	whole_edges	31118
+summary	cells_are_the_outcomes	yes
+summary	excel_cells_are_the_outcomes	yes
+summary	other_cells_are_the_outcomes	yes
+summary	absent_cells_are_the_outcomes	yes
+summary	producers_are_the_cells	yes
+summary	differ_is_the_sets	yes
+summary	cycle_cells_are_done_or_left	yes
+summary	excel_cycle_cells_are_done_or_left	yes
+summary	other_cycle_cells_are_done_or_left	yes
+summary	absent_cycle_cells_are_done_or_left	yes
+summary	cycle_left_is_refused_cycle	yes
+summary	kept_are_the_reasons	yes
+summary	whole	yes
+# written by Excel (read agree differ kept refused stale): 1640 1633 3 2 2 0
+# all (read agree differ): 263528 263043 175
+# ruling A 3: the Excel-written counts are records/logs/m11p6-p4/README.md's (1640 1633 3 2 2 0): as-expected
+# ruling A 3: the counts over all are records/logs/m11p6-p4/README.md's (263528 263043 175): as-expected
+# emend-values files written by the sink: 39
+# the sink wrote one file per workbook read (39): as-expected
+# ## 11. the controls
+# ### control 1: --values over emend-calc's own values gives --whole's agree, differ and read
+$ <target>/emend/release/calc-survey --values <corpus>/corpus <run>/emend-values (output to a file, not printed: control-1.txt)
+# exit 0; stderr bytes 0
+summary	workbooks	39
+summary	other_files	0
+summary	values_cells	263528
+summary	cells_are_the_classes	yes
+summary	excel_cells_are_the_classes	yes
+summary	other_cells_are_the_classes	yes
+summary	absent_cells_are_the_classes	yes
+summary	producers_are_the_cells	yes
+summary	whole	yes
+# --values exits 0 over emend-values: as-expected
+# totals: read 263528 agree 263043 differ 175 absent 310 unread 0
+# control 1 total: agree = whole's agree (263043): as-expected
+# control 1 total: differ = whole's differ (175): as-expected
+# control 1 total: read = whole's read (263528): as-expected
+# control 1 per workbook agree: 25 workbooks with a count; equal lines 25 of 25
+# control 1 per workbook: agree equals whole's for every workbook: as-expected
+# control 1 per workbook differ: 9 workbooks with a count; equal lines 9 of 9
+# control 1 per workbook: differ equals whole's for every workbook: as-expected
+# control 1 per workbook read: 27 workbooks with a count; equal lines 27 of 27
+# control 1 per workbook: read equals whole's for every workbook: as-expected
+# control: the same comparison sees a planted per-workbook line: as-expected
+# ### control 2: a planted wrong value moves exactly one cell from agree to differ
+# a workbook with an agreeing number cell was found and one copy planted: as-expected
+# planted: the first agreeing number line (by the cell sink) of the first such workbook in the manifest's order, id d8245b84086f
+$ calc-survey --values <run>/ctl2/c <run>/ctl2/u  (the unplanted copy) (output to a file, not printed: unplanted.txt)
+# --values exits 0 over the unplanted copy: as-expected
+$ calc-survey --values <run>/ctl2/c <run>/ctl2/v  (the planted copy) (output to a file, not printed: planted.txt)
+# --values exits 0 over the planted copy: as-expected
+# unplanted: agree 168 differ 2; planted: agree 167 differ 3
+# control 2: agree falls by 1 and differ rises by 1: as-expected
+# control 2: every other total is unchanged: as-expected
+# ### control 3: the fictional recalc-control-1
+# fixture sha256 5e84e0cfa6f1fe32c993f31cdbcae34ad0620181688b60ba3aac03e70e8d4f4e, copied as 000000000001.xlsx
+$ <target>/ironcalc/release/ironcalc-compare <run>/ctl3/c/000000000001.xlsx <run>/ctl3/v/000000000001.tsv values
+# ironcalc-compare exits 0 on the control: as-expected
+$ cat <run>/ctl3/v/000000000001.tsv  (fictional, ruling A 1)
+sheet	0	5c01f04fba52eb3b
+0	1	2	number	6
+# control 3: the values file holds the number 6 for the formula cell (B1: row 1, column 2): as-expected
+$ calc-survey --values <run>/ctl3/c <run>/ctl3/v (output to a file, not printed: values.txt)
+# read agree differ absent: 1 0 1 0
+# control 3: 1 read, 0 agree, 1 differ, 0 absent: as-expected
+# ## 12. the comparison: calc-survey --values over ironcalc's values
+$ <target>/emend/release/calc-survey --values <corpus>/corpus <run>/values (output to a file, not printed: ironcalc-values.txt)
+# exit 0; stderr bytes 0
+summary	workbooks	39
+summary	other_files	0
+summary	values_cells	263528
+summary	cells_are_the_classes	yes
+summary	excel_cells_are_the_classes	yes
+summary	other_cells_are_the_classes	yes
+summary	absent_cells_are_the_classes	yes
+summary	producers_are_the_cells	yes
+summary	whole	yes
+# --values exits 0 over ironcalc's values: as-expected
+# the cell set is --whole's: read equal for every workbook: as-expected
+# written by Excel: read 1640 agree 892 differ 533 absent 0 unread 215
+# all: read 263528 agree 262042 differ 1271 absent 0 unread 215
+total	values.differ.error	588
+total	values.differ.error_text	5
+total	values.differ.fn.NOW	0
+total	values.differ.fn.TODAY	68
+total	values.extra	0
+total	values.unread.crash	0
+total	values.unread.malformed	0
+total	values.unread.missing	0
+total	values.unread.panic	0
+total	values.unread.refused	215
+total	values.unread.sheets_differ	0
+total	values.unread.timeout	0
+# the classes add up: read = agree + differ + absent + unread: as-expected
+# the unread reasons match step 9's exits: as-expected
+# ## 13. the record
+# ids in the m6p6 emend roundtrip run: 27
+# that run holds the 27 workbooks: as-expected
+# subset ids among this run's workbooks: 3
+$ python3 -I -B scripts/compare-ironcalc-record.py --facts w/facts --licences w/licences.tsv --subset w/subset --values <run>/ironcalc-values.txt --whole <run>/whole.txt <the two runs> > <run>/compare-ironcalc-2026-12-17-f2435df.md
+# ironcalc comparison, specs/0067 P1
+
+## What the figures can and cannot say
+
+ironcalc is a full calculation engine with a far larger function set than `emend-calc`. `emend-calc` computes the 52 functions this test corpus uses, after an edit, and leaves the rest of the file as it was. The corpus chose `emend-calc`'s function set, so the calculation figures below favour `emend-calc` (`specs/0067-ironcalc-comparison.md`, decision 2). `TODAY` and `NOW`: ironcalc reads the system clock on the run day named in the facts, while `calc-survey --whole` takes the day from each workbook; this difference in the day's source favours `emend-calc` too (planning's ruling A 2).
+
+Written by `scripts/compare-ironcalc-record.py` from the run directories' summary and run files and calc-survey's totals (`specs/0067-ironcalc-comparison.md`, "The round trip" and "The values"). Counts, times and bytes only; ids, never a name. Each tool's output is compared with its input by `xlsx-diff`; the two tools' outputs are never compared with each other. Wall time and peak RSS are the process's own, as `scripts/passthrough-run.sh` measures them. Medians are over the rows that hold a value. A refusal (error), panic or timeout is a result, counted, not fixed and not retried.
+
+## Facts
+
+- mode: dry
+- commit (the phase HEAD): f2435dffc5802ea04f80220bc5449ea0aa3ec254
+- ironcalc: 0.9.1, pinned exactly (=0.9.1); crates.io at the run: newest stable 0.9.1, newest of any kind 0.9.1
+- tools/ironcalc-compare/Cargo.lock sha256: 17de317126ad4f4b5c0a84dc601ed469ca0bda3561cbd13eb4d359e6b1a169d7
+- tools/ironcalc-compare/Cargo.toml sha256: 391040abaacb6130cd7afa5f74f04c6b63c803efa19b89a1e3195db0f09703b4
+- tools/ironcalc-compare/src/main.rs sha256: f5f5a2f1c547fbe820788bbcb62ca63f8dec992411de0d687c9370b929182097
+- root Cargo.lock sha256: f094e5b8857f8b092216cc59378052e8844ed877869c2e26970983585343e63d, equal to the ruling A doc commit 998fd15
+- import arguments: locale "en", time zone "UTC", language "en" (ironcalc::import::load_from_xlsx); both in ironcalc's lists at the run
+- round trip: load_from_xlsx then save_to_xlsx; no evaluation call
+- values: load_from_xlsx, Model::evaluate once, each cell get_cell_formula gives
+- run day (UTC), the day ironcalc read for TODAY and NOW: 2026-12-17
+- settings: timeout 600 s and memory 4096 MiB for the round trips and the values runs; host, LibreOffice image localhost/emend-lo:25.2.3-2-deb13u6, lo-timeout 600 s
+- emend-calc: calc-survey --whole at the phase HEAD, fresh
+- rustc: rustc 1.98.1 (48a229cea 2026-09-01)
+- C in the build: cc is in the tree only as a build dependency of iana-time-zone-haiku, for the Haiku target; not in this host build tree, and no Compiling line of the build names cc
+- workbooks: 4 per round-trip run, 39 for the values; the second round-trip totals over 3 of the 27 ids of records/compare-m6p6-2026-10-24-d88f735.md
+
+## Totals over all 4 workbooks of the corpus manifest
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 4 | 4 | 0 | 0 | 0 | 0 | 65 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 7918.00 | 8128 |
+| roundtrip | ironcalc | ironcalc | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 48 | 17 | 29 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0.01 | 0.01 | 8822.00 | 9480 |
+
+## Totals over the 3 workbooks of records/compare-m6p6-2026-10-24-d88f735.md
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 3 | 3 | 0 | 0 | 0 | 0 | 54 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0.01 | 0.01 | 7900.00 | 8128 |
+| roundtrip | ironcalc | ironcalc | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 38 | 16 | 22 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0.01 | 0.01 | 9028.00 | 9480 |
+
+## The values
+
+Each formula cell `calc-survey --whole` reads, classed by `calc-survey --values` against the value the workbook cached, by the rule of `docs/measurements.md` ("Calculation"). ironcalc: agree, differ, absent (ironcalc holds no value for the cell), unread (the workbook's values were not written: ironcalc refused, panicked or timed out). emend-calc: the fresh `--whole` run's outcomes; kept, refused and stale cells have no computed value.
+
+| workbooks | count | tool | read | agree | differ | absent | unread | kept | refused | stale |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| written by Excel | 17 | ironcalc 0.9.1 | 1640 | 892 | 533 | 0 | 215 | - | - | - |
+| written by Excel | 17 | emend-calc | 1640 | 1633 | 3 | - | - | 2 | 2 | 0 |
+| all | 39 | ironcalc 0.9.1 | 263528 | 262042 | 1271 | 0 | 215 | - | - | - |
+| all | 39 | emend-calc | 263528 | 263043 | 175 | - | - | 277 | 3 | 30 |
+
+ironcalc, beside the classes (all workbooks):
+
+- `values.differ.error`: 588
+- `values.differ.error_text`: 5
+- `values.differ.fn.TODAY`: 68
+- `values.differ.fn.NOW`: 0
+- `values.extra`: 0
+- `values.unread.refused`: 215
+- `values.unread.panic`: 0
+- `values.unread.timeout`: 0
+- `values.unread.crash`: 0
+- `values.unread.missing`: 0
+- `values.unread.sheets_differ`: 0
+- `values.unread.malformed`: 0
+
+`values.differ.error` counts the cells where ironcalc gives an error and the cache holds none. `values.differ.fn.TODAY` and `.NOW` count the cells whose own formula calls the function; a cell that reads such a cell is not in those counts.
+
+## The runs
+
+| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| roundtrip | emend | host | 2026-12-17-f2435df-0067-d1-roundtrip-emend | f2435dffc5802ea04f80220bc5449ea0aa3ec254 | 600 | 4096 | 600 | 5ca79e69babc7799501a1aa727711018ab041d2724bf65cdfc2ba269092a4899 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T17:30:20Z | 2026-12-17T17:30:38Z |
+| roundtrip | ironcalc | ironcalc | 2026-12-17-f2435df-0067-d1-roundtrip-ironcalc | f2435dffc5802ea04f80220bc5449ea0aa3ec254 | 600 | 4096 | 600 | 2c48a872d97c9dfe7afb6a39bc0c3ea53965fcd87c0bfa4e1e3087f3103bcb25 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | roundtrip | 2026-12-17T17:30:38Z | 2026-12-17T17:30:55Z |
+
+## Every workbook, every run
+
+| id | in subset | op | tool | outcome | exit | wall s | peak RSS kB | identical | recompressed | changed | dropped | added | lo | lo_in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0fbf4e5e3be9 | yes | roundtrip | emend | ok | 0 | 0.01 | 7824 | 21 | 0 | 0 | 0 | 0 | ok | ok |
+| 0fbf4e5e3be9 | yes | roundtrip | ironcalc | ok | 0 | 0.01 | 9028 | 0 | 0 | 11 | 10 | 7 | ok | ok |
+| 4bd861696651 | no | roundtrip | emend | ok | 0 | 0.01 | 7936 | 11 | 0 | 0 | 0 | 0 | ok | ok |
+| 4bd861696651 | no | roundtrip | ironcalc | ok | 0 | 0.00 | 8376 | 0 | 0 | 10 | 1 | 7 | ok | ok |
+| d8245b84086f | yes | roundtrip | emend | ok | 0 | 0.01 | 7900 | 15 | 0 | 0 | 0 | 0 | ok | ok |
+| d8245b84086f | yes | roundtrip | ironcalc | ok | 0 | 0.01 | 9480 | 0 | 0 | 13 | 2 | 7 | ok | ok |
+| f56906d42e0a | yes | roundtrip | emend | ok | 0 | 0.01 | 8128 | 18 | 0 | 0 | 0 | 0 | ok | ok |
+| f56906d42e0a | yes | roundtrip | ironcalc | ok | 0 | 0.01 | 8616 | 0 | 0 | 14 | 4 | 8 | ok | ok |
+
+## The program's dependency tree and its licences
+
+Every package of `tools/ironcalc-compare/Cargo.lock` for every target, from `cargo metadata`; "host" yes for a package in this host's build tree (`cargo tree -e normal,build`).
+
+| package | version | licence | host |
+| --- | --- | --- | --- |
+| aho-corasick | 1.1.5 | Unlicense OR MIT | yes |
+| android_system_properties | 0.1.7 | MIT OR Apache-2.0 | no |
+| approx | 0.5.1 | Apache-2.0 | yes |
+| arrayvec | 0.7.9 | MIT OR Apache-2.0 | no |
+| autocfg | 1.5.2 | Apache-2.0 OR MIT | yes |
+| bitcode | 0.6.9 | MIT OR Apache-2.0 | yes |
+| bitcode_derive | 0.6.9 | MIT OR Apache-2.0 | yes |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | no |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | yes |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | yes |
+| cc | 1.14.0 | MIT OR Apache-2.0 | no |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | yes |
+| cfg_aliases | 0.2.2 | MIT | no |
+| chacha20 | 0.10.2 | MIT OR Apache-2.0 | yes |
+| chrono | 0.4.46 | MIT OR Apache-2.0 | yes |
+| chrono-tz | 0.10.4 | MIT OR Apache-2.0 | yes |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | yes |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | no |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | yes |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | yes |
+| csv | 1.4.0 | Unlicense/MIT | yes |
+| csv-core | 0.1.13 | Unlicense/MIT | yes |
+| either | 1.19.0 | MIT OR Apache-2.0 | yes |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | yes |
+| find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | no |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | yes |
+| futures-core | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-task | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-util | 0.3.34 | MIT OR Apache-2.0 | no |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | yes |
+| glam | 0.34.3 | MIT OR Apache-2.0 | no |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | yes |
+| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | yes |
+| iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | no |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | yes |
+| ironcalc | 0.9.1 | MIT OR Apache-2.0 | yes |
+| ironcalc_base | 0.9.1 | MIT OR Apache-2.0 | yes |
+| itertools | 0.15.0 | MIT OR Apache-2.0 | yes |
+| itoa | 1.0.19 | MIT OR Apache-2.0 | yes |
+| js-sys | 0.3.107 | MIT OR Apache-2.0 | no |
+| libc | 0.2.191 | MIT OR Apache-2.0 | yes |
+| libm | 0.2.16 | MIT | yes |
+| log | 0.4.35 | MIT OR Apache-2.0 | yes |
+| memchr | 2.8.4 | Unlicense OR MIT | yes |
+| nix | 0.32.0 | MIT | no |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | yes |
+| phf | 0.12.1 | MIT | yes |
+| phf_shared | 0.12.1 | MIT | yes |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | no |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | yes |
+| quick-xml | 0.42.0 | MIT | yes |
+| quote | 1.0.47 | MIT OR Apache-2.0 | yes |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | no |
+| rand | 0.10.5 | MIT OR Apache-2.0 | yes |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 | yes |
+| regex | 1.13.2 | MIT OR Apache-2.0 | yes |
+| regex-automata | 0.4.19 | MIT OR Apache-2.0 | yes |
+| regex-lite | 0.1.9 | MIT OR Apache-2.0 | no |
+| regex-syntax | 0.8.12 | MIT OR Apache-2.0 | yes |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | yes |
+| ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | yes |
+| serde | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | yes |
+| shlex | 2.0.1 | MIT OR Apache-2.0 | no |
+| simd-adler32 | 0.3.10 | MIT | yes |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | yes |
+| slab | 0.4.12 | MIT | no |
+| statrs | 0.19.1 | MIT | yes |
+| syn | 2.0.119 | MIT OR Apache-2.0 | yes |
+| syn | 3.0.10 | MIT OR Apache-2.0 | yes |
+| thiserror | 2.0.21 | MIT OR Apache-2.0 | yes |
+| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | yes |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 | yes |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
+| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | no |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 | no |
+| windows-implement | 0.60.2 | MIT OR Apache-2.0 | no |
+| windows-interface | 0.59.3 | MIT OR Apache-2.0 | no |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | no |
+| windows-result | 0.4.1 | MIT OR Apache-2.0 | no |
+| windows-strings | 0.5.1 | MIT OR Apache-2.0 | no |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | no |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | yes |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | yes |
+| zip | 9.9.0 | MIT | yes |
+| zlib-rs | 0.6.10 | Zlib | yes |
+| zmij | 1.0.23 | MIT | yes |
+| zopfli | 0.8.4 | Apache-2.0 | yes |
+# the record generator exits 0: as-expected
+# record compare-ironcalc-2026-12-17-f2435df.md: 188 lines, sha256 51bee48e451e7d0bc48c774aa5c45c190ca50d6a73b5c289faa4b4d9791c3782
+# the record holds no byte outside ASCII: as-expected
+# the record holds no home path: as-expected
+# the record holds no values-file line: as-expected
+# control: the same count finds control 3's values file's two lines: as-expected
+# manifest original names in the record (found outside the scripts' own text, left out as in it): 0 1
+# the record holds none of the manifest's original names outside the scripts' own text: as-expected
+# a planted file holding the longest original name reads: 2 0
+# control: the same count finds the planted name (counts printed, never the name): as-expected
+$ python3 -I -B scripts/compare-ironcalc-record.py <the two stub runs> > w/neg-record.md
+# ironcalc comparison, specs/0067 P1
+
+## What the figures can and cannot say
+
+ironcalc is a full calculation engine with a far larger function set than `emend-calc`. `emend-calc` computes the 52 functions this test corpus uses, after an edit, and leaves the rest of the file as it was. The corpus chose `emend-calc`'s function set, so the calculation figures below favour `emend-calc` (`specs/0067-ironcalc-comparison.md`, decision 2). `TODAY` and `NOW`: ironcalc reads the system clock on the run day named in the facts, while `calc-survey --whole` takes the day from each workbook; this difference in the day's source favours `emend-calc` too (planning's ruling A 2).
+
+Written by `scripts/compare-ironcalc-record.py` from the run directories' summary and run files and calc-survey's totals (`specs/0067-ironcalc-comparison.md`, "The round trip" and "The values"). Counts, times and bytes only; ids, never a name. Each tool's output is compared with its input by `xlsx-diff`; the two tools' outputs are never compared with each other. Wall time and peak RSS are the process's own, as `scripts/passthrough-run.sh` measures them. Medians are over the rows that hold a value. A refusal (error), panic or timeout is a result, counted, not fixed and not retried.
+
+## Facts
+
+- kind: negative control
+
+## Totals over all 1 workbooks of the corpus manifest
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | ironcalc | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8152.00 | 8152 |
+| stub-error | stub | ironcalc | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8140.00 | 8140 |
+
+## Totals over the 1 workbooks of records/compare-m6p6-2026-10-24-d88f735.md
+
+| op | tool | label | files | ok | error | timeout | panic | crash | identical | recompressed | changed | dropped | added | lo ok | lo fail | lo error | lo - | lo_in ok | lo_in fail | lo_in error | lo_in - | wall median s | wall largest s | peak RSS median kB | peak RSS largest kB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | ironcalc | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8152.00 | 8152 |
+| stub-error | stub | ironcalc | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0.00 | 0.00 | 8140.00 | 8140 |
+
+## The values
+
+Each formula cell `calc-survey --whole` reads, classed by `calc-survey --values` against the value the workbook cached, by the rule of `docs/measurements.md` ("Calculation"). ironcalc: agree, differ, absent (ironcalc holds no value for the cell), unread (the workbook's values were not written: ironcalc refused, panicked or timed out). emend-calc: the fresh `--whole` run's outcomes; kept, refused and stale cells have no computed value.
+
+| workbooks | count | tool | read | agree | differ | absent | unread | kept | refused | stale |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| written by Excel | 17 | ironcalc 0.9.1 | 1640 | 892 | 533 | 0 | 215 | - | - | - |
+| written by Excel | 17 | emend-calc | 1640 | 1633 | 3 | - | - | 2 | 2 | 0 |
+| all | 39 | ironcalc 0.9.1 | 263528 | 262042 | 1271 | 0 | 215 | - | - | - |
+| all | 39 | emend-calc | 263528 | 263043 | 175 | - | - | 277 | 3 | 30 |
+
+ironcalc, beside the classes (all workbooks):
+
+- `values.differ.error`: 588
+- `values.differ.error_text`: 5
+- `values.differ.fn.TODAY`: 68
+- `values.differ.fn.NOW`: 0
+- `values.extra`: 0
+- `values.unread.refused`: 215
+- `values.unread.panic`: 0
+- `values.unread.timeout`: 0
+- `values.unread.crash`: 0
+- `values.unread.missing`: 0
+- `values.unread.sheets_differ`: 0
+- `values.unread.malformed`: 0
+
+`values.differ.error` counts the cells where ironcalc gives an error and the cache holds none. `values.differ.fn.TODAY` and `.NOW` count the cells whose own formula calls the function; a cell that reads such a cell is not in those counts.
+
+## The runs
+
+| op | tool | label | run directory | commit | timeout s | memory MiB | lo timeout s | tool sha256 | xlsx-diff sha256 | tool args | started | ended |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stub-panic | stub | ironcalc | 2026-12-17-f2435df-0067-d1-stub-panic | f2435dffc5802ea04f80220bc5449ea0aa3ec254 | 600 | 4096 | 600 | c2bcd9decf63ff2c0d9f473f38bc3607900530aad80f99139855d56678456230 | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T17:30:55Z | 2026-12-17T17:30:55Z |
+| stub-error | stub | ironcalc | 2026-12-17-f2435df-0067-d1-stub-error | f2435dffc5802ea04f80220bc5449ea0aa3ec254 | 600 | 4096 | 600 | f004b40c754174ea11980965e2755c84a77693e27d7bcc874f95f94ecb764cbd | 1445523df9522bff56d4f0e03d7bde2ab333bac294020da256de42c01ef71f6b | - | 2026-12-17T17:30:55Z | 2026-12-17T17:30:55Z |
+
+## Every workbook, every run
+
+| id | in subset | op | tool | outcome | exit | wall s | peak RSS kB | identical | recompressed | changed | dropped | added | lo | lo_in |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d8245b84086f | yes | stub-panic | stub | panic | 101 | 0.00 | 8152 | - | - | - | - | - | - | - |
+| d8245b84086f | yes | stub-error | stub | error | 2 | 0.00 | 8140 | - | - | - | - | - | - | - |
+
+## The program's dependency tree and its licences
+
+Every package of `tools/ironcalc-compare/Cargo.lock` for every target, from `cargo metadata`; "host" yes for a package in this host's build tree (`cargo tree -e normal,build`).
+
+| package | version | licence | host |
+| --- | --- | --- | --- |
+| aho-corasick | 1.1.5 | Unlicense OR MIT | yes |
+| android_system_properties | 0.1.7 | MIT OR Apache-2.0 | no |
+| approx | 0.5.1 | Apache-2.0 | yes |
+| arrayvec | 0.7.9 | MIT OR Apache-2.0 | no |
+| autocfg | 1.5.2 | Apache-2.0 OR MIT | yes |
+| bitcode | 0.6.9 | MIT OR Apache-2.0 | yes |
+| bitcode_derive | 0.6.9 | MIT OR Apache-2.0 | yes |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | no |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | yes |
+| bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | yes |
+| cc | 1.14.0 | MIT OR Apache-2.0 | no |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | yes |
+| cfg_aliases | 0.2.2 | MIT | no |
+| chacha20 | 0.10.2 | MIT OR Apache-2.0 | yes |
+| chrono | 0.4.46 | MIT OR Apache-2.0 | yes |
+| chrono-tz | 0.10.4 | MIT OR Apache-2.0 | yes |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | yes |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | no |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | yes |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | yes |
+| csv | 1.4.0 | Unlicense/MIT | yes |
+| csv-core | 0.1.13 | Unlicense/MIT | yes |
+| either | 1.19.0 | MIT OR Apache-2.0 | yes |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | yes |
+| find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | no |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | yes |
+| futures-core | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-task | 0.3.34 | MIT OR Apache-2.0 | no |
+| futures-util | 0.3.34 | MIT OR Apache-2.0 | no |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | yes |
+| glam | 0.34.3 | MIT OR Apache-2.0 | no |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | yes |
+| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | yes |
+| iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | no |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | yes |
+| ironcalc | 0.9.1 | MIT OR Apache-2.0 | yes |
+| ironcalc_base | 0.9.1 | MIT OR Apache-2.0 | yes |
+| itertools | 0.15.0 | MIT OR Apache-2.0 | yes |
+| itoa | 1.0.19 | MIT OR Apache-2.0 | yes |
+| js-sys | 0.3.107 | MIT OR Apache-2.0 | no |
+| libc | 0.2.191 | MIT OR Apache-2.0 | yes |
+| libm | 0.2.16 | MIT | yes |
+| log | 0.4.35 | MIT OR Apache-2.0 | yes |
+| memchr | 2.8.4 | Unlicense OR MIT | yes |
+| nix | 0.32.0 | MIT | no |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | yes |
+| phf | 0.12.1 | MIT | yes |
+| phf_shared | 0.12.1 | MIT | yes |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | no |
+| proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | yes |
+| quick-xml | 0.42.0 | MIT | yes |
+| quote | 1.0.47 | MIT OR Apache-2.0 | yes |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | no |
+| rand | 0.10.5 | MIT OR Apache-2.0 | yes |
+| rand_core | 0.10.1 | MIT OR Apache-2.0 | yes |
+| regex | 1.13.2 | MIT OR Apache-2.0 | yes |
+| regex-automata | 0.4.19 | MIT OR Apache-2.0 | yes |
+| regex-lite | 0.1.9 | MIT OR Apache-2.0 | no |
+| regex-syntax | 0.8.12 | MIT OR Apache-2.0 | yes |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | yes |
+| ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | yes |
+| serde | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | yes |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | yes |
+| shlex | 2.0.1 | MIT OR Apache-2.0 | no |
+| simd-adler32 | 0.3.10 | MIT | yes |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | yes |
+| slab | 0.4.12 | MIT | no |
+| statrs | 0.19.1 | MIT | yes |
+| syn | 2.0.119 | MIT OR Apache-2.0 | yes |
+| syn | 3.0.10 | MIT OR Apache-2.0 | yes |
+| thiserror | 2.0.21 | MIT OR Apache-2.0 | yes |
+| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | yes |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 | yes |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | yes |
+| wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | no |
+| wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | no |
+| windows-core | 0.62.2 | MIT OR Apache-2.0 | no |
+| windows-implement | 0.60.2 | MIT OR Apache-2.0 | no |
+| windows-interface | 0.59.3 | MIT OR Apache-2.0 | no |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | no |
+| windows-result | 0.4.1 | MIT OR Apache-2.0 | no |
+| windows-strings | 0.5.1 | MIT OR Apache-2.0 | no |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | no |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | yes |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | yes |
+| zip | 9.9.0 | MIT | yes |
+| zlib-rs | 0.6.10 | Zlib | yes |
+| zmij | 1.0.23 | MIT | yes |
+| zopfli | 0.8.4 | Apache-2.0 | yes |
+# the stub rows read (ok error panic): panic stub 0 0 1; error stub 0 1 0
+# control: the record counts the exit-101 stub as panic 1 and the exit-2 stub as error 1: as-expected
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# STOP lines: 0
+# values-file lines in this log so far, control 3's two fictional lines among them: 2
+# ## 14. the target
+$ du -sh <run>/target
+308M	<run>/target
+# removed: yes
+# run ended 2026-12-17T17:31:22Z
+# run log checks all as expected: yes
+# script exit status: 0
