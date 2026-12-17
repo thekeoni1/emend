@@ -274,8 +274,8 @@ Three things favour `emend-calc` in these figures:
 | all 39 | emend-calc | 263528 | 263043 | 175 | - |
 
 Unread does not apply to `emend-calc`. Its other cells keep their
-cached value, are refused or are stale: 4 in the workbooks Excel
-wrote and 310 in all.
+cached value, are refused or are stale: 2, 2 and 0 in the
+workbooks Excel wrote, and 277, 3 and 30 in all.
 
 A cell may differ only because a cell it reads differs, so the
 cells that differ are split. A differing cell is dependent when a
