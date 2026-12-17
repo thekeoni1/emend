@@ -177,11 +177,10 @@ of the `umya-spreadsheet` 3.1.0 source
 with a small program that calls its documented editing API
 (`tools/office-oxide-roundtrip`). Its documentation says the
 editing API preserves every unmodified part verbatim. The
-comparison ran the same two ops over the same 39 workbooks as the
-`umya-spreadsheet` comparison: a roundtrip, which opens and saves
-with no change, and a small cell edit on the first sheet. The
-`office_oxide` program adds a number, a text and a boolean in a
-new row after the last; emend's sample is the one described
+comparison ran two ops over the 39 workbooks: a roundtrip, which
+opens and saves with no change, and an edit. The `office_oxide`
+program adds a number, a text and a boolean in a new row after the
+last of the first sheet; emend's edit is its sample, described
 above. Each tool's output was compared with its own input [32].
 
 Over all 39 workbooks:
@@ -222,7 +221,8 @@ The median wall time per workbook was 0.01 s for both tools. The
 largest was 0.03 s for emend's roundtrip and 0.87 s for
 `office_oxide`'s. The roundtrip's largest peak RSS was 8236 kB for
 emend and 69788 kB for `office_oxide`; the edit's was 8252 kB and
-263952 kB [32].
+263952 kB. The edit's largest wall time was 4.16 s for emend and
+2.07 s for `office_oxide` [32].
 
 ## Comparison with ironcalc
 
@@ -252,7 +252,7 @@ wall time was 3.04 s and the largest peak RSS 300452 kB [31].
 
 ### Calculated values
 
-`ironcalc` evaluated each workbook whole, and its value for each
+`ironcalc` evaluated each workbook it imported, and its value for each
 formula cell was compared with the value the workbook cached, by
 the rule under "Calculation" below and over the same cells.
 `emend-calc`'s row is a fresh run at the same commit [31].
@@ -300,8 +300,8 @@ is not proof of the cause. In 588 of its 1271 differing cells
 `ironcalc` gives an error where the cache holds none [31].
 
 The cached value is the oracle for both tools. Excel wrote 17 of
-the 39 workbooks; in the other 22 the cached value is what another
-producer saved.
+the 39 workbooks. Another producer wrote 17 and 5 name none; in
+those the cached value is what that producer saved.
 
 `formualizer`, another formula engine for Rust, was not measured.
 

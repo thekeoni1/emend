@@ -46,14 +46,13 @@ manipulates them. emend edits them surgically: change one cell,
 and the rest of that sheet and every other part of the workbook
 stay as they were. If you are generating a workbook from nothing,
 `rust_xlsxwriter` is the better fit. If you only need the data,
-use `calamine`. `office_oxide` is the nearest to emend's job: in
-the same measurement it wrote a new zip and kept the content of
-every part but the content types part and the relationships
-parts, which it wrote again. emend leaves all of those bytes as
-they were [13]. If you need a full
-calculation engine, use `ironcalc`: it supports far more functions
-than `emend-calc`, and it writes a new file from its own model
-[12].
+use `calamine`. `office_oxide` also sets cells in an existing
+workbook: in the same measurement it wrote a new zip and kept the
+content of every part but the content types part and the
+relationships parts, which it wrote again. emend leaves all of
+those bytes as they were [13]. If you need a full calculation
+engine, use `ironcalc`: it supports far more functions than
+`emend-calc`, and it writes a new file from its own model [12].
 
 The core has the scope of Python's openpyxl and the same limits:
 it does not evaluate formulas, render, autofit, or repair
@@ -414,7 +413,7 @@ The records behind each figure, and the full results, are in
   wrote, 1633 of 1640 formula cells agree
   with Excel's cached value [11].
 - Formula calculation beside `ironcalc` 0.9.1: of the 263528
-  formula cells in all 39 workbooks, `ironcalc`'s value agreed
+  formula cells read in the 39 workbooks, `ironcalc`'s value agreed
   with the cached value in 262042 and `emend-calc`'s in 263043.
   These figures favour `emend-calc`: the test corpus chose its 52
   functions, `ironcalc` read `TODAY` from the clock on the run
