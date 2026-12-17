@@ -1582,3 +1582,30 @@ P4 is DONE but for the one commit of ruling S 1.
    record under `records/logs/m11p6-close`, local.
 8. No command names `emend-calc` to the registry before the
    maintainer's word for P5 in the implementing session.
+
+## Planning ruling T: the close-out's pre mode, dry run (2026-12-17)
+
+Read from primaries at d4af471, the tree clean, main on the
+remote at 38bc04a: doc commit 107fcf1 with the hashes briefed;
+d4af471, the README alone, its diff ruling S 1's two sentences;
+the dry pre log (sha256 beginning a9da9d6f, 2866 lines: one
+check not as expected, 0 FINDING, exit 1); the driver and its
+fixed copy, which differ in one check and a head note. The
+driver holds no push and no tag command.
+
+1. The one check that failed is the driver's. It expected the
+   package list of `emend` without the two examples that its
+   manifest has included since 9dac41c, before this range.
+   The fixed check names them.
+2. ONE logged pre run with the fixed driver (sha256 beginning
+   aadb0ccc), at the tip that holds this ruling's doc commit.
+   The range is then 65 commits. No second dry run.
+3. If the logged pre run ends with 0 checks not as expected,
+   0 FINDING and exit 0, the implementing session reports and
+   waits. Planning reads the log and gives its word by
+   message; the word is written here after the push, since
+   the tree stays clean from the pre run to the push.
+4. Rulings S 5 to S 8 stand: the maintainer's typed
+   authorisation in the implementing session, the tag and
+   the push on 2026-12-17 UTC alone, the post mode, the
+   record.
