@@ -1,0 +1,2492 @@
+# specs/0066 close-out, post log (specs/0066-excel-check-and-release-0-3-0.md, planning's ruling S; built from specs/0065's close-out driver with specs/0058's release checks)
+# run started 2026-12-17T01:01:25Z
+# root: <target-root> stands for <home>/.cache/emend-build/m11p6-p4/target, P4's phase target (ruling S)
+# root: <run> stands for <phase>/post, this run's directory
+# root: <phase> stands for <home>/.cache/emend-build/m11p6-close, the phase's directory
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: bash <phase>/scripts/close.sh post abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf post
+# run directory: <phase>/post
+# tool guard: command -v found every tool this mode calls (21): git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head xargs date cmp basename awk gh python3 comm
+# script sha256: a9f86f7a3bb2aec98c11bb6612407aa3d8e882d28e2229b8676ec4b7308186cc
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # specs/0066 close-out push (Milestone 11 part 6, release 0.3.0; planning's
+#     # ruling S of 2026-12-16), built from specs/0065's close script
+#     # (records/logs/m11p5-close/close.sh): its helpers, remote, range, message,
+#     # identity, privacy, home-path, gate and visibility checks kept, with the
+#     # base changed to 38bc04a; and from specs/0058's (records/logs/m10p5-close/
+#     # close.sh) for the release: the manifests and the CHANGELOG heading, the
+#     # packaging in an archive, the whole-history scan, the tag in post mode.
+#     # Changed after dry run 1, alone: the expected other names of emend's
+#     # package list gain examples/autofit_columns.rs and examples/repair_rows.rs,
+#     # in its include since 9dac41c (specs/0059 P2), before this range.
+#     #
+#     # Changed for the logged pre run (ruling T 2), alone: the range gains the
+#     # doc commit of ruling T (abe0c19), on the S 1 commit, so the range's list
+#     # and count gain it; its GN check (the spec alone, with its hash); the
+#     # checks of HEAD and its parents move one down: HEAD is that doc commit,
+#     # HEAD^ the S 1 commit, HEAD^^ the doc commit of ruling S; the post mode's
+#     # pushed head is that doc commit.
+#     #
+#     # It corrects the phase note of specs/0065 ruling AB 2: the header names
+#     # this run's own phase directory, from PHASE. Pre and post modes. It pushes
+#     # nothing, tags nothing and changes nothing in the repository: it reads
+#     # <repo> and the remote, and writes only under <phase> and the build
+#     # directory. The tag and the push are not in this script.
+#     #
+#     # Usage: bash <phase>/scripts/close.sh pre [<run dir name>]
+#     #        bash <phase>/scripts/close.sh post <pushed head> [<run dir name>]
+#     #
+#     # Where it runs: from any current directory. It changes to <repo>
+#     # (<home>/emend) itself and writes its log, named for the mode, into <run>,
+#     # the run directory under <phase> whose name is given: for pre, "pre" or
+#     # "dry" and a number; for post, "post" or "post" and a number. <run> must
+#     # not exist (each directory is written once). The pre mode builds into P4's
+#     # phase target (ruling S, "Use the P4 phase target"), <target-root>; it
+#     # prints the free space and stops under 40 GiB before building, and
+#     # removes nothing.
+#     #
+#     # Before it creates <run> it checks with command -v that every external
+#     # tool the mode calls exists (specs/0051 ruling L 2). JSON is read by
+#     # python3 -I -B from the saved files. No command's stderr is thrown away. A
+#     # summary is always printed.
+#     #
+#     # The pre mode covers ruling S 4: ANTHROPIC_API_KEY unset and no registry
+#     # token; the tree clean; HEAD the S 1 commit, holding README.md alone, its
+#     # parent the doc commit of ruling S by rule GN with its two files; origin's
+#     # main 38bc04a and an ancestor of HEAD; the remote's and the local tags the
+#     # four of 0.2.0; the range 38bc04a..HEAD as an exact list; each message and
+#     # tree; no home path in the range's messages; each commit's identity equal
+#     # to 38bc04a's; the privacy scan over the range; the manifests and the lock
+#     # at 0.3.0; the CHANGELOG's heading "## 0.3.0 (2026-12-17)", that date the
+#     # UTC date of the run, the entries from 0.2.0 down unchanged since 38bc04a;
+#     # nothing but records, planning documents and the S 1 lines of the README
+#     # changed since P4's release commit 0c8cc0d; P4's text check at the tip
+#     # with ruling R 2's figures, every cited record present; the gate at HEAD;
+#     # packaging commands 1 to 3 of P4, offline, in an archive of HEAD; the
+#     # whole-history private content scan at HEAD beside the last one's counts;
+#     # the repository's visibility; the tree clean at the end.
+#     #
+#     # The post mode (ruling S 7): the pushed head is HEAD and the S 1 commit;
+#     # the remote's main is it; the remote's tags are the four and v0.3.0, which
+#     # names the pushed head; the local tag is lightweight; the range, its
+#     # messages, the release checks again but the run date; the range's privacy
+#     # scan and the whole-history scan at the tag; the ci and msrv runs of the
+#     # pushed head read by gh run view --json, after the clock offset.
+#     #
+#     # Every check whose shell text is run with eval runs it in a subshell (sub,
+#     # specs/0063 ruling P 2).
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output (stdout and stderr) and nothing else; every line the
+#     # script itself prints begins "# ". A check prints "# <what>: as-expected" or
+#     # "# <what>: no"; a control "# control: <what>: ..."; a result that is not a
+#     # failure of the run prints "# FINDING: ...". The roots <target-root>, <run>,
+#     # <phase>, <repo> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GH_PAGER= GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: close.sh pre [<run dir name>] | close.sh post <pushed head> [<run dir name>]"
+#     MODE=${1:-}
+#     ARG=${2:-}
+#     case "$MODE" in
+#       pre)
+#         { [ "$#" -eq 1 ] || [ "$#" -eq 2 ]; } || { echo "$USAGE" >&2; exit 2; }
+#         DIR=${2:-pre}
+#         [[ "$DIR" =~ ^(pre|dry[0-9]+)$ ]] || { echo "the pre run dir name must be pre or dry<n>" >&2; exit 2; } ;;
+#       post)
+#         { [ "$#" -eq 2 ] || [ "$#" -eq 3 ]; } || { echo "$USAGE" >&2; exit 2; }
+#         DIR=${3:-post}
+#         [[ "$DIR" =~ ^post[0-9]*$ ]] || { echo "the run dir name must be post or post<n>" >&2; exit 2; } ;;
+#       *) echo "$USAGE" >&2; exit 2 ;;
+#     esac
+#     TOOLS_COMMON="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head xargs date cmp basename awk gh python3 comm"
+#     TOOLS_PRE="$TOOLS_COMMON cp env bash cargo rustc df du tar"
+#     TOOLS_POST="$TOOLS_COMMON"
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     if [ "$MODE" = pre ]; then TOOLS=$TOOLS_PRE; else TOOLS=$TOOLS_POST; fi
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p6-close
+#     readonly RUN=$PHASE/$DIR
+#     # P4's phase target, shared by P4's runs (ruling P 10) and this pre mode.
+#     readonly TR=$HOME/.cache/emend-build/m11p6-p4/target
+#     [ ! -e "$RUN" ] || { echo "the run directory $DIR exists; each run directory is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     SELF=$(readlink -f "$0")
+#     readonly TEXTS=$PHASE/scripts/texts-close.py
+#     cd "$REPO" || exit 2
+#     
+#     readonly BASE_FULL=38bc04a13631635ea24cd36240a75a2384f4cc88
+#     readonly AT='@'
+#     readonly SL=/
+#     readonly HOMEPAT="${SL}home${SL}|${SL}root${SL}|${SL}Users${SL}"
+#     readonly HOMEPAT2="${SL}(home|root|Users)${SL}[A-Za-z0-9._-]"
+#     readonly HOME_LINE="- No file holds a non-ASCII byte. The logs, draft and awk script hold no \`${SL}home${SL}\` path."
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply${AT}anthropic.com>"
+#     readonly TAGS_NOW="refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 "
+#     readonly TAG=v0.3.0
+#     readonly TAGS_AFTER="refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 refs/tags/v0.3.0 "
+#     readonly DOC_FULL=107fcf190bb5f4d968f5b26f208f0cd838a65084
+#     readonly SUBJ_DOC="M11 part 6 P4: commit planning docs (0066 ruling S; ROADMAP)"
+#     readonly SUBJ_TOP="M11 part 6 close-out: commit planning docs (0066 ruling T)"
+#     readonly GN_T_FILE=specs/0066-excel-check-and-release-0-3-0.md
+#     readonly GN_T_HASH=2b35ec118fed568b28aad8ee8a4d097aa70e3913955286a587fe23eae6d9c057
+#     readonly SUBJ_HEAD="M11 part 6 P4: the README cites its source 5 again and states the rounds' cases exactly (0066 S 1)"
+#     # The range 38bc04a..HEAD, exactly, in order (ruling S 4).
+#     readonly WANT_LIST="da7796a 17163a1 52d303d 9e035ae d362aaa c177528 5fe8e8a 1822230 27f2939 3afd4fa e2aaa36 ab76df2 01d0893 1e85fa0 02f701f 61f707d ed5f721 2de74d6 c3f54df bf995f5 f53c09a 6d5618a eddd84b dd9cb97 7dd00e1 290264e 0959c41 1ccd475 a632d1e 7f807e2 778800b fa963ec 2590050 b3f3bc8 3458eec a13366e ab86310 b0a48f4 a3e037f 873e176 0b94c94 40c7fa9 30f2861 d41d579 e16abaa 6221dac d079ebe b5205d0 fe3abad 99393a0 e1f77d5 27fb052 f9a0860 cee8f63 b9096c6 778547d 4298adc b32eab2 c699aad 9ea833d 0c8cc0d 9f1970e 107fcf1 d4af471 abe0c19 "
+#     readonly WANT_COUNT=65
+#     readonly GN_FILES="ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md "
+#     readonly GN_HASHES="d07a7ed061c0e81043a23eecb8b0231875adf26776d6e91475568163e70c3109 30da0cb3bffd668e6973ce307ab77e2f4a0472a827127e916877719d25d167da "
+#     # P4's release commit (the logged run, ruling R 3) and the commit before its
+#     # fill (the texts with their markers).
+#     readonly REL_FULL=0c8cc0d
+#     readonly PREFILL=9ea833d
+#     readonly HEADING_DATE=2026-12-17
+#     # Ruling R 2's figures, the logged run's (records/logs/m11p6-p4/README.md).
+#     readonly FIGURES="budget 456344|under 2408|numfmt 52544|autofit 103976|autofit_read 53872|cache 11420|calc_eval 249828|calc_recalc 403416|excel_read 1640|excel_agree 1633|excel_differ 3|excel_kept 2|excel_refused 2|all_read 263528|all_agree 263043|all_differ 175"
+#     # The last whole-history scan: records/logs/m10p5-close/post.log line 1474,
+#     # at v0.2.0.
+#     readonly LAST_WHOLE_COMMITS=1077
+#     readonly LAST_WHOLE_BLOBS=5103
+#     # The packaging lists at P4 (records/logs/m11p6-p4/run.log, commands 1 and 2).
+#     readonly WANT_PKG_EMEND=92
+#     readonly WANT_PKG_CALC=39
+#     readonly I686=i686-unknown-linux-musl
+#     readonly MIN_FREE=$((40 * 1024 * 1024 * 1024))
+#     # The email pattern of scripts/privacy.sh.
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     # The identity control's planted address.
+#     readonly CTL_EMAIL="control${AT}example.invalid"
+#     EMDASH=$(printf '\342\200\224')
+#     readonly EMDASH_SHOWN="\$'\\xe2\\x80\\x94'"
+#     # bash's warning when a command substitution drops a NUL byte, assembled
+#     # from two parts so that this script's own text, which the log prints, does
+#     # not hold it whole.
+#     NULWARN="ignored null"
+#     NULWARN="$NULWARN byte"
+#     readonly NULWARN
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     
+#     FAILS=0
+#     OKS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; OKS=$((OKS + 1)); }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     # A check's shell text, run in a subshell: an exit in it ends the
+#     # subshell alone (specs/0063 ruling P 2).
+#     sub() { ( eval "$1" ); }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     # run <file> <command...>: print "$ <command>" (or SHOW), run it with stdout
+#     # and stderr into <file>, print the file; sets RC.
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     
+#     # The JSON reader: python3 -I -B over a saved file, never jq.
+#     # jread <selector> <file>: sets JV to what it prints and checks it exited 0;
+#     # its stderr is not thrown away (it goes to the log).
+#     JSONPY='import json, sys
+#     sel, path = sys.argv[1], sys.argv[2]
+#     with open(path, encoding="utf-8") as f:
+#         d = json.load(f)
+#     def bad(j):
+#         return j["status"] != "completed" or j["conclusion"] != "success"
+#     if sel == "len":
+#         print(len(d))
+#     elif sel == "id":
+#         if len(d) != 1:
+#             sys.exit("expected one run, found %d" % len(d))
+#         print(d[0]["databaseId"])
+#     elif sel == "fields":
+#         print(" ".join(str(d[k]) for k in ("name", "event", "headSha", "status")))
+#     elif sel == "conclusion":
+#         print(d["conclusion"])
+#     elif sel == "njobs":
+#         print(len(d["jobs"]))
+#     elif sel == "jobs":
+#         print("; ".join("%s: %s %s" % (j["name"], j["status"], j["conclusion"]) for j in d["jobs"]))
+#     elif sel == "visibility":
+#         print(d["visibility"])
+#     elif sel == "badjobs":
+#         print(sum(1 for j in d["jobs"] if bad(j)))
+#     else:
+#         sys.exit("unknown selector " + sel)'
+#     jread() {
+#       local sel=$1 f=$2 rc
+#       JV=$(python3 -I -B -c "$JSONPY" "$sel" "$f")
+#       rc=$?
+#       check "the reader $sel over $(basename "$f") exits 0" same "$rc" 0
+#     }
+#     
+#     # total <file> <key> / summary <file> <key>: the count of a total or summary
+#     # line of a harness output, or "none".
+#     total() { awk -F'\t' -v k="$2" '$1 == "total" && $2 == k { print $3; f = 1 } END { if (!f) print "none" }' "$1"; }
+#     summary() { awk -F'\t' -v k="$2" '$1 == "summary" && $2 == k { print $3; f = 1 } END { if (!f) print "none" }' "$1"; }
+#     
+#     # tag_names <file>: the ref names of a git ls-remote --tags output, peeled
+#     # suffix removed, sorted, each followed by one space.
+#     tag_names() { cut -f2 "$1" | sed 's/\^{}$//' | sort -u | tr '\n' ' '; }
+#     # names <file>: the file's lines sorted, each followed by one space; a
+#     # missing file prints "missing".
+#     names() { if [ -f "$1" ]; then sort "$1" | tr '\n' ' '; else echo missing; fi; }
+#     
+#     # The message tests, each over a file holding one commit message.
+#     # nonascii_bytes <file>: the count of bytes outside printable ASCII, tab and
+#     # newline (tr, not grep -P). An empty or missing file prints "empty or
+#     # missing", never a count.
+#     nonascii_bytes() {
+#       [ -s "$1" ] || { echo "empty or missing"; return; }
+#       tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '
+#     }
+#     # message_ok <message>: ASCII alone; its last paragraph (after the last
+#     # blank line) holds one line of the form "Name: value", and it is the
+#     # Co-Authored-By line, the message's last; no line anywhere is a
+#     # Claude-Session line (specs/0063 ruling P 1).
+#     message_ok() {
+#       local m=$1 last
+#       [ -z "$(printf "%s" "$m" | LC_ALL=C tr -d "\n -~")" ] || return 1
+#       last=$(printf "%s\n" "$m" | awk 'BEGIN { RS = ""} { p = $0 } END { print p }')
+#       [ "$(printf "%s\n" "$last" | grep -c -E "^[A-Za-z-]+: ")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$last" | grep -c -x -F "$COAUTH")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$m" | sed "/^$/d" | tail -n 1)" = "$COAUTH" ] || return 1
+#       ! printf "%s\n" "$m" | grep -q -i -E "^Claude-Session:"
+#     }
+#     # trailers_ok <file>: message_ok over the file's text (an empty or missing
+#     # file fails).
+#     trailers_ok() { [ -s "$1" ] && message_ok "$(cat "$1")"; }
+#     # dash_in_file <file>: the file holds U+2014 (fixed bytes).
+#     dash_in_file() { grep -q -F "$EMDASH" "$1"; }
+#     # no_dash <file>: the file is not empty and grep finds no U+2014 in it (exit
+#     # 1 exactly; a missing file is grep's exit 2 and fails).
+#     no_dash() {
+#       [ -s "$1" ] || return 1
+#       local rc=0
+#       grep -q -F "$EMDASH" "$1" || rc=$?
+#       [ "$rc" -eq 1 ]
+#     }
+#     # bytes_of <file>: the file's byte count, or "missing".
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     # fixture <file> <printf format> [args]: write a control's fixture and check
+#     # it was written as meant: the file is not empty and its bytes equal the
+#     # format's. printf takes "--" first, so a format that begins with "-" is
+#     # not read as an option.
+#     fixture() {
+#       local f=$1; shift
+#       local -a fx_args=("$@")
+#       # shellcheck disable=SC2059
+#       printf -- "$@" >"$f"
+#       # shellcheck disable=SC2059
+#       check "the fixture $(basename "$f") was written as meant (not empty, bytes equal the format's)" sub '[ -s "$f" ] && cmp -s "$f" <(printf -- "${fx_args[@]}")'
+#     }
+#     # ident_of <git arguments>: the sha256 of the bytes git prints (a commit's
+#     # author name, author email, committer name and committer email,
+#     # NUL-separated), git's stdout piped straight into sha256sum so that no
+#     # command substitution holds the NULs (specs/0054 ruling F 1); only the hash
+#     # passes through a substitution. Nothing of the identity is printed. If git
+#     # fails it prints "error"; git's stderr is appended to <run>/ident.err,
+#     # which the log prints.
+#     ident_of() {
+#       local h
+#       h=$(
+#         git "$@" 2>>"$RUN/ident.err" | sha256sum | cut -d' ' -f1
+#         exit "${PIPESTATUS[0]}"
+#       ) || { echo error; return; }
+#       printf '%s' "$h"
+#     }
+#     # numstat_of <numstat file> <path>: "<added> <removed>" of the path's line.
+#     numstat_of() { awk -F '\t' -v p="$2" '$3 == p { print $1 " " $2 }' "$1"; }
+#     # comment_lines_not <diff -U0 output>: the count of changed lines (a "+" or
+#     # "-" line that is not a file header) whose text is not a // comment.
+#     comment_lines_not() { grep -E '^[-+]' "$1" | grep -v -E '^(\+\+\+|---) ' | grep -c -v -E '^[-+][[:space:]]*//'; }
+#     # gn_ok <commit> <path>: the commit's message, its line breaks folded,
+#     # holds "<path> sha256 <the sha256 of the path's blob at the commit>".
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | tr '\n' ' ' | grep -q -F "$2 sha256 $h"
+#     }
+#     
+#     # remote_check <expected main> <expected tag names, each followed by a space>
+#     remote_check() {
+#       local want=$1 want_tags=$2
+#       note "## the remote"
+#       run "$RUN/rmain" git ls-remote origin refs/heads/main
+#       check "git ls-remote for main exits 0" same "$RC" 0
+#       local m
+#       m=$(cut -f1 "$RUN/rmain")
+#       check "origin's main is $1" same "$m" "$1"
+#       fixture "$RUN/ctl-rmain" '0000000000000000000000000000000000000000\trefs/heads/main\n'
+#       accept "the same reading of a planted all-zero main gives exactly the zero id, and the check refuses it" \
+#         sub 'same "$(cut -f1 "$RUN/ctl-rmain")" 0000000000000000000000000000000000000000 && not same "$(cut -f1 "$RUN/ctl-rmain")" "$want"'
+#       run "$RUN/rtags" git ls-remote --tags origin
+#       check "git ls-remote --tags exits 0" same "$RC" 0
+#       local tn
+#       tn=$(tag_names "$RUN/rtags")
+#       check "the remote's tags are exactly: $want_tags" same "$tn" "$want_tags"
+#       fixture "$RUN/ctl-rtags" 'a\trefs/tags/v0.1.0\nb\trefs/tags/v0.1.1\nc\trefs/tags/v0.1.2\nd\trefs/tags/v0.2.0\nd\trefs/tags/v0.2.0^{}\ne\trefs/tags/v0.2.1\n'
+#       accept "a planted list with a fifth tag, v0.2.1, reads exactly the five names (the peeled line once), and the check refuses it" \
+#         sub 'same "$(tag_names "$RUN/ctl-rtags")" "refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 refs/tags/v0.2.1 " && not same "$(tag_names "$RUN/ctl-rtags")" "$want_tags"'
+#       accept "the same reading of an empty list gives nothing, and the check refuses it" \
+#         sub 'same "$(tag_names /dev/null)" "" && not same "$(tag_names /dev/null)" "$want_tags"'
+#     }
+#     
+#     # range_check <tip>: the list, the count (printed and checked against
+#     # WANT_COUNT, specs/0054 ruling F 3), the exact list, the straight line.
+#     range_check() {
+#       note "## the range 38bc04a..$(git rev-parse --short=7 "$1")"
+#       run "$RUN/rcount" git rev-list --count "$BASE_FULL..$1"
+#       RCOUNT=$(cat "$RUN/rcount")
+#       check "the commit count was read (digits)" digits "$RCOUNT"
+#       note "the range's commit count: $RCOUNT"
+#       check "the range holds exactly $WANT_COUNT commits" same "$RCOUNT" "$WANT_COUNT"
+#       run "$RUN/rlist" git log --reverse --format='%h %p %s' "$BASE_FULL..$1"
+#       check "the range is exactly, in order: $WANT_LIST" same "$(git rev-list --reverse --abbrev-commit --abbrev=7 "$BASE_FULL..$1" | tr '\n' ' ')" "$WANT_LIST"
+#       accept "the same list check refuses the list with its last commit left out" not same "$(git rev-list --reverse --abbrev-commit --abbrev=7 "$BASE_FULL..$1^" | tr '\n' ' ')" "$WANT_LIST"
+#       check "the range is a straight line (no commit with two parents)" same "$(git rev-list --min-parents=2 "$BASE_FULL..$1" | wc -l | tr -d ' ')" 0
+#       check "its first commit's parent is 38bc04a" same "$(git rev-list --reverse "$BASE_FULL..$1" | head -n 1 | xargs -I{} git rev-parse {}^1)" "$BASE_FULL"
+#     }
+#     
+#     # messages_check <tip>: per commit, its message printed, then non-ASCII,
+#     # trailers and U+2014 over the message, and U+2014 over its tree.
+#     messages_check() {
+#       note "## each commit of the range: message (non-ASCII, trailers, U+2014) and tree (U+2014)"
+#       local c s
+#       for c in $(git rev-list --reverse "$BASE_FULL..$1"); do
+#         s=$(git rev-parse --short=7 "$c")
+#         run "$RUN/msg-$s" git log -1 --format=%B "$c"
+#         check "$s message: no non-ASCII byte" same "$(nonascii_bytes "$RUN/msg-$s")" 0
+#         check "$s message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1)" trailers_ok "$RUN/msg-$s"
+#         check "$s message: no U+2014" no_dash "$RUN/msg-$s"
+#         SHOW="git grep -c -F $EMDASH_SHOWN $c"
+#         run "$RUN/tree-$s" git grep -c -F "$EMDASH" "$c"
+#         check "$s tree: git grep finds no U+2014 (exit 1, no output)" same "$RC:$(wc -c <"$RUN/tree-$s" | tr -d ' ')" "1:0"
+#       done
+#     
+#       note "## controls for the message and tree tests, over planted fixtures"
+#       fixture "$RUN/ctl-nonascii" 'x\n\nna\303\257ve\n\n%s\n' "$COAUTH"
+#       accept "the non-ASCII test counts 2 bytes in a planted message" same "$(nonascii_bytes "$RUN/ctl-nonascii")" 2
+#       fixture "$RUN/ctl-session" 'x\n\n%s\nClaude-Session: x\n' "$COAUTH"
+#       accept "the trailer test refuses a planted message with exactly one Co-Authored-By and one Claude-Session line" \
+#         sub '[ -s "$RUN/ctl-session" ] && same "$(grep -c "^Co-Authored-By:" "$RUN/ctl-session"):$(grep -c "^Claude-Session:" "$RUN/ctl-session")" 1:1 && not trailers_ok "$RUN/ctl-session"'
+#       fixture "$RUN/ctl-twoco" 'x\n\n%s\n%s\n' "$COAUTH" "$COAUTH"
+#       accept "the trailer test refuses a planted message with exactly two Co-Authored-By lines" \
+#         sub '[ -s "$RUN/ctl-twoco" ] && same "$(grep -c "^Co-Authored-By:" "$RUN/ctl-twoco")" 2 && not trailers_ok "$RUN/ctl-twoco"'
+#       fixture "$RUN/ctl-clean" 'x\n\nno dash here\n\n%s\n' "$COAUTH"
+#       : >"$RUN/ctl-emptymsg"
+#       accept "the message tests pass a planted clean message and refuse an empty and a missing file" \
+#         sub 'same "$(nonascii_bytes "$RUN/ctl-clean")" 0 && no_dash "$RUN/ctl-clean" && same "$(nonascii_bytes "$RUN/ctl-emptymsg")" "empty or missing" && not no_dash "$RUN/ctl-emptymsg" && same "$(nonascii_bytes "$RUN/ctl-nosuch")" "empty or missing" && not no_dash "$RUN/ctl-nosuch"'
+#       fixture "$RUN/ctl-good" 'x\n\n%s\n' "$COAUTH"
+#       accept "a message ending with the one Co-Authored-By line passes the trailer test" trailers_ok "$RUN/ctl-good"
+#       accept "a planted message with a body line that begins \"word: \" passes (specs/0063 ruling P 1)" message_ok "$(printf "Subject\n\nA body that wraps so a line\noutcome: begins with a word.\n\n%s\n" "$COAUTH")"
+#       accept "a planted message with two trailers in its last paragraph fails (specs/0063 ruling P 1)" not message_ok "$(printf "Subject\n\nBody.\n\nReviewed-by: someone\n%s\n" "$COAUTH")"
+#       accept "a planted message with a Claude-Session line in its body fails (specs/0063 ruling P 1)" not message_ok "$(printf "Subject\n\nBody.\nClaude-Session: x\n\n%s\n" "$COAUTH")"
+#       accept "a failing check in a subshell counts one no and leaves the script running (specs/0063 ruling P 2)" not sub 'exit 1'
+#       fixture "$RUN/ctl-dashmsg" 'x %s y\n\n%s\n' "$EMDASH" "$COAUTH"
+#       accept "the message test finds U+2014 in a planted message" dash_in_file "$RUN/ctl-dashmsg"
+#       accept "the no-U+2014 check refuses the same planted message (not empty)" sub '[ -s "$RUN/ctl-dashmsg" ] && not no_dash "$RUN/ctl-dashmsg"'
+#       # A scratch repository with one commit whose tree holds U+2014.
+#       local ctl=$RUN/ctl-repo
+#       run "$RUN/ctl-init" git init -q "$ctl"
+#       fixture "$RUN/ctl-dashfile" 'a %s b\n' "$EMDASH"
+#       cp "$RUN/ctl-dashfile" "$ctl/f.txt"
+#       run "$RUN/ctl-add" git -C "$ctl" add f.txt
+#       SHOW="git -C <run>/ctl-repo -c user.name=control -c user.email=<CTL_EMAIL> commit -q -m control"
+#       run "$RUN/ctl-commit" git -C "$ctl" -c user.name=control -c user.email="$CTL_EMAIL" commit -q -m control
+#       run "$RUN/ctl-show" git -C "$ctl" rev-parse HEAD
+#       check "the planted commit's file is the fixture" cmp -s "$RUN/ctl-dashfile" <(git -C "$ctl" show HEAD:f.txt)
+#       SHOW="git -C <run>/ctl-repo grep -c -F $EMDASH_SHOWN HEAD"
+#       run "$RUN/ctl-grep" git -C "$ctl" grep -c -F "$EMDASH" HEAD
+#       accept "the same tree test finds U+2014 in the planted commit (exit 0, one file)" same "$RC:$(cat "$RUN/ctl-grep")" "0:HEAD:f.txt:1"
+#     }
+#     
+#     # identity_check <tip>: each commit's author and committer identity equals
+#     # 38bc04a's, the last commit on origin's main, the repository's public one;
+#     # compared by hash, never printed (the privacy scan checks the identities themselves).
+#     identity_check() {
+#       note "## each commit's author and committer identity, against 38bc04a's (the repository's public one, on origin's main) (compared by sha256 of git's bytes, not printed; specs/0054 ruling F 1)"
+#       local fmt='%an%x00%ae%x00%cn%x00%ce' base_id c n=0 differ=0
+#       base_id=$(ident_of log -1 --format="$fmt" "$BASE_FULL")
+#       check "38bc04a's identity was read (a sha256)" sub '[[ "$base_id" =~ ^[0-9a-f]{64}$ ]]'
+#       for c in $(git rev-list --reverse "$BASE_FULL..$1"); do
+#         n=$((n + 1))
+#         if same "$(ident_of log -1 --format="$fmt" "$c")" "$base_id"; then :; else
+#           differ=$((differ + 1))
+#           note "identity differs from 38bc04a's at $(git rev-parse --short=7 "$c")"
+#         fi
+#       done
+#       note "identity: $n commits compared, $differ differ"
+#       check "every commit of the range ($RCOUNT) was compared, and exactly 0 differ" same "$n:$differ" "$RCOUNT:0"
+#       check "git wrote nothing to stderr for the real reads (<run>/ident.err is 0 bytes)" same "$(bytes_of "$RUN/ident.err")" 0
+#       accept "the planted control commit's identity hashes exactly the bytes control NUL <CTL_EMAIL> NUL control NUL <CTL_EMAIL> and git's closing newline (the NULs kept)" \
+#         same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$(printf 'control\0%s\0control\0%s\n' "$CTL_EMAIL" "$CTL_EMAIL" | sha256sum | cut -d' ' -f1)"
+#       accept "and that hash differs from the hash of the same fields run together (the NULs dropped)" \
+#         not same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$(printf 'control%scontrol%s\n' "$CTL_EMAIL" "$CTL_EMAIL" | sha256sum | cut -d' ' -f1)"
+#       accept "and from 38bc04a's" not same "$(ident_of -C "$RUN/ctl-repo" log -1 --format="$fmt" HEAD)" "$base_id"
+#       accept "an unknown commit reads as exactly 'error', never as a hash" same "$(ident_of log -1 --format="$fmt" 0000000000000000000000000000000000000001)" error
+#       accept "and git's stderr for it went to <run>/ident.err (not empty)" sub '[ -s "$RUN/ident.err" ]'
+#       note "<run>/ident.err, as written:"
+#       sed 's/^/#   /' "$RUN/ident.err"
+#     }
+#     privacy_check() {
+#       note "## the privacy scan over the range (identities, messages, paths and blobs)"
+#       SHOW="scripts/privacy.sh --range 38bc04a..$(git rev-parse --short=7 "$1")"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$BASE_FULL..$1"
+#       check "the privacy scan exits 0" same "$RC" 0
+#       check "it prints PASS privacy" same "$(tail -n 1 "$RUN/privacy")" "PASS privacy"
+#       check "it scanned the range's $WANT_COUNT commits with 0 findings" grep -q -E "^privacy: $WANT_COUNT commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$" "$RUN/privacy"
+#     }
+#     # email_self: the email pattern of scripts/privacy.sh finds nothing in this
+#     # script's own text, with a control that it finds a planted address.
+#     email_self() {
+#       note "## the email pattern of scripts/privacy.sh over this script's own text"
+#       SHOW="grep -n -E '<EMAIL_RE>' <phase>/scripts/close.sh"
+#       run "$RUN/email-self" grep -n -E "$EMAIL_RE" "$SELF"
+#       check "this script's text holds no string the pattern matches (grep exit 1, no line)" same "$RC:$(bytes_of "$RUN/email-self")" "1:0"
+#       fixture "$RUN/ctl-email" 'identity %s\n' "$CTL_EMAIL"
+#       accept "the same pattern finds the identity control's assembled address in a planted file" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#     }
+#     
+#     # null_scan: no output file of the run, this log so far included, holds
+#     # bash's warning that a command substitution dropped a NUL byte (specs/0054
+#     # ruling F 1). The control's fixture is written after the scan, outside the
+#     # scanned files' reach.
+#     null_scan() {
+#       note "## the run's outputs hold no warning that a command substitution dropped a NUL byte (specs/0054 ruling F 1)"
+#       SHOW="grep -r -l -F '<the warning: \"ignored null\" and \" byte\", joined>' <run> --exclude-dir=arch (the extracted archive holds the repository's records, which quote it)"
+#       run "$PHASE/null-scan-$DIR" grep -r -l -F "$NULWARN" "$RUN" --exclude-dir=arch
+#       check "no output file of the run holds the warning, this log so far included (grep exit 1, no line)" same "$RC:$(bytes_of "$PHASE/null-scan-$DIR")" "1:0"
+#       mkdir -p "$RUN/ctl-null"
+#       fixture "$RUN/ctl-null/warn.txt" 'bash: warning: command substitution: %s in input\n' "$NULWARN"
+#       accept "the same grep over a planted directory finds the planted warning" grep -r -q -F "$NULWARN" "$RUN/ctl-null"
+#     }
+#     
+#     # The tool guard's controls, in both modes.
+#     guard_controls() {
+#       note "## the tool guard"
+#       accept "the tool guard refuses a tool name that does not exist, and names it" \
+#         sub 'same "$(tools_missing git emend-no-such-tool-m11c)" emend-no-such-tool-m11c && not tools_missing emend-no-such-tool-m11c >/dev/null'
+#       accept "the tool guard refuses an empty tool list, and says so" \
+#         sub 'same "$(tools_missing)" "(no tool named)" && not tools_missing >/dev/null'
+#       # shellcheck disable=SC2086
+#       accept "this mode's tool list is not empty ($(echo $TOOLS | wc -w | tr -d ' ') tools) and the guard passes it" \
+#         sub '[ "$(echo $TOOLS | wc -w)" -gt 0 ] && tools_missing $TOOLS'
+#     }
+#     # gh_run_check <workflow name> <head>
+#     gh_run_check() {
+#       local name=$1 head=$2 id
+#       SHOW="gh run list --commit $head --workflow $name --json databaseId,name,event,headSha,status,conclusion"
+#       run "$RUN/list-$name" gh run list --commit "$head" --workflow "$name" --json databaseId,name,event,headSha,status,conclusion
+#       check "gh run list for $name exits 0" same "$RC" 0
+#       jread len "$RUN/list-$name"
+#       check "it lists one run" same "$JV" 1
+#       jread id "$RUN/list-$name"
+#       id=$JV
+#       [ -n "$id" ] || { bad "a $name run id was read"; return; }
+#       run "$RUN/view-$name" gh run view "$id" --json name,event,headSha,status,conclusion,jobs
+#       check "gh run view $id exits 0" same "$RC" 0
+#       jread fields "$RUN/view-$name"
+#       check "$name run $id: name $name, event push, headSha the pushed head, status completed" same "$JV" "$name push $head completed"
+#       jread conclusion "$RUN/view-$name"
+#       if [ "$JV" = success ]; then ok "$name run $id: conclusion success"; else finding "$name run $id: conclusion '$JV', not success; STOP, no rerun"; fi
+#       jread jobs "$RUN/view-$name"
+#       note "$name run $id jobs (name: status conclusion): $JV"
+#       jread njobs "$RUN/view-$name"
+#       check "$name run $id: it has at least one job" sub '[[ "$JV" =~ ^[1-9][0-9]*$ ]]'
+#       jread badjobs "$RUN/view-$name"
+#       check "$name run $id: every job completed with success (count of others exactly 0)" same "$JV" 0
+#     }
+#     
+#     env_check() {
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       local v
+#       for v in CARGO_REGISTRY_TOKEN CARGO_REGISTRIES_CRATES_IO_TOKEN; do
+#         if [ -n "${!v+set}" ]; then note "$v: present"; bad "$v is absent"; else note "$v: absent"; ok "$v is absent"; fi
+#       done
+#     }
+#     
+#     # free_check: specs/0060 ruling E 3's stop before building; returns 1 under 40 GiB.
+#     free_check() {
+#       note "## the free space before building (specs/0060 ruling E 3)"
+#       SHOW="df -B1 --output=avail <phase>"
+#       run "$RUN/free" df -B1 --output=avail "$PHASE"
+#       local free
+#       free=$(tail -n 1 "$RUN/free" | tr -d ' ')
+#       digits "$free" || { bad "the free space is a number"; return 1; }
+#       note "free space of the file system holding <phase>: $free bytes ($((free / 1024 / 1024 / 1024)) GiB); the stop is under $MIN_FREE bytes (40 GiB)"
+#       if [ "$free" -lt "$MIN_FREE" ]; then bad "at least 40 GiB free before building"; return 1; fi
+#       ok "at least 40 GiB free before building"
+#     }
+#     
+#     # gn_check <tip>: the doc commit holds exactly GN_FILES, each blob with its
+#     # brief sha256, and each "<path> sha256 <hash>" line in the message.
+#     gn_check() {
+#       local tip=$1 f h i=0
+#       note "## the close-out doc commit by rule GN"
+#       run "$RUN/gn-files" git diff --name-only "$tip^" "$tip"
+#       check "the doc commit holds exactly: $GN_FILES" same "$(names "$RUN/gn-files")" "$GN_FILES"
+#       for f in $GN_FILES; do
+#         i=$((i + 1))
+#         h=$(git show "$tip:$f" | sha256sum | cut -d' ' -f1)
+#         note "$f at the doc commit: sha256 $h"
+#         check "$f has the brief's sha256" same "$h" "$(echo $GN_HASHES | cut -d' ' -f$i)"
+#         check "the message names $f with that sha256 (rule GN)" gn_ok "$tip" "$f"
+#       done
+#       accept "the GN test refuses a path the commit's message does not name" not gn_ok "$tip" README.md
+#     }
+#     # home_check <tip>: neither pattern finds a line of the range's messages
+#     # (specs/0063 rulings U 1 and W 6; the one quoted line of 20a1a94 is before
+#     # the base).
+#     home_check() {
+#       note "## no home path in any message of the range (specs/0063 ruling U 1)"
+#       SHOW="git log --format=%B 38bc04a..$(git rev-parse --short=7 "$1") | grep -c -E '<HOMEPAT: the home, root and Users directories>'"
+#       run "$RUN/home-msgs" bash -c 'git log --format=%B "$1..$2" | grep -c -E "$3"' _ "$BASE_FULL" "$1" "$HOMEPAT"
+#       check "the first pattern finds 0 lines of the range's messages (grep -c 0, exit 1)" same "$RC:$(cat "$RUN/home-msgs")" "1:0"
+#       SHOW="git log --format=%B 38bc04a..$(git rev-parse --short=7 "$1") | grep -c -E '<HOMEPAT2: the home, root and Users directories followed by a name character>'"
+#       run "$RUN/home-msgs2" bash -c 'git log --format=%B "$1..$2" | grep -c -E "$3"' _ "$BASE_FULL" "$1" "$HOMEPAT2"
+#       check "the second pattern (a real path) finds 0 lines of the range's messages (grep -c 0, exit 1)" same "$RC:$(cat "$RUN/home-msgs2")" "1:0"
+#       fixture "$RUN/ctl-home" 'x\n\nsee %shome%ssomeone%sx\n' "$SL" "$SL" "$SL"
+#       accept "a planted real path counts exactly 1 line under each pattern" same "$(grep -c -E "$HOMEPAT" "$RUN/ctl-home"):$(grep -c -E "$HOMEPAT2" "$RUN/ctl-home")" "1:1"
+#       fixture "$RUN/ctl-home-quoted" 'x\n\n%s\n' "$HOME_LINE"
+#       accept "the planted quoted line counts 1 under the first pattern and 0 under the second" same "$(grep -c -E "$HOMEPAT" "$RUN/ctl-home-quoted"):$(grep -c -E "$HOMEPAT2" "$RUN/ctl-home-quoted")" "1:0"
+#     }
+#     # log_home_check: this log so far, under the same two patterns (specs/0063
+#     # ruling U 2): neither finds a line. The whole log, its last lines included,
+#     # is read again after the summary (specs/0063 ruling W 6), below main.
+#     log_home_check() {
+#       note "## this log so far, under the two home-path patterns (specs/0063 rulings U 2 and W 6)"
+#       local f=$RUN/$MODE.log
+#       grep -E "$HOMEPAT" "$f" >"$RUN/log-home" 2>&1
+#       note "the first pattern finds $(wc -l <"$RUN/log-home" | tr -d ' ') line(s) of this log so far"
+#       check "the first pattern finds 0 lines of this log so far" same "$(bytes_of "$RUN/log-home")" 0
+#       grep -E "$HOMEPAT2" "$f" >"$RUN/log-home2" 2>&1
+#       check "the second pattern (a real path) finds 0 lines of this log so far" same "$(bytes_of "$RUN/log-home2")" 0
+#     }
+#     # ancestor_check <tip>: origin's main (as fetched) is 38bc04a and an ancestor.
+#     ancestor_check() {
+#       note "## origin's main is 38bc04a and an ancestor of HEAD"
+#       run "$RUN/anc" git merge-base --is-ancestor "$BASE_FULL" "$1"
+#       check "38bc04a is an ancestor of HEAD (exit 0)" same "$RC" 0
+#       run "$RUN/anc-ctl" git merge-base --is-ancestor "$1" "$BASE_FULL"
+#       accept "the same test refuses HEAD as an ancestor of 38bc04a (exit 1)" same "$RC" 1
+#     }
+#     # ltags_check: the local tags are exactly the four.
+#     ltags_check() {
+#       note "## the local tags unchanged (this close-out makes none)"
+#       run "$RUN/ltags" git tag -l
+#       check "the local tags are exactly: $TAGS_NOW" same "$(sed 's#^#refs/tags/#' "$RUN/ltags" | sort | tr '\n' ' ')" "$TAGS_NOW"
+#       fixture "$RUN/ctl-ltags" 'v0.1.0\nv0.1.1\nv0.1.2\nv0.2.0\nv0.2.1\n'
+#       accept "the same reading of a planted list with a fifth tag is refused" not same "$(sed 's#^#refs/tags/#' "$RUN/ctl-ltags" | sort | tr '\n' ' ')" "$TAGS_NOW"
+#     }
+#     
+#     gate_run() {
+#       note "## the gate at HEAD, both targets (scripts/check.sh)"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/check.sh"
+#       run "$RUN/gate" env CARGO_TARGET_DIR="$TR" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$RUN/gate")" 9
+#       fixture "$RUN/ctl-gate" 'PASS host\nPASS i686\nPASS fmt\nFAIL clippy: x\n'
+#       accept "the same count over a planted output that stopped at clippy is exactly 3" same "$(grep -c -E "$PASS_RE" "$RUN/ctl-gate")" 3
+#     }
+#     
+#     visibility_check() {
+#       note "## the repository's visibility"
+#       run "$RUN/repo.json" gh repo view --json visibility
+#       check "gh repo view exits 0" same "$RC" 0
+#       jread visibility "$RUN/repo.json"
+#       check "the repository is PUBLIC" same "$JV" PUBLIC
+#       fixture "$RUN/ctl-repo.json" '{"visibility":"PRIVATE"}\n'
+#       jread visibility "$RUN/ctl-repo.json"
+#       accept "the reader reads a planted PRIVATE exactly, and the check refuses it" sub 'same "$JV" PRIVATE && not same "$JV" PUBLIC'
+#     }
+#     
+#     clock_offset() {
+#       note "## the local clock against GitHub's (specs/0059 ruling E), before the workflow runs are read"
+#       local i lb la d gs
+#       for i in 1 2 3; do
+#         lb=$(date -u +%s.%N)
+#         gh api -i /rate_limit >"$RUN/rate-limit-$i" 2>&1
+#         RC=$?
+#         la=$(date -u +%s.%N)
+#         check "gh api -i /rate_limit, sample $i, exits 0" same "$RC" 0
+#         d=$(grep -i -m 1 '^date:' "$RUN/rate-limit-$i" | cut -d' ' -f2- | tr -d '\r')
+#         gs=$(date -u -d "$d" +%s 2>/dev/null)
+#         check "sample $i's Date header was read (digits)" digits "${gs:-x}"
+#         note "sample $i: local_before=$lb local_after=$la github=${gs:-none} ($d) github_minus_local_after=$(awk -v g="${gs:-0}" -v l="$la" 'BEGIN { printf "%.1f", g - l }')"
+#       done
+#     }
+#     
+#     
+#     header() {
+#       note "specs/0066 close-out, $MODE log (specs/0066-excel-check-and-release-0-3-0.md, planning's ruling S; built from specs/0065's close-out driver with specs/0058's release checks)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <target-root> stands for <home>/.cache/emend-build/m11p6-p4/target, P4's phase target (ruling S)"
+#       note "root: <run> stands for <phase>/$DIR, this run's directory"
+#       # specs/0065 ruling AB 2: the phase named from PHASE, never typed.
+#       note "root: <phase> stands for <home>/${PHASE#"$HOME"/}, the phase's directory"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       if [ "$MODE" = pre ]; then
+#         note "invocation: bash <phase>/scripts/close.sh pre${2:+ $2}"
+#       else
+#         note "invocation: bash <phase>/scripts/close.sh post $ARG${3:+ $3}"
+#       fi
+#       note "run directory: <phase>/$DIR"
+#       # shellcheck disable=SC2086
+#       note "tool guard: command -v found every tool this mode calls ($(echo $TOOLS | wc -w | tr -d ' ')): $TOOLS"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       if [ "$MODE" = pre ]; then
+#         note "the helper <phase>/scripts/texts-close.py, sha256 $(sha256sum <"$TEXTS" | cut -d' ' -f1), as run:"
+#         sed 's/^/#     /' "$TEXTS"
+#       fi
+#     }
+#     
+#     # The CHANGELOG heading, the entries below it, the manifests and the lock.
+#     heading_of() { grep -m 1 -E '^## ' "$1"; }
+#     heading_ok() { [[ "$1" =~ ^##\ 0\.3\.0\ \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)$ ]] && same "${BASH_REMATCH[1]}" "$2"; }
+#     lock_version() { awk -v n="name = \"$2\"" '$0 == n { getline; print; exit }' "$1"; }
+#     from_020() { sed -n '/^## 0\.2\.0 (/,$p' "$1"; }
+#     release_check() {
+#       local tip=$1 h today
+#       note "## the CHANGELOG heading, the entries from 0.2.0 down, the manifests and the lock at $(git rev-parse --short=7 "$tip")"
+#       git show "$tip:CHANGELOG.md" >"$RUN/changelog"
+#       git show "$BASE_FULL:CHANGELOG.md" >"$RUN/changelog-base"
+#       h=$(heading_of "$RUN/changelog")
+#       note "the CHANGELOG's first heading: $h"
+#       check "it is '## 0.3.0 ($HEADING_DATE)' (ruling R 1)" heading_ok "$h" "$HEADING_DATE"
+#       if [ "$MODE" = pre ]; then
+#         today=$(date -u +%Y-%m-%d)
+#         note "the UTC date of this run: $today"
+#         check "the heading's date is the UTC date of the run (ruling S 4)" heading_ok "$h" "$today"
+#       fi
+#       accept "the heading check refuses '## Unreleased'" not heading_ok "## Unreleased" "$HEADING_DATE"
+#       accept "the heading check refuses the day before, 2026-12-16" not heading_ok "## 0.3.0 (2026-12-16)" "$HEADING_DATE"
+#       accept "the heading check refuses another version's heading" not heading_ok "## 0.2.0 ($HEADING_DATE)" "$HEADING_DATE"
+#       accept "the heading check refuses an empty heading" not heading_ok "" "$HEADING_DATE"
+#       accept "the heading check passes a planted right heading" heading_ok "## 0.3.0 ($HEADING_DATE)" "$HEADING_DATE"
+#       from_020 "$RUN/changelog" >"$RUN/changelog-020"
+#       from_020 "$RUN/changelog-base" >"$RUN/changelog-base-020"
+#       check "the entries from '## 0.2.0 (' down are 38bc04a's, byte for byte, and not empty" eval '[ -s "$RUN/changelog-020" ] && cmp -s "$RUN/changelog-020" "$RUN/changelog-base-020"'
+#       fixture "$RUN/ctl-cl" '## 0.3.0 (x)\na\n## 0.2.0 (y)\nb\n'
+#       accept "the same reading of a planted file gives exactly its 0.2.0 entry" same "$(from_020 "$RUN/ctl-cl" | tr '\n' '|')" "## 0.2.0 (y)|b|"
+#       local c
+#       for c in emend emend-calc; do
+#         check "crates/$c/Cargo.toml reads version 0.3.0" grep -q -x 'version = "0.3.0"' <(git show "$tip:crates/$c/Cargo.toml")
+#       done
+#       git show "$tip:Cargo.lock" >"$RUN/lock"
+#       check "the lock reads emend 0.3.0 and emend-calc 0.3.0" same "$(lock_version "$RUN/lock" emend)|$(lock_version "$RUN/lock" emend-calc)" 'version = "0.3.0"|version = "0.3.0"'
+#       fixture "$RUN/ctl-lock" '[[package]]\nname = "emend"\nversion = "0.2.0"\n'
+#       accept "the lock reading of a planted 0.2.0 entry is refused" not same "$(lock_version "$RUN/ctl-lock" emend)" 'version = "0.3.0"'
+#     }
+#     
+#     # since_release <tip>: nothing but records, planning documents and the S 1
+#     # lines of the README changed since P4's release commit.
+#     s1_want() {
+#       cat <<'EOF'
+#     -ceiling of 458752 [11]. Each row's commit is in
+#     -[Measurements][measurements].
+#     +ceiling of 458752 [11]. At 0.2.0 it measured 456360 [5]. Each row's
+#     +commit is in [Measurements][measurements].
+#     -  calculated 1045 generated cases in two rounds. Each difference
+#     -  from `emend-calc` was fixed or is a stated limit, and the fixed
+#     -  code leaves none against Excel's values of the second round [10].
+#     +  calculated generated cases in two rounds, 1045 in the second. Each
+#     +  difference from `emend-calc` was fixed or is a stated limit, and
+#     +  the fixed code leaves none against Excel's values of the second
+#     +  round [10].
+#     EOF
+#     }
+#     changed_lines() { grep -E '^[-+]' "$1" | grep -v -E '^(\+\+\+|---) '; }
+#     since_release() {
+#       local tip=$1
+#       note "## what changed since P4's release commit $REL_FULL (ruling S 3)"
+#       run "$RUN/since-rel" git diff --name-only "$REL_FULL" "$tip"
+#       check "the paths changed since $REL_FULL are README.md, ROADMAP.md, the spec and P4's record alone" eval '[ -s "$RUN/since-rel" ] && same "$(grep -v -E "^records/logs/m11p6-p4/" "$RUN/since-rel" | sort | tr "\n" " ")" "README.md ROADMAP.md specs/0066-excel-check-and-release-0-3-0.md "'
+#       SHOW="git diff -U0 $REL_FULL <tip> -- README.md"
+#       run "$RUN/s1-diff" git diff -U0 "$REL_FULL" "$tip" -- README.md
+#       changed_lines "$RUN/s1-diff" >"$RUN/s1-changed"
+#       s1_want >"$RUN/s1-want"
+#       check "the README's changed lines since $REL_FULL are ruling S 1's, exactly" eval '[ -s "$RUN/s1-changed" ] && cmp -s "$RUN/s1-changed" "$RUN/s1-want"'
+#       fixture "$RUN/ctl-s1" '+++ b/README.md\n-a\n+b\n'
+#       accept "the line reading of a planted diff gives exactly its two changed lines" same "$(changed_lines "$RUN/ctl-s1" | tr '\n' '|')" "-a|+b|"
+#     }
+#     
+#     # texts_run <tip>: P4's text check at the tip with ruling R 2's figures
+#     # (ruling S 4): the texts before P4's fill, with ruling S 1's two edits,
+#     # filled with the figures, are the texts at the tip, whitespace aside.
+#     texts_run() {
+#       local tip=$1 B=$RUN/before f
+#       note "## P4's text check at $(git rev-parse --short=7 "$tip") with ruling R 2's figures"
+#       mkdir -p "$B/docs" "$B/crates/emend-calc"
+#       for f in README.md docs/calculation.md docs/measurements.md docs/autofit.md CHANGELOG.md crates/emend-calc/README.md; do
+#         git show "$PREFILL:$f" >"$B/$f"
+#       done
+#       SHOW="python3: ruling S 1's two edits into <run>/before/README.md (each text found once)"
+#       run "$RUN/s1-apply" python3 -I -B -c '
+#     import sys
+#     f = sys.argv[1]
+#     s = open(f).read()
+#     for old, new in [
+#         ("ceiling of 458752 [11]. Each row", "ceiling of 458752 [11]. At 0.2.0 it measured 456360 [5]. Each row"),
+#         ("calculated 1045 generated cases in two rounds.", "calculated generated cases in two rounds, 1045 in the second."),
+#     ]:
+#         if s.count(old) != 1:
+#             sys.exit("not found once: " + old)
+#         s = s.replace(old, new)
+#     open(f, "w").write(s)
+#     print("applied 2")
+#     ' "$B/README.md"
+#       check "both edits were applied (exit 0)" same "$RC:$(cat "$RUN/s1-apply")" "0:applied 2"
+#       tr '|' '\n' <<<"$FIGURES" | tr ' ' '\t' >"$RUN/values"
+#       SHOW="python3 -I -B <phase>/scripts/texts-close.py <repo> <run>/values <run>/before"
+#       run "$RUN/texts" python3 -I -B "$TEXTS" "$REPO" "$RUN/values" "$RUN/before"
+#       check "the text check exits 0 with no figure finding" same "$RC:$(grep -c '^finding ' "$RUN/texts")" "0:0"
+#       check "every cited record is present, no exception" grep -q -x 'ok every cited record is in the tree' "$RUN/texts"
+#       sed -E 's/^budget\t.*/budget\t456360/' "$RUN/values" >"$RUN/ctl-values"
+#       python3 -I -B "$TEXTS" "$REPO" "$RUN/ctl-values" "$RUN/before" >"$RUN/ctl-texts" 2>&1
+#       accept "the same check over a planted budget of 456360 names the texts that carry the budget as findings (README, measurements, CHANGELOG: 3)" same "$(grep -c -E '^finding [^:]+: a figure' "$RUN/ctl-texts")" 3
+#     }
+#     
+#     # packaging <tip>: P4's commands 1 to 3, offline, in an archive of <tip>.
+#     packaging() {
+#       local tip=$1 n
+#       note "## packaging commands 1 to 3 of P4, offline, in an archive of $(git rev-parse --short=7 "$tip") (ruling S 4)"
+#       mkdir -p "$RUN/arch"
+#       SHOW="git archive --format=tar <tip> | tar -x -C <run>/arch"
+#       run "$RUN/arch-x" bash -c 'git archive --format=tar "$1" | tar -x -C "$2"' _ "$tip" "$RUN/arch"
+#       check "the archive is extracted (exit 0, both manifests there)" eval '[ "$RC" = 0 ] && [ -s "$RUN/arch/crates/emend/Cargo.toml" ] && [ -s "$RUN/arch/crates/emend-calc/Cargo.toml" ]'
+#       SHOW="git -C <run>/arch rev-parse --show-toplevel"
+#       run "$RUN/arch-git" git -C "$RUN/arch" rev-parse --show-toplevel
+#       check "no repository holds the archive (rev-parse fails)" not same "$RC" 0
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend --list --offline)"
+#       run "$RUN/pkg-1" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend --list --offline' _ "$RUN/arch" "$TR"
+#       check "command 1 exits 0" same "$RC" 0
+#       n=$(wc -l <"$RUN/pkg-1" | tr -d ' ')
+#       check "its list holds $WANT_PKG_EMEND names, as at P4" same "$n" "$WANT_PKG_EMEND"
+#       grep -E '^(src|template)/' "$RUN/pkg-1" | sort >"$RUN/list-src"
+#       git ls-tree -r --name-only "$tip" crates/emend/src crates/emend/template | sed 's#^crates/emend/##' | sort >"$RUN/tree-src"
+#       check "its src/ and template/ names are the tree's files there, exactly" eval '[ -s "$RUN/list-src" ] && cmp -s "$RUN/list-src" "$RUN/tree-src"'
+#       check "its other names are Cargo.lock, Cargo.toml, Cargo.toml.orig, LICENSE-APACHE, LICENSE-MIT, README.md and the examples autofit_columns.rs and repair_rows.rs alone" same "$(grep -v -E '^(src|template)/' "$RUN/pkg-1" | sort | tr '\n' ' ')" "Cargo.lock Cargo.toml Cargo.toml.orig LICENSE-APACHE LICENSE-MIT README.md examples/autofit_columns.rs examples/repair_rows.rs "
+#       check "the README packaged with emend is the tip's README.md" cmp -s "$RUN/arch/README.md" <(git show "$tip:README.md")
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend-calc --list --offline)"
+#       run "$RUN/pkg-2" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend-calc --list --offline' _ "$RUN/arch" "$TR"
+#       check "command 2 exits 0" same "$RC" 0
+#       n=$(wc -l <"$RUN/pkg-2" | tr -d ' ')
+#       check "its list holds $WANT_PKG_CALC names, as at P4" same "$n" "$WANT_PKG_CALC"
+#       grep -E '^src/' "$RUN/pkg-2" | sort >"$RUN/list-calc-src"
+#       git ls-tree -r --name-only "$tip" crates/emend-calc/src | sed 's#^crates/emend-calc/##' | sort >"$RUN/tree-calc-src"
+#       check "its src/ names are the tree's files there, exactly" eval '[ -s "$RUN/list-calc-src" ] && cmp -s "$RUN/list-calc-src" "$RUN/tree-calc-src"'
+#       check "its other names are Cargo.lock, Cargo.toml, Cargo.toml.orig, LICENSE-APACHE, LICENSE-MIT, README.md and examples/recalculate.rs alone" same "$(grep -v -E '^src/' "$RUN/pkg-2" | sort | tr '\n' ' ')" "Cargo.lock Cargo.toml Cargo.toml.orig LICENSE-APACHE LICENSE-MIT README.md examples/recalculate.rs "
+#       check "the README packaged with emend-calc is the tip's crates/emend-calc/README.md" cmp -s "$RUN/arch/crates/emend-calc/README.md" <(git show "$tip:crates/emend-calc/README.md")
+#       SHOW="(cd <run>/arch && CARGO_TARGET_DIR=<target-root> cargo package -p emend -p emend-calc --offline)"
+#       run "$RUN/pkg-3" bash -c 'cd "$1" && CARGO_TARGET_DIR="$2" cargo package -p emend -p emend-calc --offline' _ "$RUN/arch" "$TR"
+#       check "command 3 exits 0" same "$RC" 0
+#       check "it packaged $WANT_PKG_EMEND files of emend and $WANT_PKG_CALC of emend-calc, and verified both" eval 'grep -q -E "^ *Packaged $WANT_PKG_EMEND files" "$RUN/pkg-3" && grep -q -E "^ *Packaged $WANT_PKG_CALC files" "$RUN/pkg-3" && same "$(grep -c -E "^ *Verifying emend(-calc)? v0\.3\.0 " "$RUN/pkg-3")" 2'
+#       check "no command shows a request (no Updating, Downloading, Downloaded or Uploading line)" same "$(cat "$RUN/pkg-1" "$RUN/pkg-2" "$RUN/pkg-3" | grep -c -E '^ *(Updating|Downloading|Downloaded|Uploading) ')" 0
+#       note "command 3's warning lines:"
+#       grep -E '^warning' "$RUN/pkg-3" | sed 's/^/#   /'
+#       fixture "$RUN/ctl-pkg" '    Updating crates.io index\n'
+#       accept "the request reading finds a planted Updating line" same "$(grep -c -E '^ *(Updating|Downloading|Downloaded|Uploading) ' "$RUN/ctl-pkg")" 1
+#     }
+#     
+#     # whole_check <label> <rev>: the whole-history scan, its counts beside the
+#     # last whole-history run's.
+#     whole_check() {
+#       note "## the whole-history private content scan at $1 (its counts beside the last whole-history run's)"
+#       SHOW="scripts/privacy.sh --range $1"
+#       run "$RUN/whole" scripts/privacy.sh --range "$2"
+#       local wrc=$RC wc wb wf
+#       check "the whole-history scan exits 0 and prints PASS privacy" same "$wrc:$(tail -n 1 "$RUN/whole")" "0:PASS privacy"
+#       read -r wc wb wf < <(sed -n -E 's/^privacy: ([0-9]+) commit\(s\), ([0-9]+) blob\(s\) scanned, ([0-9]+) finding\(s\)$/\1 \2 \3/p' "$RUN/whole")
+#       note "at $1: commits ${wc:-none}, blobs ${wb:-none}, findings ${wf:-none}; the last whole-history run (records/logs/m10p5-close/post.log line 1474, at v0.2.0): commits $LAST_WHOLE_COMMITS, blobs $LAST_WHOLE_BLOBS, findings 0"
+#       check "0 findings over the whole history, its commits and blobs no fewer than the last run's" \
+#         sub '[ "${wf:-x}" = 0 ] && [ "${wc:-0}" -ge "$LAST_WHOLE_COMMITS" ] && [ "${wb:-0}" -ge "$LAST_WHOLE_BLOBS" ]'
+#       check "its commits are no fewer than the last run's $LAST_WHOLE_COMMITS and this range's $WANT_COUNT ($((LAST_WHOLE_COMMITS + WANT_COUNT)))" sub '[ "${wc:-0}" -ge "$((LAST_WHOLE_COMMITS + WANT_COUNT))" ]'
+#       fixture "$RUN/ctl-whole" 'privacy: 12 commit(s), 34 blob(s) scanned, 5 finding(s)\n'
+#       accept "the count reading of a planted line gives exactly 12 34 5" same "$(sed -n -E 's/^privacy: ([0-9]+) commit\(s\), ([0-9]+) blob\(s\) scanned, ([0-9]+) finding\(s\)$/\1 \2 \3/p' "$RUN/ctl-whole")" "12 34 5"
+#     }
+#     
+#     pre() {
+#       env_check
+#       local head
+#       head=$(git rev-parse HEAD)
+#       note "## HEAD and the tree at the start"
+#       run "$RUN/head" git log -1 --format='%H %s' HEAD
+#       check "HEAD is the doc commit of ruling T" same "$(git log -1 --format=%s HEAD)" "$SUBJ_TOP"
+#       check "HEAD^ is the S 1 commit" same "$(git log -1 --format=%s HEAD^)" "$SUBJ_HEAD"
+#       check "HEAD^^ is the doc commit of ruling S ${DOC_FULL:0:7}" sub 'same "$(git rev-parse HEAD^^)" "$DOC_FULL" && same "$(git log -1 --format=%s "$DOC_FULL")" "$SUBJ_DOC"'
+#       run "$RUN/head-files" git diff --name-only "HEAD^^" "HEAD^"
+#       check "the S 1 commit holds README.md alone" same "$(names "$RUN/head-files")" "README.md "
+#       note "## the doc commit of ruling T by rule GN (ruling T 2)"
+#       run "$RUN/gn-t-files" git diff --name-only "HEAD^" HEAD
+#       check "the doc commit of ruling T holds exactly: $GN_T_FILE" same "$(names "$RUN/gn-t-files")" "$GN_T_FILE "
+#       check "$GN_T_FILE at HEAD has the brief's sha256" same "$(git show "HEAD:$GN_T_FILE" | sha256sum | cut -d' ' -f1)" "$GN_T_HASH"
+#       check "the message names $GN_T_FILE with that sha256 (rule GN)" gn_ok HEAD "$GN_T_FILE"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       remote_check "$BASE_FULL" "$TAGS_NOW"
+#       ancestor_check "$head"
+#       ltags_check
+#       range_check "$head"
+#       gn_check "$DOC_FULL"
+#       messages_check "$head"
+#       home_check "$head"
+#       identity_check "$head"
+#       privacy_check "$head"
+#       release_check "$head"
+#       since_release "$head"
+#       texts_run "$head"
+#       if free_check; then
+#         gate_run
+#         packaging "$head"
+#       else
+#         note "stopped before building: the gate and the packaging did not run"
+#       fi
+#       whole_check HEAD "$head"
+#       visibility_check
+#       email_self
+#       note "## the tree at the end"
+#       run "$RUN/status" git status --porcelain
+#       check "the tree is clean at the end (no status line)" same "$(bytes_of "$RUN/status")" 0
+#       check "HEAD did not move during the run" same "$(git rev-parse HEAD)" "$head"
+#       run "$RUN/ltags-end" git tag -l
+#       check "no tag was made: the local tags are still the four" same "$(sed 's#^#refs/tags/#' "$RUN/ltags-end" | sort | tr '\n' ' ')" "$TAGS_NOW"
+#       note "info: <target-root> holds $(du -sb "$TR" | cut -f1) bytes at the end; nothing is removed"
+#       guard_controls
+#       null_scan
+#       log_home_check
+#     }
+#     
+#     post() {
+#       env_check
+#       local head
+#       head=$(git rev-parse --verify "$ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       run "$RUN/head" git log -1 --format='%H %s' "$head"
+#       check "the pushed head is the local HEAD" same "$head" "$(git rev-parse HEAD)"
+#       check "the pushed head is the doc commit of ruling T" same "$(git log -1 --format=%s "$head")" "$SUBJ_TOP"
+#       remote_check "$head" "$TAGS_AFTER"
+#       run "$RUN/rtag" git ls-remote origin "refs/tags/$TAG"
+#       check "origin's refs/tags/$TAG is the pushed head, the commit main names" same "$(cut -f1 "$RUN/rtag")" "$head"
+#       run "$RUN/ltag" git rev-parse --verify "refs/tags/$TAG"
+#       check "the local tag $TAG is the pushed head" same "$(cat "$RUN/ltag")" "$head"
+#       run "$RUN/ltag-type" git cat-file -t "refs/tags/$TAG"
+#       check "the tag's object is a commit (a lightweight tag)" same "$(cat "$RUN/ltag-type")" commit
+#       run "$RUN/ltags" git tag -l
+#       check "the local tags are exactly the four and $TAG" same "$(sed 's#^#refs/tags/#' "$RUN/ltags" | sort | tr '\n' ' ')" "$TAGS_AFTER"
+#       range_check "$head"
+#       messages_check "$head"
+#       home_check "$head"
+#       privacy_check "$head"
+#       release_check "$head"
+#       whole_check "$TAG" "$TAG"
+#       clock_offset
+#       note "## the two workflow runs of the pushed head"
+#       gh_run_check ci "$head"
+#       gh_run_check msrv "$head"
+#       fixture "$RUN/ctl-view.json" '{"conclusion":"failure","event":"push","headSha":"%s","jobs":[{"conclusion":"failure","name":"x","status":"completed"}],"name":"ci","status":"completed"}\n' "$head"
+#       jread conclusion "$RUN/ctl-view.json"
+#       accept "the conclusion reader reads the planted failure as exactly failure" same "$JV" failure
+#       jread badjobs "$RUN/ctl-view.json"
+#       accept "the job reader counts exactly 1 job of the planted fixture not completed with success" same "$JV" 1
+#       printf '[]\n' >"$RUN/ctl-list-empty.json"
+#       python3 -I -B -c "$JSONPY" id "$RUN/ctl-list-empty.json" >"$RUN/ctl-id-out" 2>"$RUN/ctl-id-err"
+#       local idrc=$?
+#       accept "the id reader exits non-zero on a planted empty run list, prints nothing, and says why on stderr" \
+#         sub 'not same "$idrc" 0 && same "$(wc -c <"$RUN/ctl-id-out" | tr -d " ")" 0 && same "$(cat "$RUN/ctl-id-err")" "expected one run, found 0"'
+#       guard_controls
+#       null_scan
+#       log_home_check
+#     }
+#     
+#     main() {
+#       header "$@"
+#       "$MODE"
+#       note "## summary"
+#       note "checks and controls as expected: $OKS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "FINDING lines: $FINDINGS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "$MODE log checks all as expected: yes"; else note "$MODE log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$TR#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main "$@"; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/$MODE.log"
+#     rc=${PIPESTATUS[0]}
+#     homes=$(grep -c -F "$HOME/" "$RUN/$MODE.log")
+#     homes1=$(grep -c -E "$HOMEPAT" "$RUN/$MODE.log")
+#     homes2=$(grep -c -E "$HOMEPAT2" "$RUN/$MODE.log")
+#     echo "# home paths in the whole log above (the home directory followed by /; the first pattern; the second): $homes; $homes1; $homes2" >>"$RUN/$MODE.log"
+#     [ "$homes:$homes1:$homes2" = "0:0:0" ] || rc=1
+#     exit "$rc"
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN: absent
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+$ git log -1 --format=%H %s abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf M11 part 6 close-out: commit planning docs (0066 ruling T)
+# the pushed head is the local HEAD: as-expected
+# the pushed head is the doc commit of ruling T: as-expected
+# ## the remote
+$ git ls-remote origin refs/heads/main
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf	refs/heads/main
+# git ls-remote for main exits 0: as-expected
+# origin's main is abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf: as-expected
+# the fixture ctl-rmain was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same reading of a planted all-zero main gives exactly the zero id, and the check refuses it: as-expected
+$ git ls-remote --tags origin
+cf727f700f3ddae476f2a83243f0cb296f1e239b	refs/tags/v0.1.0
+635aabad55bba14f9412a335c92da7b52d2679dc	refs/tags/v0.1.1
+8bc601f0e7baae8a724d662fe8379999ea9696bb	refs/tags/v0.1.2
+fcc731049df46c89a9ac2e4334943e4c80559bad	refs/tags/v0.2.0
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf	refs/tags/v0.3.0
+# git ls-remote --tags exits 0: as-expected
+# the remote's tags are exactly: refs/tags/v0.1.0 refs/tags/v0.1.1 refs/tags/v0.1.2 refs/tags/v0.2.0 refs/tags/v0.3.0 : as-expected
+# the fixture ctl-rtags was written as meant (not empty, bytes equal the format's): as-expected
+# control: a planted list with a fifth tag, v0.2.1, reads exactly the five names (the peeled line once), and the check refuses it: as-expected
+# control: the same reading of an empty list gives nothing, and the check refuses it: as-expected
+$ git ls-remote origin refs/tags/v0.3.0
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf	refs/tags/v0.3.0
+# origin's refs/tags/v0.3.0 is the pushed head, the commit main names: as-expected
+$ git rev-parse --verify refs/tags/v0.3.0
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+# the local tag v0.3.0 is the pushed head: as-expected
+$ git cat-file -t refs/tags/v0.3.0
+commit
+# the tag's object is a commit (a lightweight tag): as-expected
+$ git tag -l
+v0.1.0
+v0.1.1
+v0.1.2
+v0.2.0
+v0.3.0
+# the local tags are exactly the four and v0.3.0: as-expected
+# ## the range 38bc04a..abe0c19
+$ git rev-list --count 38bc04a13631635ea24cd36240a75a2384f4cc88..abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+65
+# the commit count was read (digits): as-expected
+# the range's commit count: 65
+# the range holds exactly 65 commits: as-expected
+$ git log --reverse --format=%h %p %s 38bc04a13631635ea24cd36240a75a2384f4cc88..abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+da7796a 38bc04a M11 part 5 close-out record: pre, post, push output, script, one dry run, check
+17163a1 da7796a M11 part 6 P1: commit planning docs (0066 approved; 0065 rulings AA, AB; ROADMAP)
+52d303d 17163a1 M11 part 6 P1 record: the list for the Excel check (0066 ruling A)
+9e035ae 52d303d M11 part 6 P2: commit planning docs (0066 rulings A, B, P1 verification, P2 brief; ROADMAP)
+d362aaa 9e035ae M11 part 6 P2: commit planning docs (0066 ruling C, the design note)
+c177528 d362aaa M11 part 6 P2: the evaluator's module document states ruling H 1 (0066 A 9)
+5fe8e8a c177528 M11 part 6 P2: the generator's M11 mode (0066 ruling C)
+1822230 5fe8e8a M11 part 6 P2: the opener's read11 and excel11 modes, the comparison's set11 modes
+27f2939 1822230 M11 part 6 P2: the generator's module document links its unit module
+3afd4fa 27f2939 M11 part 6 P2: commit planning docs (0066 ruling D)
+e2aaa36 3afd4fa M11 part 6 P2: ruling D's fixes to the generator and the opener (0066 D 2 to D 4, D 8)
+ab76df2 e2aaa36 M11 part 6 P2 record: run log, drivers, two dry runs, parse check, stage tables, check
+01d0893 ab76df2 M11 part 6 P3: commit planning docs (0066 ruling E, P2 verification, P3 steps, ruling F; ROADMAP)
+1e85fa0 01d0893 M11 part 6 P3 record: round 1 as it came back, the comparison, run log, check
+02f701f 1e85fa0 M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP)
+61f707d 02f701f M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2)
+ed5f721 61f707d M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2)
+2de74d6 ed5f721 M11 part 6 P3a: a merged range is read as any other area (0066 G 3)
+c3f54df 2de74d6 M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4)
+bf995f5 c3f54df M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5)
+f53c09a bf995f5 M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7)
+6d5618a f53c09a M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8)
+eddd84b 6d5618a M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10)
+dd9cb97 eddd84b M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10)
+7dd00e1 dd9cb97 M11 part 6 P3a record: run log, drivers, two dry runs, parse check, stage tables, check
+290264e 7dd00e1 M11 part 6 P3b: commit planning docs (0066 ruling H, P3a verification, ruling I; ROADMAP)
+0959c41 290264e M11 part 6 P3b: commit planning docs (0066 ruling J)
+1ccd475 0959c41 M11 part 6 P3b: an outermost sum or difference near 0 is 0 (0066 J 1 to J 3)
+a632d1e 1ccd475 M11 part 6 P3b: MOD, a negative number's odd root, 1E15 as text (0066 J 4, J 5, J 7)
+7f807e2 a632d1e M11 part 6 P3b: LEFT by characters, UPPER keeps the sharp s, a long join is cut (0066 J 7, J 10)
+778800b 7f807e2 M11 part 6 P3b: an empty value given as an argument is 0; LARGE reads k first (0066 J 6, J 7)
+fa963ec 778800b M11 part 6 P3b: criteria read a text cell as a date for =, never for <>; a sum area is cut at the edge (0066 J 7, J 8)
+2590050 fa963ec M11 part 6 P3b: date functions take a boolean as #VALUE!, February 1900 as 28 days, DATE's month down (0066 J 7)
+b3f3bc8 2590050 M11 part 6 P3b: PMT at a rate of -1 or below, SLOPE with an empty argument, INDEX of two dimensions with one number (0066 J 7)
+3458eec b3f3bc8 M11 part 6 P3b: arithmetic reads a number in parentheses or after $ (0066 J 9)
+a13366e 3458eec M11 part 6 P3b: a name inside any name's text is a workbook name (0066 J 11)
+ab86310 a13366e M11 part 6 P3b: this row's short form stored in a file is #REF!; this row from any sheet (0066 J 12)
+b0a48f4 ab86310 M11 part 6 P3b: a cached text with white space at either end takes xml:space="preserve" (0066 J 13)
+a3e037f b0a48f4 M11 part 6 P3b record: run log, drivers, dry run, comparison rows, check
+873e176 a3e037f M11 part 6 P3b: commit planning docs (0066 rulings K, L, M, P3b verification; ROADMAP)
+0b94c94 873e176 M11 part 6 P3b: commit planning docs (0066 ruling N)
+40c7fa9 0b94c94 M11 part 6 P3b: commit planning docs (0066 ruling N 6)
+30f2861 40c7fa9 M11 part 6 record: the Excel check of Milestone 11, round 2's returned files, checks
+d41d579 30f2861 M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP)
+e16abaa d41d579 M11 part 6 P4: commit planning docs (0066 ruling P)
+6221dac e16abaa M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3)
+d079ebe 6221dac M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents)
+b5205d0 d079ebe M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1)
+fe3abad b5205d0 M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14)
+99393a0 fe3abad M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4)
+e1f77d5 99393a0 M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7)
+27fb052 e1f77d5 M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7)
+f9a0860 27fb052 M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4)
+cee8f63 f9a0860 M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6)
+b9096c6 cee8f63 M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1)
+778547d b9096c6 M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9)
+4298adc 778547d M11 part 6 P4: commit planning docs (0066 ruling Q)
+b32eab2 4298adc M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2)
+c699aad b32eab2 M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6)
+9ea833d c699aad M11 part 6 P4: commit planning docs (0066 ruling R)
+0c8cc0d 9ea833d M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2)
+9f1970e 0c8cc0d M11 part 6 P4 record: the logged run at 0c8cc0d, two dry runs, drivers, note, check
+107fcf1 9f1970e M11 part 6 P4: commit planning docs (0066 ruling S; ROADMAP)
+d4af471 107fcf1 M11 part 6 P4: the README cites its source 5 again and states the rounds' cases exactly (0066 S 1)
+abe0c19 d4af471 M11 part 6 close-out: commit planning docs (0066 ruling T)
+# the range is exactly, in order: da7796a 17163a1 52d303d 9e035ae d362aaa c177528 5fe8e8a 1822230 27f2939 3afd4fa e2aaa36 ab76df2 01d0893 1e85fa0 02f701f 61f707d ed5f721 2de74d6 c3f54df bf995f5 f53c09a 6d5618a eddd84b dd9cb97 7dd00e1 290264e 0959c41 1ccd475 a632d1e 7f807e2 778800b fa963ec 2590050 b3f3bc8 3458eec a13366e ab86310 b0a48f4 a3e037f 873e176 0b94c94 40c7fa9 30f2861 d41d579 e16abaa 6221dac d079ebe b5205d0 fe3abad 99393a0 e1f77d5 27fb052 f9a0860 cee8f63 b9096c6 778547d 4298adc b32eab2 c699aad 9ea833d 0c8cc0d 9f1970e 107fcf1 d4af471 abe0c19 : as-expected
+# control: the same list check refuses the list with its last commit left out: as-expected
+# the range is a straight line (no commit with two parents): as-expected
+# its first commit's parent is 38bc04a: as-expected
+# ## each commit of the range: message (non-ASCII, trailers, U+2014) and tree (U+2014)
+$ git log -1 --format=%B da7796ac908676e4ad2db3c96a808ddb7716e4c9
+M11 part 5 close-out record: pre, post, push output, script, one dry run, check
+
+specs/0065 rulings Y, Z and AA. Logged pre 335/0/0 with close.sh
+14102e23; push of main 8bd8b75..38bc04a, 46 commits, no tag, on
+planning's word and the maintainer's typed authorisation; post 285/0/0,
+ci run 49341583718 and msrv run 49341584042 success, tags unchanged.
+One pre dry run, 335/0/0. The harness outputs and control 3's values
+are byte for byte records/logs/m11p5-p4b's; the known finding line is
+the record's one (ruling AA 3). The script's stale phase note (line
+535) is noted in README.md, kept as run.
+
+Independent check: independent-check-1.md, sha256
+2e69482981b475192a61637b9a701e33996590a75856db048ecfef6957d65553,
+verbatim. Its points on the script's differences and the quoted FINDING
+lines in the pre logs are corrected in README.md; its other points
+(Z 4 read per file, the authorisation in no log, lo-check.sh, -0.0)
+are noted there.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# da7796a message: no non-ASCII byte: as-expected
+# da7796a message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# da7796a message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' da7796ac908676e4ad2db3c96a808ddb7716e4c9
+# da7796a tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 17163a1fefcc420f5e5c648f750dfac6890a8a2b
+M11 part 6 P1: commit planning docs (0066 approved; 0065 rulings AA, AB; ROADMAP)
+
+Planning's spec for part 6, approved by the maintainer 2026-12-14
+(decisions 1 to 3, each A), its rulings AA and AB on part 5's
+close-out, and the ROADMAP, as planning's message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 7cfd1a4e86c13d14a0ed203b1c0eb217e15aacb0dfb190bb49122cf263556f4d
+
+specs/0065-calc-recalculation.md sha256 154115f2dadef85dbb054d5f98c3f47575da5b9fc4c0fe601e36679c44353eae
+
+ROADMAP.md sha256 d4c23da9df53bdcc7850badf2e6d0ef38943de0b4f702a38f6254e8a4bb941bb
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 17163a1 message: no non-ASCII byte: as-expected
+# 17163a1 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 17163a1 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 17163a1fefcc420f5e5c648f750dfac6890a8a2b
+# 17163a1 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 52d303d78801f871f824f60190a63e6fb6f71d8f
+M11 part 6 P1 record: the list for the Excel check (0066 ruling A)
+
+The list as planning's ruling A rules it (items 2 to 5 applied; F 28,
+R 87, T 15, L 30), its README, the independent check, and ruling A 9's
+dated correction at the end of the m11p3-p3 README. No code changed.
+
+records/logs/m11p6-p1/list.md sha256 cbd9c84ebf88e8b7b1d1fb732a5b32a1e71e4daec040508890647c583bbaff0f
+
+records/logs/m11p6-p1/README.md sha256 0bd95848e9738da8471cac0f496e6649f534ae62fb813358a4b6d4b9c0c39bc1
+
+records/logs/m11p6-p1/independent-check-1.md sha256 831130ed0a1d831847cf490ee4bb4ade6ec345c412a3f4e2c2695804f1cd7796
+
+records/logs/m11p3-p3/README.md sha256 5374dcf2a4a1b441f1d29c4b0a5036e165cb2b6a58cfe0131ad83d14c25e8421
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 52d303d message: no non-ASCII byte: as-expected
+# 52d303d message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 52d303d message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 52d303d78801f871f824f60190a63e6fb6f71d8f
+# 52d303d tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 9e035ae7a104bd8ee1dad6f9ba758b95afd7b724
+M11 part 6 P2: commit planning docs (0066 rulings A, B, P1 verification, P2 brief; ROADMAP)
+
+Planning's ruling A on the list, its verification of P1, ruling B on
+the check's points and the brief's points for P2, and the ROADMAP, as
+planning's message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 989f7b75e9d7936ef07fa34e85625325889101c85131880519f79107c27acbf6
+
+ROADMAP.md sha256 705232792f1cf18055ed77d43cf739eeed50b00c9c30aa9d7474560c395eb83a
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 9e035ae message: no non-ASCII byte: as-expected
+# 9e035ae message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 9e035ae message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 9e035ae7a104bd8ee1dad6f9ba758b95afd7b724
+# 9e035ae tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d362aaa7ec4dd749be0b18868039b4aff71becce
+M11 part 6 P2: commit planning docs (0066 ruling C, the design note)
+
+Planning's ruling C on P2's design note, as planning's message gives
+the spec's hash:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 b4d3234e5ec88c90f9ecfc05f99c532927e0da24f4815146ff124aebc069d9fd
+
+ROADMAP.md is unchanged from 9e035ae.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d362aaa message: no non-ASCII byte: as-expected
+# d362aaa message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d362aaa message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d362aaa7ec4dd749be0b18868039b4aff71becce
+# d362aaa tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B c1775286176b159a201d371b48e781f70d4d5351
+M11 part 6 P2: the evaluator's module document states ruling H 1 (0066 A 9)
+
+The module document of eval.rs still said that the formula's own sheet
+unnamed and the same sheet named are taken as two (#VALUE!). Since
+specs/0065 ruling H 1 the code refuses that range as range_operator.
+The document now says so. A comment alone; no code changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# c177528 message: no non-ASCII byte: as-expected
+# c177528 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# c177528 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' c1775286176b159a201d371b48e781f70d4d5351
+# c177528 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 5fe8e8a3915a3d8bde0bb99b5acb622faeea788c
+M11 part 6 P2: the generator's M11 mode (0066 ruling C)
+
+tools/excel-set gains `excel-set m11 <out dir>`, which writes the
+Excel check set of specs/0066: 28 workbooks, one sheet per list item,
+1002 cases and 18 edits, each case formula cached with the sentinel
+text "not computed" in its input (C 2). The values come from
+emend-calc's public call (C 1): each formula set to its own text, or
+for a recalculation file a first pass that makes the input and then
+the case's edits. The run refuses a result equal to the sentinel.
+
+It writes the inputs and outputs, manifest11.tsv, edits.tsv,
+cases.tsv, results-emend.txt, checklist.txt and carried.tsv. The unit
+tests' cases of the 28 unproven functions are carried in m11/unit.rs
+(371 cases, all carried; C 10). The M10 mode is unchanged.
+
+The tool depends on emend-calc and on emend's sheetprops feature for
+the autoFilter call; no library crate changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 5fe8e8a message: no non-ASCII byte: as-expected
+# 5fe8e8a message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 5fe8e8a message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 5fe8e8a3915a3d8bde0bb99b5acb622faeea788c
+# 5fe8e8a tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 1822230605fec39077c67717a1f5a22ec36cd0d4
+M11 part 6 P2: the opener's read11 and excel11 modes, the comparison's set11 modes
+
+scripts/excel-check-open.ps1 gains read11 and excel11 for the set of
+Milestone 11 (0066 ruling C 5 to C 7): values through Value2 with
+their kind, Formula, Formula2, HasArray and HasSpill; numbers as G17
+in the invariant culture; errors by Value2's low 16 bits; texts
+escaped to ASCII; machine.txt, and a stop before the first file when
+Excel's iteration is on. read11 reads emend's outputs with calculation
+manual; excel11 calculates each input in full, makes the edits of
+edits.tsv and reads before and after them. Cycle files are opened with
+alerts off and each sheet's CircularReference is written. The older
+modes keep their behaviour and refuse the new manifest.
+
+scripts/excel-check-compare.py gains set11, which classes each case
+and phase as C 8 gives with C 3's pre_differ, and set11-controls,
+which plants the eight controls in a copy of results-emend.txt; its
+test covers both on fictional files. The generator now writes
+manifest.tsv with the first line "# set m11" that the opener reads.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 1822230 message: no non-ASCII byte: as-expected
+# 1822230 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 1822230 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 1822230605fec39077c67717a1f5a22ec36cd0d4
+# 1822230 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 27f2939a9e4232af8aa1e657cc9b53ed4f5a7bf6
+M11 part 6 P2: the generator's module document links its unit module
+
+The P2 dry run's gate failed its doc step: rustdoc took the link to
+the module `unit` in tools/excel-set/src/m11.rs as ambiguous with the
+primitive type. The link now names the module (mod@unit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 27f2939 message: no non-ASCII byte: as-expected
+# 27f2939 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 27f2939 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 27f2939a9e4232af8aa1e657cc9b53ed4f5a7bf6
+# 27f2939 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 3afd4fa37e057968124d1ceaa12bb7d7781cab2e
+M11 part 6 P2: commit planning docs (0066 ruling D)
+
+Planning's ruling D on P2's first dry run, as planning's message
+gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 34094f1bfec2739dac3a592f489f74603dfb7dea0fab4f3a4fd7818f594c4011
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 3afd4fa message: no non-ASCII byte: as-expected
+# 3afd4fa message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 3afd4fa message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 3afd4fa37e057968124d1ceaa12bb7d7781cab2e
+# 3afd4fa tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B e2aaa3610941b8fd5f61f763bd04171682eeff5f
+M11 part 6 P2: ruling D's fixes to the generator and the opener (0066 D 2 to D 4, D 8)
+
+D 2: the group alone becomes two, cycle (R79 c, d, f; files
+cycle-*.xlsx) and prompt (R82, R83; files prompt-*.xlsx). The opener
+turns alerts off for the cycle files alone, and the checklist asks a
+question that fits each.
+
+D 3: the opener writes machine-<mode>.txt, reads each of its lines on
+its own (a failure writes its text and the script goes on), stops
+when Iteration is on or cannot be read, and in the two new modes quits
+Excel on any error that ends the script.
+
+D 4: a quote in a value of edits.tsv is written by its escape; a test
+checks that manifest.tsv and edits.tsv hold no quote.
+
+D 8: R12 gains R12e, =IF(TRUE,1,DATEVALUE("5PM")), whose branch not
+taken holds a text the date reader refuses; the call gives 1.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# e2aaa36 message: no non-ASCII byte: as-expected
+# e2aaa36 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# e2aaa36 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' e2aaa3610941b8fd5f61f763bd04171682eeff5f
+# e2aaa36 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B ab76df23b699c0405d0ea604e62a1b084e582677
+M11 part 6 P2 record: run log, drivers, two dry runs, parse check, stage tables, check
+
+The logged run of driver 80d6eb87 at e2aaa36 (planning's ruling E 3):
+202 as expected, 0 not, 0 FINDING, exit 0. run.log sha256
+ef603f49050c69c9ab0c02ef362f28f5de1f9c90ac4a02c6ee6cc5006c2cf46e.
+The stage is under the corpus's work directory; its files are the same
+bytes as dry run 2's. The zip (not committed): 624844 bytes, sha256 8fb54230ea8e35a3c59206a5e4f424bab739b441f97d11f5a1e50aaf72bc638d.
+
+The parse-only check of the opener (ruling E 2), made once before the
+run on the Windows host's PowerShell parser: 0 errors; its control 3.
+parse-check.txt sha256 48dec7542308628e9615b15fa23eda882be04771038995cb08becb01862f358f.
+
+The README carries D 7, D 9's counts (duplicate 6, format 9, loop 34,
+other 70) and D 10's list (174 cells in 59 items). The stage's .tsv
+tables are kept as .txt. Workbooks and the zip stay out.
+
+The independent check is independent-check-1.md, sha256
+896c410e92875808d2426da65288cadf49cbb4ba383a31a9aecff287caa48ac2. Its two defects (the
+commit table's role column, the file not yet in the diff) are mended.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# ab76df2 message: no non-ASCII byte: as-expected
+# ab76df2 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# ab76df2 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' ab76df23b699c0405d0ea604e62a1b084e582677
+# ab76df2 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 01d08930bc1b623cccb4169716fd5d9bd49fd496
+M11 part 6 P3: commit planning docs (0066 ruling E, P2 verification, P3 steps, ruling F; ROADMAP)
+
+Planning's ruling F on round 1 of the Excel check, with the P2
+verification and the P3 steps, as planning's message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 afbd524da29ebb870ed3f1cb2847e296db1d372b00a915df64f7ec5398a52028
+ROADMAP.md sha256 6e2a753a8cf19fa7fd409e879e0cf737248fa46741d63b120f124ffcaf0192c2
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 01d0893 message: no non-ASCII byte: as-expected
+# 01d0893 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 01d0893 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 01d08930bc1b623cccb4169716fd5d9bd49fd496
+# 01d0893 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 1e85fa0901ce9570cc972cbc5bb369d4a64e0c0d
+M11 part 6 P3 record: round 1 as it came back, the comparison, run log, check
+
+The logged run of driver a199c2de at 01d0893 (planning's ruling F and
+P3 brief): 134 as expected, 0 not, 0 FINDING, exit 0. run.log sha256
+e29641e13e9055869c366db81e80c2b479db86942d9f572307f6aa27c7370578.
+No cargo command ran.
+
+The seven files brought back, byte for byte, each with ruling F's
+sha256; the comparison's rows file, mode set11 with read11, sha256
+9b7b0c4e7a2b056fb39a09c9109df7c72d1d7420020b8ff2ff290d63a0c1255b.
+excel11 gate 653, read11 gate 0, each figure as planning's. Round 1
+does not pass; the record excel-check-m11 is assembled after round 2.
+
+The independent check is independent-check-1.md, sha256
+b4e7cfceef462f740888b9b5f327b6fa219fafbf600ccf67829160772f6b5027. Its
+points (a), (b) and (d) are mended before this commit, as its header
+says.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 1e85fa0 message: no non-ASCII byte: as-expected
+# 1e85fa0 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 1e85fa0 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 1e85fa0901ce9570cc972cbc5bb369d4a64e0c0d
+# 1e85fa0 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 02f701fffd8e2e9f476d48e762fba9fa834e36d4
+M11 part 6 P3a: commit planning docs (0066 P3 verification, ruling G; ROADMAP)
+
+Planning's verification of P3 and ruling G for P3a, as planning's
+message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 bc62c48a6f8ad5668f5540f055d61771eb9b84c30acbf8b3f408f60736c8658b
+ROADMAP.md sha256 271ff59c184b980c65a00184ea3038047c982591b6f0bdd9f157aa611e8e88ee
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 02f701f message: no non-ASCII byte: as-expected
+# 02f701f message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 02f701f message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 02f701fffd8e2e9f476d48e762fba9fa834e36d4
+# 02f701f tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 61f707d1fadb770ce072eb2bedf80d13c441408b
+M11 part 6 P3a: PMT with numerator and denominator divided by the growth (0066 G 2)
+
+Above a rate of -1, PMT is worked out from exp_m1(-periods * ln_1p(rate)),
+the shrink less 1. A test holds Excel's two values of round 1 (R84p001
+pre and post) bit for bit; it passes on the host and on
+i686-unknown-linux-musl. Not claimed exact beyond the cases Excel read.
+
+calc-survey's control 3 holds the payment emend-calc computes, so its
+fixture is written again by its own mode: B4 and the 65 cells that
+follow it on each of two sheets change in their last digits. The
+harness test's expected line for B4 follows.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 61f707d message: no non-ASCII byte: as-expected
+# 61f707d message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 61f707d message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 61f707d1fadb770ce072eb2bedf80d13c441408b
+# 61f707d tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B ed5f7212f7b6b28ffcedc60ba1a6f0075785b613
+M11 part 6 P3a: the PMT test's two doubles by their shortest text (0066 G 2)
+
+61f707d wrote Excel's two values with 17 digits; clippy's
+excessive_precision lint rejects them. The same doubles by their
+shortest text; the test still compares bits.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# ed5f721 message: no non-ASCII byte: as-expected
+# ed5f721 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# ed5f721 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' ed5f7212f7b6b28ffcedc60ba1a6f0075785b613
+# ed5f721 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 2de74d6a2b6f2164dbf8ede428ce5f689e1dcaaa
+M11 part 6 P3a: a merged range is read as any other area (0066 G 3)
+
+The top-left rule of specs/0063 ruling O 2 is removed by the
+maintainer's decision: ordinary implicit intersection applies. The
+callers' merged-range question goes with it (the Cells method, the
+recalculation's reading of mergeCell, calc-survey's answers); the
+survey's diagnostic count of merged ranges stays.
+
+The tests: R41a and R41b give #VALUE!, R41c is unchanged; calc-survey's
+caller test now counts A1:B2*7 at (9, 9) as not agreeing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 2de74d6 message: no non-ASCII byte: as-expected
+# 2de74d6 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 2de74d6 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 2de74d6a2b6f2164dbf8ede428ce5f689e1dcaaa
+# 2de74d6 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B c3f54df998f814cd75bde242000ced57daacc575
+M11 part 6 P3a: a name inside a name's text is looked up in its holder's scope (0066 G 4)
+
+A name with no qualifier inside a workbook name's text is looked up
+among the workbook's names alone; inside a sheet's name's text, from
+that sheet (its names, then the workbook's). The caller answers two
+new questions, each with a default of None: a workbook name's text
+(Cells::workbook_name) and whether a name is its sheet's
+(Cells::name_is_the_sheets). When the second is not known, such a name
+is refused as name. The graph's Book trait carries both, and the graph
+walks names by the same entries.
+
+The names' keys carry the scope; a workbook name found from a sheet is
+the same entry when a workbook name's text names it.
+
+The tests hold round 1's #NAME? (R71a, R71b), a workbook name inside a
+workbook name, and the sheet half as the design note proposes; the test
+grid gains a named calling sheet. calc-survey's callers answer both.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# c3f54df message: no non-ASCII byte: as-expected
+# c3f54df message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# c3f54df message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' c3f54df998f814cd75bde242000ced57daacc575
+# c3f54df tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B bf995f53d85a8512d1e875be02c920bb34b40f86
+M11 part 6 P3a: an area reduced inside a name's text is refused as name_area (0066 G 5)
+
+Inside a defined name's text, an area of more than one cell that an
+operator or a function's one-value place would reduce to one value is
+refused under a new counted class, name_area (Class::NameArea, the
+seventeenth key). Excel reads such a text as an array and gave its
+first value (R72) where emend gave the calling row's.
+
+An area made inside a name's text is marked; the mark is cleared when
+the name's value leaves its text, unless that name is itself written
+inside another name's text. A name whose whole text is a reference so
+keeps its present reading: implicit intersection outside the text.
+Whole readings (SUM and the like) and one-cell areas are unchanged.
+
+The tests: R72's =Dbl refused, never 4; a name over such a name, a
+prefix, IF's condition and ABS refused; SUM, INDEX to one cell and a
+whole-reference name read, from inside and outside the area's rows.
+The one-list tests hold 17 keys. The limit is stated in the module
+documentation of eval and eval::names.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# bf995f5 message: no non-ASCII byte: as-expected
+# bf995f5 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# bf995f5 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' bf995f53d85a8512d1e875be02c920bb34b40f86
+# bf995f5 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B f53c09abf379cf20f63310a445dc7fd6847c9150
+M11 part 6 P3a: round 2's set, the probe workbooks and the new probes (0066 G 6, G 7)
+
+The generator takes the ten sheets of round 1 whose formulas Excel
+removed on repair out of functions.xlsx and rules.xlsx, and writes each
+of their 137 cases in a probe workbook of its own (group probe), one
+sheet named as its sheet was, holding that sheet's inputs. A test
+grid's error cell, a case of its own, is carried into the sheet's other
+probes as an input formula, written with the error it gives and not
+fed, so that no probe reads another case's formula.
+
+The new probes, each in group probe: R41 the corpus's shape in fiction
+(a formula outside a merged range's rows and columns naming exactly
+it, on its own sheet and on another); R71 a sheet's name inside a
+sheet's name's text, from its sheet and from another; R72 a name whose
+whole text is a reference, from inside and outside the area's rows;
+R85 A-B at three magnitudes and eight steps of units in the last
+place, inputs written as exact doubles, and six places of one unit;
+R66 and R67 the long form and the whole row from outside the columns,
+from below the table and from another sheet, and inside a third
+column the short form and the long, each in a workbook of its own.
+The rule sentences of R41, R71 and R72 follow G 3 to G 5.
+
+The generator prints each count. The tests: no probe reads a cell that
+holds another case's formula, by what emend-calc reads and what the
+text names, with a planted control; R85's inputs read back from the
+built workbook bit for bit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# f53c09a message: no non-ASCII byte: as-expected
+# f53c09a message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# f53c09a message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' f53c09abf379cf20f63310a445dc7fd6847c9150
+# f53c09a tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 6d5618a083526c8551b82252f25b4b054ef35ad4
+M11 part 6 P3a: the opener's repair retry and the comparison's new classes (0066 G 8)
+
+The opener (read11 and excel11): when a file does not open, it keeps the
+message, sets DisplayAlerts off and opens the file once more with
+CorruptLoad 1 (xlRepairFile, Workbooks.Open's 15th argument), then sets
+DisplayAlerts back. A file the retry opens is read as any other, each
+of its lines carrying "repaired; first: " and the first message; one it
+does not open writes open-error with both messages. Not run here: the
+parse check on the Windows host is made once, later, by ruling G 8.
+
+The comparison: both set11 modes take --edits. set11 classes, apart and
+gating nothing: created (an Excel pre row, empty, of a cell an f edit
+sets, with no pre row from emend); refused for a cycle cell emend
+refused or left stale where Excel holds the sentinel, in group cycle
+alone; repaired (a row whose message begins "repaired"); and in group
+probe not_loaded (repaired with the formula removed, or not opened even
+with repair), a probe that kept its formula being classed by value.
+
+set11-controls plants ten controls more (9 to 18), one for each rule
+and for the cases each rule leaves as they were. The comparison's test
+gains a fictional row for each new class and holds eighteen controls.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 6d5618a message: no non-ASCII byte: as-expected
+# 6d5618a message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 6d5618a message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 6d5618a083526c8551b82252f25b4b054ef35ad4
+# 6d5618a tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B eddd84b784a423df6c1dc81fd3cb37dc52f4c6ee
+M11 part 6 P3a: calc-survey's cell sink, for the corpus measure (0066 G 10)
+
+With the environment variable CALC_SURVEY_CELLS naming a file,
+--compare and --whole append one line per cell they count: mode,
+workbook id, set, the sheet's name as a hash, row, column, outcome and
+the listed functions the cell calls. Two runs of the tool, at two
+commits, can then be joined cell by cell, so that the logged run prints
+by count what rulings G 2 to G 5 changed. Nothing more is printed, and
+the file is the caller's, kept outside any record.
+
+The commit touches calc-survey's main.rs, the count of one cell in
+compare.rs and in whole.rs, and the new module cells.rs, so that it
+applies as one patch to the tree before P3a's code. The test: a line
+holds eight fields and no sheet's name.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# eddd84b message: no non-ASCII byte: as-expected
+# eddd84b message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# eddd84b message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' eddd84b784a423df6c1dc81fd3cb37dc52f4c6ee
+# eddd84b tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B dd9cb97ba4a437d09838e1c0fda4968bfa2f740f
+M11 part 6 P3a: the cell sink hashes a sheet's name by FNV-1a (0066 G 10)
+
+The sink's sheet field is now the 64-bit FNV-1a hash of the sheet's
+name in lower case, a hash a reader of the corpus can compute too, so
+that the logged run's helper can find a cell that changed and say
+whether its formula is exactly a merged range (the three cells of
+G 3), printing counts alone. The test holds FNV-1a's published values
+for the empty input and "a".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# dd9cb97 message: no non-ASCII byte: as-expected
+# dd9cb97 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# dd9cb97 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' dd9cb97ba4a437d09838e1c0fda4968bfa2f740f
+# dd9cb97 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 7dd00e11950daf68e3d9c6a63476925cbdc89f14
+M11 part 6 P3a record: run log, drivers, two dry runs, parse check, stage tables, check
+
+The logged run of driver 5c23c033 at dd9cb97 (planning's ruling H 2):
+210 as expected, 0 not, 0 FINDING, exit 0. run.log sha256
+b352c2f7b1afd03da9de6a2d24306ee688d218b6256f09ff286a79e681df2635.
+Dry run 1 failed one check, the driver's own (a time line read as a
+hash); the fix is the one line by which drivers d0bddfa1 and 5c23c033
+differ (H 1). Dry run 2 ended clean.
+
+The stage is under the corpus's work directory; its files are the same
+bytes as dry run 2's. The zip (not committed): 1352822 bytes, sha256
+6617b70b7dcb5c4429975f2fda6b811792fd72c5bc456a608f6393b3dcf3a505.
+
+The parse-only check of the opener (G 8), made once before the run on
+the Windows host's PowerShell parser: 0 errors; its control 3.
+parse-check.txt sha256 989f073e171c0fd782356d9533ed9a34fa576abef76a22f72e86af779ee4638b.
+
+The corpus measure (G 10): 3 cells per mode agreed and now differ, each
+exactly a merged range (G 3); 2 per mode newly refused as name_area;
+0 differed and now agree.
+
+The independent check is independent-check-1.md, sha256
+d5752d0efd43417925039d48b873e93fbc06640c1d66ef5de722ab567a27fa65. Its one
+wording point (the design note's row) is mended.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 7dd00e1 message: no non-ASCII byte: as-expected
+# 7dd00e1 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 7dd00e1 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 7dd00e11950daf68e3d9c6a63476925cbdc89f14
+# 7dd00e1 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 290264eb30d2a676910d920aa551e0247357203e
+M11 part 6 P3b: commit planning docs (0066 ruling H, P3a verification, ruling I; ROADMAP)
+
+Planning's ruling H, verification of P3a and ruling I for P3b, as
+planning's message gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 184966e1732a415f91e8ab3e9541995ea131979c5fa1c951361cc856cb192a6a
+ROADMAP.md sha256 fc2d011bc90b95f6b872e5f2ea976a31a6c8bd14e1de543c73d412af720cd9b7
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 290264e message: no non-ASCII byte: as-expected
+# 290264e message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 290264e message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 290264eb30d2a676910d920aa551e0247357203e
+# 290264e tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 0959c41f0e1749e64e5c23f3357cff61fa7c51b2
+M11 part 6 P3b: commit planning docs (0066 ruling J)
+
+Planning's ruling J on P3b's design note, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 50d2c0a1d2009f048c4270b745b06ff1bc1ae8dc2cae2ab0b761c0ef817d7f87
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 0959c41 message: no non-ASCII byte: as-expected
+# 0959c41 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 0959c41 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 0959c41f0e1749e64e5c23f3357cff61fa7c51b2
+# 0959c41 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 1ccd475f852bc0b8e4043e627db65ba5b431b0d8
+M11 part 6 P3b: an outermost sum or difference near 0 is 0 (0066 J 1 to J 3)
+
+Where a formula's outermost operation is + or - and the result's
+magnitude is at most 4 times 2^-52 times the larger operand, the
+result is 0; the same for SUM outermost with exactly two arguments
+that are each one number. An outermost = of two numbers that near is
+TRUE and <> its negation; the order operators are unchanged. A test
+holds round 2's values: R85a to R85n, the R85p probe at three
+magnitudes and eight steps, the six places, R84p145 before and after
+the edit, R87k and R87l.
+
+calc-survey's control 3 holds emend-calc's values, so its fixture is
+written again by its own mode: thirteen cells near 0 on Sheet3 and E41
+of Sheet1 and Sheet2 now hold 0. The harness test's counts follow.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 1ccd475 message: no non-ASCII byte: as-expected
+# 1ccd475 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 1ccd475 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 1ccd475f852bc0b8e4043e627db65ba5b431b0d8
+# 1ccd475 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B a632d1e28c683c0d215c7179286664d8105b1a46
+M11 part 6 P3b: MOD, a negative number's odd root, 1E15 as text (0066 J 4, J 5, J 7)
+
+MOD gives #NUM! from a quotient of magnitude 1E15/7, the point round 2
+read, and 0 where the result would be the divisor itself (F05t012,
+F05t013, F05t014, R2a). A negative number to a power whose reciprocal
+is an odd whole number is -exp(power * ln(-number)), as Excel gave
+(-8)^(1/3) (R86c); other fractional powers of a negative number stay
+#NUM!. A number is written in fixed notation up to decimal exponent
+15, so "x"&1E15 is x and sixteen digits (R87b). Each module's text
+states the boundary that round 2 did not read.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# a632d1e message: no non-ASCII byte: as-expected
+# a632d1e message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# a632d1e message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' a632d1e28c683c0d215c7179286664d8105b1a46
+# a632d1e tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 7f807e211388571db8d2f3716765765ee8e8109f
+M11 part 6 P3b: LEFT by characters, UPPER keeps the sharp s, a long join is cut (0066 J 7, J 10)
+
+LEFT counts a character outside the basic plane as one, while LEN
+still counts its two code units, as Excel gave them (F23t012,
+F23t013, R51a). UPPER keeps a character whose upper case is more than
+one character (F25a, F25t002). A text made by & past 32767 UTF-16
+code units is cut to the first 32767, a character the cut would split
+dropped whole (R87m); the split case is unread. Text choice 1 is
+withdrawn.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 7f807e2 message: no non-ASCII byte: as-expected
+# 7f807e2 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 7f807e2 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 7f807e211388571db8d2f3716765765ee8e8109f
+# 7f807e2 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 778800b30b4060b1369b8e1c1339c839ed6c75f7
+M11 part 6 P3b: an empty value given as an argument is 0; LARGE reads k first (0066 J 6, J 7)
+
+An empty value given as an argument and not as a cell of an area, as
+IFERROR gives for an empty cell, is the number 0 to the aggregates'
+number reader, a value to COUNTA and FALSE to AND (F07t005, F10t002,
+R3e, R14c). IFERROR is unchanged, so its empty value is still the
+empty text in & (R7b). SUM, MIN and MAX share the reader and are
+stated unread. LARGE reads k before the array, so k's error comes
+first (F11t013), and a k below 1 is #NUM! before it is rounded up
+(F11t010).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 778800b message: no non-ASCII byte: as-expected
+# 778800b message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 778800b message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 778800b30b4060b1369b8e1c1339c839ed6c75f7
+# 778800b tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B fa963ec74f8e0a46ca4482269a34c8bb42cc083f
+M11 part 6 P3b: criteria read a text cell as a date for =, never for <>; a sum area is cut at the edge (0066 J 7, J 8)
+
+A number criterion compared by = matches a text cell that reads as the
+number or, reading as none, as a date whose serial it is (F14t045,
+F14t046, F14t050); a text the date reader does not read but Excel may
+read as a date refuses the cell as date_text_not_read at the
+function's name. A <> number criterion matches every text cell, one
+that reads as the number included (F14t013, F14t042). A SUMIF or
+AVERAGEIF sum area that would leave the sheet is cut at its edge, the
+cells past it summing nothing (R28b). Read for COUNTIF and SUMIF; the
+functions that share the rules are stated unread.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# fa963ec message: no non-ASCII byte: as-expected
+# fa963ec message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# fa963ec message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' fa963ec74f8e0a46ca4482269a34c8bb42cc083f
+# fa963ec tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 25900507650731228e583c991c4bca3240adede2
+M11 part 6 P3b: date functions take a boolean as #VALUE!, February 1900 as 28 days, DATE's month down (0066 J 7)
+
+EDATE, EOMONTH and NETWORKDAYS give #VALUE! for a boolean, written or
+from a cell, a holiday given as one value included (F19t017 to
+F19t020, F20t011 to F20t015, F21t004 to F21t007, F21t030, R47a, R47b).
+EDATE and EOMONTH take February 1900 as 28 days long and serial 0 as
+day 0 of January 1900 (F19t021, F20t009, R45a, F20t010). DATE takes
+its month down to the whole number below it (R43a). Choices 3 to 5
+are withdrawn and choice 1 rewritten; the cases round 2 did not read
+are stated so.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 2590050 message: no non-ASCII byte: as-expected
+# 2590050 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 2590050 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 25900507650731228e583c991c4bca3240adede2
+# 2590050 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b3f3bc8ae7979ab9c77580a5df24ce87171a97a3
+M11 part 6 P3b: PMT at a rate of -1 or below, SLOPE with an empty argument, INDEX of two dimensions with one number (0066 J 7)
+
+PMT with a rate of -1 or below is #NUM! (F27t015, F27t017, R56b).
+SLOPE with an argument written empty is #VALUE! before the shapes are
+compared (R58b). INDEX of a reference of more than one row and more
+than one column with the column not given is #REF! (R35a); an array
+constant keeps the row it names, unread. The boundaries round 2 did
+not read are stated in each module's text.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b3f3bc8 message: no non-ASCII byte: as-expected
+# b3f3bc8 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b3f3bc8 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b3f3bc8ae7979ab9c77580a5df24ce87171a97a3
+# b3f3bc8 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 3458eec22a49273c04ad6b4756deb916027d50a2
+M11 part 6 P3b: arithmetic reads a number in parentheses or after $ (0066 J 9)
+
+A reader for arithmetic and a function's number argument,
+text_to_number_in_arithmetic, takes a number in parentheses as its
+negative and a number after $ as itself, as an English (United States)
+Excel gave "(1)"+0 and "$1"+0 (R87g, R87h). Criteria keep
+text_to_number as it was; these forms there, and the other forms of
+currency and sign, are stated unread.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 3458eec message: no non-ASCII byte: as-expected
+# 3458eec message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 3458eec message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 3458eec22a49273c04ad6b4756deb916027d50a2
+# 3458eec tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B a13366e1281f0fd927fa2abd080b5ae14e51851e
+M11 part 6 P3b: a name inside any name's text is a workbook name (0066 J 11)
+
+Inside a sheet's name's text, as inside a workbook name's, a name with
+no qualifier is looked up among the workbook's names alone, as Excel
+gave #NAME? for R71c and R71d. Cells::name_is_the_sheets and the
+refusal it fed are removed, with their callers in the graph, the
+recalculation, calc-survey and the excel-set tests;
+Cells::workbook_name stays. A workbook name reached from a cell and
+from a name's text are now two entries; the cycle test reads the
+formula's own name by its refusal.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# a13366e message: no non-ASCII byte: as-expected
+# a13366e message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# a13366e message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' a13366e1281f0fd927fa2abd080b5ae14e51851e
+# a13366e tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B ab86310027cd05a442c309d6623b60e01cf33d9f
+M11 part 6 P3b: this row's short form stored in a file is #REF!; this row from any sheet (0066 J 12)
+
+A structured reference stored with @ (Sales[@], Sales[@Qty]) gives
+#REF!, as Excel loaded R66a, R67a and R66e; a file stores this row as
+[#This Row]. This row is the calling cell's row on any sheet, as Excel
+gave R67b. The module's text carries the new wording; specs/0065 is
+not edited. The tests that used the short form for this row now use
+the long form, and the short form's own tests give #REF!.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# ab86310 message: no non-ASCII byte: as-expected
+# ab86310 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# ab86310 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' ab86310027cd05a442c309d6623b60e01cf33d9f
+# ab86310 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b0a48f4b68304c473c12160fb66ef9a64be4b01f
+M11 part 6 P3b: a cached text with white space at either end takes xml:space="preserve" (0066 J 13)
+
+With the feature cache, the writer puts xml:space="preserve" on <v>
+for a cached text whose first or last character is a space, a tab, a
+line feed or a carriage return, the test a comment's <t> already uses.
+This is Excel's own form for a cached text with a space at either end;
+a tab was not read back by Excel. A test holds that the reader gives
+the same text with and without the attribute. The core's size is
+measured in the logged run with the feature off and on.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b0a48f4 message: no non-ASCII byte: as-expected
+# b0a48f4 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b0a48f4 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b0a48f4b68304c473c12160fb66ef9a64be4b01f
+# b0a48f4 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B a3e037f22f021b8d8aaae50126aa306fb8cc0074
+M11 part 6 P3b record: run log, drivers, dry run, comparison rows, check
+
+The record of P3b (specs/0066 rulings I and J; planning's rulings K and
+L, quoted verbatim in the README). The logged run at b0a48f4, its
+driver and helpers, the dry run and its driver, the comparison's rows
+file, the design note, and the independent check.
+
+records/logs/m11p6-p3b/run.log sha256 c0ebf3260224da7813dd70b15307e574be5e4b5ce8363acead13ca54dc232c46
+records/logs/m11p6-p3b/README.md sha256 b7dbef469fb0030d74dc4821373370f717936ee97982e1a6fa0e522f87b77787
+records/logs/m11p6-p3b/independent-check-1.md sha256 ed937dae578d855cba5e9fff5983d5f7b7b83250cca12e058a96fbe7298b06e6
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# a3e037f message: no non-ASCII byte: as-expected
+# a3e037f message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# a3e037f message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' a3e037f22f021b8d8aaae50126aa306fb8cc0074
+# a3e037f tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 873e176772ce1418acd574982244fa578e39aaf9
+M11 part 6 P3b: commit planning docs (0066 rulings K, L, M, P3b verification; ROADMAP)
+
+Planning's rulings K and L on P3b's runs, the P3b verification and
+ruling M on the independent check's points, as planning's message
+gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 65895959fbd42fd2a3978ff3796dec5f9a335d635727f410c67c999d2622d161
+ROADMAP.md sha256 fbb92d0dd8cbf2c7744b97f793fe771effb0a00751258aa4c8069a011b8fd0b6
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 873e176 message: no non-ASCII byte: as-expected
+# 873e176 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 873e176 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 873e176772ce1418acd574982244fa578e39aaf9
+# 873e176 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 0b94c94476c78120f69796709b2db3ea180e5986
+M11 part 6 P3b: commit planning docs (0066 ruling N)
+
+Planning's ruling N on the one Excel-check record of Milestone 11, as
+planning's message gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 e0f046d8e3894f40bb4bb3eab61ca21c05c6864a8678b0a10c71ea7315f2086b
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 0b94c94 message: no non-ASCII byte: as-expected
+# 0b94c94 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 0b94c94 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 0b94c94476c78120f69796709b2db3ea180e5986
+# 0b94c94 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 40c7fa90dad2544d9e45d0c712b0b2f3a3e5fb39
+M11 part 6 P3b: commit planning docs (0066 ruling N 6)
+
+Planning's ruling N 6, on the independent check of the Excel-check
+record, as planning's message gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 0aa49f9773536112821b6d52bf75986ad2b3e6b4bb4bae9add7a229109c1302f
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 40c7fa9 message: no non-ASCII byte: as-expected
+# 40c7fa9 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 40c7fa9 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 40c7fa90dad2544d9e45d0c712b0b2f3a3e5fb39
+# 40c7fa9 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 30f2861adb9abdc4af8462fcc3fd3ee80b220f5c
+M11 part 6 record: the Excel check of Milestone 11, round 2's returned files, checks
+
+The one Excel-check record of Milestone 11 (specs/0066 rulings I 13 and
+N), planning's text byte for byte; round 2's returned files under
+records/logs/m11p6-round2 with a README; the record's two independent
+checks, each answer verbatim under a short header.
+
+records/excel-check-m11-2026-12-16.md sha256 62fd7be250ebb26f59d0cd51295f702b1e32c0b7a4a5b3cc31c05aa2f51c6c31
+records/logs/m11p6-round2/README.md sha256 a51c53bed73d1b2cc3162cff8e60496100a21e41dde7ab4b1a13c9ec2b7b88fc
+records/excel-check-m11-2026-12-16-check-1.md sha256 c72eb96f62524c23c127228152432dc166e25e48e1ef0d0cbbf5690c1f396158
+records/excel-check-m11-2026-12-16-check-2.md sha256 95015cfc9975c03cfa86ec4b02174d1f611f989d2dd98dde7088b7f57c5b13d8
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 30f2861 message: no non-ASCII byte: as-expected
+# 30f2861 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 30f2861 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 30f2861adb9abdc4af8462fcc3fd3ee80b220f5c
+# 30f2861 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d41d5796421088eb4a8d1135058512ce3b9d53c1
+M11 part 6 P4: commit planning docs (0066 ruling O; ROADMAP)
+
+Planning's ruling O, the verification of the Excel-check record and
+P4's start, as planning's message gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 801489ace1ff6326b96c8daaae908ebf77606f2c37e08fcbf943fd4f7358e622
+ROADMAP.md sha256 7316acbb06e97680280016da22d085f0656d424fa9bef04088121072bf094cd5
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d41d579 message: no non-ASCII byte: as-expected
+# d41d579 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d41d579 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d41d5796421088eb4a8d1135058512ce3b9d53c1
+# d41d579 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B e16abaaf39f02b16d7c1bbb297abd6e232a30e0f
+M11 part 6 P4: commit planning docs (0066 ruling P)
+
+Planning's ruling P on P4's design note, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 561c9d9e3b8b19722b4ce04e9d01d95b736ad39ba1f1f101d75793b0a18c0dd6
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# e16abaa message: no non-ASCII byte: as-expected
+# e16abaa message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# e16abaa message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' e16abaaf39f02b16d7c1bbb297abd6e232a30e0f
+# e16abaa tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 6221dac068361abb70450afa0f28501a7a0015a1
+M11 part 6 P4: the module texts state what Excel did not read (0066 M 1 to M 3)
+
+eval.rs: Excel's result for the order operators, any other SUM and an
+operation not outermost was not read. value.rs: the rest of decimal
+exponent 15 is unread; the forms in parentheses and after `$` as a
+function's number argument given as text are unread. Comments only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 6221dac message: no non-ASCII byte: as-expected
+# 6221dac message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 6221dac message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 6221dac068361abb70450afa0f28501a7a0015a1
+# 6221dac tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d079ebee1c40e478a90390b5f0297c718ca3efc8
+M11 part 6 P4: emend's docs build with no feature (0066 P4, the crate documents)
+
+package.rs's module text linked `crate::cache::Cached`, which exists only
+with the feature `cache`, so `cargo doc -p emend` with warnings denied
+failed with no feature. The gate's doc step builds the workspace, whose
+features are unified, and did not see it (since f6e8245). The name is
+now plain text. Every single-feature build of emend's docs passes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d079ebe message: no non-ASCII byte: as-expected
+# d079ebe message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d079ebe message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d079ebee1c40e478a90390b5f0297c718ca3efc8
+# d079ebe tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b5205d06d85e535856d7f48568042a94d4add0c1
+M11 part 6 P4: emend-calc's five modules with no public item made private (0066 P 1)
+
+eval's aggregate, criteria, lookup, numeric and text hold no public
+item; they are private from 0.3.0, their module text kept where it is.
+The eight doc links into them from public items (eval.rs three,
+functions.rs five) become plain code text, so the docs build with
+warnings denied. No behaviour changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b5205d0 message: no non-ASCII byte: as-expected
+# b5205d0 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b5205d0 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b5205d06d85e535856d7f48568042a94d4add0c1
+# b5205d0 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B fe3abad9aa748081c9f0c1da028c16a1da2b3c91
+M11 part 6 P4: emend-calc states Rust 1.89, and the msrv check covers it (0066 A 11, T14)
+
+crates/emend-calc/Cargo.toml: rust-version "1.89" in its [package] table,
+no longer the workspace's pin. scripts/msrv.sh takes one or more crate
+manifests, by default emend's and emend-calc's, reads each one's name and
+rust-version, and runs the eight commands with -p <name>. The msrv
+workflow's comment names both crates; its install is unchanged. The
+gate's hygiene reads four versions (two manifests, the workflow, the
+README) and its controls refuse a moved README and a moved second
+manifest. The README's sentence names both crates.
+
+The trial with 1.89: both crates build and pass their tests on the host
+and on i686-unknown-linux-musl, with no feature and with every feature,
+and no construct of emend-calc needed a change.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# fe3abad message: no non-ASCII byte: as-expected
+# fe3abad message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# fe3abad message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' fe3abad9aa748081c9f0c1da028c16a1da2b3c91
+# fe3abad tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 99393a010d5250188202ab89f2bb34f397199f9a
+M11 part 6 P4: emend and emend-calc read 0.3.0; emend-calc's package fields, README and licences (0066 P4)
+
+emend reads 0.3.0. emend-calc reads 0.3.0, loses publish = false, and
+depends on emend by version 0.3.0 beside its path. It carries the
+package fields emend carries (description, readme, repository,
+keywords, categories, an include list), a README of its own, and the
+two licence files, copied from the repository's root as emend's are.
+Its README says the interface uses emend's types and that before 1.0
+a minor release of either crate may change it (ruling P 1). The lock
+agrees (cargo update --workspace --offline: the two versions alone).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 99393a0 message: no non-ASCII byte: as-expected
+# 99393a0 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 99393a0 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 99393a010d5250188202ab89f2bb34f397199f9a
+# 99393a0 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B e1f77d573962f212e3b770f6ba4b0bf069968333
+M11 part 6 P4: the example recalculate, packaged with emend-calc (0066 P 7)
+
+crates/emend-calc/examples/recalculate.rs opens a workbook, sets one cell
+to a number, recalculates the formulas it feeds with no date for TODAY,
+prints the counts written and kept and, when set, the flag, and writes
+the result. It is packaged (the include list), and emend-calc's README
+shows its function without the comment and the flag lines. Run on the
+fictional control recalc-control-1.xlsx with Sheet1 A1 set to 5, it
+wrote B1's formula A1*3 with the cached value 15.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# e1f77d5 message: no non-ASCII byte: as-expected
+# e1f77d5 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# e1f77d5 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' e1f77d573962f212e3b770f6ba4b0bf069968333
+# e1f77d5 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 27fb052b51e905a538b8ff33f932df3f65aad67f
+M11 part 6 P4: the README for 0.3.0 (0066 P4, rulings P 1, P 4 to P 7)
+
+A section "Recalculate formulas after an edit" with the example's
+function and the run command, what the call writes and keeps, the
+agreement sentence for the corpus's workbooks Excel wrote with its
+merged-range cells named, the Excel check of 0.3.0, and the sentence of
+ruling P 1 on emend's types. Install reads 0.3 and the MSRV sentence
+names both crates. Feature rows numfmt and cache; autofit turns on
+numfmt. A "Formula calculation" block in Limits (note D 1, 2, 3, 14).
+Two bullets in "What has been measured". Sources 10 and 11.
+
+The figures the release commit's run measures (ruling P 5, P 6) stand
+as markers @P4:<name>@ until that run: the dry run prints each value
+and the count of markers, and a commit after its stop writes them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 27fb052 message: no non-ASCII byte: as-expected
+# 27fb052 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 27fb052 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 27fb052b51e905a538b8ff33f932df3f65aad67f
+# 27fb052 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B f9a08606d78a3f4554651ec3f9f5758646475c86
+M11 part 6 P4: docs/calculation.md, the page on formula calculation (0066 P4, rulings P 1, P 3, P 4)
+
+What emend-calc does and how to add it; the call recalculate, what it
+records, writes, keeps and flags, and its errors; the 52 functions, each
+with what proves it (corpus or Excel check, with the item) and the five
+cases of those items Excel does not load; the limits of note D placed on
+this page (what keeps its cached value, what the write refuses or flags,
+the rules read in Excel with what was not read, the shapes Excel does not
+load, the other limits and the bounds); what was measured, with sources.
+The corpus figures of the release commit's run stand as markers
+@P4:<name>@ until that run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# f9a0860 message: no non-ASCII byte: as-expected
+# f9a0860 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# f9a0860 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' f9a08606d78a3f4554651ec3f9f5758646475c86
+# f9a0860 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B cee8f63147555cfcc7a339d44068a3ce052f58a5
+M11 part 6 P4: docs/measurements.md and docs/autofit.md for 0.3.0 (0066 P4, rulings P 5, P 6)
+
+measurements.md: the budget at the 0.3.0 manifest; the rows numfmt,
+autofit (again, as it turns on numfmt) and cache measured at the
+release commit, and which commit each row's record measured; emend-calc's
+two figures; the cache writer's 272 and 256 bytes; Milestone 11's
+Excel check under "Excel"; a section "Calculation" with the corpus
+comparison by producer at the release commit, the stated corpus limits
+with their counts, part 5's recalculation figures as measured at their
+commits, and part 6's comparison. autofit.md: it turns on numfmt, and
+the limit of the comma after the decimal point (note D 39).
+
+The release commit's figures stand as markers @P4:<name>@ until its run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# cee8f63 message: no non-ASCII byte: as-expected
+# cee8f63 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# cee8f63 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' cee8f63147555cfcc7a339d44068a3ce052f58a5
+# cee8f63 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b9096c65b1bdce85eb79a410e9931de38ce0fcea
+M11 part 6 P4: the crate documents of emend and emend-calc agree with the README (0066 P4, ruling P 1)
+
+emend's crate text names emend-calc and the features it uses, and lists
+the feature cache. emend-calc's crate text leads with recalculate, says
+where the 52 functions and their proof are listed, walks the modules in
+the order a formula meets them, and says the interface shows emend's
+types and may change in a minor release before 1.0. Comments only; the
+docs build with warnings denied, with every feature and with none.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b9096c6 message: no non-ASCII byte: as-expected
+# b9096c6 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b9096c6 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b9096c65b1bdce85eb79a410e9931de38ce0fcea
+# b9096c6 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 778547d53ea5c574715c2eea93dfd3f30fd0f11c
+M11 part 6 P4: the CHANGELOG's entries for 0.3.0, under Unreleased (0066 P4, ruling P 9)
+
+Under Changed, the two crates at 0.3.0 and the msrv check over both,
+and autofit turning on numfmt. Under Added, emend-calc, the features
+numfmt and cache, and the pages. Under Fixed, numfmt's rounding after
+scaling (T4), PMT (T9), and the docs build with no feature. Under
+Measured, the sizes at the release commit and the Excel check. The
+heading stays "Unreleased" until planning gives the date (ruling P 9);
+the sizes stand as markers @P4:<name>@ until the release commit's run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 778547d message: no non-ASCII byte: as-expected
+# 778547d message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 778547d message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 778547d53ea5c574715c2eea93dfd3f30fd0f11c
+# 778547d tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 4298adc08b9d2551bcc81b103fe7d96f8efa4f5b
+M11 part 6 P4: commit planning docs (0066 ruling Q)
+
+Planning's ruling Q on P4's first dry run, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 6e71bb3d7fe8d9cd444663834d78962750b96c8e48a5ca8f029a135281cc1c63
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 4298adc message: no non-ASCII byte: as-expected
+# 4298adc message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 4298adc message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 4298adc08b9d2551bcc81b103fe7d96f8efa4f5b
+# 4298adc tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B b32eab22c03d1bf278aee7e1b26076071e155e2a
+M11 part 6 P4: the example binds its two counts and prints them by name (0066 Q 2)
+
+The dry run's gate stopped at its formatting step: rustfmt split the
+example's one line that printed the counts written and kept. The
+example now binds the two counts and prints them by name, in the form
+ruling Q 2 gives, and both READMEs carry the same two lines.
+cargo fmt --check passes on the example's final form.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# b32eab2 message: no non-ASCII byte: as-expected
+# b32eab2 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# b32eab2 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' b32eab22c03d1bf278aee7e1b26076071e155e2a
+# b32eab2 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B c699aad6d2970797abffbaf27c0dd85c859c2446
+M11 part 6 P4: the texts give the refused cells and the formulas Excel does not load as the records do (0066 Q 3 to Q 6)
+
+Q 3: the README, docs/calculation.md and docs/measurements.md give
+the five figures of the workbooks Excel wrote, with a new marker for
+the cells refused, named as name_area.
+Q 4: "Formulas Excel does not load" says emend-calc gives thirteen of
+them an error value; =ABS(1,2) is refused (argument_count) and =#FOO!
+keeps its cached value, as P3b's rows R9x and R86ex give.
+Q 5: "left 85 differences" reads "left 85 compared values that
+differ", in the page and in docs/measurements.md.
+Q 6: the README says the example also prints the flag.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# c699aad message: no non-ASCII byte: as-expected
+# c699aad message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# c699aad message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' c699aad6d2970797abffbaf27c0dd85c859c2446
+# c699aad tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 9ea833d5b2cc0647b13ee7bfa18c36f8e5da8358
+M11 part 6 P4: commit planning docs (0066 ruling R)
+
+Planning's ruling R on P4's second dry run, as planning's message gives
+it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 7c0a2e6c24badd04eb61c5f8b10ff7d74c6ec8140466e05a27bb072ba5874a4d
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 9ea833d message: no non-ASCII byte: as-expected
+# 9ea833d message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 9ea833d message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 9ea833d5b2cc0647b13ee7bfa18c36f8e5da8358
+# 9ea833d tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56
+M11 part 6 P4: the texts carry the measured figures and the CHANGELOG its date (0066 R 1, R 2)
+
+The 40 figure markers of the README, docs/calculation.md,
+docs/measurements.md and the CHANGELOG are filled with the second
+dry run's figures, as ruling R 2 gives them. The CHANGELOG's
+heading reads 0.3.0 (2026-12-17), the maintainer's date (R 1). The
+one long line ruling Q 5 left in docs/calculation.md is rewrapped.
+No other line changes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 0c8cc0d message: no non-ASCII byte: as-expected
+# 0c8cc0d message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 0c8cc0d message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 0c8cc0dfeb9be3e033d45e8989b8f2d9557b7a56
+# 0c8cc0d tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 9f1970e95aa2a24e5dc25efe9e58d11fc1de16d0
+M11 part 6 P4 record: the logged run at 0c8cc0d, two dry runs, drivers, note, check
+
+The record the README, docs/calculation.md, docs/measurements.md and
+the CHANGELOG cite (records/logs/m11p6-p4/README.md): the logged run at
+0c8cc0d with 215 checks as expected, 0 not, 0 FINDING, exit 0; the two
+dry runs; the three drivers and their helpers; the P4 design note and
+its function table; the independent check, verbatim. No text is changed
+after the logged run; the check's points are for planning.
+
+records/logs/m11p6-p4/README.md sha256 459d2b1c0b5dd6e9f006ad06676b63e816539ffe9754d0e3ae19ecf5c194118d
+records/logs/m11p6-p4/design-note.md sha256 5a5765cfacd545af6e90b8b6fd8633903077f79124dbdff88cf9b583e8c5d84f
+records/logs/m11p6-p4/dry1-run.log sha256 a834afbe3cabc8eb1948da3bdab5ee3b06c1af626135d2d58805a5d0775934ca
+records/logs/m11p6-p4/dry2-run.log sha256 b72dce82708e162d11495c2e0c17ca78041dd7aa5b733f4f1db9343bbbeebd8e
+records/logs/m11p6-p4/fn-table.md sha256 48dc9185d9cd3295ba4e7db1a406080edd4f0acab50519f36073077a0ea363de
+records/logs/m11p6-p4/independent-check-1.md sha256 447d6ec7849fc839d51437e96128b360e260984aebe0f8d83ccaaa5166173f90
+records/logs/m11p6-p4/m11p6-p4-run-dry1.sh sha256 68f3518a66bf04940846352fa0e7f1cc2e2613cea01bebfe726f95aac2d74f63
+records/logs/m11p6-p4/m11p6-p4-run-dry2.sh sha256 48c9dc8143b95373da7a7d8d294a9dbee145604b5f6c943f5c790f43bd5c46b8
+records/logs/m11p6-p4/m11p6-p4-run.sh sha256 4a27326ad1e9da599d5a7e61be4badfca8b9ede6d759917a4b8bfd6cfb3794b6
+records/logs/m11p6-p4/run.log sha256 77620dd782e5f33bb9b05e30cd54dae5849961620e30fad551b515885515971d
+records/logs/m11p6-p4/texts-dry1.py sha256 b85579f81d5e691fbe13c7c3fc08e557ea4a0db0ef92e2316fca275eb4ba3bef
+records/logs/m11p6-p4/texts-dry2.py sha256 19e1826a81639a60d0249def858b5ec12d87a028da4526c78f1ecf6fc385198d
+records/logs/m11p6-p4/texts.py sha256 d72d95b430d4888b42505b5f31f36a09a70e011b101530a3195aaa9afd142b12
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 9f1970e message: no non-ASCII byte: as-expected
+# 9f1970e message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 9f1970e message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 9f1970e95aa2a24e5dc25efe9e58d11fc1de16d0
+# 9f1970e tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B 107fcf190bb5f4d968f5b26f208f0cd838a65084
+M11 part 6 P4: commit planning docs (0066 ruling S; ROADMAP)
+
+Planning's verification of P4 and ruling S, as planning's message
+gives them:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 30da0cb3bffd668e6973ce307ab77e2f4a0472a827127e916877719d25d167da
+ROADMAP.md sha256 d07a7ed061c0e81043a23eecb8b0231875adf26776d6e91475568163e70c3109
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# 107fcf1 message: no non-ASCII byte: as-expected
+# 107fcf1 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# 107fcf1 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' 107fcf190bb5f4d968f5b26f208f0cd838a65084
+# 107fcf1 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B d4af471e1799772aaf215ec2f09fdb3c0a97aadd
+M11 part 6 P4: the README cites its source 5 again and states the rounds' cases exactly (0066 S 1)
+
+The size sentence gains "At 0.2.0 it measured 456360 [5]." after its
+figure, so the README cites source 5 (records/logs/m10p5-p4/gate.log)
+again. "calculated 1045 generated cases in two rounds" reads
+"calculated generated cases in two rounds, 1045 in the second". The
+lines after each change are rewrapped.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# d4af471 message: no non-ASCII byte: as-expected
+# d4af471 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# d4af471 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' d4af471e1799772aaf215ec2f09fdb3c0a97aadd
+# d4af471 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+$ git log -1 --format=%B abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+M11 part 6 close-out: commit planning docs (0066 ruling T)
+
+Planning's ruling T on the close-out's pre dry run, as planning's
+message gives it:
+
+specs/0066-excel-check-and-release-0-3-0.md sha256 2b35ec118fed568b28aad8ee8a4d097aa70e3913955286a587fe23eae6d9c057
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+# abe0c19 message: no non-ASCII byte: as-expected
+# abe0c19 message: its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line (specs/0063 ruling P 1): as-expected
+# abe0c19 message: no U+2014: as-expected
+$ git grep -c -F $'\xe2\x80\x94' abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+# abe0c19 tree: git grep finds no U+2014 (exit 1, no output): as-expected
+# ## controls for the message and tree tests, over planted fixtures
+# the fixture ctl-nonascii was written as meant (not empty, bytes equal the format's): as-expected
+# control: the non-ASCII test counts 2 bytes in a planted message: as-expected
+# the fixture ctl-session was written as meant (not empty, bytes equal the format's): as-expected
+# control: the trailer test refuses a planted message with exactly one Co-Authored-By and one Claude-Session line: as-expected
+# the fixture ctl-twoco was written as meant (not empty, bytes equal the format's): as-expected
+# control: the trailer test refuses a planted message with exactly two Co-Authored-By lines: as-expected
+# the fixture ctl-clean was written as meant (not empty, bytes equal the format's): as-expected
+# control: the message tests pass a planted clean message and refuse an empty and a missing file: as-expected
+# the fixture ctl-good was written as meant (not empty, bytes equal the format's): as-expected
+# control: a message ending with the one Co-Authored-By line passes the trailer test: as-expected
+# control: a planted message with a body line that begins "word: " passes (specs/0063 ruling P 1): as-expected
+# control: a planted message with two trailers in its last paragraph fails (specs/0063 ruling P 1): as-expected
+# control: a planted message with a Claude-Session line in its body fails (specs/0063 ruling P 1): as-expected
+# control: a failing check in a subshell counts one no and leaves the script running (specs/0063 ruling P 2): as-expected
+# the fixture ctl-dashmsg was written as meant (not empty, bytes equal the format's): as-expected
+# control: the message test finds U+2014 in a planted message: as-expected
+# control: the no-U+2014 check refuses the same planted message (not empty): as-expected
+$ git init -q <run>/ctl-repo
+# the fixture ctl-dashfile was written as meant (not empty, bytes equal the format's): as-expected
+$ git -C <run>/ctl-repo add f.txt
+$ git -C <run>/ctl-repo -c user.name=control -c user.email=<CTL_EMAIL> commit -q -m control
+$ git -C <run>/ctl-repo rev-parse HEAD
+565cbbaa4afef4bd5306e63107feba54559c5acd
+# the planted commit's file is the fixture: as-expected
+$ git -C <run>/ctl-repo grep -c -F $'\xe2\x80\x94' HEAD
+HEAD:f.txt:1
+# control: the same tree test finds U+2014 in the planted commit (exit 0, one file): as-expected
+# ## no home path in any message of the range (specs/0063 ruling U 1)
+$ git log --format=%B 38bc04a..abe0c19 | grep -c -E '<HOMEPAT: the home, root and Users directories>'
+0
+# the first pattern finds 0 lines of the range's messages (grep -c 0, exit 1): as-expected
+$ git log --format=%B 38bc04a..abe0c19 | grep -c -E '<HOMEPAT2: the home, root and Users directories followed by a name character>'
+0
+# the second pattern (a real path) finds 0 lines of the range's messages (grep -c 0, exit 1): as-expected
+# the fixture ctl-home was written as meant (not empty, bytes equal the format's): as-expected
+# control: a planted real path counts exactly 1 line under each pattern: as-expected
+# the fixture ctl-home-quoted was written as meant (not empty, bytes equal the format's): as-expected
+# control: the planted quoted line counts 1 under the first pattern and 0 under the second: as-expected
+# ## the privacy scan over the range (identities, messages, paths and blobs)
+$ scripts/privacy.sh --range 38bc04a..abe0c19
+privacy: 65 commit(s), 3892 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the privacy scan exits 0: as-expected
+# it prints PASS privacy: as-expected
+# it scanned the range's 65 commits with 0 findings: as-expected
+# ## the CHANGELOG heading, the entries from 0.2.0 down, the manifests and the lock at abe0c19
+# the CHANGELOG's first heading: ## 0.3.0 (2026-12-17)
+# it is '## 0.3.0 (2026-12-17)' (ruling R 1): as-expected
+# control: the heading check refuses '## Unreleased': as-expected
+# control: the heading check refuses the day before, 2026-12-16: as-expected
+# control: the heading check refuses another version's heading: as-expected
+# control: the heading check refuses an empty heading: as-expected
+# control: the heading check passes a planted right heading: as-expected
+# the entries from '## 0.2.0 (' down are 38bc04a's, byte for byte, and not empty: as-expected
+# the fixture ctl-cl was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same reading of a planted file gives exactly its 0.2.0 entry: as-expected
+# crates/emend/Cargo.toml reads version 0.3.0: as-expected
+# crates/emend-calc/Cargo.toml reads version 0.3.0: as-expected
+# the lock reads emend 0.3.0 and emend-calc 0.3.0: as-expected
+# the fixture ctl-lock was written as meant (not empty, bytes equal the format's): as-expected
+# control: the lock reading of a planted 0.2.0 entry is refused: as-expected
+# ## the whole-history private content scan at v0.3.0 (its counts beside the last whole-history run's)
+$ scripts/privacy.sh --range v0.3.0
+privacy: 1277 commit(s), 5988 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the whole-history scan exits 0 and prints PASS privacy: as-expected
+# at v0.3.0: commits 1277, blobs 5988, findings 0; the last whole-history run (records/logs/m10p5-close/post.log line 1474, at v0.2.0): commits 1077, blobs 5103, findings 0
+# 0 findings over the whole history, its commits and blobs no fewer than the last run's: as-expected
+# its commits are no fewer than the last run's 1077 and this range's 65 (1142): as-expected
+# the fixture ctl-whole was written as meant (not empty, bytes equal the format's): as-expected
+# control: the count reading of a planted line gives exactly 12 34 5: as-expected
+# ## the local clock against GitHub's (specs/0059 ruling E), before the workflow runs are read
+# gh api -i /rate_limit, sample 1, exits 0: as-expected
+# sample 1's Date header was read (digits): as-expected
+# sample 1: local_before=1797469946.012614649 local_after=1797469946.535019022 github=1797470008 (Thu, 17 Dec 2026 01:13:28 GMT) github_minus_local_after=61.5
+# gh api -i /rate_limit, sample 2, exits 0: as-expected
+# sample 2's Date header was read (digits): as-expected
+# sample 2: local_before=1797469946.554579425 local_after=1797469947.024169691 github=1797470009 (Thu, 17 Dec 2026 01:13:29 GMT) github_minus_local_after=62.0
+# gh api -i /rate_limit, sample 3, exits 0: as-expected
+# sample 3's Date header was read (digits): as-expected
+# sample 3: local_before=1797469947.046172894 local_after=1797469947.502230958 github=1797470009 (Thu, 17 Dec 2026 01:13:29 GMT) github_minus_local_after=61.5
+# ## the two workflow runs of the pushed head
+$ gh run list --commit abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf --workflow ci --json databaseId,name,event,headSha,status,conclusion
+[{"conclusion":"success","databaseId":49946442076,"event":"push","headSha":"abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf","name":"ci","status":"completed"}]
+# gh run list for ci exits 0: as-expected
+# the reader len over list-ci exits 0: as-expected
+# it lists one run: as-expected
+# the reader id over list-ci exits 0: as-expected
+$ gh run view 49946442076 --json name,event,headSha,status,conclusion,jobs
+{"conclusion":"success","event":"push","headSha":"abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf","jobs":[{"completedAt":"2026-12-17T01:01:26Z","conclusion":"success","databaseId":153947260841,"name":"check","startedAt":"2026-12-17T00:59:12Z","status":"completed","steps":[{"conclusion":"success","name":"Set up job","number":1,"status":"completed"},{"conclusion":"success","name":"Check out","number":2,"status":"completed"},{"conclusion":"success","name":"Install the pinned toolchain","number":3,"status":"completed"},{"conclusion":"success","name":"Gate in CI mode","number":4,"status":"completed"},{"conclusion":"success","name":"Post Check out","number":8,"status":"completed"},{"conclusion":"success","name":"Complete job","number":9,"status":"completed"}],"url":"https://github.com/thekeoni1/emend/actions/runs/49946442076/job/153947260841"}],"name":"ci","status":"completed"}
+# gh run view 49946442076 exits 0: as-expected
+# the reader fields over view-ci exits 0: as-expected
+# ci run 49946442076: name ci, event push, headSha the pushed head, status completed: as-expected
+# the reader conclusion over view-ci exits 0: as-expected
+# ci run 49946442076: conclusion success: as-expected
+# the reader jobs over view-ci exits 0: as-expected
+# ci run 49946442076 jobs (name: status conclusion): check: completed success
+# the reader njobs over view-ci exits 0: as-expected
+# ci run 49946442076: it has at least one job: as-expected
+# the reader badjobs over view-ci exits 0: as-expected
+# ci run 49946442076: every job completed with success (count of others exactly 0): as-expected
+$ gh run list --commit abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf --workflow msrv --json databaseId,name,event,headSha,status,conclusion
+[{"conclusion":"success","databaseId":49946442083,"event":"push","headSha":"abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf","name":"msrv","status":"completed"}]
+# gh run list for msrv exits 0: as-expected
+# the reader len over list-msrv exits 0: as-expected
+# it lists one run: as-expected
+# the reader id over list-msrv exits 0: as-expected
+$ gh run view 49946442083 --json name,event,headSha,status,conclusion,jobs
+{"conclusion":"success","event":"push","headSha":"abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf","jobs":[{"completedAt":"2026-12-17T01:01:52Z","conclusion":"success","databaseId":153947261133,"name":"msrv","startedAt":"2026-12-17T00:59:12Z","status":"completed","steps":[{"conclusion":"success","name":"Set up job","number":1,"status":"completed"},{"conclusion":"success","name":"Check out","number":2,"status":"completed"},{"conclusion":"success","name":"Install the minimum toolchain","number":3,"status":"completed"},{"conclusion":"success","name":"Build and test with the minimum toolchain","number":4,"status":"completed"},{"conclusion":"success","name":"Post Check out","number":8,"status":"completed"},{"conclusion":"success","name":"Complete job","number":9,"status":"completed"}],"url":"https://github.com/thekeoni1/emend/actions/runs/49946442083/job/153947261133"}],"name":"msrv","status":"completed"}
+# gh run view 49946442083 exits 0: as-expected
+# the reader fields over view-msrv exits 0: as-expected
+# msrv run 49946442083: name msrv, event push, headSha the pushed head, status completed: as-expected
+# the reader conclusion over view-msrv exits 0: as-expected
+# msrv run 49946442083: conclusion success: as-expected
+# the reader jobs over view-msrv exits 0: as-expected
+# msrv run 49946442083 jobs (name: status conclusion): msrv: completed success
+# the reader njobs over view-msrv exits 0: as-expected
+# msrv run 49946442083: it has at least one job: as-expected
+# the reader badjobs over view-msrv exits 0: as-expected
+# msrv run 49946442083: every job completed with success (count of others exactly 0): as-expected
+# the fixture ctl-view.json was written as meant (not empty, bytes equal the format's): as-expected
+# the reader conclusion over ctl-view.json exits 0: as-expected
+# control: the conclusion reader reads the planted failure as exactly failure: as-expected
+# the reader badjobs over ctl-view.json exits 0: as-expected
+# control: the job reader counts exactly 1 job of the planted fixture not completed with success: as-expected
+# control: the id reader exits non-zero on a planted empty run list, prints nothing, and says why on stderr: as-expected
+# ## the tool guard
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# control: this mode's tool list is not empty (21 tools) and the guard passes it: as-expected
+# ## the run's outputs hold no warning that a command substitution dropped a NUL byte (specs/0054 ruling F 1)
+$ grep -r -l -F '<the warning: "ignored null" and " byte", joined>' <run> --exclude-dir=arch (the extracted archive holds the repository's records, which quote it)
+# no output file of the run holds the warning, this log so far included (grep exit 1, no line): as-expected
+# the fixture warn.txt was written as meant (not empty, bytes equal the format's): as-expected
+# control: the same grep over a planted directory finds the planted warning: as-expected
+# ## this log so far, under the two home-path patterns (specs/0063 rulings U 2 and W 6)
+# the first pattern finds 0 line(s) of this log so far
+# the first pattern finds 0 lines of this log so far: as-expected
+# the second pattern (a real path) finds 0 lines of this log so far: as-expected
+# ## summary
+# checks and controls as expected: 380
+# checks and controls not as expected: 0
+# FINDING lines: 0
+# run ended 2026-12-17T01:12:32Z
+# post log checks all as expected: yes
+# script exit status: 0
+# home paths in the whole log above (the home directory followed by /; the first pattern; the second): 0; 0; 0
