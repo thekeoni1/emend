@@ -127,6 +127,7 @@ pub mod area;
 mod criteria;
 pub mod dates;
 pub mod functions;
+mod information;
 mod lookup;
 pub mod names;
 mod numeric;

@@ -35,8 +35,8 @@ fn g(text: &str) -> String {
 #[test]
 fn the_functions_are_found_in_any_case_with_their_limits() {
     // P2's twelve, P3's fourteen and P4's seven; part 4 P1's ten and P2's
-    // nine.
-    assert_eq!(FUNCTIONS.len(), 52);
+    // nine; specs/0068 P1's eleven of logic and information.
+    assert_eq!(FUNCTIONS.len(), 63);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
@@ -306,4 +306,30 @@ fn the_value_of_each_function_against_its_own_rule() {
     for (text, want) in cases {
         assert_eq!(ev(text), want, "{text:?}");
     }
+}
+
+#[test]
+fn or_over_values_written_as_arguments() {
+    assert_eq!(ev("OR(FALSE,1)"), "TRUE");
+    assert_eq!(ev("OR(FALSE,0)"), "FALSE");
+    assert_eq!(ev("OR(\"true\",FALSE)"), "TRUE");
+    assert_eq!(ev("OR(\"x\",TRUE)"), V);
+    // The first error is the result, even after a TRUE.
+    assert_eq!(ev("OR(TRUE,#N/A,#DIV/0!)"), NA);
+    // A missing argument is FALSE, as AND's.
+    assert_eq!(ev("OR(FALSE,)"), "FALSE");
+    assert_eq!(ev("OR(TRUE,)"), "TRUE");
+}
+
+#[test]
+fn or_over_areas_skips_texts_and_empty_cells() {
+    // A1:A4 = 1, "x", TRUE, empty; A6 = 0.
+    assert_eq!(g("OR(A1:A4)"), "TRUE");
+    assert_eq!(g("OR(A6,FALSE)"), "FALSE");
+    // B1 holds the text "TRUE": skipped in an area, so no logical is read.
+    assert_eq!(g("OR(B1)"), V);
+    assert_eq!(g("OR(A2,A4)"), V);
+    assert_eq!(g("OR(A1:A6)"), "#DIV/0!");
+    // An empty value a function gives is FALSE (as AND's, ruling J 6).
+    assert_eq!(g("OR(IFERROR(A4,0))"), "FALSE");
 }

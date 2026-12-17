@@ -1,0 +1,178 @@
+//! Tests of the ten functions of information (`specs/0068`, "Logic,
+//! information, counting and statistics (P1)", and ruling A): each
+//! function over each kind of value, by reference and written, and each
+//! rule the module documents as chosen. No corpus is read.
+
+use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
+use crate::eval::{Class, Value};
+use crate::value::ErrorValue;
+
+/// A1:A7 = 1, "x", TRUE, empty, #DIV/0!, "", #N/A; B1 = "4", B2 = -3.7,
+/// B3 = "2020-01-15"; the formula at `own` if given.
+fn grid(own: Option<(u32, u32)>) -> Grid {
+    Grid {
+        own,
+        ..Grid::default()
+    }
+    .with("", 1, 1, Value::Number(1.0))
+    .with("", 2, 1, Value::Text("x".into()))
+    .with("", 3, 1, Value::Boolean(true))
+    .with("", 5, 1, Value::Error(ErrorValue::Div0))
+    .with("", 6, 1, Value::Text(String::new()))
+    .with("", 7, 1, Value::Error(ErrorValue::NA))
+    .with("", 1, 2, Value::Text("4".into()))
+    .with("", 2, 2, Value::Number(-3.7))
+    .with("", 3, 2, Value::Text("2020-01-15".into()))
+}
+
+fn on(own: Option<(u32, u32)>, text: &str) -> String {
+    match eval_in(&mut grid(own), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+fn g(text: &str) -> String {
+    on(None, text)
+}
+
+/// Each of the seven tests over A1 to A7, in order.
+fn row(f: &str) -> Vec<String> {
+    (1..=7).map(|r| g(&format!("{f}(A{r})"))).collect()
+}
+
+#[test]
+fn the_seven_tests_over_each_kind_of_cell() {
+    // 1, "x", TRUE, empty, #DIV/0!, "", #N/A.
+    let (y, n) = ("TRUE", "FALSE");
+    assert_eq!(row("ISBLANK"), [n, n, n, y, n, n, n]);
+    assert_eq!(row("ISTEXT"), [n, y, n, n, n, y, n]);
+    assert_eq!(row("ISNONTEXT"), [y, n, y, y, y, n, y]);
+    assert_eq!(row("ISERROR"), [n, n, n, n, y, n, y]);
+    assert_eq!(row("ISERR"), [n, n, n, n, y, n, n]);
+    assert_eq!(row("ISNA"), [n, n, n, n, n, n, y]);
+    assert_eq!(row("ISLOGICAL"), [n, n, y, n, n, n, n]);
+}
+
+#[test]
+fn the_seven_tests_over_values_written() {
+    assert_eq!(ev("ISTEXT(\"\")"), "TRUE");
+    assert_eq!(ev("ISTEXT(1)"), "FALSE");
+    assert_eq!(ev("ISNONTEXT(#REF!)"), "TRUE");
+    assert_eq!(ev("ISLOGICAL(\"TRUE\")"), "FALSE");
+    assert_eq!(ev("ISLOGICAL(1=1)"), "TRUE");
+    assert_eq!(ev("ISERROR(1/0)"), "TRUE");
+    assert_eq!(ev("ISERR(NA())"), "FALSE");
+    assert_eq!(ev("ISNA(NA())"), "TRUE");
+    // Each of the fifteen errors is an error; ISERR excepts #N/A alone.
+    for e in ErrorValue::ALL {
+        let text = format!("ISERR({})", e.text());
+        assert_eq!(
+            ev(&text),
+            if e == ErrorValue::NA { "FALSE" } else { "TRUE" },
+            "{text}"
+        );
+        assert_eq!(ev(&format!("ISERROR({})", e.text())), "TRUE");
+    }
+    // Never an error: a written text, a number and an empty value.
+    assert_eq!(ev("ISBLANK(\"\")"), "FALSE");
+    assert_eq!(ev("ISBLANK(0)"), "FALSE");
+}
+
+#[test]
+fn isblank_takes_a_cell_alone() {
+    assert_eq!(g("ISBLANK(A4)"), "TRUE");
+    // A cell past those in use is empty.
+    assert_eq!(g("ISBLANK(Z99)"), "TRUE");
+    // IF keeps its branch as a reference: still a cell.
+    assert_eq!(g("ISBLANK(IF(TRUE,A4))"), "TRUE");
+    // Chosen: an empty value a function gives is not a cell.
+    assert_eq!(g("ISBLANK(IFERROR(A4,0))"), "FALSE");
+    // The empty text is not empty.
+    assert_eq!(g("ISBLANK(A6)"), "FALSE");
+}
+
+#[test]
+fn one_value_by_implicit_intersection() {
+    assert_eq!(on(Some((4, 3)), "ISBLANK(A1:A7)"), "TRUE");
+    assert_eq!(on(Some((2, 3)), "ISTEXT(A1:A7)"), "TRUE");
+    // No cell in the row: #VALUE!, so an error and not blank.
+    assert_eq!(on(Some((9, 3)), "ISERROR(A1:A7)"), "TRUE");
+    assert_eq!(on(Some((9, 3)), "ISBLANK(A1:A7)"), "FALSE");
+    assert_eq!(on(Some((9, 3)), "ISEVEN(A1:A7)"), V);
+    // Chosen: N of an area takes one cell by implicit intersection.
+    assert_eq!(on(Some((3, 3)), "N(A1:A7)"), "1");
+    for f in [
+        "ISBLANK",
+        "ISTEXT",
+        "ISNONTEXT",
+        "ISERROR",
+        "ISERR",
+        "ISNA",
+        "ISLOGICAL",
+        "ISEVEN",
+        "ISODD",
+        "N",
+    ] {
+        let text = format!("{f}(A1:A7)");
+        assert_eq!(
+            eval_in(&mut grid(None), &text).unwrap_err().class,
+            Class::Area,
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn iseven_and_isodd_truncate_their_number() {
+    assert_eq!(ev("ISEVEN(2)"), "TRUE");
+    assert_eq!(ev("ISEVEN(2.9)"), "TRUE");
+    assert_eq!(ev("ISODD(3.9)"), "TRUE");
+    assert_eq!(ev("ISEVEN(-2.5)"), "TRUE");
+    assert_eq!(ev("ISODD(-3)"), "TRUE");
+    assert_eq!(ev("ISEVEN(0)"), "TRUE");
+    assert_eq!(ev("ISODD(-0.5)"), "FALSE");
+    // B2 = -3.7: truncated to -3.
+    assert_eq!(g("ISODD(B2)"), "TRUE");
+    // An empty cell is 0; a text that reads as a number or a date gives it.
+    assert_eq!(g("ISEVEN(A4)"), "TRUE");
+    assert_eq!(g("ISEVEN(B1)"), "TRUE");
+    assert_eq!(ev("ISODD(\"3\")"), "TRUE");
+    // 2020-01-15 is serial 43845.
+    assert_eq!(g("ISODD(B3)"), "TRUE");
+    // Chosen: at or above 2^53 the double as it is.
+    assert_eq!(ev("ISEVEN(2^53+1)"), "TRUE");
+    assert_eq!(ev("ISODD(2^52+1)"), "TRUE");
+}
+
+#[test]
+fn iseven_and_isodd_return_errors() {
+    // The argument's error, and #VALUE! for a text not a number.
+    assert_eq!(g("ISEVEN(A5)"), "#DIV/0!");
+    assert_eq!(ev("ISODD(NA())"), NA);
+    assert_eq!(g("ISEVEN(A2)"), V);
+    assert_eq!(g("ISODD(A6)"), V);
+    // Chosen: a boolean is #VALUE! (ruling A 1).
+    assert_eq!(g("ISEVEN(A3)"), V);
+    assert_eq!(ev("ISODD(TRUE)"), V);
+    // A date text Excel may read and the reader does not is refused.
+    let r = eval_in(&mut Grid::default(), "ISEVEN(\"1/2/2020\")").unwrap_err();
+    assert_eq!(r.class, Class::DateTextNotRead);
+}
+
+#[test]
+fn n_of_each_kind() {
+    assert_eq!(g("N(A1)"), "1");
+    assert_eq!(g("N(A2)"), "0");
+    assert_eq!(g("N(A3)"), "1");
+    assert_eq!(ev("N(FALSE)"), "0");
+    assert_eq!(g("N(A4)"), "0");
+    assert_eq!(g("N(A5)"), "#DIV/0!");
+    assert_eq!(g("N(A6)"), "0");
+    // A text that reads as a number or a date is still 0.
+    assert_eq!(g("N(B1)"), "0");
+    assert_eq!(ev("N(\"7\")"), "0");
+    assert_eq!(g("N(B3)"), "0");
+    assert_eq!(g("N(B2)"), "-3.7");
+    assert_eq!(ev("N(NA())"), NA);
+}

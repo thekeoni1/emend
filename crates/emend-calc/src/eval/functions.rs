@@ -6,6 +6,9 @@
 //! by criteria in `super::criteria`, the seven of lookup and reference in
 //! `super::lookup`, the ten of dates in [`super::dates`], the seven of
 //! text in `super::text`, and `PMT` and `SLOPE` in `super::numeric`.
+//! `specs/0068-calc-functions-third-set.md`, "Logic, information, counting
+//! and statistics (P1)", adds `OR` here, the ten of information in
+//! `super::information`, and its counting and statistics where each says.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -40,6 +43,8 @@
 //!   it, row by row, and skips its texts and empty cells. An error in an
 //!   argument or an area is the result, the first in that order. With no
 //!   logical read at all the result is `#VALUE!`.
+//! - `OR(x, ...)`: `TRUE` when any logical read is `TRUE`; its arguments
+//!   are read as `AND` reads them, by the same reader (`specs/0068`).
 //! - `IF(x, then, else)`: the logical of `x` takes `then` or `else`; the
 //!   one taken is the result as it is, a reference included.
 //! - `IFERROR(x, alternative)`: `x`'s value, or `alternative` when it is
@@ -75,7 +80,8 @@
 //! - `AND`: a missing argument (`AND(TRUE,)`) is `FALSE`; an empty value
 //!   given as a value, not as a cell of an area (as `IFERROR` gives for an
 //!   empty cell), is the number 0, so `FALSE`, as Excel gave it
-//!   (`specs/0066` ruling J 6, round 2's R3e).
+//!   (`specs/0066` ruling J 6, round 2's R3e). `OR` shares the reader, so
+//!   these hold for it too; for `OR` they are unread.
 //! - `IF`: takes 2 or 3 arguments, as Excel's own entry of the function
 //!   does (OpenFormula allows 1). With 2 and a false condition the result
 //!   is `FALSE`. A branch written but empty (`IF(TRUE,,1)`) is 0.
@@ -99,7 +105,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 52] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 63] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -152,6 +158,17 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 52] = [
     ("TEXT", Function::Text, 2, 2),
     ("PMT", Function::Pmt, 3, 5),
     ("SLOPE", Function::Slope, 2, 2),
+    ("OR", Function::Or, 1, 255),
+    ("ISBLANK", Function::IsBlank, 1, 1),
+    ("ISTEXT", Function::IsText, 1, 1),
+    ("ISERROR", Function::IsError, 1, 1),
+    ("ISERR", Function::IsErr, 1, 1),
+    ("ISNA", Function::IsNa, 1, 1),
+    ("ISLOGICAL", Function::IsLogical, 1, 1),
+    ("ISNONTEXT", Function::IsNonText, 1, 1),
+    ("ISEVEN", Function::IsEven, 1, 1),
+    ("ISODD", Function::IsOdd, 1, 1),
+    ("N", Function::N, 1, 1),
 ];
 
 /// A function the evaluator knows.
@@ -262,6 +279,28 @@ pub enum Function {
     Pmt,
     /// `SLOPE`
     Slope,
+    /// `OR`
+    Or,
+    /// `ISBLANK`
+    IsBlank,
+    /// `ISTEXT`
+    IsText,
+    /// `ISERROR`
+    IsError,
+    /// `ISERR`
+    IsErr,
+    /// `ISNA`
+    IsNa,
+    /// `ISLOGICAL`
+    IsLogical,
+    /// `ISNONTEXT`
+    IsNonText,
+    /// `ISEVEN`
+    IsEven,
+    /// `ISODD`
+    IsOdd,
+    /// `N`
+    N,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -331,7 +370,18 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                 round(n, d)
             })
         }
-        Function::And => and(args.collect(), cells).map(Item::Value),
+        Function::And => and(args.collect(), cells, true).map(Item::Value),
+        Function::Or => and(args.collect(), cells, false).map(Item::Value),
+        Function::IsBlank
+        | Function::IsText
+        | Function::IsError
+        | Function::IsErr
+        | Function::IsNa
+        | Function::IsLogical
+        | Function::IsNonText
+        | Function::IsEven
+        | Function::IsOdd
+        | Function::N => super::information::apply(f, args.collect(), at, cells).map(Item::Value),
         // The evaluator takes these three itself, lazily.
         Function::Sum
         | Function::Average
@@ -384,14 +434,20 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
 }
 
-/// `AND` over its arguments.
-fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+/// `AND` (`all`) or `OR` (not `all`) over its arguments: one reader for
+/// both.
+fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C, all: bool) -> Result<Value, Refusal> {
     let mut any = false;
-    let mut all = true;
+    // AND: every logical so far true; OR: some logical so far true.
+    let mut result = all;
     let mut first_error: Option<ErrorValue> = None;
     let mut take = |b: bool| {
         any = true;
-        all &= b;
+        if all {
+            result &= b;
+        } else {
+            result |= b;
+        }
     };
     for arg in args {
         if first_error.is_some() {
@@ -413,12 +469,12 @@ fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refus
     Ok(match first_error {
         Some(e) => Value::Error(e),
         None if !any => Value::Error(ErrorValue::Value),
-        None => Value::Boolean(all),
+        None => Value::Boolean(result),
     })
 }
 
-/// `AND` over one area's cells in use, row by row; its first error, if
-/// any.
+/// `AND` or `OR` over one area's cells in use, row by row; its first
+/// error, if any.
 fn and_area<C: Cells + ?Sized>(
     area: &Area,
     at: usize,
