@@ -1655,7 +1655,7 @@ each crate is for. No library code, no release.
 |---|---|---|
 | P1 | the measuring program, the runs, the three controls, the record | DONE 2026-12-17 (code f2435df, 3790d2a, f7d5939; record 2c0108f, local; ironcalc 0.9.1 over the 39: 38 written, 1 import error, 0 entries identical; values in `records/compare-ironcalc-2026-12-17-f7d5939.md`; rulings A to C) |
 | P1b | office_oxide's round trip and edit, measured as umya's were (Amendment 1, the maintainer 2026-12-17) | DONE 2026-12-17 (code 1f7ee82, df82441; record 3b0a8a9, local; office_oxide 0.1.17 over the 39: 39 written, 2 entries identical, 745 recompressed, 298 changed, none dropped; rulings D to F) |
-| P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
+| P2 | the README, `docs/measurements.md`, the CHANGELOG entry | DONE 2026-12-17 (texts e863e9e, b10718a, 8e415dc; records 4af271c, 6ea3cbc, local; office_oxide and ironcalc rows in the README table, two sections in `docs/measurements.md`; rulings G to L) |
 | Close | the close-out push, no tag | not started |
 
 ## Unscoped
