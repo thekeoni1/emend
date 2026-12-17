@@ -124,7 +124,8 @@ the new program. Either way:
   file moves exactly one cell from `agree` to `differ`.
 - Control 3: the fictional control workbook
   `recalc-control-1` under `tools/calc-survey/tests/fixtures`
-  gives 1 read and 1 agree.
+  gives 1 read, 0 agree, 1 differ, 0 absent, and its `values`
+  file holds the number 6 for the formula cell (ruling A 1).
 
 The record may name a listed standard function and a count
 where it helps explain a `differ` total. It names no sheet, no
@@ -189,3 +190,46 @@ memory in calculation. Any op beyond the round trip and the
 whole evaluation. A measurement of formualizer or office_oxide.
 A rerun of openpyxl or umya-spreadsheet. The announcement, which
 is the maintainer's.
+
+## Planning ruling A: P1's design note (2026-12-17)
+
+Read: the doc commit 09b0f5d (three files at the brief's hashes,
+ASCII, one trailer, tree clean) and the design note (sha256
+304209f7..., 287 lines) with its two licence lists. Nothing was
+compiled. The note is accepted with these points.
+
+1. Control 3 was planning's slip: the fixture caches 999 where 6
+   is right, so a correct engine differs. The expectation is 1
+   read, 0 agree, 1 differ, 0 absent, and the control's `values`
+   file is printed in the log and holds the number 6. The file is
+   fictional, so its line may be printed. The spec's text is
+   corrected above.
+2. `TODAY` and `NOW`: no `mock_time`. ironcalc reads the system
+   clock and `calc-survey --whole` takes the day from the
+   workbook, which favours `emend-calc`. The record names the run
+   day and says so. The mode counts, among `differ`, the cells
+   whose own formula calls `TODAY` or `NOW`, as
+   `values.differ.fn.TODAY` and `values.differ.fn.NOW`. The
+   record says that a cell reading such a cell is not in those
+   counts.
+3. The `CALC_SURVEY_VALUES` sink on `--whole` and the `sheet`
+   lines of the `values` file are accepted. One more check: the
+   fresh `--whole` run with the sink on gives the counts of
+   `records/logs/m11p6-p4/README.md` (written by Excel 1640,
+   1633, 3, 2, 2, 0; all 263528, 263043, 175). A difference is a
+   stop.
+4. The record script is a renamed copy,
+   `scripts/compare-ironcalc-record.py`. The umya script is not
+   touched.
+5. The licences are accepted: every expression has a choice in
+   `CLAUDE.md`'s list, and no build script in the host tree
+   compiles C. `ironcalc_base`'s build script runs `git describe`
+   in its registry directory; accepted. The record's licence
+   list gives name, version and licence alone, with no path.
+6. The import arguments "en", "UTC", "en", the argument order,
+   the exit statuses, the sheet mapping with its hash check and
+   the comparing mode in `calc-survey` are accepted as written.
+7. office_oxide's documentation says it edits a workbook in
+   place and keeps the parts it does not modify. Under decision
+   3 planning asks the maintainer. P1 does not wait for the
+   answer and does not touch office_oxide.
