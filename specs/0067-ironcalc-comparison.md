@@ -175,6 +175,7 @@ The implementing session commits them verbatim.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the program, the runs, the three controls, the record | not started |
+| P1b | office_oxide: the program, the runs, the record (Amendment 1) | not started |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
 | Close | the close-out push, no tag | not started |
 
@@ -233,3 +234,80 @@ compiled. The note is accepted with these points.
    place and keeps the parts it does not modify. Under decision
    3 planning asks the maintainer. P1 does not wait for the
    answer and does not touch office_oxide.
+
+## Amendment 1: office_oxide is measured (the maintainer, 2026-12-17)
+
+Decision 4 (the maintainer, 2026-12-17, in the planning session, to
+the question under ruling A 7: "Measure it too (Recommended)").
+office_oxide's round trip and one-cell edit are measured on the
+corpus in this task, as umya-spreadsheet's were in `specs/0059`.
+Decision 3's office_oxide sentence is replaced by this.
+
+Phase P1b, after P1's record:
+
+- A package of its own, `tools/office-oxide-roundtrip`, under the
+  terms of decision 1, the newest published version pinned
+  exactly, the licences of its tree listed before the build with
+  the same stops.
+- Modes `roundtrip` and `edit`, through the library's documented
+  in-place editing calls alone. `edit` sets the same cell to the
+  same value as the `edit` op of `scripts/openpyxl-ops.py`. The
+  design note names each call and says what `roundtrip` can mean
+  for a library that edits in place (open and save with no
+  change).
+- The runner, the 39 workbooks, emend's two ops beside it at the
+  phase's HEAD, the record's columns and the two totals are those
+  of `specs/0059` "The measurement (P1)".
+- The record is `records/compare-office-oxide-<utc-date>-<shortsha>.md`.
+- A refusal, panic or timeout is a result. Nothing is filed
+  upstream.
+
+P2's texts carry office_oxide's figures beside umya's. If its
+round trip keeps as many entries as emend's, the texts say so
+plainly.
+
+## Planning ruling B: P1's dry run d1 (2026-12-17)
+
+Read: the code commit f2435df (ten files, none under `crates/`,
+the root lock file unchanged, the root manifest's `exclude`
+alone changed), the driver (sha256 95140f38...), the log of d1
+(sha256 49e59b1e..., 1011 lines, summary 72 as expected, 0
+FINDING, 0 STOP, no home path) and the draft record in it. The
+three controls and ruling A 3's check read as expected.
+
+No word for the logged run yet. The figures cannot be published
+as they stand: over the workbooks Excel wrote, ironcalc differs
+in 533 of 1640 cells and the log does not say why. One cell
+with an error can make every cell that reads it differ, and a
+total that counts those as 533 separate disagreements would be
+unfair to ironcalc.
+
+1. The unread reason `crash` is accepted.
+2. `calc-survey --values` gains three splits of `differ`, each
+   given over the workbooks Excel wrote and over all:
+   a. by the pair of types, the cache's and the tool's (number,
+      text, boolean, error, other);
+   b. for number against number, `near` where the two agree to
+      a relative 1e-9, and `far` otherwise;
+   c. `root` and `dependent`: a differing cell is `dependent`
+      when a cell its formula reads directly also differs or is
+      unread, and `root` otherwise. For the `root` cells, a
+      count by each listed standard function the formula calls,
+      with `unlisted` for a name outside the list and `none`
+      for a formula that calls no function. A cell that calls
+      two functions counts under both; the record says so.
+   The same splits are printed for `emend-calc`'s own values
+   (control 1's input), so the two rows are made the same way.
+3. The one refused workbook: the record gives the variant name
+   of the error ironcalc returned, and nothing of its message.
+4. The record's values section says, in one sentence each, what
+   `root` and `dependent` mean and that the function counts
+   name what a formula calls, which is not proof of the cause.
+5. Then a second dry run, d2, of the values steps and the three
+   controls alone. The round trip is not repeated in d2. The
+   fix it tests is this item 2 and 3; it is not a rerun of d1.
+   Then the stop report.
+6. The record states no percentage and draws no conclusion
+   about ironcalc's correctness. The cached value is the
+   oracle for both tools, and the record says where a producer
+   other than Excel wrote it.

@@ -1654,6 +1654,7 @@ each crate is for. No library code, no release.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the measuring program, the runs, the three controls, the record | not started |
+| P1b | office_oxide's round trip and one-cell edit, measured as umya's were (Amendment 1, the maintainer 2026-12-17) | not started |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
 | Close | the close-out push, no tag | not started |
 
