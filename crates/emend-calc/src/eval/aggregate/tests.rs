@@ -203,9 +203,10 @@ fn every_argument_count_at_each_side_of_its_limits() {
             let refused = eval_in(&mut Grid::default(), &call(n))
                 .err()
                 .is_some_and(|r| r.class == Class::ArgumentCount);
-            // SUMIFS takes an odd count and COUNTIFS an even one.
+            // SUMIFS and AVERAGEIFS take an odd count and COUNTIFS an even
+            // one.
             let parity = match name {
-                "SUMIFS" => !n.is_multiple_of(2),
+                "SUMIFS" | "AVERAGEIFS" => !n.is_multiple_of(2),
                 "COUNTIFS" => n.is_multiple_of(2),
                 _ => true,
             };
@@ -391,4 +392,118 @@ fn subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand() {
         ..with(2, RowState::Shown)
     };
     assert_eq!(v(&mut g, "SUBTOTAL(9,A1:A4)"), "10");
+}
+
+#[test]
+fn product_stdev_stdevp_var_varp_take_numbers_as_sum_does() {
+    assert_eq!(g("PRODUCT(C1:C4)"), "75");
+    // A1:A6: 1 and 4 alone are numbers.
+    assert_eq!(g("PRODUCT(A1:A6)"), "4");
+    assert_eq!(g("PRODUCT(A2:A4)"), "0");
+    assert_eq!(ev("PRODUCT(2,TRUE,\"3\")"), "6");
+    assert_eq!(ev("PRODUCT(2,\"x\")"), V);
+    assert_eq!(g("PRODUCT(B1:B3)"), NA);
+    // Chosen: a missing argument is the number 0.
+    assert_eq!(ev("PRODUCT(2,)"), "0");
+    assert_eq!(ev("STDEV(2,4,6)"), "2");
+    assert_eq!(ev("VAR(2,4,6)"), "4");
+    assert_eq!(ev("STDEVP(1,3)"), "1");
+    assert_eq!(ev("VARP(1,2,3,4)"), "1.25");
+    assert_eq!(ev("VAR(TRUE,\"3\")"), "2");
+    // STDEV and VAR need two numbers, STDEVP and VARP one.
+    assert_eq!(ev("STDEV(1)"), "#DIV/0!");
+    assert_eq!(ev("VAR(1)"), "#DIV/0!");
+    assert_eq!(ev("STDEVP(1)"), "0");
+    assert_eq!(g("VARP(A2:A4)"), "#DIV/0!");
+    assert_eq!(g("STDEVP(A2:A4)"), "#DIV/0!");
+    assert_eq!(g("STDEV(B1:B3)"), NA);
+    assert_eq!(g("VAR(C1:C4,1/0)"), "#DIV/0!");
+}
+
+#[test]
+fn count_takes_numbers_and_never_an_error() {
+    assert_eq!(g("COUNT(A1:A6)"), "2");
+    assert_eq!(g("COUNT(A:A)"), "2");
+    // An error cell does not count and is not the result.
+    assert_eq!(g("COUNT(B1:B3)"), "2");
+    // Written: a number, a boolean and a text that reads as a number or a
+    // date count; another text and an error do not.
+    assert_eq!(ev("COUNT(1,TRUE,\"2\",\"x\",#N/A)"), "3");
+    assert_eq!(ev("COUNT(\"2020-01-15\")"), "1");
+    assert_eq!(ev("COUNT(1/0)"), "0");
+    // Chosen: a missing argument and a function's empty value count.
+    assert_eq!(ev("COUNT(1,)"), "2");
+    assert_eq!(g("COUNT(IFERROR(A4,0))"), "1");
+    assert_eq!(
+        eval_in(&mut grid(), "COUNT(\"1/2/2020\")")
+            .unwrap_err()
+            .class,
+        Class::DateTextNotRead
+    );
+}
+
+#[test]
+fn countblank_counts_empty_cells_and_the_empty_text() {
+    let mut grid = grid().with("", 7, 1, Value::Text(String::new()));
+    let mut c = |text: &str| show(&eval_in(&mut grid, text).unwrap());
+    // A4 is empty and A7 holds the empty text.
+    assert_eq!(c("COUNTBLANK(A1:A7)"), "2");
+    // Cells past those in use are empty: A8:A10.
+    assert_eq!(c("COUNTBLANK(A1:A10)"), "5");
+    // A1, A2, A3, A5 and A6 are not blank.
+    assert_eq!(c("COUNTBLANK(A:A)"), "1048571");
+    // An error cell is not blank and not the result.
+    assert_eq!(c("COUNTBLANK(B1:B3)"), "0");
+    assert_eq!(c("COUNTBLANK(B4)"), "1");
+    // An argument that is not an area.
+    assert_eq!(c("COUNTBLANK(1)"), V);
+    assert_eq!(c("COUNTBLANK(IFERROR(A4,0))"), V);
+}
+
+#[test]
+fn averagea_maxa_mina_take_texts_and_booleans_from_an_area() {
+    // A1:A6 = 1, "x" (0), TRUE (1), empty (skipped), 4, "2" (0).
+    assert_eq!(g("AVERAGEA(A1:A6)"), "1.2");
+    assert_eq!(g("MAXA(A1:A6)"), "4");
+    assert_eq!(g("MINA(A1:A6)"), "0");
+    assert_eq!(g("MINA(A3:A4)"), "1");
+    assert_eq!(g("MAXA(A2)"), "0");
+    // Nothing taken.
+    assert_eq!(g("MAXA(A4)"), "0");
+    assert_eq!(g("MINA(A4)"), "0");
+    assert_eq!(g("AVERAGEA(A4)"), "#DIV/0!");
+    // An error in an area is the result.
+    assert_eq!(g("AVERAGEA(B1:B3)"), NA);
+    assert_eq!(g("MAXA(B1:B3)"), NA);
+    // Written as arguments: read as SUM reads them.
+    assert_eq!(ev("AVERAGEA(1,TRUE,\"4\")"), "2");
+    assert_eq!(ev("MAXA(\"x\")"), V);
+    assert_eq!(ev("MINA(5,#N/A)"), NA);
+    // Chosen: a missing argument is 0.
+    assert_eq!(ev("AVERAGEA(1,)"), "0.5");
+    assert_eq!(ev("MAXA(-1,)"), "0");
+}
+
+#[test]
+fn small_reads_as_large_does() {
+    // C1:C4 = 5, 3, 5, 1.
+    assert_eq!(g("SMALL(C1:C4,1)"), "1");
+    assert_eq!(g("SMALL(C1:C4,2)"), "3");
+    assert_eq!(g("SMALL(C1:C4,3)"), "5");
+    assert_eq!(g("SMALL(C1:C4,4)"), "5");
+    assert_eq!(g("SMALL(C1:C4,5)"), "#NUM!");
+    assert_eq!(g("SMALL(C1:C4,0.5)"), "#NUM!");
+    // k from 1 is rounded up.
+    assert_eq!(g("SMALL(C1:C4,1.2)"), "3");
+    assert_eq!(g("SMALL(A1:A6,1)"), "1");
+    assert_eq!(ev("SMALL(4,1)"), "4");
+    // k's error before the array's.
+    assert_eq!(g("SMALL(B1:B3,1)"), NA);
+    assert_eq!(g("SMALL(B1:B3,1/0)"), "#DIV/0!");
+    // LARGE is unchanged by the shared reader.
+    assert_eq!(g("LARGE(C1:C4,2)"), "5");
+    assert_eq!(g("LARGE(C1:C4,4)"), "1");
+    let r = eval_in(&mut grid(), "SMALL(C1:C4*2,1)").unwrap_err();
+    assert_eq!(r.class, Class::ArrayArgument);
+    assert_eq!(r.function.as_deref(), Some("SMALL"));
 }

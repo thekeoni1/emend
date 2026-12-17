@@ -886,3 +886,25 @@ fn a_computed_value_the_format_cannot_carry_is_not_written() {
     assert!(text.contains("<c r=\"C5\" t=\"str\"><f>B5&amp;\"!\"</f><v>x!</v></c>"));
     assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
 }
+
+#[test]
+fn a_formula_of_specs_0068_p1_is_fed_by_the_cell_it_reads() {
+    // specs/0068 ruling A 7: the graph is unchanged; ISBLANK, COUNTBLANK
+    // and OR take their precedents as every function does.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"B5\" t=\"b\"><f>ISBLANK(J5)</f><v>1</v></c>\
+         <c r=\"C5\"><f>COUNTBLANK(J5:K5)</f><v>2</v></c>\
+         <c r=\"D5\" t=\"b\"><f>OR(J5&gt;0)</f><v>0</v></c>\
+         </row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("J5", To::Number(3.0))], None);
+    let w = written(&report);
+    assert_eq!(w["B5"], Written::Boolean(false));
+    assert_eq!(w["C5"], Written::Number(1.0));
+    assert_eq!(w["D5"], Written::Boolean(true));
+    assert_eq!(w.len(), 3);
+    assert!(report.kept.is_empty());
+    assert_untouched(&input, &output, &[SHEET], &[]);
+}

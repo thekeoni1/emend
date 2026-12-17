@@ -1,5 +1,8 @@
 //! `PMT` and `SLOPE` (`specs/0064-calc-functions-second-set.md`, "Text and
-//! the rest (P2)", and planning's ruling F 8).
+//! the rest (P2)", and planning's ruling F 8); `INTERCEPT` and `CORREL`
+//! (`specs/0068-calc-functions-third-set.md`, "Logic, information, counting
+//! and statistics (P1)", and planning's ruling A 7), which pair their two
+//! arguments as `SLOPE` does, by one reader.
 //!
 //! - `PMT(rate, periods, present, future, type)`: the payment each period
 //!   that pays `present` down to `future` (0 when not given) over
@@ -28,6 +31,14 @@
 //!   (ruling J 7, round 2's R58b; the first argument empty is unread). Two
 //!   arguments of different numbers of cells are `#N/A`; no pair, or `xs`
 //!   all equal, is `#DIV/0!`.
+//! - `INTERCEPT(ys, xs)`: where the same line meets x = 0,
+//!   `mean y - slope * mean x`, its arguments read and its errors given as
+//!   `SLOPE`'s.
+//! - `CORREL(a, b)`: the correlation of the pairs,
+//!   `sum((a - mean a) * (b - mean b)) / sqrt(sum((a - mean a)^2) *
+//!   sum((b - mean b)^2))`, `a` read in `SLOPE`'s `ys` place and `b` in its
+//!   `xs` place; its errors are `SLOPE`'s, and `#DIV/0!` also when `a`'s
+//!   numbers are all equal.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -54,7 +65,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 ) -> Result<Value, Refusal> {
     match f {
         Function::Pmt => pmt(args, at, cells),
-        Function::Slope => slope(args, cells),
+        Function::Slope | Function::Intercept | Function::Correl => line(f, args, cells),
         _ => Ok(Value::Error(ErrorValue::Value)),
     }
 }
@@ -140,8 +151,12 @@ impl Array {
     }
 }
 
-/// `SLOPE(ys, xs)`.
-fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+/// The (x, y) pairs of `SLOPE(ys, xs)`, read by place; the error the
+/// arguments give instead, if any.
+fn pairs<C: Cells + ?Sized>(
+    args: Vec<Item>,
+    cells: &mut C,
+) -> Result<Result<Vec<(f64, f64)>, ErrorValue>, Refusal> {
     let mut args = args.into_iter();
     let (ys, xs) = (
         args.next().unwrap_or(Item::Missing),
@@ -149,13 +164,13 @@ fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Ref
     );
     // An argument written empty is #VALUE! (ruling J 7).
     if matches!(ys, Item::Missing) || matches!(xs, Item::Missing) {
-        return Ok(Value::Error(ErrorValue::Value));
+        return Ok(Err(ErrorValue::Value));
     }
     let (ys, xs) = (Array::of(ys), Array::of(xs));
     let (ys_shape, xs_shape) = (ys.shape(), xs.shape());
     let count = |(r, c): (u32, u32)| u64::from(r) * u64::from(c);
     if count(ys_shape) != count(xs_shape) {
-        return Ok(Value::Error(ErrorValue::NA));
+        return Ok(Err(ErrorValue::NA));
     }
     // The places to read: within the extents in use when the shapes are
     // one, every place otherwise (choice 3).
@@ -180,11 +195,20 @@ fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Ref
         let y = ys.value(yr, yc, cells)?;
         let x = xs.value(xr, xc, cells)?;
         match (y, x) {
-            (Value::Error(e), _) | (_, Value::Error(e)) => return Ok(Value::Error(e)),
+            (Value::Error(e), _) | (_, Value::Error(e)) => return Ok(Err(e)),
             (Value::Number(y), Value::Number(x)) => pairs.push((x, y)),
             _ => {}
         }
     }
+    Ok(Ok(pairs))
+}
+
+/// `SLOPE(ys, xs)`, `INTERCEPT(ys, xs)` or `CORREL(a, b)`.
+fn line<C: Cells + ?Sized>(f: Function, args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+    let pairs = match pairs(args, cells)? {
+        Ok(pairs) => pairs,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     if pairs.is_empty() {
         return Ok(Value::Error(ErrorValue::Div0));
     }
@@ -193,14 +217,21 @@ fn slope<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Ref
     let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
     let mut across = 0.0;
     let mut spread = 0.0;
+    let mut spread_y = 0.0;
     for (x, y) in &pairs {
         across += (x - mean_x) * (y - mean_y);
         spread += (x - mean_x) * (x - mean_x);
+        spread_y += (y - mean_y) * (y - mean_y);
     }
-    if spread == 0.0 {
+    if spread == 0.0 || (f == Function::Correl && spread_y == 0.0) {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    Ok(Value::number(across / spread))
+    let slope = across / spread;
+    Ok(Value::number(match f {
+        Function::Intercept => mean_y - slope * mean_x,
+        Function::Correl => across / (spread * spread_y).sqrt(),
+        _ => slope,
+    }))
 }
 
 #[cfg(test)]

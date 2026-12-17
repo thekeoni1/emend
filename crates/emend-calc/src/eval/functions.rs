@@ -8,14 +8,19 @@
 //! text in `super::text`, and `PMT` and `SLOPE` in `super::numeric`.
 //! `specs/0068-calc-functions-third-set.md`, "Logic, information, counting
 //! and statistics (P1)", adds `OR` here, the ten of information in
-//! `super::information`, and its counting and statistics where each says.
+//! `super::information`, and its eighteen of counting and statistics:
+//! `COUNT`, `COUNTBLANK`, `AVERAGEA`, `MAXA`, `MINA`, `PRODUCT`, `STDEV`,
+//! `STDEVP`, `VAR`, `VARP` and `SMALL` in `super::aggregate`; `MEDIAN`,
+//! `MODE`, `PERCENTILE` and `QUARTILE` in `super::statistics`;
+//! `AVERAGEIFS` in `super::criteria`; `INTERCEPT` and `CORREL` in
+//! `super::numeric`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
 //! name with a qualifier (`[1]!F(...)`) is refused so. An argument count
 //! outside the function's limits is refused as [`Class::ArgumentCount`], as
-//! is an even count for `SUMIFS` and an odd one for `COUNTIFS`, whose
-//! arguments go in pairs.
+//! is an even count for `SUMIFS` and `AVERAGEIFS` and an odd one for
+//! `COUNTIFS`, whose arguments go in pairs.
 //!
 //! `IF`, `IFERROR` and `CHOOSE` evaluate only the argument they take; the
 //! evaluator does that (`super`). The others take their arguments read left
@@ -105,7 +110,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 63] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 81] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -169,6 +174,24 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 63] = [
     ("ISEVEN", Function::IsEven, 1, 1),
     ("ISODD", Function::IsOdd, 1, 1),
     ("N", Function::N, 1, 1),
+    ("COUNT", Function::Count, 1, 255),
+    ("COUNTBLANK", Function::CountBlank, 1, 1),
+    ("AVERAGEIFS", Function::AverageIfs, 3, 255),
+    ("AVERAGEA", Function::AverageA, 1, 255),
+    ("MEDIAN", Function::Median, 1, 255),
+    ("MODE", Function::Mode, 1, 255),
+    ("SMALL", Function::Small, 2, 2),
+    ("STDEV", Function::Stdev, 1, 255),
+    ("STDEVP", Function::StdevP, 1, 255),
+    ("VAR", Function::Var, 1, 255),
+    ("VARP", Function::VarP, 1, 255),
+    ("PRODUCT", Function::Product, 1, 255),
+    ("MAXA", Function::MaxA, 1, 255),
+    ("MINA", Function::MinA, 1, 255),
+    ("INTERCEPT", Function::Intercept, 2, 2),
+    ("CORREL", Function::Correl, 2, 2),
+    ("PERCENTILE", Function::Percentile, 2, 2),
+    ("QUARTILE", Function::Quartile, 2, 2),
 ];
 
 /// A function the evaluator knows.
@@ -301,13 +324,49 @@ pub enum Function {
     IsOdd,
     /// `N`
     N,
+    /// `COUNT`
+    Count,
+    /// `COUNTBLANK`
+    CountBlank,
+    /// `AVERAGEIFS`
+    AverageIfs,
+    /// `AVERAGEA`
+    AverageA,
+    /// `MEDIAN`
+    Median,
+    /// `MODE`
+    Mode,
+    /// `SMALL`
+    Small,
+    /// `STDEV`
+    Stdev,
+    /// `STDEVP`
+    StdevP,
+    /// `VAR`
+    Var,
+    /// `VARP`
+    VarP,
+    /// `PRODUCT`
+    Product,
+    /// `MAXA`
+    MaxA,
+    /// `MINA`
+    MinA,
+    /// `INTERCEPT`
+    Intercept,
+    /// `CORREL`
+    Correl,
+    /// `PERCENTILE`
+    Percentile,
+    /// `QUARTILE`
+    Quartile,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
-/// `SUMIFS` takes a sum area and pairs, `COUNTIFS` pairs.
+/// `SUMIFS` and `AVERAGEIFS` take an area and pairs, `COUNTIFS` pairs.
 pub(crate) fn fits(f: Function, count: usize) -> bool {
     match f {
-        Function::SumIfs => !count.is_multiple_of(2),
+        Function::SumIfs | Function::AverageIfs => !count.is_multiple_of(2),
         Function::CountIfs => count.is_multiple_of(2),
         _ => true,
     }
@@ -391,14 +450,26 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Large
         | Function::Rank
         | Function::Subtotal
-        | Function::SumProduct => {
+        | Function::SumProduct
+        | Function::Count
+        | Function::CountBlank
+        | Function::AverageA
+        | Function::MaxA
+        | Function::MinA
+        | Function::Product
+        | Function::Stdev
+        | Function::StdevP
+        | Function::Var
+        | Function::VarP
+        | Function::Small => {
             super::aggregate::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::SumIf
         | Function::SumIfs
         | Function::CountIf
         | Function::CountIfs
-        | Function::AverageIf => {
+        | Function::AverageIf
+        | Function::AverageIfs => {
             super::criteria::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::Index
@@ -425,7 +496,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Trim
         | Function::Value
         | Function::Text => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
-        Function::Pmt | Function::Slope => {
+        Function::Median | Function::Mode | Function::Percentile | Function::Quartile => {
+            super::statistics::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
+        }
+        Function::Pmt | Function::Slope | Function::Intercept | Function::Correl => {
             super::numeric::apply(f, args.collect(), at, cells).map(Item::Value)
         }
         Function::If | Function::IfError | Function::Choose => {

@@ -131,6 +131,7 @@ mod information;
 mod lookup;
 pub mod names;
 mod numeric;
+mod statistics;
 pub mod table;
 mod text;
 
@@ -319,8 +320,9 @@ pub enum Class {
     /// An area read cell by cell whose cells in use the caller does not
     /// give and that holds more than [`area::MAX_UNBOUNDED`] cells.
     UnboundedArea,
-    /// An argument read as an array by Excel (each of `SUMPRODUCT`'s and
-    /// `SLOPE`'s, the first of `LARGE`, `INDEX` and `ROWS`, the second of
+    /// An argument read as an array by Excel (each of `SUMPRODUCT`'s,
+    /// `SLOPE`'s, `INTERCEPT`'s and `CORREL`'s, the first of `LARGE`,
+    /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX` and `ROWS`, the second of
     /// `MATCH` and `VLOOKUP`) that is not a reference, a name, a table
     /// reference, those joined by the range operator, a literal, or one of
     /// those in parentheses, and that holds a reference, a name, a table
@@ -1054,9 +1056,14 @@ fn call<'a>(
     // L 3).
     let as_array = |i: usize| match f {
         Function::SumProduct => true,
-        Function::Large | Function::Index | Function::Rows => i == 0,
+        Function::Large
+        | Function::Index
+        | Function::Rows
+        | Function::Small
+        | Function::Percentile
+        | Function::Quartile => i == 0,
         Function::Match | Function::VLookup => i == 1,
-        Function::Slope => true,
+        Function::Slope | Function::Intercept | Function::Correl => true,
         _ => false,
     };
     let within = ctx.map(|c| c.1);

@@ -1,5 +1,6 @@
 //! Tests of `PMT` and `SLOPE` (`specs/0064`, "Text and the rest (P2)", and
-//! planning's ruling F 8). No corpus is read.
+//! planning's ruling F 8), and of `INTERCEPT` and `CORREL` (`specs/0068`,
+//! P1, and planning's ruling A 7). No corpus is read.
 
 use crate::eval::Class;
 use crate::eval::tests::{Grid, NA, V, eval_in, refused, show};
@@ -150,4 +151,57 @@ fn slope_takes_both_arguments_as_arrays() {
         assert_eq!(r.function.as_deref(), Some("SLOPE"));
     }
     assert_eq!(n("SLOPE((A1:A3),B1:B3)"), "0.5");
+}
+
+/// Four pairs off a line: x 1, 2, 3, 4 in J1:J4, y 2, 1, 4, 3 in K1:K4.
+fn scattered(text: &str) -> String {
+    let mut grid = Grid::default();
+    for (row, (x, y)) in [(1.0, 2.0), (2.0, 1.0), (3.0, 4.0), (4.0, 3.0)]
+        .into_iter()
+        .enumerate()
+    {
+        let row = row as u32 + 1;
+        grid = grid
+            .with("", row, 10, Value::Number(x))
+            .with("", row, 11, Value::Number(y));
+    }
+    show(&eval_in(&mut grid, text).unwrap())
+}
+
+#[test]
+fn intercept_and_correl_read_pairs_as_slope_does() {
+    assert_eq!(scattered("SLOPE(K1:K4,J1:J4)"), "0.6");
+    assert_eq!(scattered("INTERCEPT(K1:K4,J1:J4)"), "1");
+    assert_eq!(scattered("CORREL(K1:K4,J1:J4)"), "0.6");
+    assert_eq!(scattered("CORREL(J1:J4,K1:K4)"), "0.6");
+    assert_eq!(n("INTERCEPT(B1:B3,A1:A3)"), "0");
+    assert_eq!(n("CORREL(A1:A3,B1:B3)"), "1");
+    // A pair with an empty cell is skipped: (1, 2), (2, 3), (3, 4).
+    assert_eq!(n("INTERCEPT(H1:H4,A1:A4)"), "1");
+    // Different numbers of cells, no variance, no pair, an argument empty.
+    assert_eq!(n("INTERCEPT(A1:A3,B1:B4)"), NA);
+    assert_eq!(n("CORREL(A1:A3,B1:B4)"), NA);
+    assert_eq!(n("INTERCEPT(A1:A3,C1:C3)"), DIV0);
+    assert_eq!(n("CORREL(A1:A3,C1:C3)"), DIV0);
+    // CORREL is #DIV/0! for its first argument all equal too.
+    assert_eq!(n("CORREL(C1:C3,A1:A3)"), DIV0);
+    assert_eq!(n("INTERCEPT(C1:C3,A1:A3)"), "5");
+    assert_eq!(n("CORREL(A7:A9,B1:B3)"), DIV0);
+    assert_eq!(n("INTERCEPT(A1:A3,)"), V);
+    assert_eq!(n("CORREL(,A1:A3)"), V);
+    // An error by place, the first argument first.
+    assert_eq!(n("INTERCEPT(A4:A5,B4:B5)"), DIV0);
+    assert_eq!(n("CORREL(B4:B5,A4:A5)"), DIV0);
+}
+
+#[test]
+fn intercept_and_correl_take_both_arguments_as_arrays() {
+    for (text, name) in [
+        ("INTERCEPT(A1:A3*2,B1:B3)", "INTERCEPT"),
+        ("CORREL(A1:A3,ABS(B1:B3))", "CORREL"),
+    ] {
+        let r = refused(text);
+        assert_eq!(r.class, Class::ArrayArgument, "{text}");
+        assert_eq!(r.function.as_deref(), Some(name));
+    }
 }

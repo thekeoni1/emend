@@ -1,6 +1,10 @@
 //! The nine aggregates (`specs/0063-calc-functions-first-set.md`, "Aggregates
 //! (P3)", and planning's ruling H): `SUM`, `AVERAGE`, `MIN`, `MAX`,
-//! `COUNTA`, `LARGE`, `RANK`, `SUBTOTAL` and `SUMPRODUCT`.
+//! `COUNTA`, `LARGE`, `RANK`, `SUBTOTAL` and `SUMPRODUCT`; and eleven of
+//! `specs/0068-calc-functions-third-set.md`, "Logic, information, counting
+//! and statistics (P1)", and planning's ruling A: `COUNT`, `COUNTBLANK`,
+//! `AVERAGEA`, `MAXA`, `MINA`, `PRODUCT`, `STDEV`, `STDEVP`, `VAR`, `VARP`
+//! and `SMALL`.
 //!
 //! An aggregate reads each area in one pass over its cells in use
 //! ([`super::area`]), row by row, and keeps no copy of it; `LARGE` keeps the
@@ -49,6 +53,30 @@
 //! - `SUMPRODUCT(a, ...)`: the sum over the positions of the products of
 //!   the arrays' values there; an entry that is not a number counts as 0
 //!   (as documented); arrays of unequal shape are `#VALUE!` (as documented).
+//!
+//! # The eleven of `specs/0068`
+//!
+//! - `PRODUCT`, `STDEV`, `STDEVP`, `VAR` and `VARP` take their numbers as
+//!   `SUM` does, and give what `SUBTOTAL` 6, 7, 8, 10 and 11 give: `STDEV`
+//!   and `VAR` divide by n - 1 and are `#DIV/0!` for fewer than two
+//!   numbers, `STDEVP` and `VARP` divide by n and are `#DIV/0!` for none,
+//!   `PRODUCT` of no number is 0.
+//! - `COUNT`: the count of numbers. In an area only numbers count; texts,
+//!   booleans, empty cells and errors do not, and an error is never the
+//!   result (as documented). A value written as an argument counts when it
+//!   is a number, a boolean, or a text that reads as a number or a date;
+//!   any other text and an error do not count.
+//! - `COUNTBLANK(area)`: the count of the area's cells that are empty or
+//!   hold the empty text (as documented), the cells past those in use
+//!   included. An argument that is not an area is `#VALUE!`. An error cell
+//!   is not blank and is not the result.
+//! - `AVERAGEA`, `MAXA` and `MINA`: as `AVERAGE`, `MAX` and `MIN`, but in
+//!   an area a text, the empty text included, is 0 and a boolean 1 or 0 (as
+//!   documented); empty cells are skipped. A value written as an argument
+//!   is read as `SUM` reads it. `AVERAGEA` of nothing is `#DIV/0!`; `MAXA`
+//!   and `MINA` of nothing are 0.
+//! - `SMALL(array, k)`: the k-th smallest number of the array, read as
+//!   `LARGE` reads its arguments.
 //!
 //! # Limits stated
 //!
@@ -99,6 +127,16 @@
 //!   missing argument is `#VALUE!`; texts and booleans count as 0, written
 //!   as arguments too; the first error in reading order (position by
 //!   position, row by row, arguments left to right at each) is the result.
+//!
+//! For the eleven of `specs/0068`, each a choice named in the P1 design note
+//! and given a case in P3 (ruling A 6):
+//!
+//! - A missing argument and an empty value a function gives are the number
+//!   0, as to `SUM`: `COUNT(1,)` is 2 and `PRODUCT(2,)` is 0; to `AVERAGEA`,
+//!   `MAXA` and `MINA` they are 0 too.
+//! - `SMALL`'s `k` is read and rounded as `LARGE`'s, its error first.
+//! - `COUNTBLANK` counts a cell holding the empty text as blank, as Excel's
+//!   documentation states; whether LibreOffice does is unread.
 
 use super::area::Area;
 use super::functions::Function;
@@ -118,10 +156,21 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Min => over(args, at, cells, Kind::Min)?,
         Function::Max => over(args, at, cells, Kind::Max)?,
         Function::CountA => counta(args, cells)?,
-        Function::Large => large(args, at, cells)?,
         Function::Rank => rank(args, at, cells)?,
         Function::Subtotal => subtotal(args, at, cells)?,
         Function::SumProduct => sumproduct(args, cells)?,
+        Function::Product => over(args, at, cells, Kind::Product)?,
+        Function::Stdev => over(args, at, cells, Kind::Stdev)?,
+        Function::StdevP => over(args, at, cells, Kind::StdevP)?,
+        Function::Var => over(args, at, cells, Kind::Var)?,
+        Function::VarP => over(args, at, cells, Kind::VarP)?,
+        Function::Count => count(args, at, cells)?,
+        Function::CountBlank => countblank(args, cells)?,
+        Function::AverageA => over_a(args, at, cells, Kind::Average)?,
+        Function::MaxA => over_a(args, at, cells, Kind::Max)?,
+        Function::MinA => over_a(args, at, cells, Kind::Min)?,
+        Function::Large => large(args, at, cells, true)?,
+        Function::Small => large(args, at, cells, false)?,
         _ => Value::Error(ErrorValue::Value),
     })
 }
@@ -196,7 +245,7 @@ impl Tally {
 
 /// The numbers of the arguments as `SUM` takes them, each given to `take`;
 /// the first error, if any, after which nothing more is read.
-fn numbers<C: Cells + ?Sized>(
+pub(super) fn numbers<C: Cells + ?Sized>(
     args: &[Item],
     at: usize,
     cells: &mut C,
@@ -259,6 +308,95 @@ fn over<C: Cells + ?Sized>(
     })
 }
 
+/// `AVERAGEA`, `MAXA` or `MINA` over the arguments: in an area a text is
+/// 0 and a boolean 1 or 0; a value written is read as `SUM` reads it.
+fn over_a<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+    kind: Kind,
+) -> Result<Value, Refusal> {
+    let mut tally = Tally::default();
+    for arg in args {
+        let error = match arg {
+            Item::Area(area, at) => {
+                let mut error = None;
+                each(area, *at, cells, |v| match v {
+                    Value::Number(n) => {
+                        tally.take(n);
+                        true
+                    }
+                    Value::Boolean(b) => {
+                        tally.take(f64::from(u8::from(b)));
+                        true
+                    }
+                    Value::Text(_) => {
+                        tally.take(0.0);
+                        true
+                    }
+                    Value::Empty => true,
+                    Value::Error(e) => {
+                        error = Some(e);
+                        false
+                    }
+                })?;
+                error
+            }
+            value => numbers(std::slice::from_ref(value), at, cells, &mut |n| {
+                tally.take(n)
+            })?,
+        };
+        if let Some(e) = error {
+            return Ok(Value::Error(e));
+        }
+    }
+    Ok(tally.result(kind))
+}
+
+/// `COUNT`: numbers alone, never an error.
+fn count<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let mut count = 0u64;
+    for arg in args {
+        match arg {
+            Item::Missing | Item::Value(Value::Empty | Value::Number(_) | Value::Boolean(_)) => {
+                count += 1
+            }
+            Item::Value(v @ Value::Text(_)) => {
+                if number(v, at, cells)?.is_ok() {
+                    count += 1;
+                }
+            }
+            Item::Value(Value::Error(_)) => {}
+            Item::Area(area, at) => each(area, *at, cells, |v| {
+                if matches!(v, Value::Number(_)) {
+                    count += 1;
+                }
+                true
+            })?,
+        }
+    }
+    Ok(Value::Number(count as f64))
+}
+
+/// `COUNTBLANK(area)`: empty cells and cells holding the empty text, those
+/// past the cells in use included.
+fn countblank<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
+    let Some(Item::Area(area, at)) = args.first() else {
+        return Ok(Value::Error(ErrorValue::Value));
+    };
+    let mut read = 0u64;
+    let mut blank = 0u64;
+    each(area, *at, cells, |v| {
+        read += 1;
+        if matches!(&v, Value::Empty) || matches!(&v, Value::Text(t) if t.is_empty()) {
+            blank += 1;
+        }
+        true
+    })?;
+    let all = u64::from(area.rows()) * u64::from(area.columns());
+    Ok(Value::Number((blank + (all - read)) as f64))
+}
+
 /// `COUNTA`.
 fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refusal> {
     let mut count = 0u64;
@@ -276,29 +414,58 @@ fn counta<C: Cells + ?Sized>(args: &[Item], cells: &mut C) -> Result<Value, Refu
     Ok(Value::Number(count as f64))
 }
 
-/// `LARGE(array, k)`.
-fn large<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
-    // k first: its error comes before the array's (ruling J 7).
-    let k = match number(
+/// The second argument read as a number, for `LARGE`, `SMALL`,
+/// `PERCENTILE` and `QUARTILE`.
+pub(super) fn second<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+) -> Result<Result<f64, ErrorValue>, Refusal> {
+    number(
         &scalar(args.get(1).cloned().unwrap_or(Item::Missing), cells)?,
         at,
         cells,
-    )? {
-        Ok(k) => k,
-        Err(e) => return Ok(Value::Error(e)),
-    };
+    )
+}
+
+/// The first argument as `LARGE` reads its array: an area's numbers, or a
+/// value as a list of one number read as arithmetic reads it.
+pub(super) fn array<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+) -> Result<Result<Vec<f64>, ErrorValue>, Refusal> {
     let mut list: Vec<f64> = Vec::new();
     match args.first().unwrap_or(&Item::Missing) {
         Item::Area(area, at) => {
             if let Some(e) = area_numbers(area, *at, cells, &mut |n| list.push(n))? {
-                return Ok(Value::Error(e));
+                return Ok(Err(e));
             }
         }
         other => match number(&scalar(other.clone(), cells)?, at, cells)? {
             Ok(n) => list.push(n),
-            Err(e) => return Ok(Value::Error(e)),
+            Err(e) => return Ok(Err(e)),
         },
     }
+    Ok(Ok(list))
+}
+
+/// `LARGE(array, k)` (`largest`) or `SMALL(array, k)`.
+fn large<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+    largest: bool,
+) -> Result<Value, Refusal> {
+    // k first: its error comes before the array's (ruling J 7).
+    let k = match second(args, at, cells)? {
+        Ok(k) => k,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let mut list = match array(args, at, cells)? {
+        Ok(list) => list,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     // Below 1 before rounding up (ruling J 7).
     if k < 1.0 {
         return Ok(Value::Error(ErrorValue::Num));
@@ -308,7 +475,11 @@ fn large<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<V
         return Ok(Value::Error(ErrorValue::Num));
     }
     let index = k as usize - 1;
-    let (_, kth, _) = list.select_nth_unstable_by(index, |a, b| b.total_cmp(a));
+    let (_, kth, _) = if largest {
+        list.select_nth_unstable_by(index, |a, b| b.total_cmp(a))
+    } else {
+        list.select_nth_unstable_by(index, f64::total_cmp)
+    };
     Ok(Value::number(*kth))
 }
 

@@ -292,3 +292,24 @@ fn a_sum_area_past_the_sheets_edge_is_cut() {
     let mut dated = Grid::default().with("", 1, 1, Value::Text("1/2/2020".into()));
     assert_eq!(g(&mut dated, "COUNTIF(A1:A1,\"<>43832\")"), "1");
 }
+
+#[test]
+fn averageifs_reads_as_sumifs_and_averages() {
+    // A2 = 2 and A3 = "2" match 2: B2 and B3.
+    assert_eq!(g("AVERAGEIFS(B1:B8,A1:A8,2)"), "25");
+    assert_eq!(g("AVERAGEIFS(B1:B8,A1:A8,2,B1:B8,\">20\")"), "30");
+    // "" matches A7 (empty) and A8 (the empty text).
+    assert_eq!(g("AVERAGEIFS(B1:B8,A1:A8,\"\")"), "75");
+    // Only numbers are averaged.
+    assert_eq!(g("AVERAGEIFS(A1:A8,B1:B8,\">0\")"), "1.5");
+    assert_eq!(g("AVERAGEIFS(A4:A5,B4:B5,\">0\")"), "#DIV/0!");
+    // An error in a cell averaged is the result.
+    assert_eq!(g("AVERAGEIFS(C1:C2,B1:B2,\">0\")"), NA);
+    // Areas of unequal shape, and an average area that is not an area.
+    assert_eq!(g("AVERAGEIFS(B1:B8,A1:A7,2)"), V);
+    assert_eq!(g("AVERAGEIFS(B1:B7,A1:A7,2,A1:A8,1)"), V);
+    assert_eq!(g("AVERAGEIFS(1,A1:A8,2)"), V);
+    // Ruling A 2: no rule of its own for an empty criteria cell, so 0
+    // does not match A7.
+    assert_eq!(g("AVERAGEIFS(B1:B8,A1:A8,0)"), "#DIV/0!");
+}
