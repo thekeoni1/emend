@@ -664,6 +664,21 @@ pub fn book<R: Read + Seek + 'static>(reader: R) -> Result<Counts, ()> {
         counts: &mut counts,
     };
     graph::run(&graph, &mut run);
+    // The values sink (`specs/0067` ruling A 3): each cell computed whose
+    // outcome is agree or differ, with that value.
+    let computed: Vec<(usize, (u32, u32), &Value)> = run
+        .states
+        .iter()
+        .zip(&run.outcomes)
+        .zip(cells)
+        .filter_map(|((state, out), c)| match state {
+            State::Computed(v) if out.starts_with("agree.") || out == "differ" => {
+                Some((c.sheet, c.at, v))
+            }
+            _ => None,
+        })
+        .collect();
+    super::values::write(values, &computed);
     Ok(counts)
 }
 

@@ -15,8 +15,9 @@ members = [
 ]
 # The umya-spreadsheet comparison program is a package of its own, with its
 # own workspace and lock file, outside this workspace
-# (specs/0059-umya-comparison-and-docs.md, "Decisions" 1).
-exclude = ["tools/umya-roundtrip"]
+# (specs/0059-umya-comparison-and-docs.md, "Decisions" 1). So is the ironcalc
+# comparison program (specs/0067-ironcalc-comparison.md, "Decisions" 1).
+exclude = ["tools/umya-roundtrip", "tools/ironcalc-compare"]
 
 [workspace.package]
 edition = "2024"

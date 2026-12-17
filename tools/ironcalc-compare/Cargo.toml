@@ -1,0 +1,17 @@
+# The ironcalc side of the comparison (specs/0067-ironcalc-comparison.md,
+# "Decisions" 1 and "The program (P1)"). A package of its own: its own
+# [workspace] table and lock file, named in the root manifest's `exclude`,
+# built by no gate step and never packaged. It links ironcalc, which the
+# emend crates and the root workspace never do.
+[package]
+name = "ironcalc-compare"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Pinned exactly; the record names the version and this package's lock file.
+ironcalc = "=0.9.1"
+
+[workspace]

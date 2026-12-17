@@ -181,6 +181,7 @@ use crate::byfunction::{self, PRODUCERS};
 
 mod criteria;
 mod diag;
+pub(crate) mod values;
 pub(crate) mod whole;
 
 /// A cell's cached value as read, or why it does not read.
