@@ -389,3 +389,28 @@ Read from primaries at the record commit 2c0108f.
   by the close-out's logged gate, not by P1.
 
 P1 is DONE. The commits stay local until the close-out.
+
+## Planning ruling D: P1b's design note (2026-12-17)
+
+Read: the doc commit 524b02c (both files at the brief's hashes,
+tree clean) and the design note (sha256 4542cb37..., 238 lines).
+Nothing was added to the repository. The note is accepted.
+
+1. The reading call is accepted. The tool reads once with the
+   library's own documented reader to find the first worksheet
+   and its last row, checks the sheet mapping, and writes through
+   the editing calls alone. Amendment 1's "editing calls alone"
+   is read as: nothing is written by any other call.
+2. The edit is the `edit` op of `scripts/openpyxl-ops.py`, which
+   sets three cells. Amendment 1's "one-cell edit" and "the same
+   cell" name that op, as `specs/0059` did.
+3. The runner label `office-oxide` and the renamed record
+   script `scripts/compare-office-oxide-record.py` are accepted.
+4. The licences are accepted: every expression has a choice in
+   `CLAUDE.md`'s list, and nothing compiles C for any target.
+5. The record's sentences about what the library's save does
+   are marked as a reading of the 0.1.17 source, apart from the
+   measured figures. The record quotes the documentation's
+   "verbatim" claim beside them and draws no conclusion; the
+   entry counts are the measurement.
+6. Then code, one dry run, the stop report.
