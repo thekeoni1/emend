@@ -1,0 +1,18 @@
+# The office_oxide side of the comparison (specs/0067-ironcalc-comparison.md,
+# Amendment 1 and planning's ruling D). A package of its own: its own
+# [workspace] table and lock file, named in the root manifest's `exclude`,
+# built by no gate step and never packaged. It links office_oxide, which the
+# emend crates and the root workspace never do.
+[package]
+name = "office-oxide-roundtrip"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Pinned exactly, default features (none); the record names the version and
+# this package's lock file.
+office_oxide = "=0.1.17"
+
+[workspace]
