@@ -1,0 +1,1767 @@
+# ## M11 part 6 P5 verify.log: the publication of emend-calc 0.3.0 read back
+# crate: emend-calc; mode: dry; phase commit given: 2812868c1840e192f750e2aae74300a5d3457baa; run started 2026-12-17T02:34:53Z
+# urls: crate https://static.crates.io/crates/emend-calc/emend-calc-0.3.0.crate; index https://index.crates.io/em/en/emend-calc; page https://crates.io/api/v1/crates/emend-calc; user agent "emend-verify"
+# dry: the inputs are copied from <source>; no network call is made (the proxies name a closed local port)
+# roots: <work> is <run>/work; <run> is RUN_DIR; <source> is SOURCE_DIR (dry); <phase> is <home>/.cache/emend-build/m11p6-p5; <repo> is the repository; <home> the account's home
+$ command -v <each tool of the list>
+git /usr/bin/git
+sha256sum /usr/bin/sha256sum
+readlink /usr/bin/readlink
+mkdir /usr/bin/mkdir
+cat /usr/bin/cat
+cut /usr/bin/cut
+sed /usr/bin/sed
+sort /usr/bin/sort
+tr /usr/bin/tr
+wc /usr/bin/wc
+grep /usr/bin/grep
+tail /usr/bin/tail
+awk /usr/bin/awk
+date /usr/bin/date
+cmp /usr/bin/cmp
+bash /usr/bin/bash
+python3 /usr/bin/python3
+find /usr/bin/find
+tar /usr/bin/tar
+gzip /usr/bin/gzip
+cp /usr/bin/cp
+curl /usr/bin/curl
+$ sha256sum <phase>/scripts/m11p6-p5-verify.sh
+32321356e14ee5926a6f28f4a86cdb45978edab56c45bbc61368b63b57b702ed  <phase>/scripts/m11p6-p5-verify.sh
+# ## the script that wrote this log
+#     #!/usr/bin/env bash
+#     # Milestone 11 part 6 P5 verify.log: the publication of emend 0.3.0 and
+#     # emend-calc 0.3.0 read back, one crate per run (specs/0066, planning
+#     # ruling V). After the maintainer's `cargo publish -p emend` and
+#     # `cargo publish -p emend-calc` from a clean clone of the tag v0.3.0. No
+#     # token: none is set, read or logged; nothing is published, yanked or changed
+#     # on the registry by this script.
+#     #
+#     # Usage: RUN_DIR=<dir> SOURCE_DIR=<dir> bash m11p6-p5-verify.sh <crate> dry <phase commit>
+#     #        RUN_DIR=<dir> bash m11p6-p5-verify.sh <crate> logged <phase commit>
+#     # <crate> is emend or emend-calc. RUN_DIR must not exist and lies under
+#     # <phase>; the log is RUN_DIR/verify.log. dry copies the inputs from
+#     # SOURCE_DIR and makes no network call; logged downloads them with curl -q
+#     # over https, user agent "emend-verify". The inputs: for emend,
+#     # emend-0.3.0.crate, emend-0.2.0.crate, index-emend and api-emend.json; for
+#     # emend-calc, emend-calc-0.3.0.crate, index-emend-calc and api-emend-calc.json.
+#     #
+#     # Built from specs/0058 P5's verify script (records/logs/m10p5-p5,
+#     # m10p5-p5-verify.sh, sha256 825fcbeb...; kept beside this one as
+#     # model-m10p5-p5-verify.sh). Its checks (SW1 to SW6) are carried with these
+#     # changes, a new series:
+#     #  SX1. The names: Milestone 11 part 6 P5, <phase> m11p6-p5; the phase commit
+#     #       is P5's doc commit by its subject; specs/0066 and ROADMAP.md pinned at
+#     #       its blobs; the working tree clean at entry and at the end.
+#     #  SX2. The version: 0.3.0, the tag v0.3.0, pinned at the full sha of abe0c19
+#     #       and read by its close-out subject. One script, run once per crate
+#     #       (ruling V 4); the crate is its first argument, and every name, path
+#     #       and count below is that crate's.
+#     #  SX3. emend (ruling V 5): the index holds exactly 0.1.0, 0.1.1, 0.1.2,
+#     #       0.2.0 and 0.3.0, one line each, yanked false; 0.3.0's cksum the crate
+#     #       file's sha256 and its rust_version 1.89; the four earlier cksums equal
+#     #       to the values records/logs/m10p5-p5/verify.log recorded (read at the
+#     #       phase commit). 0.2.0's published crate file is downloaded and checked
+#     #       against its recorded cksum, for the mode comparison.
+#     #  SX4. emend-calc (ruling V 6): the index holds 0.3.0 alone, yanked false,
+#     #       rust_version 1.89, its cksum the crate file's sha256; its dependencies
+#     #       are exactly the tag's manifest's: emend, kind normal, the requirement
+#     #       the manifest gives (cargo writes a bare version "0.3.0" as "^0.3.0"),
+#     #       its features, not optional, default features on.
+#     #  SX5. The count (ruling V 7): the close-out's "Packaged N files" for the
+#     #       crate, read after its "Packaging <crate> v0.3.0" line in
+#     #       records/logs/m11p6-close/pre.log (92 for emend, 39 for emend-calc),
+#     #       plus .cargo_vcs_info.json: 93 and 40. The tag's files not packaged:
+#     #       emend's two examples its include list leaves out; none for emend-calc.
+#     #       emend's README.md is the tag's README.md; emend-calc's is its own.
+#     #  SX6. The modes (ruling V 8): a difference from the tag's tree is a NOTE
+#     #       with a count and a list, never a FINDING or a STOP. For emend they are
+#     #       also compared with 0.2.0's published crate file, whose own modes are
+#     #       checked against what specs/0058 P5 read (85 files 755, cargo's three
+#     #       644). emend-calc has no earlier version, so that half is emend's alone.
+#     #  SX7. The registry's page lists exactly the versions of SX3 or SX4.
+#     #  SX8. Ruling V 9: a byte difference, a cksum difference, a missing or
+#     #       yanked version is a FINDING and a STOP.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<dir> [SOURCE_DIR=<dir>] bash m11p6-p5-verify.sh emend|emend-calc dry|logged <phase commit>"
+#     CN=${1:-}
+#     MODE=${2:-}
+#     C=${3:-}
+#     RUN=${RUN_DIR:-}
+#     SRC=${SOURCE_DIR:-}
+#     if [ "$#" -ne 3 ] || [ -z "$RUN" ] || [ -z "$C" ]; then echo "$USAGE" >&2; exit 2; fi
+#     case "$CN" in
+#       emend | emend-calc) ;;
+#       *) echo "$USAGE" >&2; exit 2 ;;
+#     esac
+#     case "$MODE" in
+#       dry) [ -n "$SRC" ] || { echo "dry needs SOURCE_DIR" >&2; exit 2; } ;;
+#       logged) [ -z "${SOURCE_DIR+x}" ] || { echo "logged takes no SOURCE_DIR" >&2; exit 2; } ;;
+#       *) echo "$USAGE" >&2; exit 2 ;;
+#     esac
+#     TOOLS="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail awk date cmp bash python3 find tar gzip cp curl"
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m11p6-p5
+#     case "$RUN" in "$PHASE"/*) ;; *) echo "RUN_DIR is not under the phase directory" >&2; exit 2 ;; esac
+#     [ ! -e "$RUN" ] || { echo "RUN_DIR exists; each run takes a new directory" >&2; exit 2; }
+#     if [ "$MODE" = dry ]; then [ -d "$SRC" ] || { echo "SOURCE_DIR is not a directory" >&2; exit 2; }; fi
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     mkdir -p "$RUN" || exit 2
+#     readonly W=$RUN/work
+#     mkdir -p "$W/in" "$W/crate" "$W/tag" "$W/ctl" "$RUN/tmp" || exit 2
+#     export TMPDIR=$RUN/tmp
+#     if [ "$MODE" = dry ]; then
+#       # A dry run reaches no network: the proxies name a closed local port.
+#       export http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
+#     fi
+#     
+#     # ==== body begins
+#     readonly VER=0.3.0
+#     readonly RV_WANT=1.89
+#     readonly SPEC=specs/0066-excel-check-and-release-0-3-0.md
+#     readonly SPEC_WANT=59212ab4a9da58e899d0271b13f2d27fbfd0c306bf5f88e2f783d55ed26f3f28
+#     readonly ROADMAP_WANT=1a8152b60224c83b7c4a943ffa5687c1c8e66038e2d4457987a6ff30f57c9c71
+#     readonly PHASE_SUBJECT="M11 part 6 P5: commit planning docs (0066 ruling U, close-out verification, ruling V; ROADMAP)"
+#     readonly TAG=v0.3.0
+#     readonly TAG_WANT=abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+#     readonly TAG_SUBJECT="M11 part 6 close-out: commit planning docs (0066 ruling T)"
+#     readonly COUNT_LOG=records/logs/m11p6-close/pre.log
+#     readonly CK_LOG=records/logs/m10p5-p5/verify.log
+#     readonly CDIR=crates/$CN
+#     readonly CRATE=$CN-$VER.crate
+#     readonly CRATE_URL=https://static.crates.io/crates/$CN/$CRATE
+#     readonly INDEX_NAME=index-$CN
+#     readonly INDEX_URL=https://index.crates.io/em/en/$CN
+#     readonly API_NAME=api-$CN.json
+#     readonly API_URL=https://crates.io/api/v1/crates/$CN
+#     readonly UA=emend-verify
+#     readonly PK=$W/crate/$CN-$VER
+#     readonly CARGO_NAMES_WANT=".cargo_vcs_info.json Cargo.lock Cargo.toml"
+#     readonly CARGO_ADDS_WANT=".cargo_vcs_info.json Cargo.lock"
+#     readonly CARGO_REWRITES_WANT="Cargo.toml"
+#     if [ "$CN" = emend ]; then
+#       readonly PREV=0.2.0
+#       readonly PREV_CRATE=emend-$PREV.crate
+#       readonly PREV_URL=https://static.crates.io/crates/emend/$PREV_CRATE
+#       readonly COUNT_WANT=92
+#       readonly VERSIONS_WANT="0.1.0 0.1.1 0.1.2 0.2.0 0.3.0"
+#       readonly UNPACKAGED_WANT="examples/edit_cell.rs examples/new_workbook.rs"
+#       readonly README_TAG=README.md
+#       readonly PREV_MODES_WANT="644:3 755:85"
+#     else
+#       readonly PREV=""
+#       readonly PREV_CRATE=""
+#       readonly PREV_URL=""
+#       readonly COUNT_WANT=39
+#       readonly VERSIONS_WANT="0.3.0"
+#       readonly UNPACKAGED_WANT="(none)"
+#       readonly README_TAG=crates/emend-calc/README.md
+#       readonly PREV_MODES_WANT=""
+#     fi
+#     FAILS=0
+#     FINDINGS=0
+#     STOPS=0
+#     NOTES=0
+#     MD_TAG=unread
+#     MD_PREV=unread
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     # must <what> <command...>: a check; on failure it prints "no" and returns 1,
+#     # and the caller returns at once.
+#     must() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; return 1; fi; }
+#     control() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; return 1; fi; }
+#     not() { ! "$@"; }
+#     same() { [ "$1" = "$2" ]; }
+#     hex64() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     mode_note() { note "NOTE: $1"; NOTES=$((NOTES + 1)); }
+#     sha_of() { sha256sum <"$1" | cut -d' ' -f1; }
+#     is_emend() { same "$CN" emend; }
+#     # run <file> <command...>: print "$ <command>" (or SHOW), run it with stdout
+#     # and stderr into <file>, print the file; sets RC.
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     SHOW=""
+#     # The words the body self-check counts, each built from halves so that the
+#     # check's own text holds none of them.
+#     EXW=ex; EXW=${EXW}it
+#     EVW=ev; EVW=${EVW}al
+#     DNW=/dev; DNW=${DNW}/null
+#     PYW=pyth; PYW=${PYW}on3
+#     # body_lines <file>: the lines between the two body markers, comments out.
+#     body_lines() {
+#       awk '$0 == "# ==== body begins" { on = 1; next } $0 == "# ==== body ends" { on = 0 } on { l = $0; sub(/^[ \t]+/, "", l); if (substr(l, 1, 1) != "#") print l }' "$1"
+#     }
+#     count_x() { body_lines "$1" | grep -c -E "(^|[;&|({ ])$EXW([ ]+[0-9\"\$]|[ ]*(\$|;|\)|\}))"; }
+#     count_v() { body_lines "$1" | grep -c -E "(^|[;&|({ ])$EVW( |\$)"; }
+#     count_n() { body_lines "$1" | grep -c -F "$DNW"; }
+#     count_p() {
+#       awk -v w="$PYW" '{ l = $0; sub(/^[ \t]+/, "", l); if (substr(l, 1, 1) == "#") next; s = l
+#         while ((i = index(s, w)) > 0) { r = substr(s, i + length(w)); if (r ~ /^[ \t]+(-|[^ \t]*[.]py([ \t"]|$))/ && r !~ /^ -I -B( |$)/) { n++; break }; s = r }
+#       } END { print n + 0 }' "$1"
+#     }
+#     
+#     header() {
+#       note "## M11 part 6 P5 verify.log: the publication of $CN $VER read back"
+#       note "crate: $CN; mode: $MODE; phase commit given: $C; run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if is_emend; then
+#         note "urls: crate $CRATE_URL; $PREV's crate $PREV_URL; index $INDEX_URL; page $API_URL; user agent \"$UA\""
+#       else
+#         note "urls: crate $CRATE_URL; index $INDEX_URL; page $API_URL; user agent \"$UA\""
+#       fi
+#       if [ "$MODE" = dry ]; then note "dry: the inputs are copied from <source>; no network call is made (the proxies name a closed local port)"; fi
+#       note "roots: <work> is <run>/work; <run> is RUN_DIR; <source> is SOURCE_DIR (dry); <phase> is <home>/.cache/emend-build/m11p6-p5; <repo> is the repository; <home> the account's home"
+#       SHOW="command -v <each tool of the list>"
+#       run "$W/tools" tool_paths
+#       SHOW="sha256sum <phase>/scripts/m11p6-p5-verify.sh"
+#       run "$W/self-sha" sha256sum "$SELF"
+#       note "## the script that wrote this log"
+#       sed 's/^/#     /' "$SELF"
+#       note "## the body self-check (SV4) and the python form (specs/0051 ruling L)"
+#       printf '%s\n' '# ==== body begins' "  $EXW 2" "f() { $EXW; }" "x || $EXW" "echo \"$EXW status\"" "y=\$($EVW 'z')" "a 2>$DNW" "$PYW -c x" "$PYW -I -B -c x" "# $PYW -c x" "command -v $PYW" "$PYW tool.py" '# ==== body ends' >"$W/ctl/body-fixture"
+#       run "$W/ctl/body-fixture.show" cat "$W/ctl/body-fixture"
+#       local n
+#       for k in x v n p; do
+#         n=$(count_$k "$SELF")
+#         note "  $k in this script's body: $n; in the fixture: $(count_$k "$W/ctl/body-fixture")"
+#       done
+#       must "the body holds no exit builtin" same "$(count_x "$SELF")" 0 || return 1
+#       control "the same count finds the fixture's three exit calls and not its echoed word" same "$(count_x "$W/ctl/body-fixture")" 3 || return 1
+#       must "the body holds no e-v-a-l builtin" same "$(count_v "$SELF")" 0 || return 1
+#       control "the same count finds the fixture's one" same "$(count_v "$W/ctl/body-fixture")" 1 || return 1
+#       must "the body sends no output or standard error to the null device" same "$(count_n "$SELF")" 0 || return 1
+#       control "the same count finds the fixture's one" same "$(count_n "$W/ctl/body-fixture")" 1 || return 1
+#       must "every python call carries -I -B" same "$(count_p "$SELF")" 0 || return 1
+#       control "the same count finds the fixture's two calls without -I -B and not its other three lines" same "$(count_p "$W/ctl/body-fixture")" 2 || return 1
+#     }
+#     tool_paths() { local t; for t in $TOOLS; do echo "$t $(command -v "$t")"; done; }
+#     
+#     sec_env() {
+#       note "## 1. the environment: the API key and the registry token variables (values never printed)"
+#       note "ANTHROPIC_API_KEY: $([ -n "${ANTHROPIC_API_KEY+x}" ] && echo set || echo unset)"
+#       key_unset() { [ -z "${ANTHROPIC_API_KEY+x}" ]; }
+#       must "ANTHROPIC_API_KEY is not set" key_unset || return 1
+#       key_ctl() { local ANTHROPIC_API_KEY=planted; key_unset; }
+#       control "the same check refuses a shell where it is set" not key_ctl || return 1
+#       tok_state() { if [ -n "${!1+x}" ]; then echo set; else echo absent; fi; }
+#       note "CARGO_REGISTRY_TOKEN: $(tok_state CARGO_REGISTRY_TOKEN); CARGO_REGISTRIES_CRATES_IO_TOKEN: $(tok_state CARGO_REGISTRIES_CRATES_IO_TOKEN)"
+#       tokens_absent() { same "$(tok_state CARGO_REGISTRY_TOKEN) $(tok_state CARGO_REGISTRIES_CRATES_IO_TOKEN)" "absent absent"; }
+#       must "the two registry token variables are absent" tokens_absent || return 1
+#       tok_ctl() { local CARGO_REGISTRY_TOKEN=planted; tokens_absent; }
+#       control "the same check refuses a shell where one is set" not tok_ctl || return 1
+#       note "<home>/.cargo/credentials.toml is named here and opened, listed or read by nothing in this script; no cargo command runs"
+#     }
+#     
+#     sec_git() {
+#       note "## 2. the phase commit, the tag and the working tree (SX1, SX2)"
+#       run "$W/head" git rev-parse HEAD
+#       must "the phase commit given is HEAD, a full sha" same "$RC:$(cat "$W/head")" "0:$C" || return 1
+#       SHOW="git log --format=%H -n 1 -F --grep=\"$PHASE_SUBJECT\""
+#       run "$W/pc" git log --format=%H -n 1 -F --grep="$PHASE_SUBJECT"
+#       must "the phase commit is the P5 doc commit by its subject" same "$RC:$(cat "$W/pc")" "0:$C" || return 1
+#       SHOW="git show $C:$SPEC | sha256sum"
+#       run "$W/spec-sha" blob_sha "$C:$SPEC"
+#       must "the phase commit's spec is the pinned blob" same "$RC:$(cat "$W/spec-sha")" "0:$SPEC_WANT" || return 1
+#       SHOW="git show $C:ROADMAP.md | sha256sum"
+#       run "$W/roadmap-sha" blob_sha "$C:ROADMAP.md"
+#       must "the phase commit's ROADMAP.md is the pinned blob" same "$RC:$(cat "$W/roadmap-sha")" "0:$ROADMAP_WANT" || return 1
+#       run "$W/status-entry" git status --porcelain
+#       must "the working tree is clean at entry" same "$RC:$(wc -c <"$W/status-entry")" "0:0" || return 1
+#       printf ' M ROADMAP.md\n' >"$W/ctl/status"
+#       control "the same check refuses a status of one line" not same "0:$(wc -c <"$W/ctl/status")" "0:0" || return 1
+#       run "$W/tag-ref" git rev-parse -q --verify "refs/tags/$TAG"
+#       must "the tag $TAG names $TAG_WANT" same "$RC:$(cat "$W/tag-ref")" "0:$TAG_WANT" || return 1
+#       run "$W/tag-type" git cat-file -t "refs/tags/$TAG"
+#       must "the tag is lightweight: its ref names an object of type commit" same "$RC:$(cat "$W/tag-type")" "0:commit" || return 1
+#       run "$W/tree-type" git cat-file -t "$TAG_WANT^{tree}"
+#       control "the same type reading gives tree for the commit's tree" same "$RC:$(cat "$W/tree-type")" "0:tree" || return 1
+#       SHOW="git log -1 --format=%s $TAG_WANT"
+#       run "$W/tag-subject" git log -1 --format=%s "$TAG_WANT"
+#       must "the tag's commit is the close-out doc commit by its subject" same "$RC:$(cat "$W/tag-subject")" "0:$TAG_SUBJECT" || return 1
+#       run "$W/anc" git merge-base --is-ancestor "$TAG_WANT" "$C"
+#       must "the tag's commit is an ancestor of the phase commit" same "$RC" 0 || return 1
+#     }
+#     blob_sha() { git show "$1" | sha256sum | cut -d' ' -f1; }
+#     
+#     # The recorded values: the close-out's "Packaged N files" for this crate (the
+#     # line after its "Packaging <crate> v0.3.0" line, before the next Packaging
+#     # line) and, for emend, specs/0058 P5's cksums of 0.1.0 to 0.2.0.
+#     count_packaged() {
+#       git show "$C:$COUNT_LOG" | awk -v p="   Packaging $CN v$VER (" 'index($0, p) == 1 { on = 1; next } /^   (Packaging|Verifying) / { on = 0 } on && /^    Packaged [0-9]+ files, / { print }'
+#     }
+#     ck_earlier() { git show "$C:$CK_LOG" | grep -E '^# recorded cksums: 0[.]1[.]0 [0-9a-f]{64}; 0[.]1[.]1 [0-9a-f]{64}; 0[.]1[.]2 [0-9a-f]{64}$'; }
+#     ck_prev() { git show "$C:$CK_LOG" | grep -E "^# the crate file's sha256: [0-9a-f]{64}; the index's line for 0[.]2[.]0: ROW emend 0[.]2[.]0 1 [0-9a-f]{64} false\$"; }
+#     sec_recorded() {
+#       note "## 3. the values recorded before this run, read at the phase commit (SX3, SX5)"
+#       SHOW="git show $C:$COUNT_LOG | awk (the \"Packaged N files\" line after \"   Packaging $CN v$VER (\")"
+#       run "$W/count-packaged" count_packaged
+#       must "the close-out's pre log holds one \"Packaged N files\" line for $CN" same "$RC:$(wc -l <"$W/count-packaged")" "0:1" || return 1
+#       P1_N=$(sed -E 's/^    Packaged ([0-9]+) files, .*/\1/' "$W/count-packaged")
+#       note "the close-out's packaged count for $CN: $P1_N"
+#       must "it reads $COUNT_WANT" same "$P1_N" "$COUNT_WANT" || return 1
+#       printf '%s\n' "   Packaging emend v$VER (x)" "    Packaged 1 files, x" "   Packaging emend-calc v$VER (x)" "    Packaged 2 files, x" "   Verifying emend v$VER (x)" "    Packaged 3 files, x" >"$W/ctl/count-log"
+#       ctl_count() { awk -v p="   Packaging $1 v$VER (" 'index($0, p) == 1 { on = 1; next } /^   (Packaging|Verifying) / { on = 0 } on && /^    Packaged [0-9]+ files, / { print }' "$W/ctl/count-log" | tr '\n' ' '; }
+#       note "the same reading of a planted log: emend \"$(ctl_count emend)\"; emend-calc \"$(ctl_count emend-calc)\""
+#       control "the same reading takes each crate's own line and no later one" same "$(ctl_count emend)|$(ctl_count emend-calc)" "    Packaged 1 files, x |    Packaged 2 files, x " || return 1
+#       if ! is_emend; then
+#         note "emend-calc has no earlier version: no cksum is recorded for it (SX4)"
+#         return 0
+#       fi
+#       SHOW="git show $C:$CK_LOG | grep -E '^# recorded cksums: 0[.]1[.]0 <64 hex>; 0[.]1[.]1 <64 hex>; 0[.]1[.]2 <64 hex>\$'"
+#       run "$W/ck-earlier" ck_earlier
+#       must "specs/0058 P5's log holds one such line for 0.1.0, 0.1.1 and 0.1.2" same "$RC:$(wc -l <"$W/ck-earlier")" "0:1" || return 1
+#       CK010=$(sed -E 's/^# recorded cksums: 0[.]1[.]0 ([0-9a-f]{64}); 0[.]1[.]1 ([0-9a-f]{64}); 0[.]1[.]2 ([0-9a-f]{64})$/\1/' "$W/ck-earlier")
+#       CK011=$(sed -E 's/^# recorded cksums: 0[.]1[.]0 ([0-9a-f]{64}); 0[.]1[.]1 ([0-9a-f]{64}); 0[.]1[.]2 ([0-9a-f]{64})$/\2/' "$W/ck-earlier")
+#       CK012=$(sed -E 's/^# recorded cksums: 0[.]1[.]0 ([0-9a-f]{64}); 0[.]1[.]1 ([0-9a-f]{64}); 0[.]1[.]2 ([0-9a-f]{64})$/\3/' "$W/ck-earlier")
+#       must "its three values are 64 hex each" triple_ok "$CK010" "$CK011" "$CK012" || return 1
+#       SHOW="git show $C:$CK_LOG | grep -E \"^# the crate file's sha256: <64 hex>; the index's line for 0[.]2[.]0: ROW emend 0[.]2[.]0 1 <64 hex> false\$\""
+#       run "$W/ck-prev" ck_prev
+#       must "specs/0058 P5's log holds one such line for $PREV" same "$RC:$(wc -l <"$W/ck-prev")" "0:1" || return 1
+#       CK020=$(sed -E "s/^# the crate file's sha256: ([0-9a-f]{64}); the index's line for 0[.]2[.]0: ROW emend 0[.]2[.]0 1 ([0-9a-f]{64}) false\$/\1/" "$W/ck-prev")
+#       local ck020b
+#       ck020b=$(sed -E "s/^# the crate file's sha256: ([0-9a-f]{64}); the index's line for 0[.]2[.]0: ROW emend 0[.]2[.]0 1 ([0-9a-f]{64}) false\$/\2/" "$W/ck-prev")
+#       must "its value is 64 hex and the line's two values are equal" same "$(hex64 "$CK020" && echo hex):$ck020b" "hex:$CK020" || return 1
+#       note "recorded cksums: 0.1.0 $CK010; 0.1.1 $CK011; 0.1.2 $CK012; $PREV $CK020"
+#       control "the 64-hex test refuses an empty value" not hex64 "" || return 1
+#       control "the triple test refuses one empty value" not triple_ok "$CK010" "$CK011" "" || return 1
+#     }
+#     triple_ok() { hex64 "$1" && hex64 "$2" && hex64 "$3"; }
+#     
+#     fetch() {
+#       local name=$1 url=$2
+#       if [ "$MODE" = logged ]; then
+#         SHOW="curl -q -sS --fail --proto =https --tlsv1.2 --max-time 120 -A $UA -o <work>/in/$name -w '%{http_code}\\n' $url"
+#         run "$W/in/$name.curl" curl -q -sS --fail --proto =https --tlsv1.2 --max-time 120 -A "$UA" -o "$W/in/$name" -w '%{http_code}\n' "$url"
+#         must "curl exits 0 with HTTP code 200 and nothing else on its output" same "$RC:$(cat "$W/in/$name.curl")" "0:200" || return 1
+#       else
+#         run "$W/in/$name.cp" cp "$SRC/$name" "$W/in/$name"
+#         must "the copy exits 0 with no output" same "$RC:$(wc -c <"$W/in/$name.cp")" "0:0" || return 1
+#       fi
+#       run "$W/in/$name.sha" sha256sum "$W/in/$name"
+#       must "$name is there and not empty" test -s "$W/in/$name" || return 1
+#       note "$name: $(wc -c <"$W/in/$name") bytes"
+#     }
+#     sec_inputs() {
+#       if is_emend; then note "## 4. the four inputs"; else note "## 4. the three inputs"; fi
+#       fetch "$CRATE" "$CRATE_URL" || return 1
+#       if is_emend; then fetch "$PREV_CRATE" "$PREV_URL" || return 1; fi
+#       fetch "$INDEX_NAME" "$INDEX_URL" || return 1
+#       fetch "$API_NAME" "$API_URL" || return 1
+#       CRATE_SHA=$(sha_of "$W/in/$CRATE")
+#       note "the crate file's sha256: $CRATE_SHA"
+#       is_emend || return 0
+#       PREV_SHA=$(sha_of "$W/in/$PREV_CRATE")
+#       note "$PREV's crate file's sha256: $PREV_SHA; recorded: $CK020"
+#       if ! same "$PREV_SHA" "$CK020"; then
+#         bad "$PREV's crate file's sha256 is the recorded cksum"
+#         finding "$PREV's crate file's sha256 $PREV_SHA is not the recorded $CK020"
+#         return 1
+#       fi
+#       ok "$PREV's crate file's sha256 is the recorded cksum"
+#     }
+#     
+#     sec_index() {
+#       note "## 5. the index entry (SX3, SX4)"
+#       : >"$W/ctl/empty"
+#       cat >"$W/index.py" <<'PYEOF'
+#     import json, sys
+#     rows = {}
+#     order = []
+#     for line in open(sys.argv[1], encoding="utf-8"):
+#         line = line.strip()
+#         if not line:
+#             continue
+#         r = json.loads(line)
+#         print("index line: name %s, vers %s, yanked %s, rust_version %s, cksum %s" % (r.get("name"), r.get("vers"), json.dumps(r.get("yanked")), r.get("rust_version"), r.get("cksum")))
+#         rows.setdefault(r.get("vers"), []).append(r)
+#         order.append(r.get("vers"))
+#     print("VERSIONS %s" % " ".join(sorted(order)))
+#     for v in sys.argv[2:]:
+#         rs = rows.get(v, [])
+#         if len(rs) == 1:
+#             r = rs[0]
+#             rv = r.get("rust_version")
+#             print("ROW %s %s 1 %s %s" % (r.get("name"), v, r.get("cksum"), json.dumps(r.get("yanked"))))
+#             print("RV %s %s" % (v, "none" if rv is None else rv))
+#             for d in sorted(r.get("deps") or [], key=lambda d: (d.get("name") or "", d.get("kind") or "")):
+#                 print("DEP %s %s %s %s %s %s %s %s %s %s" % (v, d.get("name"), d.get("req"), d.get("kind") or "normal",
+#                       json.dumps(d.get("optional", False)), json.dumps(d.get("default_features", True)),
+#                       ",".join(sorted(d.get("features") or [])) or "-", d.get("target"), d.get("package"), d.get("registry")))
+#         else:
+#             print("ROW none %s %d none none" % (v, len(rs)))
+#             print("RV %s none" % v)
+#     PYEOF
+#       run "$W/index.out" python3 -I -B "$W/index.py" "$W/in/$INDEX_NAME" $VERSIONS_WANT
+#       must "the index reader exits 0" same "$RC" 0 || return 1
+#       row() { grep -E "^ROW [^ ]+ $1 " "$2"; }
+#       rv() { grep -E "^RV $1 " "$2"; }
+#       vers_line() { grep -E '^VERSIONS ' "$1"; }
+#       note "the crate file's sha256: $CRATE_SHA; the index's line for $VER: $(row "$VER" "$W/index.out")"
+#       if ! same "$(row "$VER" "$W/index.out")" "ROW $CN $VER 1 $CRATE_SHA false"; then
+#         bad "the index holds one line for $CN $VER, yanked false, its cksum the crate file's sha256"
+#         finding "the index's line for $VER is not \"ROW $CN $VER 1 $CRATE_SHA false\""
+#         return 1
+#       fi
+#       ok "the index holds one line for $CN $VER, yanked false, its cksum the crate file's sha256"
+#       if ! same "$(rv "$VER" "$W/index.out")" "RV $VER $RV_WANT"; then
+#         bad "the index's line for $VER has rust_version $RV_WANT"
+#         finding "the index's rust_version for $VER is not $RV_WANT: $(rv "$VER" "$W/index.out")"
+#         return 1
+#       fi
+#       ok "the index's line for $VER has rust_version $RV_WANT"
+#       if ! same "$(vers_line "$W/index.out")" "VERSIONS $VERSIONS_WANT"; then
+#         bad "the index's versions are exactly $VERSIONS_WANT"
+#         finding "the index's versions are \"$(vers_line "$W/index.out")\", not \"VERSIONS $VERSIONS_WANT\""
+#         return 1
+#       fi
+#       ok "the index's versions are exactly $VERSIONS_WANT"
+#       if is_emend; then
+#         local v ck
+#         for v in 0.2.0 0.1.2 0.1.1 0.1.0; do
+#           case "$v" in 0.2.0) ck=$CK020 ;; 0.1.2) ck=$CK012 ;; 0.1.1) ck=$CK011 ;; 0.1.0) ck=$CK010 ;; esac
+#           if ! same "$(row "$v" "$W/index.out")" "ROW emend $v 1 $ck false"; then
+#             bad "the index still holds one line for $v, yanked false, its cksum the recorded one"
+#             finding "the index's line for $v is not \"ROW emend $v 1 $ck false\""
+#             return 1
+#           fi
+#           ok "the index still holds one line for $v, yanked false, its cksum the recorded one"
+#         done
+#       else
+#         sec_deps || return 1
+#       fi
+#       printf '{"name":"%s","vers":"%s","cksum":"%s","yanked":true,"rust_version":"%s"}\n' "$CN" "$VER" "$CRATE_SHA" "$RV_WANT" >"$W/ctl/index-yanked"
+#       SHOW="python3 -I -B <work>/index.py <work>/ctl/index-yanked $VER"
+#       run "$W/ctl/index-yanked.out" python3 -I -B "$W/index.py" "$W/ctl/index-yanked" "$VER"
+#       control "the same comparison refuses a planted line yanked true" not same "$(row "$VER" "$W/ctl/index-yanked.out")" "ROW $CN $VER 1 $CRATE_SHA false" || return 1
+#       printf '{"name":"%s","vers":"%s","cksum":"%s","yanked":false,"rust_version":"1.88"}\n' "$CN" "$VER" "$CRATE_SHA" >"$W/ctl/index-rv"
+#       SHOW="python3 -I -B <work>/index.py <work>/ctl/index-rv $VER"
+#       run "$W/ctl/index-rv.out" python3 -I -B "$W/index.py" "$W/ctl/index-rv" "$VER"
+#       control "the same comparisons accept that line's row and refuse its rust_version 1.88" same "$(row "$VER" "$W/ctl/index-rv.out") $(rv "$VER" "$W/ctl/index-rv.out")" "ROW $CN $VER 1 $CRATE_SHA false RV $VER 1.88" || return 1
+#       { cat "$W/in/$INDEX_NAME"; printf '{"name":"%s","vers":"9.9.9","cksum":"%s","yanked":false,"rust_version":"%s"}\n' "$CN" "$CRATE_SHA" "$RV_WANT"; } >"$W/ctl/index-extra"
+#       SHOW="python3 -I -B <work>/index.py <work>/ctl/index-extra $VERSIONS_WANT  (the index with one planted version added)"
+#       run "$W/ctl/index-extra.out" python3 -I -B "$W/index.py" "$W/ctl/index-extra" $VERSIONS_WANT
+#       control "the versions check refuses the index with one planted version added" not same "$(vers_line "$W/ctl/index-extra.out")" "VERSIONS $VERSIONS_WANT" || return 1
+#       control "the same comparison refuses an empty reading" not same "$(row "$VER" "$W/ctl/empty")" "ROW $CN $VER 1 $CRATE_SHA false" || return 1
+#     }
+#     
+#     # sec_deps (emend-calc, SX4): the index's dependencies of 0.3.0 against the
+#     # tag's manifest. cargo writes a requirement given as a bare version with a
+#     # caret; the manifest reader does the same so the two lines compare.
+#     sec_deps() {
+#       cat >"$W/deps.py" <<'PYEOF'
+#     import json, sys, tomllib
+#     m = tomllib.load(open(sys.argv[1], "rb"))
+#     v = sys.argv[2]
+#     rows = []
+#     for table, kind in (("dependencies", "normal"), ("dev-dependencies", "dev"), ("build-dependencies", "build")):
+#         for name, d in (m.get(table) or {}).items():
+#             if isinstance(d, str):
+#                 d = {"version": d}
+#             req = d.get("version")
+#             if req is not None and req[:1].isdigit():
+#                 req = "^" + req
+#             rows.append((name, kind, "DEP %s %s %s %s %s %s %s %s %s %s" % (v, name, req, kind,
+#                          json.dumps(d.get("optional", False)), json.dumps(d.get("default-features", True)),
+#                          ",".join(sorted(d.get("features") or [])) or "-", None, d.get("package"), None)))
+#     print("TARGET_TABLES %d" % len(m.get("target") or {}))
+#     for _, _, line in sorted(rows):
+#         print(line)
+#     PYEOF
+#       SHOW="git show $TAG_WANT:$CDIR/Cargo.toml >\"<work>/tag-manifest.toml\""
+#       run "$W/tag-manifest.out" git_show_to "$TAG_WANT:$CDIR/Cargo.toml" "$W/tag-manifest.toml"
+#       must "the tag's manifest is read with no output" same "$RC:$(wc -c <"$W/tag-manifest.out")" "0:0" || return 1
+#       SHOW="python3 -I -B <work>/deps.py <work>/tag-manifest.toml $VER"
+#       run "$W/deps-manifest.out" python3 -I -B "$W/deps.py" "$W/tag-manifest.toml" "$VER"
+#       must "the manifest's dependency reader exits 0 and the manifest has no target tables" same "$RC:$(grep -E '^TARGET_TABLES ' "$W/deps-manifest.out")" "0:TARGET_TABLES 0" || return 1
+#       deps_of() { grep -E "^DEP $VER " "$1"; }
+#       note "the index's dependencies of $VER: $(deps_of "$W/index.out" | wc -l); the manifest's: $(deps_of "$W/deps-manifest.out" | wc -l)"
+#       must "the manifest gives exactly one dependency, emend, kind normal" same "$(deps_of "$W/deps-manifest.out" | cut -d' ' -f3,5 | tr '\n' ' ')" "emend normal " || return 1
+#       if ! same "$(deps_of "$W/index.out")" "$(deps_of "$W/deps-manifest.out")"; then
+#         bad "the index's dependencies of $VER are exactly the tag's manifest's (name, requirement, kind, optional, default features, features)"
+#         finding "the index's dependencies of $VER differ from the tag's manifest's"
+#         return 1
+#       fi
+#       ok "the index's dependencies of $VER are exactly the tag's manifest's (name, requirement, kind, optional, default features, features)"
+#       must "the requirement on emend is ^$VER" grep -q -E "^DEP $VER emend \\^$VER normal " "$W/index.out" || return 1
+#       sed -E "s/^(DEP $VER emend )\\^$VER /\\1^0.2.0 /" "$W/index.out" >"$W/ctl/deps-req"
+#       control "the same comparison refuses a planted requirement ^0.2.0" not same "$(deps_of "$W/ctl/deps-req")" "$(deps_of "$W/deps-manifest.out")" || return 1
+#       control "the same comparison refuses an empty reading" not same "$(deps_of "$W/ctl/empty")" "$(deps_of "$W/deps-manifest.out")" || return 1
+#     }
+#     git_show_to() { git show "$1" >"$2"; }
+#     
+#     sec_entries() {
+#       note "## 6. the crate file's entries and its count of files (SX5)"
+#       run "$W/entries-v" tar -tvzf "$W/in/$CRATE"
+#       must "tar lists the crate file" same "$RC" 0 || return 1
+#       run "$W/entries" tar -tzf "$W/in/$CRATE"
+#       must "tar lists the names" same "$RC" 0 || return 1
+#       bad_entries() { awk -v p="$CN-$VER/" 'substr($0, 1, length(p)) != p || $0 ~ /(^|\/)[.][.](\/|$)/' "$1" | wc -l; }
+#       bad_types() { awk 'substr($1, 1, 1) != "-" && substr($1, 1, 1) != "d"' "$1" | wc -l; }
+#       note "entries: $(wc -l <"$W/entries"); outside $CN-$VER/ or holding \"..\": $(bad_entries "$W/entries"); neither a file nor a directory: $(bad_types "$W/entries-v")"
+#       if ! same "$(bad_entries "$W/entries") $(bad_types "$W/entries-v")" "0 0"; then
+#         bad "every entry is a file or a directory under $CN-$VER/, none holding \"..\""
+#         finding "the crate file holds an entry outside $CN-$VER/, with \"..\", or not a file or directory"
+#         return 1
+#       fi
+#       ok "every entry is a file or a directory under $CN-$VER/, none holding \"..\""
+#       printf '%s\n' "$CN-$VER/src/lib.rs" '../x' "$CN-$VER/../y" '/etc/z' >"$W/ctl/entries"
+#       control "the same reading finds the fixture's three bad entries" same "$(bad_entries "$W/ctl/entries")" 3 || return 1
+#       run "$W/extract" tar -xzf "$W/in/$CRATE" -C "$W/crate" --no-same-owner --no-same-permissions
+#       must "the crate file extracts with no output" same "$RC:$(wc -c <"$W/extract")" "0:0" || return 1
+#       SHOW="cd <work>/crate/$CN-$VER && find . -type f | sort"
+#       run "$W/files" pkg_files "$PK"
+#       N_FILES=$(wc -l <"$W/files")
+#       note "files in the package: $N_FILES; the close-out's \"Packaged N files\": $P1_N; plus .cargo_vcs_info.json, which cargo adds in a git checkout: $((P1_N + 1))"
+#       if ! same "$RC:$N_FILES" "0:$((P1_N + 1))"; then
+#         bad "the package's count of files is the close-out's plus one"
+#         finding "the package holds $N_FILES files, not $((P1_N + 1))"
+#         return 1
+#       fi
+#       ok "the package's count of files is the close-out's plus one"
+#     }
+#     pkg_files() { (cd "$1" && find . -type f | sed 's#^[.]/##' | sort); }
+#     
+#     # tag_path <packaged file>: the file of the tag's tree it equals, or cargo.
+#     tag_path() {
+#       case "$1" in
+#         .cargo_vcs_info.json | Cargo.lock | Cargo.toml) echo cargo ;;
+#         README.md) echo "$README_TAG" ;;
+#         Cargo.toml.orig) echo "$CDIR/Cargo.toml" ;;
+#         *) echo "$CDIR/$1" ;;
+#       esac
+#     }
+#     # compare_pkg <package dir> <tag dir> <list> <out>: one line per file, "<result>
+#     # <file> <tag's file> <sha256>", result equal, differs, outside (no such file
+#     # in the tag's tree) or cargo; prints the counts "equal differs outside cargo".
+#     compare_pkg() {
+#       local pk=$1 tg=$2 list=$3 out=$4 f t eq=0 df=0 os=0 cg=0
+#       : >"$out"
+#       while IFS= read -r f; do
+#         t=$(tag_path "$f")
+#         if same "$t" cargo; then echo "cargo $f - $(sha_of "$pk/$f")" >>"$out"; cg=$((cg + 1))
+#         elif [ ! -f "$tg/$t" ]; then echo "outside $f $t $(sha_of "$pk/$f")" >>"$out"; os=$((os + 1))
+#         elif cmp -s "$pk/$f" "$tg/$t"; then echo "equal $f $t $(sha_of "$pk/$f")" >>"$out"; eq=$((eq + 1))
+#         else echo "differs $f $t $(sha_of "$pk/$f")" >>"$out"; df=$((df + 1)); fi
+#       done <"$list"
+#       echo "$eq $df $os $cg"
+#     }
+#     # missing_list <package list> <tag crate list>: the tag's crate files not in
+#     # the package (Cargo.toml as Cargo.toml.orig), one per line.
+#     missing_list() {
+#       local f p
+#       while IFS= read -r f; do
+#         p=$f; same "$f" Cargo.toml && p=Cargo.toml.orig
+#         same "$(grep -c -x -F "$p" "$1")" 1 || echo "$f"
+#       done <"$2"
+#     }
+#     oneline() { tr '\n' ' ' <"$1" | sed 's/ $//'; }
+#     or_none() { if [ -n "$1" ]; then echo "$1"; else echo "(none)"; fi; }
+#     tag_extract() { git archive "$TAG_WANT" | tar -x -C "$W/tag"; }
+#     names_of() { awk -v r="$1" '$1 == r { print $2 }' "$2" | sort | tr '\n' ' ' | sed 's/ $//'; }
+#     sec_compare() {
+#       note "## 7. every packaged file against the tag's tree, byte for byte (SX5)"
+#       SHOW="git archive $TAG_WANT | tar -x -C <work>/tag"
+#       run "$W/tag-extract" tag_extract
+#       must "the tag's tree extracts with no output" same "$RC:$(wc -c <"$W/tag-extract")" "0:0" || return 1
+#       SHOW="cd <work>/tag/$CDIR && find . -type f | sort"
+#       run "$W/tag-files" pkg_files "$W/tag/$CDIR"
+#       local counts eq df os cg
+#       counts=$(compare_pkg "$PK" "$W/tag" "$W/files" "$W/compare")
+#       read -r eq df os cg <<<"$counts"
+#       SHOW="cat <work>/compare  (result, packaged file, the tag's file, sha256)"
+#       run "$W/compare.show" cat "$W/compare"
+#       note "compared: $(wc -l <"$W/compare") of $N_FILES; equal $eq; differing $df; outside the tag's tree $os; written by cargo $cg"
+#       if ! same "$df" 0; then
+#         bad "no packaged file differs from the tag's"
+#         while read -r r f t _; do same "$r" differs && finding "the packaged $f differs from the tag's $t"; done <"$W/compare"
+#         return 1
+#       fi
+#       ok "no packaged file differs from the tag's (count exactly 0)"
+#       if ! same "$os" 0; then
+#         bad "no packaged file lies outside the tag's tree"
+#         while read -r r f t _; do same "$r" outside && finding "the packaged $f has no file $t in the tag's tree"; done <"$W/compare"
+#         return 1
+#       fi
+#       ok "no packaged file lies outside the tag's tree (count exactly 0)"
+#       SHOW="missing_list <work>/files <work>/tag-files  (the tag's $CDIR files not in the package)"
+#       run "$W/missing" missing_list "$W/files" "$W/tag-files"
+#       note "the tag's $CDIR files: $(wc -l <"$W/tag-files"); not in the package: $(wc -l <"$W/missing")"
+#       if ! same "$RC:$(or_none "$(oneline "$W/missing")")" "0:$UNPACKAGED_WANT"; then
+#         bad "every file of the tag's $CDIR is packaged but: $UNPACKAGED_WANT"
+#         finding "the tag's $CDIR files not in the package are \"$(oneline "$W/missing")\", not \"$UNPACKAGED_WANT\""
+#         return 1
+#       fi
+#       ok "every file of the tag's $CDIR is packaged but: $UNPACKAGED_WANT"
+#       must "the comparison covered every packaged file: equal plus cargo is the count, and its lines are the count" same "$((eq + cg)):$(wc -l <"$W/compare")" "$N_FILES:$N_FILES" || return 1
+#       note "the files cargo writes, by name: $(names_of cargo "$W/compare")"
+#       local adds="" rewrites="" f
+#       for f in $(names_of cargo "$W/compare"); do
+#         if [ -f "$W/tag/$CDIR/$f" ]; then rewrites="$rewrites $f"; else adds="$adds $f"; fi
+#       done
+#       adds=${adds# }; rewrites=${rewrites# }
+#       note "cargo adds (no such file in the tag's $CDIR): $adds"
+#       note "cargo rewrites (the tag's file packaged as <name>.orig): $rewrites"
+#       if ! same "$(names_of cargo "$W/compare")|$adds|$rewrites" "$CARGO_NAMES_WANT|$CARGO_ADDS_WANT|$CARGO_REWRITES_WANT"; then
+#         bad "cargo writes exactly $CARGO_NAMES_WANT: adds $CARGO_ADDS_WANT, rewrites $CARGO_REWRITES_WANT"
+#         finding "the files cargo writes are not the expected ones"
+#         return 1
+#       fi
+#       ok "cargo writes exactly $CARGO_NAMES_WANT: adds $CARGO_ADDS_WANT, rewrites $CARGO_REWRITES_WANT"
+#       must "the packaged Cargo.toml.orig equals the tag's $CDIR/Cargo.toml" grep -q -x -E "equal Cargo[.]toml[.]orig $CDIR/Cargo[.]toml [0-9a-f]{64}" "$W/compare" || return 1
+#       must "the packaged README.md equals the tag's $README_TAG" grep -q -x -E "equal README[.]md $README_TAG [0-9a-f]{64}" "$W/compare" || return 1
+#       control "the cargo names read from an empty comparison are not the expected ones" not same "$(names_of cargo "$W/ctl/empty")" "$CARGO_NAMES_WANT" || return 1
+#       # Controls: a planted differing file counts exactly 1; a planted file
+#       # outside the tag's tree counts exactly 1; a planted missing file counts 1.
+#       run "$W/ctl/cp-diff" cp -r "$PK" "$W/ctl/pk-diff"
+#       must "the copy for the differing control exits 0" same "$RC" 0 || return 1
+#       printf 'x' >>"$W/ctl/pk-diff/src/lib.rs"
+#       local cc
+#       cc=$(compare_pkg "$W/ctl/pk-diff" "$W/tag" "$W/files" "$W/ctl/compare-diff")
+#       note "the planted differing copy reads (equal differing outside cargo): $cc"
+#       control "a copy with one byte appended to src/lib.rs counts differing exactly 1 and equal one fewer" same "$cc" "$((eq - 1)) 1 0 $cg" || return 1
+#       run "$W/ctl/cp-out" cp -r "$PK" "$W/ctl/pk-out"
+#       must "the copy for the outside control exits 0" same "$RC" 0 || return 1
+#       printf 'planted\n' >"$W/ctl/pk-out/src/planted.rs"
+#       { cat "$W/files"; echo src/planted.rs; } | sort >"$W/ctl/files-out"
+#       cc=$(compare_pkg "$W/ctl/pk-out" "$W/tag" "$W/ctl/files-out" "$W/ctl/compare-out")
+#       note "the planted outside copy reads (equal differing outside cargo): $cc"
+#       control "a copy with one planted file counts outside exactly 1, the rest as before" same "$cc" "$eq 0 1 $cg" || return 1
+#       grep -v -x -F src/lib.rs "$W/files" >"$W/ctl/files-missing"
+#       missing_list "$W/ctl/files-missing" "$W/tag-files" >"$W/ctl/missing"
+#       note "the planted list without src/lib.rs reads not packaged: $(wc -l <"$W/ctl/missing"): $(oneline "$W/ctl/missing")"
+#       local want_missing
+#       if is_emend; then want_missing="$UNPACKAGED_WANT src/lib.rs"; else want_missing="src/lib.rs"; fi
+#       control "a package list without src/lib.rs reads exactly one more file not packaged" same "$(oneline "$W/ctl/missing")" "$want_missing" || return 1
+#       control "the same comparison refuses that reading" not same "$(or_none "$(oneline "$W/ctl/missing")")" "$UNPACKAGED_WANT" || return 1
+#     }
+#     
+#     # The modes (SX6). mode_reader <crate file> <prefix>: "<path> <perm>" for
+#     # each regular file under <prefix>, the perm as three octal digits read from
+#     # the tar header; "OTHER <name>" for any other entry.
+#     mode_reader() {
+#       python3 -I -B - "$1" "$2" <<'PYEOF'
+#     import sys, tarfile
+#     path, pre = sys.argv[1], sys.argv[2]
+#     rows = []
+#     with tarfile.open(path, "r:gz") as t:
+#         for m in t.getmembers():
+#             if m.isfile() and m.name.startswith(pre):
+#                 rows.append("%s %03o" % (m.name[len(pre):], m.mode & 0o777))
+#             else:
+#                 rows.append("OTHER %s" % m.name)
+#     for r in sorted(rows):
+#         print(r)
+#     PYEOF
+#     }
+#     # tag_modes: "<path> <perm>" for each file of the tag's crate directory and,
+#     # for emend, the README.md it packages; the perm the last three digits of
+#     # git's mode.
+#     tag_modes() {
+#       local extra=""
+#       is_emend && extra=README.md
+#       # shellcheck disable=SC2086
+#       git ls-tree -r "$TAG_WANT" -- "$CDIR" $extra | awk -F '\t' '{ split($1, a, " "); print $2, substr(a[1], length(a[1]) - 2) }' | sort
+#     }
+#     # compare_modes <package modes> <tag modes> <out>: one line per packaged file,
+#     # "<result> <file> <packaged perm> <tag's perm>", result same, differs, cargo
+#     # or absent; prints "same differs cargo absent".
+#     compare_modes() {
+#       local pm=$1 tm=$2 out=$3 f m t x sm=0 df=0 cg=0 ab=0
+#       : >"$out"
+#       while read -r f m; do
+#         t=$(tag_path "$f")
+#         if same "$t" cargo; then echo "cargo $f $m -" >>"$out"; cg=$((cg + 1))
+#         else
+#           x=$(awk -v p="$t" '$1 == p { print $2 }' "$tm")
+#           if [ -z "$x" ]; then echo "absent $f $m -" >>"$out"; ab=$((ab + 1))
+#           elif same "$m" "$x"; then echo "same $f $m $x" >>"$out"; sm=$((sm + 1))
+#           else echo "differs $f $m $x" >>"$out"; df=$((df + 1)); fi
+#         fi
+#       done <"$pm"
+#       echo "$sm $df $cg $ab"
+#     }
+#     # compare_prev <package modes> <earlier modes> <out>: the same path in the two
+#     # packages; result same, differs or new; prints "same differs new gone",
+#     # gone the earlier package's files not in this one.
+#     compare_prev() {
+#       local pm=$1 em=$2 out=$3 f m x sm=0 df=0 nw=0 gn
+#       : >"$out"
+#       while read -r f m; do
+#         x=$(awk -v p="$f" '$1 == p { print $2 }' "$em")
+#         if [ -z "$x" ]; then echo "new $f $m -" >>"$out"; nw=$((nw + 1))
+#         elif same "$m" "$x"; then echo "same $f $m $x" >>"$out"; sm=$((sm + 1))
+#         else echo "differs $f $m $x" >>"$out"; df=$((df + 1)); fi
+#       done <"$pm"
+#       gn=$(awk 'NR == FNR { seen[$1] = 1; next } !($1 in seen)' "$pm" "$em" | wc -l)
+#       echo "$sm $df $nw $gn"
+#     }
+#     perm_counts() { awk '{ n[$2]++ } END { for (k in n) print k ":" n[k] }' "$1" | sort | tr '\n' ' ' | sed 's/ $//'; }
+#     words_of() { awk -v c="$1" -v v="$2" '$c == v { print $1 }' "$3" | tr '\n' ' ' | sed 's/ $//'; }
+#     # one_flipped <same> <differs> <c> <d> <result of src/lib.rs>: the counts
+#     # expected once src/lib.rs's mode is flipped.
+#     one_flipped() { if same "$5" same; then echo "$(($1 - 1)) $(($2 + 1)) $3 $4"; else echo "$(($1 + 1)) $(($2 - 1)) $3 $4"; fi; }
+#     sec_modes() {
+#       if is_emend; then
+#         note "## 8. the packaged files' modes, against the tag's tree and $PREV's published crate file (SX6); a difference is a NOTE"
+#       else
+#         note "## 8. the packaged files' modes, against the tag's tree (SX6); a difference is a NOTE"
+#       fi
+#       SHOW="python3 -I -B - <work>/in/$CRATE $CN-$VER/  (mode_reader: each file's mode from its tar header)"
+#       run "$W/modes-pkg" mode_reader "$W/in/$CRATE" "$CN-$VER/"
+#       must "the mode reader exits 0 and reads every packaged file, no other entry" same "$RC:$(wc -l <"$W/modes-pkg"):$(grep -c '^OTHER ' "$W/modes-pkg")" "0:$N_FILES:0" || return 1
+#       must "the mode reader's names are the package's files" same "$(cut -d' ' -f1 "$W/modes-pkg")" "$(cat "$W/files")" || return 1
+#       note "the package's modes, by count: $(perm_counts "$W/modes-pkg")"
+#       local extra_n=0
+#       is_emend && extra_n=1
+#       SHOW="git ls-tree -r $TAG_WANT -- $CDIR$(is_emend && echo ' README.md') | awk (path, last three digits of the mode) | sort"
+#       run "$W/modes-tag" tag_modes
+#       must "the tag's modes are read, one per file of $CDIR$(is_emend && echo ' and README.md')" same "$RC:$(wc -l <"$W/modes-tag")" "0:$(($(wc -l <"$W/tag-files") + extra_n))" || return 1
+#       note "the tag's modes, by count: $(perm_counts "$W/modes-tag")"
+#       local mc sm df cg ab
+#       mc=$(compare_modes "$W/modes-pkg" "$W/modes-tag" "$W/modes-vs-tag")
+#       read -r sm df cg ab <<<"$mc"
+#       SHOW="cat <work>/modes-vs-tag  (result, packaged file, packaged mode, the tag's mode)"
+#       run "$W/modes-vs-tag.show" cat "$W/modes-vs-tag"
+#       note "modes against the tag's tree (same differs cargo absent): $mc"
+#       must "every packaged file but cargo's three has a mode in the tag's tree" same "$((sm + df)):$cg:$ab" "$((N_FILES - 3)):3:0" || return 1
+#       note "cargo's three files' modes: $(awk '$1 == "cargo" { print $2 "=" $3 }' "$W/modes-vs-tag" | tr '\n' ' ' | sed 's/ $//')"
+#       mode_note "packaged files whose mode differs from the tag's tree: $df"
+#       MD_TAG=$df
+#       local r f m x
+#       while read -r r f m x; do if same "$r" differs; then mode_note "mode of $f: packaged $m, the tag's $x"; fi; done <"$W/modes-vs-tag"
+#       local psm=0 pdf=0 pnw=0 pgn=0 pc
+#       if is_emend; then
+#         SHOW="python3 -I -B - <work>/in/$PREV_CRATE emend-$PREV/  (mode_reader)"
+#         run "$W/modes-prev" mode_reader "$W/in/$PREV_CRATE" "emend-$PREV/"
+#         must "the mode reader exits 0 on $PREV's crate file and reads no other entry" same "$RC:$(grep -c '^OTHER ' "$W/modes-prev")" "0:0" || return 1
+#         note "$PREV's modes, by count: $(perm_counts "$W/modes-prev"); its files at 644: $(words_of 2 644 "$W/modes-prev")"
+#         must "$PREV's crate file reads as specs/0058 P5 found it: 85 files 755, cargo's three 644" same "$(perm_counts "$W/modes-prev")|$(words_of 2 644 "$W/modes-prev")" "$PREV_MODES_WANT|$CARGO_NAMES_WANT" || return 1
+#         pc=$(compare_prev "$W/modes-pkg" "$W/modes-prev" "$W/modes-vs-prev")
+#         read -r psm pdf pnw pgn <<<"$pc"
+#         SHOW="cat <work>/modes-vs-prev  (result, file, mode in $VER, mode in $PREV)"
+#         run "$W/modes-vs-prev.show" cat "$W/modes-vs-prev"
+#         note "modes against $PREV's (same differs new-in-$VER gone-since-$PREV): $pc"
+#         must "the comparison with $PREV covered every packaged file" same "$((psm + pdf + pnw))" "$N_FILES" || return 1
+#         mode_note "packaged files whose mode differs from $PREV's published crate file: $pdf"
+#         MD_PREV=$pdf
+#         while read -r r f m x; do if same "$r" differs; then mode_note "mode of $f: $VER $m, $PREV $x"; fi; done <"$W/modes-vs-prev"
+#         note "files new in $VER: $(or_none "$(awk '$1 == "new" { print $2 }' "$W/modes-vs-prev" | tr '\n' ' ' | sed 's/ $//')")"
+#         note "files of $PREV not in $VER: $(or_none "$(awk 'NR == FNR { seen[$1] = 1; next } !($1 in seen) { print $1 }' "$W/modes-pkg" "$W/modes-prev" | tr '\n' ' ' | sed 's/ $//')")"
+#       else
+#         MD_PREV="none (no earlier version)"
+#         note "emend-calc has no earlier version: the comparison with an earlier crate file is emend's alone (SX6)"
+#       fi
+#       # Controls: the reader reads modes from the headers of a planted tar; a
+#       # planted mode difference counts exactly 1 against the tag (and PREV).
+#       cat >"$W/ctl/mktar.py" <<'PYEOF'
+#     import io, sys, tarfile
+#     with tarfile.open(sys.argv[1], "w:gz") as t:
+#         for name, mode in (("emend-ctl/a.rs", 0o755), ("emend-ctl/b.rs", 0o644), ("emend-ctl/d", None)):
+#             i = tarfile.TarInfo(name)
+#             if mode is None:
+#                 i.type = tarfile.DIRTYPE
+#                 i.mode = 0o755
+#                 t.addfile(i)
+#             else:
+#                 i.mode = mode
+#                 i.size = 2
+#                 t.addfile(i, io.BytesIO(b"x\n"))
+#     PYEOF
+#       SHOW="python3 -I -B <work>/ctl/mktar.py <work>/ctl/modes.tar.gz"
+#       run "$W/ctl/mktar.out" python3 -I -B "$W/ctl/mktar.py" "$W/ctl/modes.tar.gz"
+#       must "the planted tar is written with no output" same "$RC:$(wc -c <"$W/ctl/mktar.out")" "0:0" || return 1
+#       SHOW="python3 -I -B - <work>/ctl/modes.tar.gz emend-ctl/  (mode_reader)"
+#       run "$W/ctl/modes-planted" mode_reader "$W/ctl/modes.tar.gz" "emend-ctl/"
+#       note "the planted tar reads: $(oneline "$W/ctl/modes-planted")"
+#       control "the mode reader reads a planted tar's headers: a.rs 755, b.rs 644, its directory as OTHER" same "$RC:$(oneline "$W/ctl/modes-planted")" "0:OTHER emend-ctl/d a.rs 755 b.rs 644" || return 1
+#       local alt cc
+#       if same "$(awk '$1 == "src/lib.rs" { print $2 }' "$W/modes-pkg")" 755; then alt=644; else alt=755; fi
+#       awk -v a="$alt" '$1 == "src/lib.rs" { $2 = a } { print }' "$W/modes-pkg" >"$W/ctl/modes-one"
+#       cc=$(compare_modes "$W/ctl/modes-one" "$W/modes-tag" "$W/ctl/modes-one-vs-tag")
+#       note "the planted mode list (src/lib.rs at $alt) against the tag reads (same differs cargo absent): $cc"
+#       control "one planted mode difference moves exactly one file between same and differs against the tag" same "$cc" "$(one_flipped "$sm" "$df" "$cg" "$ab" "$(awk '$2 == "src/lib.rs" { print $1 }' "$W/modes-vs-tag")")" || return 1
+#       if is_emend; then
+#         cc=$(compare_prev "$W/ctl/modes-one" "$W/modes-prev" "$W/ctl/modes-one-vs-prev")
+#         note "the same planted list against $PREV reads (same differs new gone): $cc"
+#         control "one planted mode difference moves exactly one file between same and differs against $PREV" same "$cc" "$(one_flipped "$psm" "$pdf" "$pnw" "$pgn" "$(awk '$2 == "src/lib.rs" { print $1 }' "$W/modes-vs-prev")")" || return 1
+#       fi
+#       cc=$(compare_modes "$W/ctl/empty" "$W/modes-tag" "$W/ctl/modes-empty-vs-tag")
+#       note "an empty mode list against the tag reads (same differs cargo absent): $cc"
+#       control "the coverage check refuses an empty mode list" not same "$((${cc%% *} + $(echo "$cc" | cut -d' ' -f2)))" "$((N_FILES - 3))" || return 1
+#     }
+#     
+#     sec_cargo_files() {
+#       note "## 9. the files cargo writes, and Cargo.toml.orig, read in full; the packaged manifest"
+#       local f
+#       for f in .cargo_vcs_info.json Cargo.toml Cargo.toml.orig Cargo.lock; do
+#         SHOW="cat <work>/crate/$CN-$VER/$f"
+#         run "$W/show-$f" cat "$PK/$f"
+#       done
+#       cat >"$W/vcs.py" <<'PYEOF'
+#     import json, sys
+#     v = json.load(open(sys.argv[1], encoding="utf-8"))
+#     g = v.get("git", {})
+#     print("VCS %s %s %s" % (g.get("sha1"), v.get("path_in_vcs"), json.dumps(g.get("dirty", False))))
+#     PYEOF
+#       run "$W/vcs.out" python3 -I -B "$W/vcs.py" "$PK/.cargo_vcs_info.json"
+#       note "(cargo writes \"dirty\" only when the checkout was dirty; absent reads false)"
+#       if ! same "$RC:$(cat "$W/vcs.out")" "0:VCS $TAG_WANT $CDIR false"; then
+#         bad ".cargo_vcs_info.json names the tag's commit, $CDIR, not dirty"
+#         finding ".cargo_vcs_info.json reads \"$(cat "$W/vcs.out")\""
+#         return 1
+#       fi
+#       ok ".cargo_vcs_info.json names the tag's commit, $CDIR, not dirty"
+#       printf '{"git":{"sha1":"%s"},"path_in_vcs":"%s"}\n' "${TAG_WANT:0:39}0" "$CDIR" >"$W/ctl/vcs-other.json"
+#       SHOW="python3 -I -B <work>/vcs.py <work>/ctl/vcs-other.json"
+#       run "$W/ctl/vcs-other.out" python3 -I -B "$W/vcs.py" "$W/ctl/vcs-other.json"
+#       control "the same comparison refuses a planted file naming another commit, and its reader exits 0" same "$RC:$(not same "$(cat "$W/ctl/vcs-other.out")" "VCS $TAG_WANT $CDIR false" && echo refused)" "0:refused" || return 1
+#       printf '{"git":{"sha1":"%s","dirty":true},"path_in_vcs":"%s"}\n' "$TAG_WANT" "$CDIR" >"$W/ctl/vcs-dirty.json"
+#       SHOW="python3 -I -B <work>/vcs.py <work>/ctl/vcs-dirty.json"
+#       run "$W/ctl/vcs-dirty.out" python3 -I -B "$W/vcs.py" "$W/ctl/vcs-dirty.json"
+#       control "the same reader reads a planted dirty file as dirty true" same "$RC:$(cat "$W/ctl/vcs-dirty.out")" "0:VCS $TAG_WANT $CDIR true" || return 1
+#       cat >"$W/manifest.py" <<'PYEOF'
+#     import sys, tomllib
+#     m = tomllib.load(open(sys.argv[1], "rb"))
+#     p = m.get("package", {})
+#     print("name %s" % p.get("name"))
+#     print("version %s" % p.get("version"))
+#     print("rust_version %s" % p.get("rust-version"))
+#     print("keywords %s" % " ".join(sorted(p.get("keywords", []))))
+#     print("categories %s" % " ".join(sorted(p.get("categories", []))))
+#     PYEOF
+#       SHOW="python3 -I -B <work>/manifest.py <work>/crate/$CN-$VER/Cargo.toml"
+#       run "$W/norm.out" python3 -I -B "$W/manifest.py" "$PK/Cargo.toml"
+#       must "the reader exits 0 on the packaged manifest" same "$RC" 0 || return 1
+#       SHOW="python3 -I -B <work>/manifest.py <work>/tag/$CDIR/Cargo.toml"
+#       run "$W/orig.out" python3 -I -B "$W/manifest.py" "$W/tag/$CDIR/Cargo.toml"
+#       must "the reader exits 0 on the tag's manifest" same "$RC" 0 || return 1
+#       kwcat() { grep -E '^(keywords|categories) ' "$1"; }
+#       kwcat_ok() { grep -q -E '^keywords [a-z]' "$1" && grep -q -E '^categories [a-z]' "$1" && same "$(kwcat "$1")" "$(kwcat "$W/orig.out")"; }
+#       if ! kwcat_ok "$W/norm.out"; then
+#         bad "the packaged manifest's keywords and categories equal the tag's, neither empty"
+#         finding "the packaged manifest's keywords and categories differ from the tag's"
+#         return 1
+#       fi
+#       ok "the packaged manifest's keywords and categories equal the tag's, neither empty"
+#       sed 's/^keywords .*/keywords xlsx/' "$W/norm.out" >"$W/ctl/norm-kw"
+#       control "the same check refuses a copy with one keyword" not kwcat_ok "$W/ctl/norm-kw" || return 1
+#       control "the same check refuses an empty reading" not kwcat_ok "$W/ctl/empty" || return 1
+#       head_ok() { same "$(grep -E '^(name|version|rust_version) ' "$1")" "$(printf 'name %s\nversion %s\nrust_version %s' "$CN" "$VER" "$RV_WANT")"; }
+#       if ! head_ok "$W/norm.out"; then
+#         bad "the packaged manifest reads name $CN, version $VER, rust-version $RV_WANT"
+#         finding "the packaged manifest reads $(grep -E '^(name|version|rust_version) ' "$W/norm.out" | tr '\n' ' ')"
+#         return 1
+#       fi
+#       ok "the packaged manifest reads name $CN, version $VER, rust-version $RV_WANT"
+#       must "the tag's manifest reads the same" head_ok "$W/orig.out" || return 1
+#       sed 's/^rust_version .*/rust_version 1.88/' "$W/norm.out" >"$W/ctl/norm-rv"
+#       control "the same check refuses a copy with rust-version 1.88" not head_ok "$W/ctl/norm-rv" || return 1
+#       control "the same check refuses an empty reading" not head_ok "$W/ctl/empty" || return 1
+#       if cmp -s "$PK/Cargo.lock" "$W/tag/Cargo.lock"; then note "the package's Cargo.lock equals the tag's workspace Cargo.lock (information, not a check)"; else note "the package's Cargo.lock differs from the tag's workspace Cargo.lock; cargo writes the package's own (information, not a check)"; fi
+#     }
+#     
+#     sec_page() {
+#       note "## 10. the registry's page (SX7)"
+#       cat >"$W/api.py" <<'PYEOF'
+#     import json, sys
+#     d = json.load(open(sys.argv[1], encoding="utf-8"))
+#     c = d.get("crate", {})
+#     print("name %s" % c.get("name"))
+#     print("keywords %s" % " ".join(sorted(c.get("keywords") or [])))
+#     print("categories %s" % " ".join(sorted(c.get("categories") or [])))
+#     print("VERSIONS %s" % " ".join(sorted(v.get("num") for v in d.get("versions", []))))
+#     for n in sys.argv[2:]:
+#         vs = [v for v in d.get("versions", []) if v.get("num") == n]
+#         if len(vs) == 1:
+#             print("VER %s 1 %s %s" % (n, json.dumps(vs[0].get("yanked")), vs[0].get("checksum")))
+#         else:
+#             print("VER %s %d none none" % (n, len(vs)))
+#     PYEOF
+#       SHOW="python3 -I -B <work>/api.py <work>/in/$API_NAME $VERSIONS_WANT"
+#       run "$W/api.out" python3 -I -B "$W/api.py" "$W/in/$API_NAME" $VERSIONS_WANT
+#       must "the page reader exits 0" same "$RC" 0 || return 1
+#       page_want() {
+#         printf 'name %s\n%s\nVERSIONS %s' "$CN" "$(kwcat "$W/orig.out")" "$VERSIONS_WANT"
+#         if is_emend; then
+#           printf '\nVER 0.1.0 1 false %s\nVER 0.1.1 1 false %s\nVER 0.1.2 1 false %s\nVER %s 1 false %s' "$CK010" "$CK011" "$CK012" "$PREV" "$CK020"
+#         fi
+#         printf '\nVER %s 1 false %s' "$VER" "$CRATE_SHA"
+#       }
+#       page_ok() { same "$(grep -E '^(name|keywords|categories|VERSIONS|VER) ' "$1")" "$(page_want)"; }
+#       if ! page_ok "$W/api.out"; then
+#         bad "the page names $CN, the tag's keywords and categories, and exactly the versions $VERSIONS_WANT, each once, yanked false, with the index's checksums"
+#         finding "the registry's page does not read back as expected"
+#         return 1
+#       fi
+#       ok "the page names $CN, the tag's keywords and categories, and exactly the versions $VERSIONS_WANT, each once, yanked false, with the index's checksums"
+#       sed "s/^VER $VER 1 false /VER $VER 1 true /" "$W/api.out" >"$W/ctl/api-yanked"
+#       control "the same check refuses a page with $VER yanked" not page_ok "$W/ctl/api-yanked" || return 1
+#       sed "s/^VERSIONS .*/& 9.9.9/" "$W/api.out" >"$W/ctl/api-extra"
+#       control "the same check refuses a page with one more version" not page_ok "$W/ctl/api-extra" || return 1
+#       control "the same check refuses an empty reading" not page_ok "$W/ctl/empty" || return 1
+#     }
+#     
+#     guard_controls() {
+#       note "## the tool guard"
+#       local out
+#       out=$(tools_missing git emend-no-such-tool-m11p6p5); local rc=$?
+#       control "the tool guard refuses a tool name that does not exist, and names it" same "$rc:$out" "1:emend-no-such-tool-m11p6p5"
+#       out=$(tools_missing); rc=$?
+#       control "the tool guard refuses an empty tool list, and says so" same "$rc:$out" "1:(no tool named)"
+#       # shellcheck disable=SC2086
+#       out=$(tools_missing $TOOLS); rc=$?
+#       control "the tool list is not empty and the guard passes it" same "$rc:$out:$(echo $TOOLS | wc -w)" "0::22"
+#     }
+#     
+#     main() {
+#       local s
+#       for s in header sec_env sec_git sec_recorded sec_inputs sec_index sec_entries sec_compare sec_modes sec_cargo_files sec_page; do
+#         if ! "$s"; then
+#           note "STOP: $s found a difference or a check not as expected; no later section runs; the tool guard's controls and the end-of-run tree check still run"
+#           STOPS=$((STOPS + 1))
+#           break
+#         fi
+#       done
+#       guard_controls
+#       note "## the working tree at the end"
+#       run "$W/status-end" git status --porcelain
+#       if same "$RC:$(wc -c <"$W/status-end")" "0:0"; then ok "the working tree is clean at the end"; else bad "the working tree is clean at the end"; fi
+#       note "## summary"
+#       note "crate: $CN"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "STOP lines: $STOPS"
+#       note "NOTE lines (information, not findings): $NOTES; count lines and one line per mode difference: against the tag's tree $MD_TAG, against an earlier version's $MD_PREV"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if same "$FAILS:$FINDINGS:$STOPS" "0:0:0"; then note "verify log checks all as expected: yes"; else note "verify log checks all as expected: no"; fi
+#       same "$FAILS:$FINDINGS:$STOPS" "0:0:0"
+#     }
+#     # ==== body ends
+#     
+#     scrub() {
+#       if [ -n "$SRC" ]; then
+#         sed -u -e "s#$W#<work>#g" -e "s#$SRC#<source>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"
+#       else
+#         sed -u -e "s#$W#<work>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"
+#       fi
+#     }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/verify.log"
+#     exit "${PIPESTATUS[0]}"
+# ## the body self-check (SV4) and the python form (specs/0051 ruling L)
+$ cat <work>/ctl/body-fixture
+# ==== body begins
+  exit 2
+f() { exit; }
+x || exit
+echo "exit status"
+y=$(eval 'z')
+a 2>/dev/null
+python3 -c x
+python3 -I -B -c x
+# python3 -c x
+command -v python3
+python3 tool.py
+# ==== body ends
+#   x in this script's body: 0; in the fixture: 3
+#   v in this script's body: 0; in the fixture: 1
+#   n in this script's body: 0; in the fixture: 1
+#   p in this script's body: 0; in the fixture: 2
+# the body holds no exit builtin: as-expected
+# control: the same count finds the fixture's three exit calls and not its echoed word: as-expected
+# the body holds no e-v-a-l builtin: as-expected
+# control: the same count finds the fixture's one: as-expected
+# the body sends no output or standard error to the null device: as-expected
+# control: the same count finds the fixture's one: as-expected
+# every python call carries -I -B: as-expected
+# control: the same count finds the fixture's two calls without -I -B and not its other three lines: as-expected
+# ## 1. the environment: the API key and the registry token variables (values never printed)
+# ANTHROPIC_API_KEY: unset
+# ANTHROPIC_API_KEY is not set: as-expected
+# control: the same check refuses a shell where it is set: as-expected
+# CARGO_REGISTRY_TOKEN: absent; CARGO_REGISTRIES_CRATES_IO_TOKEN: absent
+# the two registry token variables are absent: as-expected
+# control: the same check refuses a shell where one is set: as-expected
+# <home>/.cargo/credentials.toml is named here and opened, listed or read by nothing in this script; no cargo command runs
+# ## 2. the phase commit, the tag and the working tree (SX1, SX2)
+$ git rev-parse HEAD
+2812868c1840e192f750e2aae74300a5d3457baa
+# the phase commit given is HEAD, a full sha: as-expected
+$ git log --format=%H -n 1 -F --grep="M11 part 6 P5: commit planning docs (0066 ruling U, close-out verification, ruling V; ROADMAP)"
+2812868c1840e192f750e2aae74300a5d3457baa
+# the phase commit is the P5 doc commit by its subject: as-expected
+$ git show 2812868c1840e192f750e2aae74300a5d3457baa:specs/0066-excel-check-and-release-0-3-0.md | sha256sum
+59212ab4a9da58e899d0271b13f2d27fbfd0c306bf5f88e2f783d55ed26f3f28
+# the phase commit's spec is the pinned blob: as-expected
+$ git show 2812868c1840e192f750e2aae74300a5d3457baa:ROADMAP.md | sha256sum
+1a8152b60224c83b7c4a943ffa5687c1c8e66038e2d4457987a6ff30f57c9c71
+# the phase commit's ROADMAP.md is the pinned blob: as-expected
+$ git status --porcelain
+# the working tree is clean at entry: as-expected
+# control: the same check refuses a status of one line: as-expected
+$ git rev-parse -q --verify refs/tags/v0.3.0
+abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+# the tag v0.3.0 names abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf: as-expected
+$ git cat-file -t refs/tags/v0.3.0
+commit
+# the tag is lightweight: its ref names an object of type commit: as-expected
+$ git cat-file -t abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf^{tree}
+tree
+# control: the same type reading gives tree for the commit's tree: as-expected
+$ git log -1 --format=%s abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf
+M11 part 6 close-out: commit planning docs (0066 ruling T)
+# the tag's commit is the close-out doc commit by its subject: as-expected
+$ git merge-base --is-ancestor abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf 2812868c1840e192f750e2aae74300a5d3457baa
+# the tag's commit is an ancestor of the phase commit: as-expected
+# ## 3. the values recorded before this run, read at the phase commit (SX3, SX5)
+$ git show 2812868c1840e192f750e2aae74300a5d3457baa:records/logs/m11p6-close/pre.log | awk (the "Packaged N files" line after "   Packaging emend-calc v0.3.0 (")
+    Packaged 39 files, 617.9KiB (159.7KiB compressed)
+# the close-out's pre log holds one "Packaged N files" line for emend-calc: as-expected
+# the close-out's packaged count for emend-calc: 39
+# it reads 39: as-expected
+# the same reading of a planted log: emend "    Packaged 1 files, x "; emend-calc "    Packaged 2 files, x "
+# control: the same reading takes each crate's own line and no later one: as-expected
+# emend-calc has no earlier version: no cksum is recorded for it (SX4)
+# ## 4. the three inputs
+$ cp <source>/emend-calc-0.3.0.crate <work>/in/emend-calc-0.3.0.crate
+# the copy exits 0 with no output: as-expected
+$ sha256sum <work>/in/emend-calc-0.3.0.crate
+0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae  <work>/in/emend-calc-0.3.0.crate
+# emend-calc-0.3.0.crate is there and not empty: as-expected
+# emend-calc-0.3.0.crate: 163654 bytes
+$ cp <source>/index-emend-calc <work>/in/index-emend-calc
+# the copy exits 0 with no output: as-expected
+$ sha256sum <work>/in/index-emend-calc
+7e93e26973721198287916e4fd60b411d1ee72a44159688530da9572455fe4dd  <work>/in/index-emend-calc
+# index-emend-calc is there and not empty: as-expected
+# index-emend-calc: 379 bytes
+$ cp <source>/api-emend-calc.json <work>/in/api-emend-calc.json
+# the copy exits 0 with no output: as-expected
+$ sha256sum <work>/in/api-emend-calc.json
+a03f1ce0a491e4c07774f008f2bcacb9b6f1f6a282edbecd4f2ed019bc8b3adb  <work>/in/api-emend-calc.json
+# api-emend-calc.json is there and not empty: as-expected
+# api-emend-calc.json: 336 bytes
+# the crate file's sha256: 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+# ## 5. the index entry (SX3, SX4)
+$ python3 -I -B <work>/index.py <work>/in/index-emend-calc 0.3.0
+index line: name emend-calc, vers 0.3.0, yanked false, rust_version 1.89, cksum 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+VERSIONS 0.3.0
+ROW emend-calc 0.3.0 1 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae false
+RV 0.3.0 1.89
+DEP 0.3.0 emend ^0.3.0 normal false true cache,dates,metadata,numfmt,refs,tables None None None
+# the index reader exits 0: as-expected
+# the crate file's sha256: 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae; the index's line for 0.3.0: ROW emend-calc 0.3.0 1 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae false
+# the index holds one line for emend-calc 0.3.0, yanked false, its cksum the crate file's sha256: as-expected
+# the index's line for 0.3.0 has rust_version 1.89: as-expected
+# the index's versions are exactly 0.3.0: as-expected
+$ git show abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf:crates/emend-calc/Cargo.toml >"<work>/tag-manifest.toml"
+# the tag's manifest is read with no output: as-expected
+$ python3 -I -B <work>/deps.py <work>/tag-manifest.toml 0.3.0
+TARGET_TABLES 0
+DEP 0.3.0 emend ^0.3.0 normal false true cache,dates,metadata,numfmt,refs,tables None None None
+# the manifest's dependency reader exits 0 and the manifest has no target tables: as-expected
+# the index's dependencies of 0.3.0: 1; the manifest's: 1
+# the manifest gives exactly one dependency, emend, kind normal: as-expected
+# the index's dependencies of 0.3.0 are exactly the tag's manifest's (name, requirement, kind, optional, default features, features): as-expected
+# the requirement on emend is ^0.3.0: as-expected
+# control: the same comparison refuses a planted requirement ^0.2.0: as-expected
+# control: the same comparison refuses an empty reading: as-expected
+$ python3 -I -B <work>/index.py <work>/ctl/index-yanked 0.3.0
+index line: name emend-calc, vers 0.3.0, yanked true, rust_version 1.89, cksum 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+VERSIONS 0.3.0
+ROW emend-calc 0.3.0 1 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae true
+RV 0.3.0 1.89
+# control: the same comparison refuses a planted line yanked true: as-expected
+$ python3 -I -B <work>/index.py <work>/ctl/index-rv 0.3.0
+index line: name emend-calc, vers 0.3.0, yanked false, rust_version 1.88, cksum 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+VERSIONS 0.3.0
+ROW emend-calc 0.3.0 1 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae false
+RV 0.3.0 1.88
+# control: the same comparisons accept that line's row and refuse its rust_version 1.88: as-expected
+$ python3 -I -B <work>/index.py <work>/ctl/index-extra 0.3.0  (the index with one planted version added)
+index line: name emend-calc, vers 0.3.0, yanked false, rust_version 1.89, cksum 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+index line: name emend-calc, vers 9.9.9, yanked false, rust_version 1.89, cksum 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+VERSIONS 0.3.0 9.9.9
+ROW emend-calc 0.3.0 1 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae false
+RV 0.3.0 1.89
+DEP 0.3.0 emend ^0.3.0 normal false true cache,dates,metadata,numfmt,refs,tables None None None
+# control: the versions check refuses the index with one planted version added: as-expected
+# control: the same comparison refuses an empty reading: as-expected
+# ## 6. the crate file's entries and its count of files (SX5)
+$ tar -tvzf <work>/in/emend-calc-0.3.0.crate
+-rw-r--r-- 0/0             111 2006-07-23 18:21 emend-calc-0.3.0/.cargo_vcs_info.json
+-rw-r--r-- 0/0            2747 2006-07-23 18:21 emend-calc-0.3.0/Cargo.lock
+-rw-r--r-- 0/0            1482 2006-07-23 18:21 emend-calc-0.3.0/Cargo.toml
+-rw-r--r-- 0/0            1902 2006-07-23 18:21 emend-calc-0.3.0/Cargo.toml.orig
+-rw-r--r-- 0/0           11358 2006-07-23 18:21 emend-calc-0.3.0/LICENSE-APACHE
+-rw-r--r-- 0/0            1075 2006-07-23 18:21 emend-calc-0.3.0/LICENSE-MIT
+-rw-r--r-- 0/0            2721 2006-07-23 18:21 emend-calc-0.3.0/README.md
+-rw-r--r-- 0/0            1924 2006-07-23 18:21 emend-calc-0.3.0/examples/recalculate.rs
+-rw-r--r-- 0/0           15321 2006-07-23 18:21 emend-calc-0.3.0/src/eval/aggregate/tests.rs
+-rw-r--r-- 0/0           18077 2006-07-23 18:21 emend-calc-0.3.0/src/eval/aggregate.rs
+-rw-r--r-- 0/0            5820 2006-07-23 18:21 emend-calc-0.3.0/src/eval/area/tests.rs
+-rw-r--r-- 0/0           13932 2006-07-23 18:21 emend-calc-0.3.0/src/eval/area.rs
+-rw-r--r-- 0/0           11654 2006-07-23 18:21 emend-calc-0.3.0/src/eval/criteria/tests.rs
+-rw-r--r-- 0/0           18796 2006-07-23 18:21 emend-calc-0.3.0/src/eval/criteria.rs
+-rw-r--r-- 0/0           22474 2006-07-23 18:21 emend-calc-0.3.0/src/eval/dates/tests.rs
+-rw-r--r-- 0/0           25979 2006-07-23 18:21 emend-calc-0.3.0/src/eval/dates.rs
+-rw-r--r-- 0/0           11438 2006-07-23 18:21 emend-calc-0.3.0/src/eval/functions/tests.rs
+-rw-r--r-- 0/0           17741 2006-07-23 18:21 emend-calc-0.3.0/src/eval/functions.rs
+-rw-r--r-- 0/0           15378 2006-07-23 18:21 emend-calc-0.3.0/src/eval/lookup/tests.rs
+-rw-r--r-- 0/0           19633 2006-07-23 18:21 emend-calc-0.3.0/src/eval/lookup.rs
+-rw-r--r-- 0/0           17207 2006-07-23 18:21 emend-calc-0.3.0/src/eval/names/tests.rs
+-rw-r--r-- 0/0           17284 2006-07-23 18:21 emend-calc-0.3.0/src/eval/names.rs
+-rw-r--r-- 0/0            6345 2006-07-23 18:21 emend-calc-0.3.0/src/eval/numeric/tests.rs
+-rw-r--r-- 0/0            8105 2006-07-23 18:21 emend-calc-0.3.0/src/eval/numeric.rs
+-rw-r--r-- 0/0           10602 2006-07-23 18:21 emend-calc-0.3.0/src/eval/table/tests.rs
+-rw-r--r-- 0/0           11767 2006-07-23 18:21 emend-calc-0.3.0/src/eval/table.rs
+-rw-r--r-- 0/0           37590 2006-07-23 18:21 emend-calc-0.3.0/src/eval/tests.rs
+-rw-r--r-- 0/0           11837 2006-07-23 18:21 emend-calc-0.3.0/src/eval/text/tests.rs
+-rw-r--r-- 0/0           13019 2006-07-23 18:21 emend-calc-0.3.0/src/eval/text.rs
+-rw-r--r-- 0/0           56032 2006-07-23 18:21 emend-calc-0.3.0/src/eval.rs
+-rw-r--r-- 0/0           19963 2006-07-23 18:21 emend-calc-0.3.0/src/graph/tests.rs
+-rw-r--r-- 0/0           27490 2006-07-23 18:21 emend-calc-0.3.0/src/graph.rs
+-rw-r--r-- 0/0            1802 2006-07-23 18:21 emend-calc-0.3.0/src/lib.rs
+-rw-r--r-- 0/0           17343 2006-07-23 18:21 emend-calc-0.3.0/src/parser/tests.rs
+-rw-r--r-- 0/0           42611 2006-07-23 18:21 emend-calc-0.3.0/src/parser.rs
+-rw-r--r-- 0/0           22025 2006-07-23 18:21 emend-calc-0.3.0/src/recalc/book.rs
+-rw-r--r-- 0/0           33921 2006-07-23 18:21 emend-calc-0.3.0/src/recalc/tests.rs
+-rw-r--r-- 0/0           39374 2006-07-23 18:21 emend-calc-0.3.0/src/recalc.rs
+-rw-r--r-- 0/0            5700 2006-07-23 18:21 emend-calc-0.3.0/src/value/tests.rs
+-rw-r--r-- 0/0           13290 2006-07-23 18:21 emend-calc-0.3.0/src/value.rs
+# tar lists the crate file: as-expected
+$ tar -tzf <work>/in/emend-calc-0.3.0.crate
+emend-calc-0.3.0/.cargo_vcs_info.json
+emend-calc-0.3.0/Cargo.lock
+emend-calc-0.3.0/Cargo.toml
+emend-calc-0.3.0/Cargo.toml.orig
+emend-calc-0.3.0/LICENSE-APACHE
+emend-calc-0.3.0/LICENSE-MIT
+emend-calc-0.3.0/README.md
+emend-calc-0.3.0/examples/recalculate.rs
+emend-calc-0.3.0/src/eval/aggregate/tests.rs
+emend-calc-0.3.0/src/eval/aggregate.rs
+emend-calc-0.3.0/src/eval/area/tests.rs
+emend-calc-0.3.0/src/eval/area.rs
+emend-calc-0.3.0/src/eval/criteria/tests.rs
+emend-calc-0.3.0/src/eval/criteria.rs
+emend-calc-0.3.0/src/eval/dates/tests.rs
+emend-calc-0.3.0/src/eval/dates.rs
+emend-calc-0.3.0/src/eval/functions/tests.rs
+emend-calc-0.3.0/src/eval/functions.rs
+emend-calc-0.3.0/src/eval/lookup/tests.rs
+emend-calc-0.3.0/src/eval/lookup.rs
+emend-calc-0.3.0/src/eval/names/tests.rs
+emend-calc-0.3.0/src/eval/names.rs
+emend-calc-0.3.0/src/eval/numeric/tests.rs
+emend-calc-0.3.0/src/eval/numeric.rs
+emend-calc-0.3.0/src/eval/table/tests.rs
+emend-calc-0.3.0/src/eval/table.rs
+emend-calc-0.3.0/src/eval/tests.rs
+emend-calc-0.3.0/src/eval/text/tests.rs
+emend-calc-0.3.0/src/eval/text.rs
+emend-calc-0.3.0/src/eval.rs
+emend-calc-0.3.0/src/graph/tests.rs
+emend-calc-0.3.0/src/graph.rs
+emend-calc-0.3.0/src/lib.rs
+emend-calc-0.3.0/src/parser/tests.rs
+emend-calc-0.3.0/src/parser.rs
+emend-calc-0.3.0/src/recalc/book.rs
+emend-calc-0.3.0/src/recalc/tests.rs
+emend-calc-0.3.0/src/recalc.rs
+emend-calc-0.3.0/src/value/tests.rs
+emend-calc-0.3.0/src/value.rs
+# tar lists the names: as-expected
+# entries: 40; outside emend-calc-0.3.0/ or holding "..": 0; neither a file nor a directory: 0
+# every entry is a file or a directory under emend-calc-0.3.0/, none holding "..": as-expected
+# control: the same reading finds the fixture's three bad entries: as-expected
+$ tar -xzf <work>/in/emend-calc-0.3.0.crate -C <work>/crate --no-same-owner --no-same-permissions
+# the crate file extracts with no output: as-expected
+$ cd <work>/crate/emend-calc-0.3.0 && find . -type f | sort
+.cargo_vcs_info.json
+Cargo.lock
+Cargo.toml
+Cargo.toml.orig
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+examples/recalculate.rs
+src/eval.rs
+src/eval/aggregate.rs
+src/eval/aggregate/tests.rs
+src/eval/area.rs
+src/eval/area/tests.rs
+src/eval/criteria.rs
+src/eval/criteria/tests.rs
+src/eval/dates.rs
+src/eval/dates/tests.rs
+src/eval/functions.rs
+src/eval/functions/tests.rs
+src/eval/lookup.rs
+src/eval/lookup/tests.rs
+src/eval/names.rs
+src/eval/names/tests.rs
+src/eval/numeric.rs
+src/eval/numeric/tests.rs
+src/eval/table.rs
+src/eval/table/tests.rs
+src/eval/tests.rs
+src/eval/text.rs
+src/eval/text/tests.rs
+src/graph.rs
+src/graph/tests.rs
+src/lib.rs
+src/parser.rs
+src/parser/tests.rs
+src/recalc.rs
+src/recalc/book.rs
+src/recalc/tests.rs
+src/value.rs
+src/value/tests.rs
+# files in the package: 40; the close-out's "Packaged N files": 39; plus .cargo_vcs_info.json, which cargo adds in a git checkout: 40
+# the package's count of files is the close-out's plus one: as-expected
+# ## 7. every packaged file against the tag's tree, byte for byte (SX5)
+$ git archive abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf | tar -x -C <work>/tag
+# the tag's tree extracts with no output: as-expected
+$ cd <work>/tag/crates/emend-calc && find . -type f | sort
+Cargo.toml
+LICENSE-APACHE
+LICENSE-MIT
+README.md
+examples/recalculate.rs
+src/eval.rs
+src/eval/aggregate.rs
+src/eval/aggregate/tests.rs
+src/eval/area.rs
+src/eval/area/tests.rs
+src/eval/criteria.rs
+src/eval/criteria/tests.rs
+src/eval/dates.rs
+src/eval/dates/tests.rs
+src/eval/functions.rs
+src/eval/functions/tests.rs
+src/eval/lookup.rs
+src/eval/lookup/tests.rs
+src/eval/names.rs
+src/eval/names/tests.rs
+src/eval/numeric.rs
+src/eval/numeric/tests.rs
+src/eval/table.rs
+src/eval/table/tests.rs
+src/eval/tests.rs
+src/eval/text.rs
+src/eval/text/tests.rs
+src/graph.rs
+src/graph/tests.rs
+src/lib.rs
+src/parser.rs
+src/parser/tests.rs
+src/recalc.rs
+src/recalc/book.rs
+src/recalc/tests.rs
+src/value.rs
+src/value/tests.rs
+$ cat <work>/compare  (result, packaged file, the tag's file, sha256)
+cargo .cargo_vcs_info.json - f9c01a35bd6e6b3031555aded9533f79c7c9e77b15319ceef6496e9618bf2d95
+cargo Cargo.lock - 40bfea35c1ba814821a60c15d21d9d840ec994d36099cd93f29b028470e77e46
+cargo Cargo.toml - 244874e28acb79d0ad1ff19a669aadb27520bf260eba916c965e3d71be7f1192
+equal Cargo.toml.orig crates/emend-calc/Cargo.toml 87b489114dfc112261d38fce03eb6c6e958caf6ed9a371d632aa5516e5631e0d
+equal LICENSE-APACHE crates/emend-calc/LICENSE-APACHE cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+equal LICENSE-MIT crates/emend-calc/LICENSE-MIT ab1c75b39a8664d1b9628000acc303881c58723735c37f08a4528118667ad6f1
+equal README.md crates/emend-calc/README.md c3e698bbb5268c8c437b6478fa9d08da1739b63bce877598cb6f2dd02bb33cb0
+equal examples/recalculate.rs crates/emend-calc/examples/recalculate.rs 9182916496e5d07b2ae25f45bb9ac3cad4e1a1f5c934781795043fc0b885536a
+equal src/eval.rs crates/emend-calc/src/eval.rs dba3b5986282186689bccf7d1c2e66ebb3f6bf9a6e421338ed00a79292739301
+equal src/eval/aggregate.rs crates/emend-calc/src/eval/aggregate.rs cb292032b22370a7afb94fc2b761d16fffda9f44328fb9e6e46ca0e9481f9c2d
+equal src/eval/aggregate/tests.rs crates/emend-calc/src/eval/aggregate/tests.rs 8c46291aa003f86f665113c799a9b61ba9aafb722d23c53cd863cf530aae3717
+equal src/eval/area.rs crates/emend-calc/src/eval/area.rs 8c8262af806b59369d383ff47f0f29b3e76065c2f2d9f6af784c3ec011c03b25
+equal src/eval/area/tests.rs crates/emend-calc/src/eval/area/tests.rs 24843568fb393eea939083ab9538a116e38e5037572082ab82806db4425b7bfe
+equal src/eval/criteria.rs crates/emend-calc/src/eval/criteria.rs 9d8cee0f34d78c9ed9c07af6511b32a95489c742d2b1d6db85a043c9a5cf07a5
+equal src/eval/criteria/tests.rs crates/emend-calc/src/eval/criteria/tests.rs 2c6c0824e8bb282f7a717a165c3034e17d4a807173826402249eb03a81e10511
+equal src/eval/dates.rs crates/emend-calc/src/eval/dates.rs df2694e1c648de5abd9e7c941a08309dda81c0e64ff49f46c9ea1ab488f69963
+equal src/eval/dates/tests.rs crates/emend-calc/src/eval/dates/tests.rs 756401959a700911b1b5b4dadefd1a08a6960e3c66d646a1333a5f38cfcd7ce6
+equal src/eval/functions.rs crates/emend-calc/src/eval/functions.rs f866a15c19ba05fcf37c9550e7ced5d85366cacbb007fef1d8c1051f0e397485
+equal src/eval/functions/tests.rs crates/emend-calc/src/eval/functions/tests.rs ba5cd5fb4aab5a80eec61bddac545c1eea126e411f69e7557b31ae04992b1578
+equal src/eval/lookup.rs crates/emend-calc/src/eval/lookup.rs 305fc22a1daf8588a28c0a6d5f03c155a114081324d88a5cda595a18f07860c8
+equal src/eval/lookup/tests.rs crates/emend-calc/src/eval/lookup/tests.rs 5ff03610ee176dcc24a8b991755a1fc7e0848c80e301cffeb80cb1f0df0eb97e
+equal src/eval/names.rs crates/emend-calc/src/eval/names.rs cef1c69116edf28c392361c9476dcee6be8f95bab0bfb4ed685f164be4ff2ded
+equal src/eval/names/tests.rs crates/emend-calc/src/eval/names/tests.rs d8e2340fec3dd29276f7af596a7fc7edb753ab715aa0c4de76ec02623069314f
+equal src/eval/numeric.rs crates/emend-calc/src/eval/numeric.rs 9fbf7408ad9a3e956820515c675fdf61c818e477855909e94343bbacfeb8071e
+equal src/eval/numeric/tests.rs crates/emend-calc/src/eval/numeric/tests.rs af6d50b5dd1b7c5f2ada0b8bfee3d89895ffbda298ee6012b5e58595d1bdaef9
+equal src/eval/table.rs crates/emend-calc/src/eval/table.rs 6253c9e102873806491692eedd72b1d72faeafbcc353bba2762f21b3e3de22a2
+equal src/eval/table/tests.rs crates/emend-calc/src/eval/table/tests.rs cb74b379d98f816ed49e15352fd224ee4d0c22cdf76bb8e6048f30db25ca19c6
+equal src/eval/tests.rs crates/emend-calc/src/eval/tests.rs 56354fd884aa4cb86be0bc034c2cfa2394ac99654754700305bf53891b2458b0
+equal src/eval/text.rs crates/emend-calc/src/eval/text.rs bc5f94fba57e9a58052e3832c979cfb53e88101d470e36ebc9b9cd58b59ef58e
+equal src/eval/text/tests.rs crates/emend-calc/src/eval/text/tests.rs a207a68cfeb56e28d6719ed57e09888fa6346d9a662c9893af158b830efe7aed
+equal src/graph.rs crates/emend-calc/src/graph.rs dfa16bf7c0cb6adf5e4aa24e09479c751f8d483f48ef2042a8fdd5637e1fa558
+equal src/graph/tests.rs crates/emend-calc/src/graph/tests.rs e8ad79e185c47cb6ba6ff0428f44abec144a02ca0aa07b4a063900840974fd4d
+equal src/lib.rs crates/emend-calc/src/lib.rs 41d96737487ce37d70a9850d1c642080d9f48ce1bf5e5ce9625e334c7bb47f18
+equal src/parser.rs crates/emend-calc/src/parser.rs 1caf66e723d7ec7c82d1e4c81934907df98556d420d61f7f920f6cd7cbe50a54
+equal src/parser/tests.rs crates/emend-calc/src/parser/tests.rs 1bebb44cd22ec4536b619241ca07423a7a69aa6ea20c3e8d118cd8b2bff2fdef
+equal src/recalc.rs crates/emend-calc/src/recalc.rs ec0a214fa848c1d4c8ca5870a87cf00e1e102d250401740343a23379f9d38aaf
+equal src/recalc/book.rs crates/emend-calc/src/recalc/book.rs 1d20cb2a3fb500e5370a8fb848a72a809c4ac3bbdf1a346cb5abba58bd985756
+equal src/recalc/tests.rs crates/emend-calc/src/recalc/tests.rs 0061f2765d4cbef83bdb139bbd96c95ecf3820867eae58d4d213606e02cdde3d
+equal src/value.rs crates/emend-calc/src/value.rs f552096c50cef07512b4bf9514188b9e619ebf7ba32035ab299853898d2917a2
+equal src/value/tests.rs crates/emend-calc/src/value/tests.rs 5b290edcae9b799462925f5172cbb6b082d77333317ba66789640f4ccd368c53
+# compared: 40 of 40; equal 37; differing 0; outside the tag's tree 0; written by cargo 3
+# no packaged file differs from the tag's (count exactly 0): as-expected
+# no packaged file lies outside the tag's tree (count exactly 0): as-expected
+$ missing_list <work>/files <work>/tag-files  (the tag's crates/emend-calc files not in the package)
+# the tag's crates/emend-calc files: 37; not in the package: 0
+# every file of the tag's crates/emend-calc is packaged but: (none): as-expected
+# the comparison covered every packaged file: equal plus cargo is the count, and its lines are the count: as-expected
+# the files cargo writes, by name: .cargo_vcs_info.json Cargo.lock Cargo.toml
+# cargo adds (no such file in the tag's crates/emend-calc): .cargo_vcs_info.json Cargo.lock
+# cargo rewrites (the tag's file packaged as <name>.orig): Cargo.toml
+# cargo writes exactly .cargo_vcs_info.json Cargo.lock Cargo.toml: adds .cargo_vcs_info.json Cargo.lock, rewrites Cargo.toml: as-expected
+# the packaged Cargo.toml.orig equals the tag's crates/emend-calc/Cargo.toml: as-expected
+# the packaged README.md equals the tag's crates/emend-calc/README.md: as-expected
+# control: the cargo names read from an empty comparison are not the expected ones: as-expected
+$ cp -r <work>/crate/emend-calc-0.3.0 <work>/ctl/pk-diff
+# the copy for the differing control exits 0: as-expected
+# the planted differing copy reads (equal differing outside cargo): 36 1 0 3
+# control: a copy with one byte appended to src/lib.rs counts differing exactly 1 and equal one fewer: as-expected
+$ cp -r <work>/crate/emend-calc-0.3.0 <work>/ctl/pk-out
+# the copy for the outside control exits 0: as-expected
+# the planted outside copy reads (equal differing outside cargo): 37 0 1 3
+# control: a copy with one planted file counts outside exactly 1, the rest as before: as-expected
+# the planted list without src/lib.rs reads not packaged: 1: src/lib.rs
+# control: a package list without src/lib.rs reads exactly one more file not packaged: as-expected
+# control: the same comparison refuses that reading: as-expected
+# ## 8. the packaged files' modes, against the tag's tree (SX6); a difference is a NOTE
+$ python3 -I -B - <work>/in/emend-calc-0.3.0.crate emend-calc-0.3.0/  (mode_reader: each file's mode from its tar header)
+.cargo_vcs_info.json 644
+Cargo.lock 644
+Cargo.toml 644
+Cargo.toml.orig 644
+LICENSE-APACHE 644
+LICENSE-MIT 644
+README.md 644
+examples/recalculate.rs 644
+src/eval.rs 644
+src/eval/aggregate.rs 644
+src/eval/aggregate/tests.rs 644
+src/eval/area.rs 644
+src/eval/area/tests.rs 644
+src/eval/criteria.rs 644
+src/eval/criteria/tests.rs 644
+src/eval/dates.rs 644
+src/eval/dates/tests.rs 644
+src/eval/functions.rs 644
+src/eval/functions/tests.rs 644
+src/eval/lookup.rs 644
+src/eval/lookup/tests.rs 644
+src/eval/names.rs 644
+src/eval/names/tests.rs 644
+src/eval/numeric.rs 644
+src/eval/numeric/tests.rs 644
+src/eval/table.rs 644
+src/eval/table/tests.rs 644
+src/eval/tests.rs 644
+src/eval/text.rs 644
+src/eval/text/tests.rs 644
+src/graph.rs 644
+src/graph/tests.rs 644
+src/lib.rs 644
+src/parser.rs 644
+src/parser/tests.rs 644
+src/recalc.rs 644
+src/recalc/book.rs 644
+src/recalc/tests.rs 644
+src/value.rs 644
+src/value/tests.rs 644
+# the mode reader exits 0 and reads every packaged file, no other entry: as-expected
+# the mode reader's names are the package's files: as-expected
+# the package's modes, by count: 644:40
+$ git ls-tree -r abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf -- crates/emend-calc | awk (path, last three digits of the mode) | sort
+crates/emend-calc/Cargo.toml 644
+crates/emend-calc/LICENSE-APACHE 644
+crates/emend-calc/LICENSE-MIT 644
+crates/emend-calc/README.md 644
+crates/emend-calc/examples/recalculate.rs 644
+crates/emend-calc/src/eval.rs 644
+crates/emend-calc/src/eval/aggregate.rs 644
+crates/emend-calc/src/eval/aggregate/tests.rs 644
+crates/emend-calc/src/eval/area.rs 644
+crates/emend-calc/src/eval/area/tests.rs 644
+crates/emend-calc/src/eval/criteria.rs 644
+crates/emend-calc/src/eval/criteria/tests.rs 644
+crates/emend-calc/src/eval/dates.rs 644
+crates/emend-calc/src/eval/dates/tests.rs 644
+crates/emend-calc/src/eval/functions.rs 644
+crates/emend-calc/src/eval/functions/tests.rs 644
+crates/emend-calc/src/eval/lookup.rs 644
+crates/emend-calc/src/eval/lookup/tests.rs 644
+crates/emend-calc/src/eval/names.rs 644
+crates/emend-calc/src/eval/names/tests.rs 644
+crates/emend-calc/src/eval/numeric.rs 644
+crates/emend-calc/src/eval/numeric/tests.rs 644
+crates/emend-calc/src/eval/table.rs 644
+crates/emend-calc/src/eval/table/tests.rs 644
+crates/emend-calc/src/eval/tests.rs 644
+crates/emend-calc/src/eval/text.rs 644
+crates/emend-calc/src/eval/text/tests.rs 644
+crates/emend-calc/src/graph.rs 644
+crates/emend-calc/src/graph/tests.rs 644
+crates/emend-calc/src/lib.rs 644
+crates/emend-calc/src/parser.rs 644
+crates/emend-calc/src/parser/tests.rs 644
+crates/emend-calc/src/recalc.rs 644
+crates/emend-calc/src/recalc/book.rs 644
+crates/emend-calc/src/recalc/tests.rs 644
+crates/emend-calc/src/value.rs 644
+crates/emend-calc/src/value/tests.rs 644
+# the tag's modes are read, one per file of crates/emend-calc: as-expected
+# the tag's modes, by count: 644:37
+$ cat <work>/modes-vs-tag  (result, packaged file, packaged mode, the tag's mode)
+cargo .cargo_vcs_info.json 644 -
+cargo Cargo.lock 644 -
+cargo Cargo.toml 644 -
+same Cargo.toml.orig 644 644
+same LICENSE-APACHE 644 644
+same LICENSE-MIT 644 644
+same README.md 644 644
+same examples/recalculate.rs 644 644
+same src/eval.rs 644 644
+same src/eval/aggregate.rs 644 644
+same src/eval/aggregate/tests.rs 644 644
+same src/eval/area.rs 644 644
+same src/eval/area/tests.rs 644 644
+same src/eval/criteria.rs 644 644
+same src/eval/criteria/tests.rs 644 644
+same src/eval/dates.rs 644 644
+same src/eval/dates/tests.rs 644 644
+same src/eval/functions.rs 644 644
+same src/eval/functions/tests.rs 644 644
+same src/eval/lookup.rs 644 644
+same src/eval/lookup/tests.rs 644 644
+same src/eval/names.rs 644 644
+same src/eval/names/tests.rs 644 644
+same src/eval/numeric.rs 644 644
+same src/eval/numeric/tests.rs 644 644
+same src/eval/table.rs 644 644
+same src/eval/table/tests.rs 644 644
+same src/eval/tests.rs 644 644
+same src/eval/text.rs 644 644
+same src/eval/text/tests.rs 644 644
+same src/graph.rs 644 644
+same src/graph/tests.rs 644 644
+same src/lib.rs 644 644
+same src/parser.rs 644 644
+same src/parser/tests.rs 644 644
+same src/recalc.rs 644 644
+same src/recalc/book.rs 644 644
+same src/recalc/tests.rs 644 644
+same src/value.rs 644 644
+same src/value/tests.rs 644 644
+# modes against the tag's tree (same differs cargo absent): 37 0 3 0
+# every packaged file but cargo's three has a mode in the tag's tree: as-expected
+# cargo's three files' modes: .cargo_vcs_info.json=644 Cargo.lock=644 Cargo.toml=644
+# NOTE: packaged files whose mode differs from the tag's tree: 0
+# emend-calc has no earlier version: the comparison with an earlier crate file is emend's alone (SX6)
+$ python3 -I -B <work>/ctl/mktar.py <work>/ctl/modes.tar.gz
+# the planted tar is written with no output: as-expected
+$ python3 -I -B - <work>/ctl/modes.tar.gz emend-ctl/  (mode_reader)
+OTHER emend-ctl/d
+a.rs 755
+b.rs 644
+# the planted tar reads: OTHER emend-ctl/d a.rs 755 b.rs 644
+# control: the mode reader reads a planted tar's headers: a.rs 755, b.rs 644, its directory as OTHER: as-expected
+# the planted mode list (src/lib.rs at 755) against the tag reads (same differs cargo absent): 36 1 3 0
+# control: one planted mode difference moves exactly one file between same and differs against the tag: as-expected
+# an empty mode list against the tag reads (same differs cargo absent): 0 0 0 0
+# control: the coverage check refuses an empty mode list: as-expected
+# ## 9. the files cargo writes, and Cargo.toml.orig, read in full; the packaged manifest
+$ cat <work>/crate/emend-calc-0.3.0/.cargo_vcs_info.json
+{
+  "git": {
+    "sha1": "abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf"
+  },
+  "path_in_vcs": "crates/emend-calc"
+}$ cat <work>/crate/emend-calc-0.3.0/Cargo.toml
+# THIS FILE IS AUTOMATICALLY GENERATED BY CARGO
+#
+# When uploading crates to the registry Cargo will automatically
+# "normalize" Cargo.toml files for maximal compatibility
+# with all versions of Cargo and also rewrite `path` dependencies
+# to registry (e.g., crates.io) dependencies.
+#
+# If you are reading this file be aware that the original Cargo.toml
+# will likely look very different (and much more reasonable).
+# See Cargo.toml.orig for the original contents.
+
+[package]
+edition = "2024"
+rust-version = "1.89"
+name = "emend-calc"
+version = "0.3.0"
+build = false
+include = [
+    "src/**",
+    "Cargo.toml",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+    "examples/recalculate.rs",
+]
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Formula calculation for emend: parses a cell's formula, evaluates 52 Excel functions, and recalculates the formulas an edit feeds, writing their cached values."
+readme = "README.md"
+keywords = [
+    "xlsx",
+    "spreadsheet",
+    "excel",
+    "formula",
+    "calculation",
+]
+categories = [
+    "parser-implementations",
+    "mathematics",
+]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/thekeoni1/emend"
+
+[lib]
+name = "emend_calc"
+path = "src/lib.rs"
+
+[[example]]
+name = "recalculate"
+path = "examples/recalculate.rs"
+
+[dependencies.emend]
+version = "0.3.0"
+features = [
+    "refs",
+    "dates",
+    "numfmt",
+    "metadata",
+    "tables",
+    "cache",
+]
+$ cat <work>/crate/emend-calc-0.3.0/Cargo.toml.orig
+[package]
+name = "emend-calc"
+version = "0.3.0"
+edition.workspace = true
+license.workspace = true
+# The lowest Rust this crate builds and passes its tests with, emend's
+# (specs/0066 ruling A 11, T14); scripts/msrv.sh checks it. The
+# workspace's rust-version stays the pin for the gate and the tools.
+rust-version = "1.89"
+description = "Formula calculation for emend: parses a cell's formula, evaluates 52 Excel functions, and recalculates the formulas an edit feeds, writing their cached values."
+readme = "README.md"
+repository = "https://github.com/thekeoni1/emend"
+keywords = ["xlsx", "spreadsheet", "excel", "formula", "calculation"]
+categories = ["parser-implementations", "mathematics"]
+# The packaged files by name, as emend lists its own (specs/0066, "The
+# release texts and the manifests (P4)"): the sources, the README, the two
+# licence files, and the example the README is taken from (ruling P 7).
+include = [
+    "src/**",
+    "Cargo.toml",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "README.md",
+    "examples/recalculate.rs",
+]
+
+# specs/0061-calc-survey-and-parser.md, "The parser (P2)", and planning's
+# ruling B: the parser stands on emend's reference lexer (feature `refs`)
+# and depends on nothing else. Published from 0.3.0 (specs/0066).
+[dependencies]
+# specs/0064 ruling A 2: the date functions use the serial conversion of
+# emend's `dates` feature, which has no dependency of its own.
+# specs/0064 decision 1 A and ruling F 3: TEXT uses the renderer of emend's
+# `numfmt` feature, which turns on `dates` and has no dependency of its own.
+# specs/0065 rulings M 4 and N 2: the recalculation reads the defined names
+# (`metadata`) and the tables (`tables`), and writes cached values and quiet
+# formula edits (`cache`); none has a dependency of its own.
+emend = { version = "0.3.0", path = "../emend", features = ["refs", "dates", "numfmt", "metadata", "tables", "cache"] }
+$ cat <work>/crate/emend-calc-0.3.0/Cargo.lock
+# This file is automatically @generated by Cargo.
+# It is not intended for manual editing.
+version = 4
+
+[[package]]
+name = "cfg-if"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801"
+
+[[package]]
+name = "crc32fast"
+version = "1.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
+name = "emend"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2133a0579104851c590d6869fa3335c45b6e9095e93e13432cb294946ca8f8c2"
+dependencies = [
+ "quick-xml",
+ "zip",
+]
+
+[[package]]
+name = "emend-calc"
+version = "0.3.0"
+dependencies = [
+ "emend",
+]
+
+[[package]]
+name = "equivalent"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
+
+[[package]]
+name = "flate2"
+version = "1.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb"
+dependencies = [
+ "zlib-rs",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.17.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+
+[[package]]
+name = "indexmap"
+version = "2.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+dependencies = [
+ "equivalent",
+ "hashbrown",
+]
+
+[[package]]
+name = "memchr"
+version = "2.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "quick-xml"
+version = "0.42.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "typed-path"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
+
+[[package]]
+name = "zip"
+version = "8.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d04a6b5381502aa6087c94c669499eb1602eb9c5e8198e534de571f7154809b"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "indexmap",
+ "memchr",
+ "typed-path",
+]
+
+[[package]]
+name = "zlib-rs"
+version = "0.6.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112"
+$ python3 -I -B <work>/vcs.py <work>/crate/emend-calc-0.3.0/.cargo_vcs_info.json
+VCS abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf crates/emend-calc false
+# (cargo writes "dirty" only when the checkout was dirty; absent reads false)
+# .cargo_vcs_info.json names the tag's commit, crates/emend-calc, not dirty: as-expected
+$ python3 -I -B <work>/vcs.py <work>/ctl/vcs-other.json
+VCS abe0c19cbfa3519fc7c9745fdfba6959b3cd0ca0 crates/emend-calc false
+# control: the same comparison refuses a planted file naming another commit, and its reader exits 0: as-expected
+$ python3 -I -B <work>/vcs.py <work>/ctl/vcs-dirty.json
+VCS abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf crates/emend-calc true
+# control: the same reader reads a planted dirty file as dirty true: as-expected
+$ python3 -I -B <work>/manifest.py <work>/crate/emend-calc-0.3.0/Cargo.toml
+name emend-calc
+version 0.3.0
+rust_version 1.89
+keywords calculation excel formula spreadsheet xlsx
+categories mathematics parser-implementations
+# the reader exits 0 on the packaged manifest: as-expected
+$ python3 -I -B <work>/manifest.py <work>/tag/crates/emend-calc/Cargo.toml
+name emend-calc
+version 0.3.0
+rust_version 1.89
+keywords calculation excel formula spreadsheet xlsx
+categories mathematics parser-implementations
+# the reader exits 0 on the tag's manifest: as-expected
+# the packaged manifest's keywords and categories equal the tag's, neither empty: as-expected
+# control: the same check refuses a copy with one keyword: as-expected
+# control: the same check refuses an empty reading: as-expected
+# the packaged manifest reads name emend-calc, version 0.3.0, rust-version 1.89: as-expected
+# the tag's manifest reads the same: as-expected
+# control: the same check refuses a copy with rust-version 1.88: as-expected
+# control: the same check refuses an empty reading: as-expected
+# the package's Cargo.lock differs from the tag's workspace Cargo.lock; cargo writes the package's own (information, not a check)
+# ## 10. the registry's page (SX7)
+$ python3 -I -B <work>/api.py <work>/in/api-emend-calc.json 0.3.0
+name emend-calc
+keywords calculation excel formula spreadsheet xlsx
+categories mathematics parser-implementations
+VERSIONS 0.3.0
+VER 0.3.0 1 false 0468964e0a70e5b573d8c15a20c37bbeda5d1b9951a536b0cdc9d56d9c4648ae
+# the page reader exits 0: as-expected
+# the page names emend-calc, the tag's keywords and categories, and exactly the versions 0.3.0, each once, yanked false, with the index's checksums: as-expected
+# control: the same check refuses a page with 0.3.0 yanked: as-expected
+# control: the same check refuses a page with one more version: as-expected
+# control: the same check refuses an empty reading: as-expected
+# ## the tool guard
+# control: the tool guard refuses a tool name that does not exist, and names it: as-expected
+# control: the tool guard refuses an empty tool list, and says so: as-expected
+# control: the tool list is not empty and the guard passes it: as-expected
+# ## the working tree at the end
+$ git status --porcelain
+# the working tree is clean at the end: as-expected
+# ## summary
+# crate: emend-calc
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# STOP lines: 0
+# NOTE lines (information, not findings): 1; count lines and one line per mode difference: against the tag's tree 0, against an earlier version's none (no earlier version)
+# run ended 2026-12-17T02:34:57Z
+# verify log checks all as expected: yes
+# script exit status: 0
