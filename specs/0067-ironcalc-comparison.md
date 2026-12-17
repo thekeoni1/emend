@@ -175,7 +175,7 @@ The implementing session commits them verbatim.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the program, the runs, the three controls, the record | DONE 2026-12-17 (docs 09b0f5d, 998fd15, f9d7f81; code f2435df, 3790d2a, f7d5939; record 2c0108f, local; ironcalc 0.9.1 over the 39: 38 written, 1 import error; `records/compare-ironcalc-2026-12-17-f7d5939.md`; rulings A to C) |
-| P1b | office_oxide: the program, the runs, the record (Amendment 1) | not started |
+| P1b | office_oxide: the program, the runs, the record (Amendment 1) | DONE 2026-12-17 (docs 524b02c, 839c78a, 107d8ff; code 1f7ee82, df82441; record 3b0a8a9, local; office_oxide 0.1.17 over the 39: 39 written, none dropped; `records/compare-office-oxide-2026-12-17-df82441.md`; rulings D to F) |
 | P2 | the README, `docs/measurements.md`, the CHANGELOG entry | not started |
 | Close | the close-out push, no tag | not started |
 
@@ -446,3 +446,79 @@ and the content types part. The record must show which it is.
 4. P2's texts will say plainly that office_oxide dropped no
    entry in this measurement and carried most parts' content
    under new compression, if the logged run shows the same.
+
+## Planning ruling F: the word for P1b's logged run (2026-12-17)
+
+Read: the doc commit 107d8ff (the spec at the brief's hash) and
+the commit df824418d9c0c6c679c3a620822890808d45c9d7 (parent
+107d8ff, one file, 52 insertions and 6 deletions: the entry
+class by name, the sum check against each summary row, the new
+section with one table over all and one over the 27). Over d1's
+5 workbooks office_oxide's round trip changed 24 entries: 5
+content types, 19 relationships, 0 other.
+
+1. The split is accepted as built. The by-hand control is not in
+   a log; the logged run's own sum check stands in for it.
+2. The word: one logged run at the tip df82441 with a clean
+   tree, the driver at sha256
+   688c18d72dcc5aa12958ee043c4df47b3f2d5c024eb4b02cb6df25e8ffbc163a,
+   mode `logged`, over all 39.
+3. Then the independent check and the record commit:
+   `records/compare-office-oxide-<utc-date>-df82441.md` and
+   `records/logs/0067-p1b`. Then stop. No push.
+
+## Planning verification of P1b (2026-12-17)
+
+Read from primaries at the record commit 3b0a8a9.
+
+- The tree is clean; main is 13 commits ahead of the remote. The
+  record commit holds 8 files, each file's sha256 in the commit
+  message. The message is ASCII with one trailer.
+- The committed run log is byte-equal to the phase directory's
+  (sha256 6326e05c..., 828 lines): 0 FINDING, 0 STOP, exit 0,
+  run 19:04:18Z to 19:20:57Z at the tip df82441.
+- The record (sha256 9bc90ddd...) holds no percent sign, no home
+  path, no address and no U+2014.
+- office_oxide 0.1.17 over the 39: every run written, no error,
+  panic or timeout; LibreOffice opened every output.
+  Round trip: 2 entries identical, 745 recompressed, 298 changed
+  (39 content types, 259 relationships, 0 other), none dropped,
+  none added. Edit: 2, 706, 337 (39, 259, 39), none dropped,
+  none added.
+- emend beside it: round trip 1045 identical; edit 1006
+  identical and 39 changed, each the edited sheet.
+- Over the 27: office_oxide's round trip 2 identical, 625
+  recompressed, 243 changed (27, 216, 0); edit 2, 598, 270 (27,
+  216, 27). emend 870 identical; edit 843 and 27.
+- The independent check answers yes, yes and partly. Its notes
+  are recorded as findings in the record's README and stand.
+
+P1b is DONE. For P2, ruling E 4 applies: office_oxide dropped no
+entry, and in a round trip changed no part but the content types
+and relationships parts.
+
+## Planning ruling G: P2's brief (2026-12-17)
+
+1. Planning's three texts are outside the tree, each the file at
+   3b0a8a9 with additions alone: `README.md` (two table rows,
+   three passages, one bullet, sources 12 and 13),
+   `docs/measurements.md` (the sections "Comparison with
+   office_oxide" and "Comparison with ironcalc", sources 31 and
+   32) and `CHANGELOG.md` (an "Unreleased" entry). The brief
+   gives each file's sha256. They are committed verbatim.
+2. The driver checks, with a control each: every record path the
+   three texts cite exists; every number in the added lines
+   appears in one of the two records or in a text line that was
+   there before; the diff of each text from 3b0a8a9 removes no
+   line but the ones the additions rewrap; no file but the three
+   changed.
+3. The full gate runs in the driver, logged, on both targets.
+   This is the acceptance line that P1's check found unlogged.
+4. The texts state decision 2's caution, the day source and the
+   unread workbook beside the values figures, and say what
+   office_oxide kept (ruling E 4). A sentence the implementing
+   session finds unsupported by a record is a stop and a question,
+   not an edit.
+5. One dry run, the stop report, planning's word, one logged
+   run, the independent check, the record commit under
+   `records/logs/0067-p2`, stop.
