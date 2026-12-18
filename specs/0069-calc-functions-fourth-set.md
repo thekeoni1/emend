@@ -5,6 +5,8 @@ the maintainer approved 2026-12-17 in the planning session (the
 list of 89 by name, `NOW` by the caller's date and time, proof
 as for 0.3.0). It takes no new decision. Follows
 `specs/0068-calc-functions-third-set.md`.
+DONE and PUSHED 2026-12-18 (main e17b4d4; ruling N and the
+close-out verification below).
 
 Part 2 gives `emend-calc` 31 more of the 89: text, date and
 time, and lookup. After it 128 functions are implemented.
@@ -181,7 +183,7 @@ main with no tag.
 | P2 | date and time (11) | DONE 2026-12-18 (docs f7ff44d, ccf74ae; carry c6c4eb1; code 059f744; record cb24375, local; 122 functions; tests 293 on both targets; budget 456344; corpus counts unchanged, no workbook calls `NOW`; `records/logs/m12p2-p2/`; rulings C to F) |
 | P3 | lookup (6) | DONE 2026-12-18 (docs 6ed1845, 65fd4dc; carry 9f8e11a; code 1b5fa95, 5e4c0a0; record 557cf92, local; 128 functions, 19 classes; tests 307 on both targets; budget 456344; corpus counts unchanged, the new class `reference_style_not_read` 0; `records/logs/m12p2-p3/`; rulings F to I) |
 | P4 | the reference run, the size | DONE 2026-12-18 (docs 93e10e1, fb8d6ad, 38f8e33; carry f889914; cases and tool 25afd09, tags 95f27a9; record 0db41e5, local; 281 cases: agree 224, differ 44 tagged, refused 11 tagged; size 312200 and 460964; `records/logs/m12p2-p4/`; rulings I to M) |
-| Close | the close-out push, no tag | not started |
+| Close | the close-out push, no tag | DONE 2026-12-18 ("push main" typed in the implementing session after ruling N; 11d5812..e17b4d4, 24 commits, 3909 blobs, 0 findings; `ci` 50352908321 and `msrv` 50352908523 success; no tag) |
 
 ## Out of scope
 
@@ -828,3 +830,58 @@ P4 is DONE.
    session. No gate run is added: the logged run's gate passed
    at 95f27a9, and the commits since change records and
    planning's documents alone.
+
+## Planning ruling N: the word for the close-out push (2026-12-18)
+
+Read: the doc commit e17b4d4 (the spec 8201611e... and ROADMAP
+046cb5a7..., two files). The range 11d5812..e17b4d4 holds 24
+commits and changes 53 files. Its messages are ASCII with no
+session line, its one identity is the noreply address, and no
+added line holds a home path. The eleven files changed since
+the logged run's tip 95f27a9 are records and planning's
+documents.
+
+1. This is planning's word for one `git push origin main`, no
+   tag, carrying the 24 commits 11d5812..e17b4d4. It is not the
+   authorisation. The push runs only after the maintainer types
+   the authorisation in the implementing session.
+2. Preconditions, checked in the same script before the push:
+   the tip is e17b4d4ea6f24f90c300b1842121f57168280181, the tree
+   is clean, the remote main is
+   11d5812c130ee2615552a6288d013bf5bec87c2d, and the privacy
+   scan of `scripts/privacy.sh` over the range 11d5812..e17b4d4
+   (identities, messages, paths, blobs) prints 0 findings. Any
+   other result is a stop, with no push.
+3. After the push: read back the remote main (e17b4d4), the tag
+   `v0.3.0` still on abe0c19, and the `ci` and `msrv` runs for
+   e17b4d4 to their conclusion.
+4. No new commit. The pre and post output stays in a phase
+   directory outside the tree (`<scratch>/m12p2-close`); report
+   the files' sha256 and the run ids. No independent check is
+   needed: no product changes after P4's.
+
+## Planning verification: the close-out (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The maintainer typed "push main" in the implementing session
+  at 2026-12-18T17:40:15Z (its transcript, a typed line, not a
+  message). The push script's header is 17:40:17Z.
+- The push log (`<scratch>/m12p2-close/push.txt`, edf94ec2...)
+  shows ruling N 2's preconditions met in the same script: the
+  tip e17b4d4, 0 status lines, the remote main 11d5812, 24
+  commits, and the privacy scan with 24 commits, 3909 blobs and
+  0 findings. The pre-push hook repeats the scan with the same
+  figures. The push prints `11d5812..e17b4d4  main -> main` and
+  exit 0.
+- Planning's own `git ls-remote` reads main at
+  e17b4d4ea6f24f90c300b1842121f57168280181 and the tag `v0.3.0`
+  at abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf. No tag is new.
+- Planning's own read of the runs for e17b4d4: `ci` 50352908321
+  success, `msrv` 50352908523 success.
+- The four files' sha256 equal the report: the script caad11be...,
+  the check-mode run 5570a137..., the push log edf94ec2..., the
+  read back 485e2e61.... The local tree is clean at e17b4d4.
+
+Part 2 is DONE and PUSHED. Ruling M 1 goes to part 3's first
+commit and ruling M 4 to part 4.
