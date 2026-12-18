@@ -41,6 +41,8 @@
 //! - `SUBTOTAL(n, ref, ...)`: function numbers 1 to 11 are `AVERAGE`,
 //!   `COUNT`, `COUNTA`, `MAX`, `MIN`, `PRODUCT`, `STDEV`, `STDEVP`, `SUM`,
 //!   `VAR` and `VARP` over the references, and 101 to 111 the same.
+//!   2 and 102 take `COUNT`'s rule for a reference, so an error cell is
+//!   skipped, as 3 and 103 skip none (`specs/0068` ruling H 5).
 //! - An argument Excel reads as an array (each of `SUMPRODUCT`'s, the first
 //!   of `LARGE`) must be a reference, a name, a table reference, those
 //!   joined by the range operator, a literal, or one of those in
@@ -182,7 +184,6 @@ enum Kind {
     Average,
     Min,
     Max,
-    Count,
     Product,
     Stdev,
     StdevP,
@@ -230,7 +231,6 @@ impl Tally {
             Kind::Min | Kind::Max if self.count == 0 => Value::Number(0.0),
             Kind::Min => Value::number(self.min),
             Kind::Max => Value::number(self.max),
-            Kind::Count => Value::Number(n),
             Kind::Product if self.count == 0 => Value::Number(0.0),
             Kind::Product => Value::number(self.product),
             Kind::Stdev | Kind::Var if self.count < 2 => div0,
@@ -534,7 +534,14 @@ fn subtotal<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Resul
     let kind = match plain as i64 {
         _ if !(1.0..=11.0).contains(&plain) => return Ok(Value::Error(ErrorValue::Value)),
         1 => Kind::Average,
-        2 => Kind::Count,
+        // COUNT's rule for a reference: an error cell is skipped
+        // (specs/0068 ruling H 5).
+        2 => {
+            if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
+                return Ok(Value::Error(ErrorValue::Value));
+            }
+            return count(&args[1..], at, &mut SkipSubtotals(cells, by_hand));
+        }
         3 => {
             if args[1..].iter().any(|a| !matches!(a, Item::Area(..))) {
                 return Ok(Value::Error(ErrorValue::Value));

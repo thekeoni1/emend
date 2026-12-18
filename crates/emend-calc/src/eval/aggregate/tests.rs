@@ -518,3 +518,25 @@ fn stdevp_varp_and_mina_return_errors() {
     assert_eq!(g("MINA(B1:B3)"), NA);
     assert_eq!(g("MINA(A1:A6,B1:B3)"), NA);
 }
+
+#[test]
+fn subtotal_2_and_102_skip_an_error_cell_as_count_does() {
+    // specs/0068 ruling H 5: COUNT's rule for a reference.
+    let mut grid = Grid::default()
+        .with("", 1, 1, Value::Number(1.0))
+        .with("", 2, 1, Value::Error(ErrorValue::NA))
+        .with("", 3, 1, Value::Text("x".into()))
+        .with("", 4, 1, Value::Number(2.0))
+        .with("", 5, 1, Value::Boolean(true));
+    let mut run = |text: &str| show(&eval_in(&mut grid, text).unwrap());
+    assert_eq!(run("SUBTOTAL(2,A1:A5)"), "2");
+    assert_eq!(run("SUBTOTAL(102,A1:A5)"), "2");
+    assert_eq!(run("COUNT(A1:A5)"), "2");
+    // 3 and 103 count every cell that is not empty, the error among them.
+    assert_eq!(run("SUBTOTAL(3,A1:A5)"), "5");
+    assert_eq!(run("SUBTOTAL(103,A1:A5)"), "5");
+    // The other function numbers still return the error.
+    assert_eq!(run("SUBTOTAL(9,A1:A5)"), NA);
+    assert_eq!(run("SUBTOTAL(2,A1:A5,A6)"), "2");
+    assert_eq!(run("SUBTOTAL(2,1)"), V);
+}
