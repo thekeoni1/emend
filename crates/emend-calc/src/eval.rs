@@ -125,6 +125,7 @@ use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
 mod aggregate;
 pub mod area;
 mod criteria;
+mod database;
 pub mod dates;
 mod financial;
 pub mod functions;
@@ -382,16 +383,21 @@ pub enum Class {
     /// (`specs/0070` rulings A 5 and C 3). A step to a rate of -1 or below
     /// goes half way to -1 instead (ruling B 3).
     IterationNotSettled,
+    /// A database function's criteria column whose header is no field name,
+    /// or is empty, with a condition under it: Excel's computed criterion,
+    /// a formula evaluated for each record, which the evaluator does not
+    /// read (`specs/0070` ruling F 3).
+    ComputedCriterion,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
     /// those of part 4, then part 5's `cycle`, part 6's `name_area`, and
     /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
-    /// and `specs/0070`'s `iteration_not_settled`. One list, so a count
-    /// prints a key for each (planning's rulings E 5 and L 3, `specs/0064`
-    /// ruling A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 20] = [
+    /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`.
+    /// One list, so a count prints a key for each (planning's rulings E 5
+    /// and L 3, `specs/0064` ruling A 4 and `specs/0065` ruling I 5).
+    pub const ALL: [Class; 21] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -412,6 +418,7 @@ impl Class {
         Class::CodePageNotRead,
         Class::ReferenceStyleNotRead,
         Class::IterationNotSettled,
+        Class::ComputedCriterion,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -437,6 +444,7 @@ impl Class {
             Class::CodePageNotRead => "code_page_not_read",
             Class::ReferenceStyleNotRead => "reference_style_not_read",
             Class::IterationNotSettled => "iteration_not_settled",
+            Class::ComputedCriterion => "computed_criterion",
         }
     }
 }
@@ -1229,6 +1237,11 @@ fn call<'a>(
         Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
         Function::Irr => i == 0,
+        Function::DAverage
+        | Function::DSum
+        | Function::DCount
+        | Function::DMax
+        | Function::DMin => i == 0 || i == 2,
         _ => false,
     };
     let within = ctx.map(|c| c.1);

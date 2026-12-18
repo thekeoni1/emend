@@ -755,7 +755,7 @@ fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
         Class::ReferenceStyleNotRead.key(),
         "reference_style_not_read"
     );
-    assert_eq!(Class::ALL.len(), 20);
+    assert_eq!(Class::ALL.len(), 21);
     assert_eq!(Class::ALL[18], Class::ReferenceStyleNotRead);
     // A name that calls INDIRECT, a refused name, a table not given.
     assert_eq!(class(&mut named(), "INDIRECT(\"LOOP\")"), Class::Name);

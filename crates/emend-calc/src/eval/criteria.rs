@@ -103,7 +103,7 @@ use crate::value::{ErrorValue, Value, compare, text_to_number};
 
 /// A comparison a criterion makes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Op {
+pub(crate) enum Op {
     Equal,
     NotEqual,
     Less,
@@ -138,7 +138,7 @@ pub(crate) enum Piece {
 
 /// What a criterion compares a cell with.
 #[derive(Clone, Debug, PartialEq)]
-enum Criterion {
+pub(crate) enum Criterion {
     Number(Op, f64),
     Boolean(Op, bool),
     Error(Op, ErrorValue),
@@ -157,7 +157,11 @@ impl Criterion {
     /// `today`; the refusal's class for a text the date reader does not
     /// read but Excel may read as a date, or one that needs today when none
     /// is given (planning's ruling F 2).
-    fn from_value(v: &Value, epoch: Epoch, today: Option<f64>) -> Result<Criterion, Class> {
+    pub(crate) fn from_value(
+        v: &Value,
+        epoch: Epoch,
+        today: Option<f64>,
+    ) -> Result<Criterion, Class> {
         Ok(match v {
             Value::Number(n) => Criterion::Number(Op::Equal, *n),
             Value::Empty => Criterion::Number(Op::Equal, 0.0),
@@ -215,7 +219,12 @@ impl Criterion {
     /// Whether a cell's value matches, in the date system `epoch` with
     /// `today`; the refusal's class for a text cell `=` would read as a
     /// date that the date reader does not read (ruling J 8).
-    fn matches(&self, v: &Value, epoch: Epoch, today: Option<f64>) -> Result<bool, Class> {
+    pub(crate) fn matches(
+        &self,
+        v: &Value,
+        epoch: Epoch,
+        today: Option<f64>,
+    ) -> Result<bool, Class> {
         Ok(match self {
             Criterion::Blank => {
                 matches!(v, Value::Empty) || matches!(v, Value::Text(t) if t.is_empty())
@@ -261,6 +270,28 @@ impl Criterion {
             },
         })
     }
+}
+
+/// A database function's condition cell (`specs/0070` ruling F 4): read as
+/// [`Criterion::from_value`] reads a criterion, but a text written with no
+/// operator that is read as a text matches a text that begins with it
+/// (its pattern followed by `*`), a named choice. A text written with `=`
+/// is the criterion's own: equal texts alone, wildcards kept.
+pub(crate) fn database_condition(
+    v: &Value,
+    epoch: Epoch,
+    today: Option<f64>,
+) -> Result<Criterion, Class> {
+    let criterion = Criterion::from_value(v, epoch, today)?;
+    Ok(match (v, criterion) {
+        (Value::Text(t), Criterion::Text(Op::Equal, mut pieces, text))
+            if !t.starts_with(['=', '<', '>']) =>
+        {
+            pieces.push(Piece::Any);
+            Criterion::Text(Op::Equal, pieces, text)
+        }
+        (_, criterion) => criterion,
+    })
 }
 
 /// Two numbers' order, exactly.

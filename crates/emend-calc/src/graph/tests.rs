@@ -207,6 +207,28 @@ fn a_table_reference_reads_its_area_at_the_calling_cell() {
 }
 
 #[test]
+fn a_database_function_reads_both_areas_whole() {
+    // specs/0070 ruling F 2: each formula cell of the database and the
+    // criteria is a precedent, the header rows and the cells past the
+    // records read included, and is ordered before the call.
+    let cells = [
+        (0, 5, 6, "DSUM(A1:B3,2,D1:D2)+DCOUNT(A1:B9,,D1:D9)"),
+        (0, 1, 1, "\"Qty\""),
+        (0, 2, 2, "A1&\"\""),
+        (0, 2, 4, "\">1\""),
+        (0, 8, 2, "7"),
+        (0, 1, 4, "A1"),
+    ];
+    let f = parsed(&cells);
+    let n = nodes(&cells, &f);
+    let g = build(&n, &mut book()).expect("built");
+    let mut first = g.precedents(0).to_vec();
+    first.sort_unstable();
+    assert_eq!(first, [1, 2, 3, 4, 5]);
+    assert!(ordered(&g, n.len()));
+}
+
+#[test]
 fn cycles_are_found_and_the_order_puts_each_cell_after_what_it_reads() {
     let cells = [
         (0, 1, 1, "B1"),

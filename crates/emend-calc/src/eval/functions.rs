@@ -21,7 +21,9 @@
 //! six of lookup in `super::lookup` (`INDIRECT` in `super`).
 //! `specs/0070-calc-functions-fifth-set.md`, "Financial (P1)", adds the
 //! eight financial functions in `super::financial`, which share `PMT`'s
-//! reader, type and shrink.
+//! reader, type and shrink; its "Database (P2)" the five database
+//! functions in `super::database`, which read their criteria with the
+//! criteria's reader.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -118,7 +120,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 136] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 141] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -255,6 +257,11 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 136] = [
     ("NPER", Function::Nper, 3, 5),
     ("IPMT", Function::Ipmt, 4, 6),
     ("PPMT", Function::Ppmt, 4, 6),
+    ("DAVERAGE", Function::DAverage, 3, 3),
+    ("DSUM", Function::DSum, 3, 3),
+    ("DCOUNT", Function::DCount, 3, 3),
+    ("DMAX", Function::DMax, 3, 3),
+    ("DMIN", Function::DMin, 3, 3),
 ];
 
 /// A function the evaluator knows.
@@ -533,6 +540,16 @@ pub enum Function {
     Ipmt,
     /// `PPMT`
     Ppmt,
+    /// `DAVERAGE`
+    DAverage,
+    /// `DSUM`
+    DSum,
+    /// `DCOUNT`
+    DCount,
+    /// `DMAX`
+    DMax,
+    /// `DMIN`
+    DMin,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -730,6 +747,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Nper
         | Function::Ipmt
         | Function::Ppmt => super::financial::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::DAverage
+        | Function::DSum
+        | Function::DCount
+        | Function::DMax
+        | Function::DMin => super::database::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }
