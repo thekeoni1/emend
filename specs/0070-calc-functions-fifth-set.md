@@ -150,7 +150,7 @@ main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the carry; financial (8) | not started |
+| P1 | the carry; financial (8) | DONE 2026-12-18 (code 8a23e23, fixes 2e580f1 and 3dad53b, record 78d127b local; 136 functions, 20 classes; rulings A to E) |
 | P2 | database (5) | not started |
 | P3 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
@@ -295,3 +295,93 @@ not, 0 FINDING lines, exit 0, 0 home paths. Tests 321, 130 and
    driver changes only for the new commit and the test count.
    Then a third dry run and the stop report; no logged run
    before planning's word.
+
+## Planning ruling D: P1's third dry run and the word (2026-12-18)
+
+Drafted outside the tree, because the tip must not move before the
+logged run; written into the spec with P1's verification.
+
+Read: the doc commit 0313512 (the spec 9fca7d68...), the second
+fix 3dad53b (the module's changed lines and its test), the third
+driver (sha256 493d240f...) and dry run 3's log (1966 lines,
+sha256 8c6138bf...): 120 checks as expected, 0 not, 0 FINDING
+lines, exit 0, 0 home paths.
+
+1. Dry run 3's figures: 136 functions and 20 classes;
+   `emend-calc` 322 tests, `calc-survey` 130 and `ref-survey` 31
+   on both targets; the core's budget 456344; the counts over
+   the 39 equal to the record's rows; 0 changed lines.
+2. The second fix is what ruling C 3 asked for and is accepted.
+   A run whose terms are all 0 is refused: accepted. The rate
+   is worked as before and only passes or fails the last check,
+   so no settled value moves.
+3. Planning worked the finished method by hand on fourteen
+   made-up cash flows. Thirteen give their root, or are refused
+   where there is none. One is a limit: -100 followed by 240 of
+   1, from the default guess, does not settle in 20 steps and is
+   refused, though it has a root near 0.0077. The first step
+   goes far below 0 and the run creeps back. The refusal keeps
+   the cached value, so nothing wrong is written. It is accepted
+   for P1 as a stated limit and carried:
+   - P3's first commit states it in the module's doc;
+   - P3's cases include `IRR` and `RATE` over 120 and 240
+     periods, with the default guess and with a near one,
+     tagged;
+   - part 4's Excel values decide whether the method is widened.
+4. The report says the fix was "stashed" for a print. The stash
+   list is empty now. P1's report states how it was done;
+   `git stash` is not used in this repository.
+5. The word: ONE logged run at the tip 3dad53b, with the third
+   driver as it is, into a new run directory. Then the
+   independent check (the spec, P1's diff, the draft report, the
+   logs and this word as a file), the record commit in
+   `records/logs/m12p3-p1` with each file's sha256 in its
+   message, and stop. Nothing is pushed.
+
+## Planning verification: P1 (2026-12-18)
+
+From primaries, not from the report.
+
+- The record commit 78d127b holds 13 files in
+  `records/logs/m12p3-p1`; each file's sha256 is in its message
+  and equals the file's. The message is ASCII with one trailer
+  line. The tree is clean, 9 commits ahead of the remote, the
+  stash list empty. Nothing is pushed.
+- The record's `run.log` (sha256 a6ce6379...) is byte for byte
+  the run directory's: 120 checks as expected, 0 not, 0 FINDING
+  lines; the run ended 2026-12-18T19:45:26Z. Its counts are dry
+  run 3's.
+- The record's files hold 0 home paths and 0 temporary paths;
+  the one address in them is the trailer's.
+- The independent check was read whole: question 1 PARTLY, 2
+  YES, 3 PARTLY. It got ruling D as a file (sha256
+  be83d802...). Its question 3 points are README wording, fixed
+  before the commit as the report lists. Its points for planning
+  are ruled in E.
+- A first record commit failed the privacy scan on a temporary
+  path inside the check's answer and was amended while local;
+  the record gives the path as `<scratchpad>` and its header
+  says so. The range scan then gave 9 commits, 0 findings.
+- The implementing session used `git stash` once for a before
+  and after print (ruling D 4). Nothing was lost; it has
+  recorded the rule and copies a file aside in future.
+
+## Planning ruling E: the check's points, and P2's start (2026-12-18)
+
+1. Points 1 and 2 (the class's doc comment still names a step
+   to -1 or below; a test comment says both `RATE` cases
+   settled): comments alone, corrected in P2's first commit.
+2. Ruling D 3's sentence in the module's doc (the long flow
+   that is refused) goes in that same commit, earlier than D 3
+   said. Its tagged cases stay P3's.
+3. Point 3 (a check's label reads "the 6"): corrected in P2's
+   driver.
+4. Point 4 (the overflow table gives `IRR`'s values both
+   extremes in one area): noted, no change.
+5. Point 5: a written value in `IRR`'s array place that is a
+   text or a logical is skipped, and the call gives `#NUM!`. It
+   stays, as a named choice: P2's first commit adds a test that
+   states it, and P3 gives it a tagged case.
+6. P1 is done. P2 starts with that one carry commit, then the
+   database design note outside the tree, and stops for
+   planning's reading.
