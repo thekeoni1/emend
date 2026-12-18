@@ -253,7 +253,9 @@ pub trait Cells {
     /// names (`sheet`), `None` when it has none, for the calling cell's
     /// sheet. The caller applies the scope rule, the sheet's name before
     /// the workbook's. `None`, the default, when it gives nothing: then
-    /// the name is `#NAME?`, or a table's name alone ([`names`]).
+    /// the name is `#NAME?`, or a table's name alone ([`names`]). In the
+    /// text of `INDIRECT` a name not given is `#REF!`, so a caller that
+    /// gives no names gets `#REF!` there (`specs/0069` ruling I 3).
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
         let _ = (sheet, name);
         None
@@ -663,9 +665,10 @@ fn evaluate_item<C: Cells + ?Sized>(
 /// - The text is accepted when it is a reference form: a reference of any
 ///   form, a defined name, a structured (table) reference, those joined by
 ///   the range, union or intersection operator (the last two refused when
-///   evaluated, as written ones are), or in parentheses. Any other text (one the parser
-///   refuses, a number, a call, another operator, an empty text, a text
-///   that starts `=`) is `#REF!`, as Excel gives it for every workbook.
+///   evaluated, as written ones are), or in parentheses. Any other text
+///   (one the parser refuses, a number, a call, another operator, an
+///   empty text, a text that starts `=`) is `#REF!`, as Excel gives it
+///   for every workbook.
 /// - A reference with no sheet is on the calling formula's sheet. A
 ///   reference into another workbook, a structured reference and a name
 ///   take the paths the same text written in a formula takes: given, or
@@ -733,8 +736,8 @@ enum TextForm {
 
 /// Whether an expression is a reference form `INDIRECT` reads: a
 /// reference, a name, a structured reference, those joined by the range,
-/// union or intersection operator, or one of those in parentheses. Read with a stack of its own,
-/// not recursion.
+/// union or intersection operator, or one of those in parentheses. Read
+/// with a stack of its own, not recursion.
 fn reference_form(expr: &Expr) -> TextForm {
     let mut range = false;
     let mut waiting = vec![expr];

@@ -965,13 +965,13 @@ fn a_formula_calling_indirect_is_fed_by_every_edit() {
     let w = written(&report);
     assert_eq!(w["J5"], Written::Number(8.0));
     assert!(!READS_OUTSIDE.contains(&"INDIRECT") && RECALCULATED.contains(&"INDIRECT"));
-    // K5 is computed from C1's new value, or refused as read before C1
-    // was computed (another component), never from C1's cached 7.
-    match (w.get("K5"), kept(&report).get("K5")) {
-        (Some(v), None) => assert_eq!(*v, Written::Number(13.0)),
-        (None, Some(c)) => assert_eq!(*c, Class::Refused(Refused::CellRefused)),
-        other => panic!("{other:?}"),
-    }
+    // K5 is computed from C1's new value, not C1's cached 7. The order of
+    // the components is fixed by a rule (graph.rs, `components`: Tarjan's
+    // walk over the nodes in the workbook's order, each component after
+    // those it reads), and C1's component comes before K5's, which has no
+    // edge (specs/0069 ruling I 1).
+    assert_eq!(w["K5"], Written::Number(13.0));
+    assert!(!kept(&report).contains_key("K5"));
     assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
 }
 

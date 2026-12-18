@@ -638,8 +638,8 @@ impl NameTexts {
     /// [`names::MAX_READS`] distinct names. The walk enters each name
     /// once, so its depth is the depth at which a name is first met and its
     /// count is of distinct names, not the evaluator's count of texts
-    /// entered with repetition (ruling Q 2). A name the workbook does not define is not followed.
-    /// With a stack of its own, not recursion.
+    /// entered with repetition (ruling Q 2). A name the workbook does not
+    /// define is not followed. With a stack of its own, not recursion.
     fn feed_all(&mut self, formula: &Formula, book: &Book, own: usize) -> bool {
         let mut entered: HashSet<(Option<String>, String)> = HashSet::new();
         let mut waiting: Vec<(Option<usize>, usize)> = vec![(None, 0)];

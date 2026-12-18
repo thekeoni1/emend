@@ -19,13 +19,13 @@
 //! area gives an edge to each formula cell inside it, once per pair of
 //! cells. These give no edge, since no value is read: the arguments of
 //! `ROW` and `COLUMN`, the argument of `ROWS` and of `COLUMNS`, and the
-//! first argument of `OFFSET`. `INDEX`'s first argument gives an edge to its whole area. A
-//! branch not taken still gives its edges: the graph is of the text, not
-//! of one evaluation. A cell `OFFSET` or `INDIRECT` reaches, or that the
-//! range operator spans between two operands, is not an edge; a caller
-//! that reads one before it is computed refuses it. `INDIRECT`'s argument
-//! gives its edges as any argument does: its text is a value read
-//! (`specs/0069` "Lookup (P3)").
+//! first argument of `OFFSET`. `INDEX`'s first argument gives an edge to
+//! its whole area. A branch not taken still gives its edges: the graph is
+//! of the text, not of one evaluation. A cell `OFFSET` or `INDIRECT`
+//! reaches, or that the range operator spans between two operands, is not
+//! an edge; a caller that reads one before it is computed refuses it.
+//! `INDIRECT`'s argument gives its edges as any argument does: its text is
+//! a value read (`specs/0069` "Lookup (P3)").
 //!
 //! A reference to another workbook, to a range of sheets or to a sheet the
 //! caller does not hold ([`Book::sheet`]), a deleted sheet's (`#REF!`), a
@@ -37,8 +37,11 @@
 //! The cycles are the strongly connected components (Tarjan's method),
 //! read with a stack of its own, not recursion. A component is found after
 //! every component it reads, so the order is the components in the order
-//! they are found. A cell is on a cycle when its component holds two or
-//! more cells, or when it reads itself.
+//! they are found. The walk starts from each node in turn, in the order
+//! the nodes are given, and follows each node's precedents in order, so
+//! components with no path between them come in an order fixed by the
+//! nodes and their edges, never by a hash map's. A cell is on a cycle when
+//! its component holds two or more cells, or when it reads itself.
 //!
 //! # Evaluating a cycle (planning's ruling J 2)
 //!
