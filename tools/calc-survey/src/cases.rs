@@ -5,16 +5,17 @@
 //!
 //! # The case file
 //!
-//! `cases/0068.txt` and `cases/0069.txt`, ASCII, every value fictional. One case a line, five
-//! fields separated by tabs: an id (`[a-z0-9-]+`, unique), the function it
-//! is counted under, the formula without `=`, the inputs and a tag. In the
-//! formula `$1` to `$9` name the case's input cells; the inputs, `-` for
-//! none or else separated by `|`, are written into the case's own row from
-//! column C: a number, `TRUE` or `FALSE`, a text in double quotes, an
-//! error, or nothing for an empty cell (so an empty field is one empty
-//! cell). The tag is `-` or one of the named choices the header line
-//! `# tags: ...` lists. A line that starts with `#` is a comment. The two
-//! cases whose function is `control` are the controls of recalculation.
+//! `cases/0068.txt` and `cases/0069.txt`, ASCII, every value fictional. One
+//! case a line, five fields separated by tabs: an id (`[a-z0-9-]+`,
+//! unique), the function it is counted under, the formula without `=`, the
+//! inputs and a tag. In the formula `$1` to `$9` name the case's input
+//! cells; the inputs, `-` for none or else separated by `|`, are written
+//! into the case's own row from column C: a number, `TRUE` or `FALSE`, a
+//! text in double quotes, an error, or nothing for an empty cell (so an
+//! empty field is one empty cell). The tag is `-` or one of the named
+//! choices the header line `# tags: ...` lists. A line that starts with `#`
+//! is a comment. The two cases whose function is `control` are the controls
+//! of recalculation.
 //!
 //! Two forms specs/0069 ruling J 3 added, neither in `0068.txt`, so that
 //! file reads as before:
@@ -48,10 +49,11 @@
 //! formula, so each is evaluated, with the fixed fictional date and time
 //! [`NOW`] (specs/0069 ruling J 3); the value it writes, or the class it
 //! keeps the cell for. A case tagged [`NO_DATE_TAG`] takes its value from a
-//! second recalculation given no date. LibreOffice's side: the copy's cached
-//! value at the same cell. They are compared by `harness::agreement_lo`,
-//! the rule of `docs/measurements.md` ("Calculation") with LibreOffice's
-//! two-step rounding (specs/0065 ruling W 4). It prints:
+//! second recalculation given no date. LibreOffice's side: the copy's
+//! cached value at the same cell. They are compared by
+//! `harness::agreement_lo`, the rule of `docs/measurements.md`
+//! ("Calculation") with LibreOffice's two-step rounding (specs/0065 ruling
+//! W 4). It prints:
 //!
 //! - `summary` lines: the date and time given, the cases written (the
 //!   file's case lines), the cases read (those whose copy cell holds a
