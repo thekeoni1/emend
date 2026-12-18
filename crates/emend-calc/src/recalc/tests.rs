@@ -372,7 +372,8 @@ fn a_cycle_that_reads_another_cell_is_computed() {
 fn the_formulas_fed_by_every_edit() {
     // Ruling M 5: OFFSET, TODAY, the range operator between operands not
     // both written references, a kept text that does not parse and a kept
-    // INDIRECT are fed though no edge leads to them from A1.
+    // RAND are fed though no edge leads to them from A1; so is INDIRECT,
+    // computed since specs/0069 P3 (it was kept before).
     let input = fixture(
         "<row r=\"5\">\
          <c r=\"A5\"><f>OFFSET(G2,0,0)*2</f><v>20</v></c>\
@@ -382,6 +383,7 @@ fn the_formulas_fed_by_every_edit() {
          <c r=\"E5\"><f>INDIRECT(\"G2\")</f><v>10</v></c>\
          <c r=\"F5\"><f>NOPE(G2)</f><v>10</v></c>\
          <c r=\"G5\"><f>G2+1</f><v>11</v></c>\
+         <c r=\"H5\"><f>RAND()*0+G2</f><v>10</v></c>\
          </row>",
         false,
     );
@@ -396,8 +398,9 @@ fn the_formulas_fed_by_every_edit() {
     };
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], Some(today));
     let w = written(&report);
-    assert_eq!(report.fed, 9);
+    assert_eq!(report.fed, 10);
     assert_eq!(w["A5"], Written::Number(20.0));
+    assert_eq!(w["E5"], Written::Number(10.0));
     // 2026-12-13 in the 1900 system, the time of day dropped.
     assert_eq!(w["B5"], Written::Number(46369.0));
     assert_eq!(w["C5"], Written::Number(30.0));
@@ -405,7 +408,7 @@ fn the_formulas_fed_by_every_edit() {
         kept(&report),
         BTreeMap::from([
             ("D5".to_string(), Class::Kept("unparsed")),
-            ("E5".to_string(), Class::Kept("other_function")),
+            ("H5".to_string(), Class::Kept("other_function")),
         ])
     );
     // A kept formula that parses and calls no such function, and a formula
@@ -416,13 +419,13 @@ fn the_formulas_fed_by_every_edit() {
     assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
     // With no date, TODAY is refused.
     let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
-    assert_eq!(report.fed, 9);
+    assert_eq!(report.fed, 10);
     assert_eq!(
         kept(&report),
         BTreeMap::from([
             ("B5".to_string(), Class::Refused(Refused::TodayNotGiven)),
             ("D5".to_string(), Class::Kept("unparsed")),
-            ("E5".to_string(), Class::Kept("other_function")),
+            ("H5".to_string(), Class::Kept("other_function")),
         ])
     );
     assert!(!written(&report).contains_key("B5"));
@@ -944,4 +947,74 @@ fn a_formula_calling_now_is_fed_by_every_edit() {
         ])
     );
     assert!(!READS_OUTSIDE.contains(&"NOW") && RECALCULATED.contains(&"NOW"));
+}
+
+#[test]
+fn a_formula_calling_indirect_is_fed_by_every_edit() {
+    // specs/0069 ruling G 5: INDIRECT leaves the kept list and joins
+    // OFFSET's. J5 reads A1 through INDIRECT, with no edge; K5 reads C1, a
+    // formula the edit feeds, the same way.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"J5\"><f>INDIRECT(\"A1\")*2</f><v>4</v></c>\
+         <c r=\"K5\"><f>INDIRECT(\"C1\")+0</f><v>7</v></c>\
+         </row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let w = written(&report);
+    assert_eq!(w["J5"], Written::Number(8.0));
+    assert!(!READS_OUTSIDE.contains(&"INDIRECT") && RECALCULATED.contains(&"INDIRECT"));
+    // K5 is computed from C1's new value, or refused as read before C1
+    // was computed (another component), never from C1's cached 7.
+    match (w.get("K5"), kept(&report).get("K5")) {
+        (Some(v), None) => assert_eq!(*v, Written::Number(13.0)),
+        (None, Some(c)) => assert_eq!(*c, Class::Refused(Refused::CellRefused)),
+        other => panic!("{other:?}"),
+    }
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+}
+
+#[test]
+fn a_cycle_through_indirect_is_left() {
+    // J5 reads itself through INDIRECT: no edge shows it, it waits on
+    // itself in its own component, is left and refused as a cycle. K5
+    // reads L5 through INDIRECT and L5 reads K5 by an edge: the graph puts
+    // K5's component first, so K5 reads L5 before it is computed and is
+    // refused (`order`), and L5, reading a refused cell, is stale. Neither
+    // is computed from a cached value.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"J5\"><f>INDIRECT(\"J5\")+A1</f><v>0</v></c>\
+         <c r=\"K5\"><f>INDIRECT(\"L5\")+A1</f><v>0</v></c>\
+         <c r=\"L5\"><f>K5+1</f><v>0</v></c>\
+         </row>",
+        false,
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let k = kept(&report);
+    assert_eq!(k["J5"], Class::Refused(Refused::Cycle));
+    assert_eq!(k["K5"], Class::Refused(Refused::CellRefused));
+    assert_eq!(k["L5"], Class::Stale);
+    let w = written(&report);
+    for a1 in ["J5", "K5", "L5"] {
+        assert!(!w.contains_key(a1), "{a1}");
+    }
+    assert_eq!(report.flag, Flag::Set { not_computed: 3 });
+}
+
+#[test]
+fn indirect_reading_a_later_component_is_refused_as_order() {
+    // M5 reads N5 through INDIRECT; N5 is fed by A1 and found after M5,
+    // so M5 reads it before it is computed: refused, as OFFSET's read is.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"M5\"><f>INDIRECT(\"N5\")+1</f><v>0</v></c>\
+         <c r=\"N5\"><f>A1*3</f><v>6</v></c>\
+         </row>",
+        false,
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(written(&report)["N5"], Written::Number(12.0));
+    assert_eq!(kept(&report)["M5"], Class::Refused(Refused::CellRefused));
 }

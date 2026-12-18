@@ -21,9 +21,11 @@
 //! `ROW` and `COLUMN`, the argument of `ROWS` and of `COLUMNS`, and the
 //! first argument of `OFFSET`. `INDEX`'s first argument gives an edge to its whole area. A
 //! branch not taken still gives its edges: the graph is of the text, not
-//! of one evaluation. A cell `OFFSET` reaches, or that the range operator
-//! spans between two operands, is not an edge; a caller that reads one
-//! before it is computed refuses it.
+//! of one evaluation. A cell `OFFSET` or `INDIRECT` reaches, or that the
+//! range operator spans between two operands, is not an edge; a caller
+//! that reads one before it is computed refuses it. `INDIRECT`'s argument
+//! gives its edges as any argument does: its text is a value read
+//! (`specs/0069` "Lookup (P3)").
 //!
 //! A reference to another workbook, to a range of sheets or to a sheet the
 //! caller does not hold ([`Book::sheet`]), a deleted sheet's (`#REF!`), a

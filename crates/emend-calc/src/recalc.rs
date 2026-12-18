@@ -17,13 +17,13 @@
 //! edge shows what they read, these are fed by every edit, with what they
 //! feed:
 //!
-//! - a formula that calls `OFFSET`, `TODAY` or `NOW` (`specs/0069` ruling
-//!   D 1), or that holds the range operator between two operands not both
-//!   written references;
+//! - a formula that calls `OFFSET`, `TODAY`, `NOW` (`specs/0069` ruling
+//!   D 1) or `INDIRECT` (its "Lookup (P3)"), or that holds the range
+//!   operator between two operands not both written references;
 //! - a kept formula whose text does not parse;
 //! - a kept formula calling a function that reads outside its arguments or
-//!   is volatile in Excel: `INDIRECT`, `RAND`, `RANDBETWEEN`, `RANDARRAY`,
-//!   `CELL`, `INFO`.
+//!   is volatile in Excel: `RAND`, `RANDBETWEEN`, `RANDARRAY`, `CELL`,
+//!   `INFO`.
 //!
 //! These tests read the formula's text and the text of every name it
 //! reads, at any depth, each name once (ruling O 3): a formula is also fed
@@ -68,7 +68,11 @@
 //! edge or not, is stale; so is a cell with an edge to one of an earlier
 //! component, even
 //! when an evaluation would not read it. `TODAY` takes the caller's date;
-//! with none it is refused.
+//! with none it is refused. A formula cell that `OFFSET` or `INDIRECT`
+//! reaches in another component before it is computed is refused
+//! (`order`), so a cycle of two cells through one of them refuses one
+//! cell and leaves the other stale; a cell that reads itself that way
+//! waits on itself, is left and is refused as a cycle.
 //!
 //! # What is written (rulings M 6, M 8, M 9 and N 2)
 //!
@@ -240,18 +244,11 @@ impl From<emend::Error> for Error {
 
 /// The functions whose call in a kept formula makes it fed by every edit
 /// (ruling M 5).
-const READS_OUTSIDE: [&str; 6] = [
-    "INDIRECT",
-    "RAND",
-    "RANDBETWEEN",
-    "RANDARRAY",
-    "CELL",
-    "INFO",
-];
+const READS_OUTSIDE: [&str; 5] = ["RAND", "RANDBETWEEN", "RANDARRAY", "CELL", "INFO"];
 
 /// The functions whose call in any formula makes it fed by every edit
 /// (ruling M 5).
-const RECALCULATED: [&str; 3] = ["OFFSET", "TODAY", "NOW"];
+const RECALCULATED: [&str; 4] = ["OFFSET", "TODAY", "NOW", "INDIRECT"];
 
 /// Reads `package`, records `edits` and the values of the formulas they
 /// feed, and reports what it wrote and kept. `today` is the caller's date
@@ -634,14 +631,14 @@ struct NameTexts {
 impl NameTexts {
     /// Whether a formula is fed by every edit for what the names it reads
     /// hold, at any depth, each name once (ruling O 3): a name's text that
-    /// calls `OFFSET` or `TODAY`, holds the range operator between operands
-    /// not both written references, does not parse, or calls a function of
-    /// [`READS_OUTSIDE`]; or a walk that enters a name at a depth past
-    /// [`names::MAX_DEPTH`] or enters more than [`names::MAX_READS`]
-    /// distinct names. The walk enters each name once, so its depth is the
-    /// depth at which a name is first met and its count is of distinct
-    /// names, not the evaluator's count of texts entered with repetition
-    /// (ruling Q 2). A name the workbook does not define is not followed.
+    /// calls a function of [`RECALCULATED`], holds the range operator
+    /// between operands not both written references, does not parse, or
+    /// calls a function of [`READS_OUTSIDE`]; or a walk that enters a name
+    /// at a depth past [`names::MAX_DEPTH`] or enters more than
+    /// [`names::MAX_READS`] distinct names. The walk enters each name
+    /// once, so its depth is the depth at which a name is first met and its
+    /// count is of distinct names, not the evaluator's count of texts
+    /// entered with repetition (ruling Q 2). A name the workbook does not define is not followed.
     /// With a stack of its own, not recursion.
     fn feed_all(&mut self, formula: &Formula, book: &Book, own: usize) -> bool {
         let mut entered: HashSet<(Option<String>, String)> = HashSet::new();

@@ -35,7 +35,7 @@
 //! or a refusal (not one made stale) with a kept cell among its precedents
 //! (planning's ruling L 7), `whole.order` for a cell refused
 //! because it read a formula cell of another component not computed (one
-//! `OFFSET` reached, or one the range operator spans), and
+//! `OFFSET` or `INDIRECT` reached, or one the range operator spans), and
 //! `whole.cell_refused.<why>` for the comparison's other reasons.
 //!
 //! The components on a cycle (ruling J 4): `whole.cycle.components`, their

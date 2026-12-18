@@ -414,6 +414,44 @@ impl Names {
             .map_or((true, true), |i| self.forms[i])
     }
 
+    /// Whether a name reached, at any depth, has a text that calls the
+    /// function `upper` (its name in ASCII upper case, unqualified): each
+    /// text is looked at once, with a stack of its own (`specs/0069`
+    /// ruling G 2).
+    pub(crate) fn calls(&self, upper: &str) -> bool {
+        self.entries.iter().any(|(_, state)| {
+            let State::Body { formula, .. } = state else {
+                return false;
+            };
+            let mut waiting = vec![&formula.expr];
+            while let Some(e) = waiting.pop() {
+                match e {
+                    Expr::Call {
+                        name,
+                        qualifier,
+                        arguments,
+                        ..
+                    } => {
+                        if qualifier.is_none() && name.text.eq_ignore_ascii_case(upper) {
+                            return true;
+                        }
+                        waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
+                    }
+                    Expr::Group { inner, .. } => waiting.push(inner),
+                    Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => {
+                        waiting.push(operand);
+                    }
+                    Expr::Chain { first, steps } => {
+                        waiting.push(first);
+                        waiting.extend(steps.iter().map(|s| &s.right));
+                    }
+                    _ => {}
+                }
+            }
+            false
+        })
+    }
+
     /// What the entry `i` gives.
     pub(crate) fn state(&self, i: usize) -> &State {
         &self.entries[i].1

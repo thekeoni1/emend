@@ -115,7 +115,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 127] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 128] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -243,6 +243,7 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 127] = [
     ("COLUMNS", Function::Columns, 1, 1),
     ("ADDRESS", Function::Address, 2, 5),
     ("HYPERLINK", Function::Hyperlink, 1, 2),
+    ("INDIRECT", Function::Indirect, 1, 2),
 ];
 
 /// A function the evaluator knows.
@@ -503,6 +504,8 @@ pub enum Function {
     Address,
     /// `HYPERLINK`
     Hyperlink,
+    /// `INDIRECT`
+    Indirect,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -627,6 +630,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Offset
         | Function::Address
         | Function::Hyperlink => super::lookup::apply(f, args.collect(), at, cells),
+        Function::Indirect => super::indirect(args.collect(), at, cells),
         Function::Date
         | Function::Day
         | Function::Month

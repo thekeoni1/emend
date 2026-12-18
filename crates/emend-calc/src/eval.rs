@@ -367,6 +367,10 @@ pub enum Class {
     /// text begins with a character above U+007F: the character set those
     /// codes name is the machine's (`specs/0069` ruling A 2).
     CodePageNotRead,
+    /// A call of `INDIRECT` whose second argument is FALSE: its text is in
+    /// the R1C1 style, which Excel reads and the evaluator does not
+    /// (`specs/0069` ruling G 4).
+    ReferenceStyleNotRead,
 }
 
 impl Class {
@@ -375,7 +379,7 @@ impl Class {
     /// `specs/0069`'s `code_page_not_read`. One list, so a count prints
     /// a key for each (planning's rulings E 5 and L 3, `specs/0064` ruling
     /// A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 18] = [
+    pub const ALL: [Class; 19] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -394,6 +398,7 @@ impl Class {
         Class::Cycle,
         Class::NameArea,
         Class::CodePageNotRead,
+        Class::ReferenceStyleNotRead,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -417,6 +422,7 @@ impl Class {
             Class::Cycle => "cycle",
             Class::NameArea => "name_area",
             Class::CodePageNotRead => "code_page_not_read",
+            Class::ReferenceStyleNotRead => "reference_style_not_read",
         }
     }
 }
@@ -507,6 +513,20 @@ enum Task<'a> {
 /// caller refused.
 pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<Value, Refusal> {
     let names = Names::resolve(formula, cells);
+    let item = evaluate_item(formula, &names, cells)?;
+    Ok(match scalar(item, cells)? {
+        Value::Empty => Value::Number(0.0),
+        v => v,
+    })
+}
+
+/// A formula's last item, its names resolved: an area stays an area. The
+/// one machine [`evaluate`] and `INDIRECT` ([`indirect`]) read with.
+fn evaluate_item<C: Cells + ?Sized>(
+    formula: &Formula,
+    names: &Names,
+    cells: &mut C,
+) -> Result<Item, Refusal> {
     let outer = Outer::of(&formula.expr);
     let own = cells.own_cell();
     let entered = std::cell::Cell::new(0);
@@ -516,7 +536,7 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
         match task {
             Task::Eval(expr, ctx, array) => {
                 let read = Read {
-                    names: &names,
+                    names,
                     own,
                     ctx,
                     array,
@@ -632,10 +652,119 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
             }
         }
     }
-    Ok(match scalar(pop(&mut items), cells)? {
-        Value::Empty => Value::Number(0.0),
-        v => v,
-    })
+    Ok(pop(&mut items))
+}
+
+/// `INDIRECT(ref_text, a1)` (`specs/0069`, "Lookup (P3)", and its rulings
+/// G 2 to G 4): the reference a text names, read by the parser and
+/// evaluated by the evaluator's own machine ([`evaluate_item`]), so that
+/// it reads as the same text written in a formula reads.
+///
+/// - The text is accepted when it is a reference form: a reference of any
+///   form, a defined name, a structured (table) reference, those joined by
+///   the range, union or intersection operator (the last two refused when
+///   evaluated, as written ones are), or in parentheses. Any other text (one the parser
+///   refuses, a number, a call, another operator, an empty text, a text
+///   that starts `=`) is `#REF!`, as Excel gives it for every workbook.
+/// - A reference with no sheet is on the calling formula's sheet. A
+///   reference into another workbook, a structured reference and a name
+///   take the paths the same text written in a formula takes: given, or
+///   refused (`cell_refused`, `table`, `name`). A sheet the workbook does
+///   not hold is refused as `cell_refused`, as a written reference's is
+///   (Excel gives `#REF!`; a tagged case).
+/// - A text whose result is not an area is `#REF!`: a name whose text
+///   gives a value, and a name the caller does not give, which the
+///   evaluator gives `#NAME?`. A table's name alone gives the table's
+///   data, as written in a formula it does (a tagged case).
+/// - A range of sheets (`Sheet1:Sheet3!A1`) is `#REF!`.
+/// - A name the text reaches, at any depth, that calls `INDIRECT` is
+///   refused as `name` (ruling G 2), so the reading nests one level.
+/// - `a1` FALSE, the R1C1 style, is refused as
+///   [`Class::ReferenceStyleNotRead`] (ruling G 4); an error in it is
+///   itself, after an error in `ref_text`.
+/// - A value that is not a text is `#REF!`; an error is itself.
+///
+/// A refusal found inside the text is given at `INDIRECT`'s name, `at`.
+fn indirect<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Item, Refusal> {
+    let mut args = args.into_iter();
+    let text = scalar(args.next().unwrap_or(Item::Missing), cells)?;
+    let a1 = match args.next() {
+        None => Ok(true),
+        Some(item) => functions::logical(&scalar(item, cells)?),
+    };
+    let error = |e: ErrorValue| Ok(Item::Value(Value::Error(e)));
+    let text = match text {
+        Value::Error(e) => return error(e),
+        Value::Text(t) => Some(t),
+        _ => None,
+    };
+    match a1 {
+        Err(e) => return error(e),
+        Ok(false) => return Err(refuse(Class::ReferenceStyleNotRead, at)),
+        Ok(true) => {}
+    }
+    let Some(formula) = text.and_then(|t| crate::parser::parse(&t).ok()) else {
+        return error(ErrorValue::Ref);
+    };
+    match reference_form(&formula.expr) {
+        TextForm::Not | TextForm::SheetRange => return error(ErrorValue::Ref),
+        TextForm::Read => {}
+    }
+    let names = Names::resolve(&formula, cells);
+    if names.calls("INDIRECT") {
+        return Err(refuse(Class::Name, at));
+    }
+    match evaluate_item(&formula, &names, cells) {
+        Ok(Item::Area(area, _)) => Ok(Item::Area(area, at)),
+        Ok(_) => error(ErrorValue::Ref),
+        Err(r) => Err(Refusal { at, ..r }),
+    }
+}
+
+/// What [`reference_form`] finds a text to be.
+enum TextForm {
+    /// A reference form, read.
+    Read,
+    /// A reference form naming a range of sheets.
+    SheetRange,
+    /// Not a reference form.
+    Not,
+}
+
+/// Whether an expression is a reference form `INDIRECT` reads: a
+/// reference, a name, a structured reference, those joined by the range,
+/// union or intersection operator, or one of those in parentheses. Read with a stack of its own,
+/// not recursion.
+fn reference_form(expr: &Expr) -> TextForm {
+    let mut range = false;
+    let mut waiting = vec![expr];
+    while let Some(e) = waiting.pop() {
+        match e {
+            Expr::Reference { qualifier, .. } | Expr::Name { qualifier, .. } => {
+                range |= qualifier
+                    .as_ref()
+                    .is_some_and(|q| q.sheets == Sheets::Range);
+            }
+            Expr::Structured { .. } => {}
+            Expr::Group { inner, .. } => waiting.push(inner),
+            // The union and the intersection are refused when evaluated,
+            // as written ones are (the note).
+            Expr::Chain { first, steps }
+                if steps.iter().all(|s| {
+                    matches!(s.kind, Binary::Range | Binary::Union | Binary::Intersection)
+                }) =>
+            {
+                waiting.push(first);
+                waiting.extend(steps.iter().map(|s| &s.right));
+            }
+            _ => return TextForm::Not,
+        }
+    }
+    if range {
+        TextForm::SheetRange
+    } else {
+        TextForm::Read
+    }
 }
 
 /// The formula's outermost operation, where a result near 0 is 0
@@ -1179,7 +1308,8 @@ fn holds_no_reference(expr: &Expr, form: &NameForm<'_>) -> bool {
 /// place (specs/0065 ruling E 1). A call of INDEX or OFFSET passes when its
 /// first argument is a reference form that is not a literal: each gives a
 /// reference (specs/0065 ruling E 3; its other arguments are read when it
-/// is). Read with a stack of its own, not recursion.
+/// is). A call of INDIRECT passes: it gives a reference or an error
+/// (`specs/0069` ruling G 2). Read with a stack of its own, not recursion.
 fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
@@ -1189,6 +1319,16 @@ fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
                     return false;
                 }
             }
+            // INDIRECT gives a reference or an error, whatever its text
+            // (specs/0069 ruling G 2; the note's choice).
+            Expr::Call {
+                name,
+                qualifier: None,
+                ..
+            } if matches!(
+                functions::find(&name.text.to_ascii_uppercase()),
+                Some((Function::Indirect, _, _))
+            ) => {}
             Expr::Call {
                 name,
                 qualifier: None,

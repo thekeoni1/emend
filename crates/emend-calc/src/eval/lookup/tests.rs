@@ -615,3 +615,180 @@ fn hyperlink_gives_its_friendly_name_or_its_link() {
     assert_eq!(g("HYPERLINK(\"u\",1/0)"), "#DIV/0!");
     assert_eq!(class(&mut grid(), "HYPERLINK()"), Class::ArgumentCount);
 }
+
+// INDIRECT (specs/0069 "Lookup (P3)", rulings G 2 to G 4).
+
+/// The grid with J1 = "A3", Data!A3 = 33 and Sheet2!B3 = 7, 'My
+/// Sheet'!B3 = 8; names RATE (Data!$A$3), FIVE (5), OFF (an OFFSET), LOOP
+/// (calls INDIRECT), INNER (Data!$A$3 through RATE); table T on A1:B5,
+/// its header row 1.
+fn named() -> Grid {
+    let mut grid = grid()
+        .with("", 1, 10, Value::Text("A3".into()))
+        .with("Data", 3, 1, Value::Number(33.0))
+        .with("Sheet2", 3, 2, Value::Number(7.0))
+        .with("My Sheet", 3, 2, Value::Number(8.0));
+    for (name, text) in [
+        ("RATE", "Data!$A$3"),
+        ("FIVE", "5"),
+        ("OFF", "OFFSET(Data!$A$1,2,0)"),
+        ("LOOP", "INDIRECT(\"Data!A1\")"),
+        ("INNER", "RATE"),
+    ] {
+        grid.names
+            .insert((String::new(), name.to_string()), text.to_string());
+    }
+    grid.tables.insert(
+        "T".to_string(),
+        crate::eval::Table::new(
+            None,
+            (1, 1),
+            (5, 2),
+            true,
+            false,
+            vec!["N".to_string(), "L".to_string()],
+        ),
+    );
+    grid
+}
+
+fn n(text: &str) -> String {
+    match eval_in(&mut named(), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+#[test]
+fn indirect_reads_each_reference_form() {
+    assert_eq!(n("INDIRECT(\"A2\")"), "20");
+    assert_eq!(n("INDIRECT(\"$A$2\")"), "20");
+    assert_eq!(n("INDIRECT(\"a2\")"), "20");
+    assert_eq!(n("INDIRECT(J1)"), "30");
+    assert_eq!(n("INDIRECT(\"A\"&3)"), "30");
+    assert_eq!(n("INDIRECT(ADDRESS(3,1))"), "30");
+    assert_eq!(n("SUM(INDIRECT(\"A1:A5\"))"), "150");
+    assert_eq!(n("SUM(INDIRECT(\"A:A\"))"), "150");
+    assert_eq!(n("SUM(INDIRECT(\"2:2\"))=SUM(2:2)"), "TRUE");
+    assert_eq!(n("SUM(INDIRECT(\"(A1:A2):A3\"))"), "60");
+    assert_eq!(n("INDIRECT(\"Sheet2!B3\")"), "7");
+    assert_eq!(n("INDIRECT(\"'My Sheet'!B3\")"), "8");
+    // Names: a reference, one through another, an OFFSET.
+    assert_eq!(n("INDIRECT(\"RATE\")"), "33");
+    assert_eq!(n("INDIRECT(\"rate\")"), "33");
+    assert_eq!(n("INDIRECT(\"INNER\")"), "33");
+    assert_eq!(n("INDIRECT(\"OFF\")"), "33");
+    // A table's name alone gives its data, as written; a structured
+    // reference is read as written.
+    assert_eq!(n("ROWS(INDIRECT(\"T\"))"), "4");
+    assert_eq!(n("SUM(INDIRECT(\"T[N]\"))"), "140");
+    assert_eq!(n("INDEX(INDIRECT(\"T\"),1,1)"), "20");
+    assert_eq!(n("INDEX(INDIRECT(\"T\"),1,1)"), n("INDEX(T,1,1)"));
+    // As an area inside another call, in the array places too.
+    assert_eq!(n("INDEX(INDIRECT(\"A1:A5\"),2)"), "20");
+    assert_eq!(n("ROWS(INDIRECT(\"A1:A3\"))"), "3");
+    assert_eq!(n("MATCH(30,INDIRECT(\"A1:A5\"),0)"), "3");
+    assert_eq!(n("VLOOKUP(30,INDIRECT(\"A1:B5\"),2)"), q("c"));
+    // As a value: one cell, or implicit intersection.
+    let mut own = Grid {
+        own: Some((2, 12)),
+        ..named()
+    };
+    assert_eq!(
+        show(&eval_in(&mut own, "INDIRECT(\"A1:A5\")").unwrap()),
+        "20"
+    );
+    assert_eq!(class(&mut named(), "INDIRECT(\"A1:A5\")"), Class::Area);
+}
+
+#[test]
+fn indirect_gives_ref_where_excel_does_for_every_workbook() {
+    for text in [
+        "INDIRECT(\"\")",
+        "INDIRECT(\"1+1\")",
+        "INDIRECT(\"SUM(A1)\")",
+        "INDIRECT(\"=A1\")",
+        "INDIRECT(\"5\")",
+        "INDIRECT(\"\"\"A1\"\"\")",
+        "INDIRECT(\"A1+\")",
+        "INDIRECT(\"FIVE\")",
+        "INDIRECT(\"NOPE\")",
+        "INDIRECT(\"R1C1\")",
+        "INDIRECT(\"Sheet1:Sheet3!A1\")",
+        "INDIRECT(\"#REF!A1\")",
+        "INDIRECT(5)",
+        "INDIRECT(TRUE)",
+        "INDIRECT(Z9)",
+    ] {
+        assert_eq!(n(text), RF, "{text}");
+    }
+    assert_eq!(n("INDIRECT(#N/A)"), NA);
+    assert_eq!(n("INDIRECT(#N/A,1/0)"), NA);
+    assert_eq!(n("INDIRECT(\"A1\",1/0)"), "#DIV/0!");
+    assert_eq!(n("INDIRECT(\"A1\",TRUE)"), "10");
+    assert_eq!(n("INDIRECT(\"A1\",1)"), "10");
+    // a1 as a number at both ends, a text, a cell.
+    assert_eq!(n("INDIRECT(\"A1\",1E308)"), "10");
+    assert_eq!(n("INDIRECT(\"A1\",-1E308)"), "10");
+    assert_eq!(n("INDIRECT(\"A1\",\"x\")"), V);
+    assert_eq!(n("INDIRECT(\"A1\",\"TRUE\")"), "10");
+    assert_eq!(n("INDIRECT(\"A1\",D4)"), "10");
+}
+
+#[test]
+fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
+    // The R1C1 style (ruling G 4).
+    for text in [
+        "INDIRECT(\"A1\",FALSE)",
+        "INDIRECT(\"R1C1\",0)",
+        "INDIRECT(\"A1\",)",
+        "INDIRECT(\"A1\",Z9)",
+        "INDIRECT(\"A1\",\"FALSE\")",
+    ] {
+        assert_eq!(
+            class(&mut named(), text),
+            Class::ReferenceStyleNotRead,
+            "{text}"
+        );
+    }
+    assert_eq!(
+        Class::ReferenceStyleNotRead.key(),
+        "reference_style_not_read"
+    );
+    assert_eq!(Class::ALL.len(), 19);
+    assert_eq!(Class::ALL[18], Class::ReferenceStyleNotRead);
+    // A name that calls INDIRECT, a refused name, a table not given.
+    assert_eq!(class(&mut named(), "INDIRECT(\"LOOP\")"), Class::Name);
+    assert_eq!(class(&mut named(), "INDIRECT(\"Bad\")"), Class::Name);
+    assert_eq!(class(&mut named(), "INDIRECT(\"U[x]\")"), Class::Table);
+    // The union and the intersection, as written ones are.
+    assert_eq!(
+        class(&mut named(), "SUM(INDIRECT(\"A1,A2\"))"),
+        Class::UnionOperator
+    );
+    assert_eq!(
+        class(&mut named(), "SUM(INDIRECT(\"A1:A3 A2:A4\"))"),
+        Class::IntersectionOperator
+    );
+    // Another workbook and a sheet the caller does not give take a written
+    // reference's path (ruling G 3).
+    for sheet in ["Sheet9", "Gone"] {
+        let mut refusing = Grid {
+            refuse_sheet: Some(sheet.to_string()),
+            ..named()
+        };
+        let written = class(&mut refusing, &format!("[1]{sheet}!A1"));
+        assert_eq!(written, Class::CellRefused);
+        assert_eq!(
+            class(&mut refusing, &format!("INDIRECT(\"[1]{sheet}!A1\")")),
+            written
+        );
+        assert_eq!(
+            class(&mut refusing, &format!("INDIRECT(\"{sheet}!A1\")")),
+            Class::CellRefused
+        );
+    }
+    // A refusal inside the text is given at INDIRECT's name.
+    let r = eval_in(&mut named(), "1+INDIRECT(\"Bad\")").unwrap_err();
+    assert_eq!(r.at, 2);
+}
