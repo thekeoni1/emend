@@ -17,7 +17,8 @@
 //! `super::math`, which share `ROUND`'s code (`decimal_round`).
 //! `specs/0069-calc-functions-fourth-set.md`, "Text (P1)", adds the
 //! fourteen of text in `super::text`, and its "Date and time (P2)" the
-//! eleven of date and time in `super::dates`.
+//! eleven of date and time in `super::dates`, and its "Lookup (P3)" the
+//! six of lookup in `super::lookup` (`INDIRECT` in `super`).
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -114,7 +115,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 122] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 127] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -237,6 +238,11 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 122] = [
     ("WEEKNUM", Function::WeekNum, 1, 2),
     ("YEARFRAC", Function::YearFrac, 2, 3),
     ("DATEDIF", Function::DateDif, 3, 3),
+    ("HLOOKUP", Function::HLookup, 3, 4),
+    ("LOOKUP", Function::Lookup, 2, 3),
+    ("COLUMNS", Function::Columns, 1, 1),
+    ("ADDRESS", Function::Address, 2, 5),
+    ("HYPERLINK", Function::Hyperlink, 1, 2),
 ];
 
 /// A function the evaluator knows.
@@ -487,6 +493,16 @@ pub enum Function {
     YearFrac,
     /// `DATEDIF`
     DateDif,
+    /// `HLOOKUP`
+    HLookup,
+    /// `LOOKUP`
+    Lookup,
+    /// `COLUMNS`
+    Columns,
+    /// `ADDRESS`
+    Address,
+    /// `HYPERLINK`
+    Hyperlink,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -602,10 +618,15 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Index
         | Function::Match
         | Function::VLookup
+        | Function::HLookup
+        | Function::Lookup
         | Function::Row
         | Function::Rows
+        | Function::Columns
         | Function::Column
-        | Function::Offset => super::lookup::apply(f, args.collect(), at, cells),
+        | Function::Offset
+        | Function::Address
+        | Function::Hyperlink => super::lookup::apply(f, args.collect(), at, cells),
         Function::Date
         | Function::Day
         | Function::Month

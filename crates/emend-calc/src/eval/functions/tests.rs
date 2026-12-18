@@ -37,13 +37,14 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // P2's twelve, P3's fourteen and P4's seven; part 4 P1's ten and P2's
     // nine; specs/0068 P1's eleven of logic and information and eighteen
     // of counting and statistics; P2's sixteen of math; specs/0069 P1's
-    // fourteen of text and P2's eleven of date and time.
-    assert_eq!(FUNCTIONS.len(), 122);
+    // fourteen of text, P2's eleven of date and time and P3's six of
+    // lookup (five in this commit).
+    assert_eq!(FUNCTIONS.len(), 127);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
     }
-    assert_eq!(find("HLOOKUP"), None);
+    assert_eq!(find("BAHTTEXT"), None);
     assert_eq!(ev("true()"), "TRUE");
     assert_eq!(ev("Abs(-2)"), "2");
 }

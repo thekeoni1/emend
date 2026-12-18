@@ -382,3 +382,236 @@ fn a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell() {
         assert_eq!(r.function.as_deref(), Some(function), "{text}");
     }
 }
+
+// specs/0069 P3: HLOOKUP, LOOKUP, COLUMNS, ADDRESS and HYPERLINK, and
+// planning's ruling G 1.
+
+/// The grid with K1:O1 = 10..50 and K2:O2 = "a".."e": A1:B5 across.
+fn across() -> Grid {
+    let mut grid = grid();
+    for i in 1..=5u32 {
+        grid = grid
+            .with("", 1, 10 + i, Value::Number(f64::from(i * 10)))
+            .with(
+                "",
+                2,
+                10 + i,
+                Value::Text(char::from(b'a' + i as u8 - 1).to_string()),
+            );
+    }
+    grid
+}
+
+fn h(text: &str) -> String {
+    match eval_in(&mut across(), text) {
+        Ok(v) => show(&v),
+        Err(r) => panic!("{text:?}: {r:?}"),
+    }
+}
+
+#[test]
+fn hlookup_is_vlookup_across() {
+    // The same lookups on A1:B5 and on K1:O2, its transpose.
+    for (v, h_text) in [
+        ("VLOOKUP(30,A1:B5,2,FALSE)", "HLOOKUP(30,K1:O2,2,FALSE)"),
+        ("VLOOKUP(35,A1:B5,2)", "HLOOKUP(35,K1:O2,2)"),
+        ("VLOOKUP(35,A1:B5,2,FALSE)", "HLOOKUP(35,K1:O2,2,FALSE)"),
+        ("VLOOKUP(35,A1:B5,2,)", "HLOOKUP(35,K1:O2,2,)"),
+        ("VLOOKUP(5,A1:B5,2)", "HLOOKUP(5,K1:O2,2)"),
+        ("VLOOKUP(99,A1:B5,1)", "HLOOKUP(99,K1:O2,1)"),
+    ] {
+        assert_eq!(h(v), h(h_text), "{h_text}");
+    }
+    assert_eq!(h("HLOOKUP(35,K1:O2,2)"), q("c"));
+    // The row: 0, 1, 2, 3 of two; truncated; negative; both ends.
+    assert_eq!(h("HLOOKUP(30,K1:O2,0)"), V);
+    assert_eq!(h("HLOOKUP(30,K1:O2,1)"), "30");
+    assert_eq!(h("HLOOKUP(30,K1:O2,2.9)"), q("c"));
+    assert_eq!(h("HLOOKUP(30,K1:O2,3)"), RF);
+    assert_eq!(h("HLOOKUP(30,K1:O2,-1)"), V);
+    assert_eq!(h("HLOOKUP(30,K1:O2,1E308)"), RF);
+    assert_eq!(h("HLOOKUP(30,K1:O2,-1E308)"), V);
+    // An empty cell found is 0; an empty or error value.
+    assert_eq!(h("HLOOKUP(30,K1:O3,3,FALSE)"), "0");
+    assert_eq!(h("HLOOKUP(Z9,K1:O2,2)"), NA);
+    assert_eq!(h("HLOOKUP(#N/A,K1:O2,2)"), NA);
+    assert_eq!(h("HLOOKUP(30,K1:O2,2,\"x\")"), V);
+}
+
+#[test]
+fn lookup_in_its_vector_form() {
+    assert_eq!(g("LOOKUP(35,A1:A5,B1:B5)"), q("c"));
+    assert_eq!(g("LOOKUP(50,A1:A5,B1:B5)"), q("e"));
+    assert_eq!(g("LOOKUP(99,A1:A5,B1:B5)"), q("e"));
+    assert_eq!(g("LOOKUP(\"bb\",B1:B5,A1:A5)"), "20");
+    // Below the first, or of no kind present: #N/A.
+    assert_eq!(g("LOOKUP(5,A1:A5,B1:B5)"), NA);
+    assert_eq!(g("LOOKUP(\"x\",A1:A5,B1:B5)"), NA);
+    // Vectors of another direction: read each along its own.
+    assert_eq!(g("LOOKUP(7,G1:I1,A1:A3)"), "20");
+    assert_eq!(g("LOOKUP(30,A1:A5,G1:I1)"), "9");
+    // A result vector of one cell goes the lookup vector's way.
+    assert_eq!(g("LOOKUP(30,A1:A5,B1)"), q("c"));
+    assert_eq!(g("LOOKUP(7,G1:I1,A1)"), q("a"));
+    // Past the result's end, the cell at that place; past the sheet,
+    // #REF!; a value too short, #N/A.
+    assert_eq!(g("LOOKUP(50,A1:A5,B1:B3)"), q("e"));
+    assert_eq!(g("LOOKUP(50,A1:A5,B1048575:B1048576)"), RF);
+    assert_eq!(g("LOOKUP(10,A1:A5,7)"), "7");
+    assert_eq!(g("LOOKUP(20,A1:A5,7)"), NA);
+    // A result of more rows and columns: its first column; wider, its
+    // first row.
+    assert_eq!(g("LOOKUP(30,A1:A5,B1:C5)"), q("c"));
+    assert_eq!(g("LOOKUP(20,A1:A5,G1:I2)"), "7");
+    // A lookup vector of more rows and columns is #N/A.
+    assert_eq!(g("LOOKUP(10,A1:B5,C1:C5)"), NA);
+    // An empty cell found is 0; an empty or error value.
+    assert_eq!(g("LOOKUP(30,A1:A5,J1:J5)"), "0");
+    assert_eq!(g("LOOKUP(Z9,A1:A5,B1:B5)"), NA);
+    assert_eq!(g("LOOKUP(1/0,A1:A5,B1:B5)"), "#DIV/0!");
+    assert_eq!(g("LOOKUP(30,#REF!,B1:B5)"), RF);
+    assert_eq!(g("LOOKUP(30,A1:A5,#N/A)"), NA);
+}
+
+#[test]
+fn lookup_in_its_array_form() {
+    // Taller than wide: the first column searched, the last read.
+    assert_eq!(g("LOOKUP(35,A1:B5)"), q("c"));
+    assert_eq!(g("LOOKUP(5,A1:B5)"), NA);
+    // Wider than tall: the first row searched, the last read.
+    assert_eq!(g("LOOKUP(8,G1:I2)"), "5");
+    assert_eq!(g("LOOKUP(9,G1:I2)"), "0");
+    // Square: the first column.
+    assert_eq!(g("LOOKUP(20,A1:B2)"), q("b"));
+    // One cell, and a value.
+    assert_eq!(g("LOOKUP(10,A1)"), "10");
+    assert_eq!(g("LOOKUP(10,7)"), "7");
+    assert_eq!(g("LOOKUP(1,7)"), NA);
+    assert_eq!(g("LOOKUP(\"c\",B:B)"), q("c"));
+}
+
+#[test]
+fn columns_is_rows_across() {
+    assert_eq!(g("COLUMNS(A1:C5)"), "3");
+    assert_eq!(g("COLUMNS(1:1)"), "16384");
+    assert_eq!(g("COLUMNS(A:A)"), "1");
+    assert_eq!(g("COLUMNS(5)"), "1");
+    assert_eq!(g("COLUMNS(#N/A)"), NA);
+    assert_eq!(class(&mut grid(), "COLUMNS()"), Class::ArgumentCount);
+}
+
+#[test]
+fn the_array_places_of_the_p3_functions() {
+    for text in [
+        "HLOOKUP(5,G1:I2*1,2)",
+        "LOOKUP(10,A1:A5+0,B1:B5)",
+        "LOOKUP(10,A1:A5,B1:B5&\"\")",
+        "LOOKUP(10,A1:B5*1)",
+        "COLUMNS(A1:B2*1)",
+    ] {
+        assert_eq!(class(&mut grid(), text), Class::ArrayArgument, "{text}");
+    }
+    assert_eq!(g("HLOOKUP(5,G1:I2,1+1)"), "0");
+    assert_eq!(g("LOOKUP(5*6,A1:A5,B1:B5)"), q("c"));
+}
+
+#[test]
+fn address_gives_each_kind_in_each_style() {
+    for (args, text) in [
+        ("2,3", "$C$2"),
+        ("2,3,1", "$C$2"),
+        ("2,3,2", "C$2"),
+        ("2,3,3", "$C2"),
+        ("2,3,4", "C2"),
+        ("2,3,1,FALSE", "R2C3"),
+        ("2,3,2,FALSE", "R2C[3]"),
+        ("2,3,3,FALSE", "R[2]C3"),
+        ("2,3,4,FALSE", "R[2]C[3]"),
+        ("2,3,1,TRUE", "$C$2"),
+        ("2.9,3.9", "$C$2"),
+        ("1,27", "$AA$1"),
+        ("1048576,16384", "$XFD$1048576"),
+        // abs_num written empty is 1; a1 written empty is FALSE.
+        ("2,3,,TRUE", "$C$2"),
+        ("2,3,,", "R2C3"),
+    ] {
+        assert_eq!(g(&format!("ADDRESS({args})")), q(text), "{args}");
+    }
+    for args in [
+        "0,1",
+        "1048577,1",
+        "1,0",
+        "1,16385",
+        "1,1,0",
+        "1,1,5",
+        "1E308,1",
+        "-1E308,1",
+        "1,1E308",
+        "1,-1E308",
+        "1,1,1E308",
+        "1,1,-1E308",
+        "\"x\",1",
+    ] {
+        assert_eq!(g(&format!("ADDRESS({args})")), V, "{args}");
+    }
+    assert_eq!(g("ADDRESS(#N/A,1/0)"), NA);
+    assert_eq!(g("ADDRESS(1,1,1,\"x\")"), V);
+    assert_eq!(g("ADDRESS(1,1,1,TRUE,#N/A)"), NA);
+    assert_eq!(class(&mut grid(), "ADDRESS(1)"), Class::ArgumentCount);
+}
+
+#[test]
+fn address_quotes_a_sheet_name_as_the_reference_repairer_does() {
+    for (sheet, text) in [
+        ("Sheet1", "Sheet1!$C$2"),
+        ("Data_2", "Data_2!$C$2"),
+        ("My Sheet", "'My Sheet'!$C$2"),
+        ("O'Brien", "'O''Brien'!$C$2"),
+        ("a.b", "'a.b'!$C$2"),
+        ("A1", "'A1'!$C$2"),
+        ("XFD9", "'XFD9'!$C$2"),
+        ("R2C3", "'R2C3'!$C$2"),
+        ("rc", "'rc'!$C$2"),
+        ("TRUE", "'TRUE'!$C$2"),
+        ("false", "'false'!$C$2"),
+        ("1abc", "'1abc'!$C$2"),
+        ("a-b", "'a-b'!$C$2"),
+        ("", "!$C$2"),
+        ("[Book1]Sheet1", "[Book1]Sheet1!$C$2"),
+        ("[Book1]My Sheet", "'[Book1]My Sheet'!$C$2"),
+    ] {
+        assert_eq!(
+            g(&format!(
+                "ADDRESS(2,3,1,TRUE,\"{}\")",
+                sheet.replace('"', "\"\"")
+            )),
+            q(text),
+            "{sheet}"
+        );
+    }
+    // The R1C1 style with a sheet, Microsoft's example.
+    assert_eq!(
+        g("ADDRESS(2,3,1,FALSE,\"[Book1]Sheet1\")"),
+        q("[Book1]Sheet1!R2C3")
+    );
+    // A sheet value that is not a text takes its text.
+    assert_eq!(g("ADDRESS(2,3,1,TRUE,5)"), q("'5'!$C$2"));
+    assert_eq!(g("ADDRESS(2,3,1,TRUE,A2)"), q("'20'!$C$2"));
+}
+
+#[test]
+fn hyperlink_gives_its_friendly_name_or_its_link() {
+    assert_eq!(
+        g("HYPERLINK(\"http://example.com\")"),
+        q("http://example.com")
+    );
+    assert_eq!(g("HYPERLINK(\"http://example.com\",\"go\")"), q("go"));
+    assert_eq!(g("HYPERLINK(\"u\",5)"), "5");
+    assert_eq!(g("HYPERLINK(\"u\",A2)"), "20");
+    assert_eq!(g("HYPERLINK(7)"), "7");
+    assert_eq!(g("HYPERLINK(\"u\",)"), "0");
+    assert_eq!(g("HYPERLINK(\"u\",Z9)"), "0");
+    assert_eq!(g("HYPERLINK(#N/A,\"go\")"), NA);
+    assert_eq!(g("HYPERLINK(\"u\",1/0)"), "#DIV/0!");
+    assert_eq!(class(&mut grid(), "HYPERLINK()"), Class::ArgumentCount);
+}

@@ -331,8 +331,9 @@ pub enum Class {
     UnboundedArea,
     /// An argument read as an array by Excel (each of `SUMPRODUCT`'s,
     /// `SLOPE`'s, `INTERCEPT`'s and `CORREL`'s, the first of `LARGE`,
-    /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX` and `ROWS`, the second of
-    /// `MATCH` and `VLOOKUP`) that is not a reference, a name, a table
+    /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX`, `ROWS` and `COLUMNS`,
+    /// the second of `MATCH`, `VLOOKUP` and `HLOOKUP`, the second and
+    /// third of `LOOKUP`) that is not a reference, a name, a table
     /// reference, those joined by the range operator, a literal, or one of
     /// those in parentheses, and that holds a reference, a name, a table
     /// reference or a call somewhere: the evaluator has no array arithmetic
@@ -1076,10 +1077,12 @@ fn call<'a>(
         Function::Large
         | Function::Index
         | Function::Rows
+        | Function::Columns
         | Function::Small
         | Function::Percentile
         | Function::Quartile => i == 0,
-        Function::Match | Function::VLookup => i == 1,
+        Function::Match | Function::VLookup | Function::HLookup => i == 1,
+        Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
         _ => false,
     };

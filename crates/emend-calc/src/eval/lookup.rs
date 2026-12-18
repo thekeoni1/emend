@@ -1,7 +1,11 @@
-//! The seven functions of lookup and reference
-//! (`specs/0063-calc-functions-first-set.md`, "Lookup and the comparison
-//! (P4)", and planning's ruling L): `INDEX`, `MATCH`, `VLOOKUP`, `ROW`,
-//! `ROWS`, `COLUMN` and `OFFSET`.
+//! The functions of lookup and reference: the seven of
+//! `specs/0063-calc-functions-first-set.md`, "Lookup and the comparison
+//! (P4)", and planning's ruling L (`INDEX`, `MATCH`, `VLOOKUP`, `ROW`,
+//! `ROWS`, `COLUMN` and `OFFSET`), and five of the six of
+//! `specs/0069-calc-functions-fourth-set.md`, "Lookup (P3)", and its
+//! ruling G (`HLOOKUP`, `LOOKUP`, `COLUMNS`, `ADDRESS` and `HYPERLINK`;
+//! the sixth, `INDIRECT`, reads a text with the evaluator's own machine
+//! and is in `super`).
 //!
 //! `INDEX` and `OFFSET` give a reference, an area of cells made by
 //! [`Area::sub_area`], so `SUM(INDEX(...):A9)` and `ROW(OFFSET(...))` read
@@ -9,8 +13,9 @@
 //! caller gives (part 2's caller: the cached values); `OFFSET`, volatile in
 //! Excel, is a plain function of its cells here.
 //!
-//! The arguments Excel reads as arrays (`INDEX`'s and `ROWS`'s first,
-//! `MATCH`'s and `VLOOKUP`'s second) follow the rule of planning's rulings
+//! The arguments Excel reads as arrays (`INDEX`'s, `ROWS`'s and
+//! `COLUMNS`'s first, `MATCH`'s, `VLOOKUP`'s and `HLOOKUP`'s second,
+//! `LOOKUP`'s second and third) follow the rule of planning's rulings
 //! I 1 and K 2 (`super`): an argument there that would need array
 //! arithmetic is refused as `array_argument`.
 //!
@@ -42,6 +47,29 @@
 //!   down `rows` and right `columns`, `height` by `width` cells (the
 //!   reference's own size when not given); a result that leaves the sheet
 //!   is `#REF!`.
+//! - `HLOOKUP(value, table, row, approximate)`: `VLOOKUP` across: the
+//!   table's first row is searched and the value is in `row` of the column
+//!   found. The two share their code; `HLOOKUP` takes each of `VLOOKUP`'s
+//!   rules and choices, a row below 1 `#VALUE!`, past the table `#REF!`.
+//! - `LOOKUP(value, lookup_vector, result_vector)`, the vector form, and
+//!   `LOOKUP(value, array)`, the array form: an approximate match, as
+//!   `MATCH`'s type 1; a value below the first, or of no kind present, is
+//!   `#N/A`. In the vector form the result is the value at the position
+//!   found in the result vector, read along its own direction, whatever
+//!   the lookup vector's. In the array form the search is along the first
+//!   row of an array with more columns than rows, with the result from its
+//!   last row, and else along its first column, with the result from its
+//!   last column; the shape is the array's own size.
+//! - `COLUMNS(array)`: its number of columns.
+//! - `ADDRESS(row, column, abs_num, a1, sheet_text)`: the text of a
+//!   reference. `abs_num` 1 (missing, or written empty) is `$C$2`, 2 is
+//!   `C$2`, 3 is `$C2`, 4 is `C2`; with `a1` FALSE the R1C1 style, `R2C3`,
+//!   `R2C[3]`, `R[2]C3` and `R[2]C[3]`. A row below 1 or above 1048576, a
+//!   column below 1 or above 16384, or `abs_num` outside 1 to 4 is
+//!   `#VALUE!`. With `sheet_text`, the sheet's name and `!` come first.
+//! - `HYPERLINK(link, friendly_name)`: the friendly name's value, or the
+//!   link's when it is alone. No link is followed and no part of the
+//!   package is touched.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -82,7 +110,32 @@
 //!   error is itself). With no argument, or a missing one, they need the
 //!   formula's own cell and are refused as [`Class::Area`] without it.
 //! - `ROWS` of a value that is not an area is 1 (an error is itself). Its
-//!   argument is an array place, as `INDEX`'s first.
+//!   argument is an array place, as `INDEX`'s first. `COLUMNS` alike.
+//!
+//! The choices of `specs/0069` ruling G, each given a tagged case in P4:
+//!
+//! - `LOOKUP`: an empty value looked up is `#N/A`, and an empty cell found
+//!   gives 0, as for `VLOOKUP`; a value in place of a vector or array is an
+//!   array of one. A lookup vector of more than one row and more than one
+//!   column is `#N/A`, as `MATCH`'s array. A result vector of one cell is
+//!   read in the lookup vector's direction; of more rows and columns, its
+//!   first column, or its first row when wider than tall. Past the result
+//!   vector's end the cell at that place counted on along its direction is
+//!   read, as Excel reads it; past the sheet that is `#REF!`, and for an
+//!   array of values that is too short, `#N/A`.
+//! - `ADDRESS`: the numbers are read as arithmetic reads them and
+//!   truncated; `a1` written empty is FALSE, as `VLOOKUP`'s fourth; the
+//!   first error in argument order is the result. The sheet's name is
+//!   quoted as emend's reference repairer writes a qualifier: bare when
+//!   every character is `_` or alphanumeric, the first not numeric, and it
+//!   reads as no A1 or R1C1 reference and as neither `TRUE` nor `FALSE`
+//!   (so a name with `.` is quoted); else between apostrophes, each
+//!   apostrophe doubled. A sheet value that is not a text takes its text
+//!   as `&` gives it. An empty text gives `!` and the reference. A text
+//!   that starts with a workbook part `[...]` keeps it as written; the
+//!   whole text is quoted when the name after it is not bare.
+//! - `HYPERLINK`: an empty friendly name gives 0; the first error in
+//!   argument order is the result.
 
 use std::cmp::Ordering;
 
@@ -104,12 +157,21 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     match f {
         Function::Index => index(args, at, cells),
         Function::Match => value(lookup_match(args, at, cells)?),
-        Function::VLookup => value(vlookup(args, at, cells)?),
+        Function::VLookup | Function::HLookup => {
+            value(table_lookup(args, at, cells, f == Function::HLookup)?)
+        }
+        Function::Lookup => value(lookup(args, at, cells)?),
+        Function::Address => value(address(args, at, cells)?),
+        Function::Hyperlink => value(hyperlink(args, cells)?),
         Function::Row | Function::Column => {
             value(row_or_column(f == Function::Row, args, at, cells)?)
         }
-        Function::Rows => value(match args.into_iter().next() {
-            Some(Item::Area(area, _)) => Value::Number(f64::from(area.rows())),
+        Function::Rows | Function::Columns => value(match args.into_iter().next() {
+            Some(Item::Area(area, _)) => Value::Number(f64::from(if f == Function::Rows {
+                area.rows()
+            } else {
+                area.columns()
+            })),
             Some(Item::Value(Value::Error(e))) => Value::Error(e),
             Some(Item::Value(_)) => Value::Number(1.0),
             Some(Item::Missing) | None => Value::Error(ErrorValue::Value),
@@ -383,8 +445,16 @@ fn lookup_match<C: Cells + ?Sized>(
     })
 }
 
-/// `VLOOKUP(value, table, column, approximate)`.
-fn vlookup<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+/// `VLOOKUP(value, table, column, approximate)`, or `HLOOKUP(value,
+/// table, row, approximate)` when `across`: the same code, the table's
+/// first row searched and a row picked in place of its first column and a
+/// column (`specs/0069` ruling G 1).
+fn table_lookup<C: Cells + ?Sized>(
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+    across: bool,
+) -> Result<Value, Refusal> {
     let mut args = args.into_iter();
     let sought = scalar(args.next().unwrap_or(Item::Missing), cells)?;
     let table = args.next().unwrap_or(Item::Missing);
@@ -403,8 +473,10 @@ fn vlookup<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     let column = match column {
         Err(e) => return Ok(Value::Error(e)),
         Ok(n) if n < 1.0 => return Ok(Value::Error(ErrorValue::Value)),
-        Ok(n) if n > f64::from(area.columns()) => return Ok(Value::Error(ErrorValue::Ref)),
-        // From 1 to the table's columns.
+        Ok(n) if n > f64::from(if across { area.rows() } else { area.columns() }) => {
+            return Ok(Value::Error(ErrorValue::Ref));
+        }
+        // From 1 to the table's columns (rows when `across`).
         Ok(n) => n as u32,
     };
     let mode = match approximate {
@@ -415,16 +487,295 @@ fn vlookup<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     if sought == Value::Empty {
         return Ok(Value::Error(ErrorValue::NA));
     }
-    let line = line_of(&area, from, true, cells)?;
+    let line = line_of(&area, from, !across, cells)?;
     Ok(match search(&sought, &line, mode, cells)? {
-        Some(row) => match area
-            .value(row, column, cells)
+        Some(found) => match area
+            .value(
+                if across { column } else { found },
+                if across { found } else { column },
+                cells,
+            )
             .map_err(|_| refuse_cell(from))?
         {
             Value::Empty => Value::Number(0.0),
             v => v,
         },
         None => Value::Error(ErrorValue::NA),
+    })
+}
+
+/// An argument that is a reference or an array as an area, or its error.
+fn area_or_error(item: Item, at: usize) -> Result<(Area, usize), Value> {
+    as_area(item, at).map_err(Value::Error)
+}
+
+/// A value found in a result: an empty cell gives 0, as `VLOOKUP`'s does.
+fn found_value(v: Value) -> Value {
+    match v {
+        Value::Empty => Value::Number(0.0),
+        v => v,
+    }
+}
+
+/// `LOOKUP(value, lookup_vector, result_vector)` or `LOOKUP(value,
+/// array)`: an approximate match, as `MATCH`'s type 1.
+fn lookup<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let mut args = args.into_iter();
+    let sought = scalar(args.next().unwrap_or(Item::Missing), cells)?;
+    let searched = args.next().unwrap_or(Item::Missing);
+    let result = args.next();
+    if let Value::Error(e) = sought {
+        return Ok(Value::Error(e));
+    }
+    let (area, from) = match area_or_error(searched, at) {
+        Ok(a) => a,
+        Err(e) => return Ok(e),
+    };
+    let result = match result.map(|r| area_or_error(r, at)) {
+        None => None,
+        Some(Ok(r)) => Some(r),
+        Some(Err(e)) => return Ok(e),
+    };
+    if sought == Value::Empty {
+        return Ok(Value::Error(ErrorValue::NA));
+    }
+    let Some((result, result_from)) = result else {
+        // The array form: along the first row when wider than tall, else
+        // the first column; the result from the last row or column.
+        let across = area.columns() > area.rows();
+        let line = line_of(&area, from, !across, cells)?;
+        return Ok(match search(&sought, &line, Mode::AtMost, cells)? {
+            Some(found) => {
+                let (row, column) = if across {
+                    (area.rows(), found)
+                } else {
+                    (found, area.columns())
+                };
+                found_value(
+                    area.value(row, column, cells)
+                        .map_err(|_| refuse_cell(from))?,
+                )
+            }
+            None => Value::Error(ErrorValue::NA),
+        });
+    };
+    // The vector form: a lookup vector of one row or one column (choice:
+    // of more, `#N/A`, as `MATCH`'s array).
+    let down = match (area.rows(), area.columns()) {
+        (_, 1) => true,
+        (1, _) => false,
+        _ => return Ok(Value::Error(ErrorValue::NA)),
+    };
+    let line = line_of(&area, from, down, cells)?;
+    let Some(found) = search(&sought, &line, Mode::AtMost, cells)? else {
+        return Ok(Value::Error(ErrorValue::NA));
+    };
+    // The result along its own direction: one cell takes the lookup
+    // vector's; more rows and columns, its first column, or its first row
+    // when wider than tall (choice).
+    let result_down = match (result.rows(), result.columns()) {
+        (1, 1) => down,
+        (rows, columns) => rows >= columns,
+    };
+    let (row, column) = if result_down { (found, 1) } else { (1, found) };
+    if result.is_array() {
+        // An array of values too short has no cell past its end.
+        if row > result.rows() || column > result.columns() {
+            return Ok(Value::Error(ErrorValue::NA));
+        }
+        return Ok(found_value(
+            result
+                .value(row, column, cells)
+                .map_err(|_| refuse_cell(result_from))?,
+        ));
+    }
+    // Past the result's end, the cell at that place counted on along its
+    // direction, as Excel reads it (choice); past the sheet, `#REF!`.
+    Ok(
+        match result.sub_area(i64::from(row), i64::from(column), 1, 1) {
+            Some(cell) => found_value(
+                cell.value(1, 1, cells)
+                    .map_err(|_| refuse_cell(result_from))?,
+            ),
+            None => Value::Error(ErrorValue::Ref),
+        },
+    )
+}
+
+/// `ADDRESS(row, column, abs_num, a1, sheet_text)`: a reference's text.
+fn address<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let mut args = args.into_iter();
+    let row = whole(args.next().unwrap_or(Item::Missing), at, cells)?;
+    let column = whole(args.next().unwrap_or(Item::Missing), at, cells)?;
+    // Missing or written empty, 1.
+    let kind = match args.next() {
+        None | Some(Item::Missing) => Ok(1.0),
+        Some(item) => whole(item, at, cells)?,
+    };
+    let a1 = match args.next() {
+        None => Ok(true),
+        Some(item) => logical(&scalar(item, cells)?),
+    };
+    let sheet = match args.next() {
+        None => None,
+        Some(item) => Some(scalar(item, cells)?.to_text()),
+    };
+    let (row, column, kind, a1) = match (row, column, kind, a1) {
+        (Err(e), ..) | (_, Err(e), ..) | (_, _, Err(e), _) | (.., Err(e)) => {
+            return Ok(Value::Error(e));
+        }
+        (Ok(r), Ok(c), Ok(k), Ok(a)) => (r, c, k, a),
+    };
+    let sheet = match sheet {
+        Some(Err(e)) => return Ok(Value::Error(e)),
+        Some(Ok(t)) => Some(t),
+        None => None,
+    };
+    if !(1.0..=f64::from(MAX_ROW)).contains(&row)
+        || !(1.0..=f64::from(MAX_COLUMN)).contains(&column)
+        || !(1.0..=4.0).contains(&kind)
+    {
+        return Ok(Value::Error(ErrorValue::Value));
+    }
+    // Whole and within the sheet, and 1 to 4.
+    let (row, column, kind) = (row as u32, column as u32, kind as u32);
+    let (row_fixed, column_fixed) = (kind <= 2, kind % 2 == 1);
+    let reference = if a1 {
+        let letters = emend::CellRef {
+            row: 1,
+            col: column,
+        }
+        .a1();
+        let letters = letters.trim_end_matches('1');
+        let dollar = |fixed: bool| if fixed { "$" } else { "" };
+        format!(
+            "{}{letters}{}{row}",
+            dollar(column_fixed),
+            dollar(row_fixed)
+        )
+    } else {
+        let part = |axis: char, n: u32, fixed: bool| {
+            if fixed {
+                format!("{axis}{n}")
+            } else {
+                format!("{axis}[{n}]")
+            }
+        };
+        format!(
+            "{}{}",
+            part('R', row, row_fixed),
+            part('C', column, column_fixed)
+        )
+    };
+    Ok(Value::Text(match sheet {
+        None => reference,
+        Some(name) => format!("{}!{reference}", sheet_text(&name)),
+    }))
+}
+
+/// A sheet's name as `ADDRESS` writes it before `!`: as emend's reference
+/// repairer writes a qualifier (`specs/0069` ruling G 1), bare when
+/// [`bare`] says so, else between apostrophes with each apostrophe
+/// doubled. A workbook part `[...]` at its start is kept as written, and
+/// the whole text is quoted when the name after it is not bare (choice);
+/// an empty text stays empty (choice).
+fn sheet_text(text: &str) -> String {
+    let name = match text.strip_prefix('[').and_then(|t| t.find(']')) {
+        Some(close) => &text[close + 2..],
+        None => text,
+    };
+    if text.is_empty() || bare(name) {
+        text.to_string()
+    } else {
+        format!("'{}'", text.replace('\'', "''"))
+    }
+}
+
+/// Whether a sheet name is written bare: the rule of emend's reference
+/// repairer (`refs/repair.rs`), written again here over emend's public
+/// lexer, the core not touched. All of these hold: every character is `_`
+/// or alphanumeric and the first is not numeric; it is not one to three
+/// ASCII letters followed only by ASCII digits; it is not an R1C1 form;
+/// it is not `TRUE` or `FALSE`, ASCII case ignored; and the lexer reads
+/// `<name>!A1` as one reference whose unquoted qualifier is the whole name,
+/// one sheet of no other workbook.
+fn bare(name: &str) -> bool {
+    use emend::refs::{Kind, Qualifier, Sheets, Span, spans};
+    let Some(first) = name.chars().next() else {
+        return false;
+    };
+    let bytes = name.as_bytes();
+    let letters = bytes.iter().take_while(|b| b.is_ascii_alphabetic()).count();
+    let reads_as_a1 = (1..=3).contains(&letters)
+        && bytes.len() > letters
+        && bytes[letters..].iter().all(u8::is_ascii_digit);
+    let digits = |from: usize| {
+        from + bytes[from..]
+            .iter()
+            .take_while(|b| b.is_ascii_digit())
+            .count()
+    };
+    let reads_as_r1c1 = match bytes.first().map(u8::to_ascii_uppercase) {
+        Some(b'R') => {
+            let i = digits(1);
+            let end = if bytes.get(i).map(u8::to_ascii_uppercase) == Some(b'C') {
+                digits(i + 1)
+            } else {
+                i
+            };
+            end == bytes.len()
+        }
+        Some(b'C') => digits(1) == bytes.len(),
+        _ => false,
+    };
+    if first.is_numeric()
+        || !name.chars().all(|c| c == '_' || c.is_alphanumeric())
+        || reads_as_a1
+        || reads_as_r1c1
+        || name.eq_ignore_ascii_case("TRUE")
+        || name.eq_ignore_ascii_case("FALSE")
+    {
+        return false;
+    }
+    let probe = format!("{name}!A1");
+    let Ok(found) = spans(&probe) else {
+        return false;
+    };
+    matches!(
+        found.as_slice(),
+        [Span {
+            range,
+            qualifier: Some(Qualifier {
+                range: written,
+                quoted: false,
+                workbook: None,
+                sheets: Sheets::One,
+                ..
+            }),
+            kind: Kind::Reference(_),
+            ..
+        }] if *range == (0..probe.len()) && *written == (0..name.len())
+    )
+}
+
+/// `HYPERLINK(link, friendly_name)`: the friendly name's value, or the
+/// link's when it is alone; an empty friendly name gives 0 (choice). No
+/// link is followed.
+fn hyperlink<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
+    let mut values = Vec::with_capacity(2);
+    for item in args {
+        values.push(scalar(item, cells)?);
+    }
+    if let Some(e) = values.iter().find_map(|v| match v {
+        Value::Error(e) => Some(*e),
+        _ => None,
+    }) {
+        return Ok(Value::Error(e));
+    }
+    Ok(match values.pop() {
+        Some(Value::Empty) if !values.is_empty() => Value::Number(0.0),
+        Some(v) => v,
+        None => Value::Error(ErrorValue::Value),
     })
 }
 

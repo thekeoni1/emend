@@ -18,8 +18,8 @@
 //! giving nothing), a table reference by its form at the calling cell. An
 //! area gives an edge to each formula cell inside it, once per pair of
 //! cells. These give no edge, since no value is read: the arguments of
-//! `ROW` and `COLUMN`, the argument of `ROWS`, and the first argument of
-//! `OFFSET`. `INDEX`'s first argument gives an edge to its whole area. A
+//! `ROW` and `COLUMN`, the argument of `ROWS` and of `COLUMNS`, and the
+//! first argument of `OFFSET`. `INDEX`'s first argument gives an edge to its whole area. A
 //! branch not taken still gives its edges: the graph is of the text, not
 //! of one evaluation. A cell `OFFSET` reaches, or that the range operator
 //! spans between two operands, is not an edge; a caller that reads one
@@ -638,7 +638,9 @@ fn walk<B: Book + ?Sized>(
                 };
                 for (i, arg) in arguments.iter().enumerate() {
                     let read = match f {
-                        Some(Function::Row | Function::Column | Function::Rows) => false,
+                        Some(
+                            Function::Row | Function::Column | Function::Rows | Function::Columns,
+                        ) => false,
                         Some(Function::Offset) => i != 0,
                         _ => true,
                     };
