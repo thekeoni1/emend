@@ -507,3 +507,14 @@ fn small_reads_as_large_does() {
     assert_eq!(r.class, Class::ArrayArgument);
     assert_eq!(r.function.as_deref(), Some("SMALL"));
 }
+
+#[test]
+fn stdevp_varp_and_mina_return_errors() {
+    // specs/0068 ruling C 3. B1:B3 = 10, #N/A, 30.
+    assert_eq!(g("STDEVP(B1:B3)"), NA);
+    assert_eq!(g("VARP(B1:B3)"), NA);
+    assert_eq!(ev("STDEVP(1,#DIV/0!)"), "#DIV/0!");
+    assert_eq!(ev("VARP(#N/A,1)"), NA);
+    assert_eq!(g("MINA(B1:B3)"), NA);
+    assert_eq!(g("MINA(A1:A6,B1:B3)"), NA);
+}
