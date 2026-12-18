@@ -122,6 +122,13 @@
 //! included, then the summary lines. Exit status 0 when every workbook was
 //! read and the classes add up to the cells read; 1 when not; 2 on a usage
 //! or directory error.
+//!
+//! With `--cases-write <case file> <out.xlsx>`, `--cases-plant <case file>
+//! <copy.xlsx> <id> <out.xlsx>` and `--cases-compare <case file>
+//! <generated.xlsx> <copy.xlsx>` (`specs/0068`, "The reference run and the
+//! size (P3)"; [`cases`]): the reference cases' workbook, a copy with one
+//! case's value changed, and the comparison of emend-calc's values with a
+//! LibreOffice copy's. No corpus is read.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -130,6 +137,7 @@ mod functions;
 mod analyse;
 mod book;
 mod byfunction;
+mod cases;
 mod cells;
 mod compare;
 mod graph;
@@ -143,7 +151,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory> | --cases-write <case file> <out.xlsx> | --cases-plant <case file> <copy.xlsx> <id> <out.xlsx> | --cases-compare <case file> <generated.xlsx> <copy.xlsx>";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -388,6 +396,10 @@ fn main() -> ExitCode {
     if args.len() == 1 && args[0] == "--rules" {
         print_rules(&mut out);
         return ExitCode::SUCCESS;
+    }
+    // The reference cases (specs/0068, P3).
+    if let Some(code) = cases_mode(&args, &mut out) {
+        return code;
     }
     // The recalculation harness (specs/0065, P4b).
     match args.as_slice() {
@@ -1301,6 +1313,60 @@ fn print_functions(
         !books.is_empty() && get("workbook.unreadable") == 0 && producers == read && outside == 0;
     let _ = writeln!(out, "summary\twhole\t{}", yes(whole));
     whole
+}
+
+/// The modes of the reference cases (specs/0068 P3, [`cases`]), or `None`
+/// for any other arguments. Exit 0 when the mode did its work (for
+/// `--cases-compare`, when the comparison is whole), 1 when it did not,
+/// 2 when an input does not read.
+fn cases_mode(args: &[std::ffi::OsString], out: &mut impl Write) -> Option<ExitCode> {
+    let read_file = |p: &std::ffi::OsString| {
+        fs::read_to_string(p)
+            .map_err(|_| "the case file does not read".to_string())
+            .and_then(|t| cases::parse(&t))
+    };
+    let fail = |code: u8, why: &str| {
+        let _ = writeln!(io::stderr(), "error: {why}");
+        ExitCode::from(code)
+    };
+    Some(match args {
+        [flag, file, target] if flag == "--cases-write" => match read_file(file) {
+            Err(e) => fail(2, &e),
+            Ok(f) => match cases::write(&f) {
+                Ok(bytes) if fs::write(target, &bytes).is_ok() => {
+                    let _ = writeln!(out, "cases\twritten\t{}", f.cases.len());
+                    ExitCode::SUCCESS
+                }
+                _ => fail(1, "the workbook was not written"),
+            },
+        },
+        [flag, file, copy, id, target] if flag == "--cases-plant" => {
+            match (read_file(file), fs::read(copy)) {
+                (Ok(f), Ok(bytes)) => match cases::plant(&f, &bytes, &id.to_string_lossy()) {
+                    Ok(planted) if fs::write(target, &planted).is_ok() => {
+                        let _ = writeln!(out, "cases\tplanted\t{}", id.to_string_lossy());
+                        ExitCode::SUCCESS
+                    }
+                    Ok(_) => fail(1, "the planted copy was not written"),
+                    Err(e) => fail(1, &e),
+                },
+                (Err(e), _) => fail(2, &e),
+                (_, Err(_)) => fail(2, "the copy does not read"),
+            }
+        }
+        [flag, file, generated, copy] if flag == "--cases-compare" => {
+            match (read_file(file), fs::read(generated), fs::read(copy)) {
+                (Ok(f), Ok(g), Ok(c)) => match cases::compare(&f, &g, &c, out) {
+                    Ok(true) => ExitCode::SUCCESS,
+                    Ok(false) => ExitCode::from(1),
+                    Err(e) => fail(1, &e),
+                },
+                (Err(e), _, _) => fail(2, &e),
+                _ => fail(2, "a workbook does not read"),
+            }
+        }
+        _ => return None,
+    })
 }
 
 #[cfg(test)]

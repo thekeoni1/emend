@@ -446,7 +446,7 @@ fn choose(numbers: &[Number], counts: &[u64], unreadable: &HashSet<usize>) -> Ve
 }
 
 /// A report's kept class as a key part.
-fn class_key(class: &Class) -> String {
+pub(crate) fn class_key(class: &Class) -> String {
     match class {
         Class::Refused(c) => format!("refused.{}", c.key()),
         Class::Kept(why) => format!("kept.{why}"),
@@ -456,7 +456,7 @@ fn class_key(class: &Class) -> String {
 }
 
 /// A call's error as a key part.
-fn error_key(e: &recalc::Error) -> &'static str {
+pub(crate) fn error_key(e: &recalc::Error) -> &'static str {
     match e {
         recalc::Error::Read(_) => "read",
         recalc::Error::NoSuchSheet(_) => "no_such_sheet",
@@ -510,7 +510,7 @@ fn decode(field: &str) -> Cached {
 }
 
 /// A written value as the evaluator's.
-fn of_written(w: &Written) -> Cached {
+pub(crate) fn of_written(w: &Written) -> Cached {
     match w {
         Written::Number(n) => Ok(Value::Number(*n)),
         Written::Text(t) => Ok(Value::Text(t.clone())),
@@ -851,7 +851,7 @@ fn workbook_ok(input: &[u8], output: &[u8]) -> bool {
 
 /// The values of some cells of one sheet of a package, as the comparison
 /// reads a cached value.
-fn values_at(
+pub(crate) fn values_at(
     package: &mut Package<Cursor<Vec<u8>>>,
     part: &[u8],
     wanted: &HashSet<(u32, u32)>,
