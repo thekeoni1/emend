@@ -1,0 +1,57 @@
+BITS	IRR(5)	Ok(Error(Num))
+BITS	IRR(A1:A3)	Ok(Error(Num))
+BITS	IRR(B1:B2)	Ok(Error(Div0))
+BITS	IRR(C1:C3)	3fc0b98b89f866a1	1.3066238629180751e-1
+BITS	IRR(C1:C3*1)	Err(Refusal { class: ArrayArgument, at: 0, function: Some("IRR") })
+BITS	IRR(C1:C3,#N/A)	Ok(Error(NA))
+BITS	IRR(C1:C3,)	3fc0b98b89f866a0	1.306623862918075e-1
+BITS	IRR(C1:C3,-1)	Ok(Error(Num))
+BITS	IRR(C1:C3,-1E308)	Ok(Error(Num))
+BITS	IRR(C1:C3,0.5)	3fc0b98b89f866a0	1.306623862918075e-1
+BITS	IRR(C1:C3,1E308)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	IRR(D1:D3)	3fb999999999999a	1e-1
+BITS	IRR(D1:D3,0.05)	3fb99999999999f7	1.000000000000013e-1
+BITS	IRR(D1:D3,0.3)	3fc999999999999c	2.0000000000000007e-1
+BITS	IRR(E1:E2)	Ok(Error(Num))
+BITS	IRR(F1:F3)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	IRR(G1:G4)	3fb6c64e16bfc392	8.896339469334993e-2
+BITS	IRR(H1:H2)	3c8610c530000000	3.8277556198403516e-17
+BITS	IRR(H1:H2,0.2)	3c872aca75f88d14	4.0188602111128994e-17
+BITS	IRR(I1:I4)	bfdb29a7c846f61d	-4.244174438316309e-1
+BITS	IRR(I1:I4,)	bfdb29a7c846f61d	-4.244174438316309e-1
+BITS	IRR(I1:I4,0.5)	bfdb29a7c846f61d	-4.244174438316309e-1
+BITS	IRR({-1,2})	Err(Refusal { class: Array, at: 4, function: None })
+BITS	RATE(-1E308,-100,250,0,0,0.1)	Ok(Error(Num))
+BITS	RATE(-4,-25,100)	Ok(Error(Num))
+BITS	RATE(0,-25,100)	Ok(Error(Num))
+BITS	RATE(10,-100,700,0,1)	3fb6fd779cdf134f	8.98051031100071e-2
+BITS	RATE(1E308,-100,250,0,0,0.1)	3fd999999999999a	4e-1
+BITS	RATE(2.5,-50,100)	3fc1b68343b6b6ff	1.3838234716734374e-1
+BITS	RATE(3,-100,-1E308,0,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-100,1E308,0,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-100,250,-1E308,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-100,250,0,-1E308,0.1)	3fcb8d5389ba84db	2.152504370215301e-1
+BITS	RATE(3,-100,250,0,0,-1E308)	Ok(Error(Num))
+BITS	RATE(3,-100,250,0,0,1E308)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-100,250,0,1E308,0.1)	3fcb8d5389ba84db	2.152504370215301e-1
+BITS	RATE(3,-100,250,1E308,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-1E308,250,0,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,100,100)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,1E308,250,0,0,0.1)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,PMT(0.1,3,100),100)	3fb999999999999a	1e-1
+BITS	RATE(3,PMT(0.1,3,100,0,1),100,0,1)	3fb99999999999a6	1.0000000000000017e-1
+BITS	RATE(4,-25,100)	3c46444dd3000000	2.41417264904463e-18
+BITS	RATE(4,-25,100,0,0,-1)	Ok(Error(Num))
+BITS	RATE(48,-200,8000)	3f7f8b94477c66dd	7.7014724882020465e-3
+BITS	RATE(48,-200,8000,,,)	3f7f8b94477c66d9	7.701472488202043e-3
+BITS	RATE(48,-200,8000,0,0,0.02)	3f7f8b94477c66d8	7.701472488202042e-3
+BITS	RATE(48,-200,8000,0,0,0.5)	3f7f8b94477c66d4	7.701472488202039e-3
+BITS	IRR(I1:I4,-0.9999999)	bfefffffb86ace5a	-9.999998666666656e-1
+BITS	IRR(C1:C3,-0.9999999)	bfefffffaf78281a	-9.999998499999976e-1
+BITS	IRR(D1:D3,-0.9999999)	bfefffffaf782858	-9.999998500000045e-1
+BITS	IRR(G1:G4,-0.9999999)	bfefffffb86ace5c	-9.999998666666658e-1
+BITS	RATE(48,-200,8000,0,0,-0.9999999)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	RATE(3,-100,250,0,0,-0.9999999)	bfefffffb86ace5a	-9.999998666666656e-1
+BITS	RATE(10,-100,700,0,1,-0.9999999)	bfefffffc4590152	-9.999998888888888e-1
+BITS	RATE(48,-200,8000,0,0,-0.999999999)	Err(Refusal { class: IterationNotSettled, at: 0, function: None })
+BITS	IRR(I1:I4,-0.999999999)	bfefffffff48bf81	-9.999999986666667e-1
