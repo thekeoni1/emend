@@ -178,7 +178,7 @@ main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the carry; text (14) | DONE 2026-12-18 (docs 953ca91, 616fbb5; carry 4fbb582; code 27da055; record 6b5edef, local; 111 functions; tests 283 on both targets; budget 456344; corpus counts unchanged, the new class `code_page_not_read` 0; `records/logs/m12p2-p1/`; rulings A to C) |
-| P2 | date and time (11) | not started |
+| P2 | date and time (11) | DONE 2026-12-18 (docs f7ff44d, ccf74ae; carry c6c4eb1; code 059f744; record cb24375, local; 122 functions; tests 293 on both targets; budget 456344; corpus counts unchanged, no workbook calls `NOW`; `records/logs/m12p2-p2/`; rulings C to F) |
 | P3 | lookup (6) | not started |
 | P4 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
@@ -378,3 +378,102 @@ ruling C 2 and 3), and the design note whole (403 lines, sha256
    then a driver made from P1's, ONE dry run, and the stop
    report with the function count (122 expected), the tests on
    both targets, the core's budget and item 5's result.
+
+## Planning ruling E: P2's dry run and the word (2026-12-18)
+
+Read: the doc commit ccf74ae (the spec b78b20d3...), the code
+commit 059f744 (ten files under `crates/emend-calc/src` and
+four added lines in the survey tool, read whole), the driver
+(sha256 987611ee..., its dry copy byte-equal) and dry run 1's
+log (1771 lines, sha256 057eaf3b...): 105 checks as expected, 0
+not, 0 FINDING lines, exit 0, 0 home paths.
+
+1. The code is accepted as ruling D has it. The four lines in
+   the survey tool pass `now` on and are within D 1.
+2. Dry run 1's figures: 122 functions; `emend-calc` 293 tests,
+   `calc-survey` 124 and `ref-survey` 31 on both targets; the
+   gate's nine steps PASS; the core's budget 456344, unchanged;
+   the counts over the 39 equal to the record's rows; no
+   workbook calls `NOW`; 0 changed lines with the 11's taken
+   out, so the rest equals P1's logged output byte for byte.
+3. This is the word for ONE logged run: the same driver,
+   unchanged (sha256 987611ee...), at 059f744, in a new run
+   directory. A result other than 105, 0 and 0 is a stop with
+   no record commit.
+4. Then the independent check, given this ruling as a file, the
+   spec, the diff c6c4eb1..059f744, the draft report and the
+   logs. Then the record commit, local, under
+   `records/logs/m12p2-p2/`: the logged run's log, dry run 1's
+   log, the driver, the design note, the check and a README.
+   Its message lists each file's sha256. Then STOP.
+5. One point for P4, no change now: `WEEKNUM` of type 21 for
+   the first days of January 1900 gives `#NUM!`, since the week
+   belongs to a year before the system. It gets a tagged case
+   under named choice 8.
+
+## Planning verification: P2 (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The record commit cb24375 holds six files under
+  `records/logs/m12p2-p2/`; each file's sha256 is in the
+  message. `run.log` (bf21cd01...) is byte-equal to the run
+  directory's. No file holds a home path. The check's answer
+  holds one multiplication sign, kept as written; the other
+  five files are ASCII.
+- The logged run, 2026-12-18T14:02:16Z to 14:15:14Z at 059f744
+  with the driver 987611ee...: 105 as expected, 0 not, 0
+  FINDING lines, exit 0, 0 home paths.
+- The figures are ruling E 2's. The log shows 122 through the
+  test that asserts the table's length.
+- The independent check answers PARTLY, YES, PARTLY. Its four
+  README points were corrected before the commit. Its points on
+  the code and the tests are ruled in F.
+- Main is 10 commits ahead of the remote, nothing pushed.
+
+P2 is DONE.
+
+## Planning ruling F: P2's carried points and P3's brief (2026-12-18)
+
+1. Ruling D 4's tests are not all there: 8 asserts of 1E308 or
+   -1E308 are missing in `HOUR`, `MINUTE`, `SECOND`, `DAYS360`
+   and `YEARFRAC`. The code commit's message says more than the
+   tests do; that is a recorded fault and the commit is not
+   amended. The 8 asserts are added.
+2. `NOW` gets a test in the 1904 system.
+3. `WEEKNUM` with an empty second argument reads the type as 0
+   and gives `#NUM!`. That stays, as an empty argument is read
+   everywhere else. A test states it and P4 tags a case.
+4. `TODAY` in a recalculation is the floor of the serial taken
+   to the millisecond. Accepted: the caller's date and time
+   holds whole milliseconds, so it is the same day.
+5. The driver's reading of which workbook calls `NOW` by the
+   survey's own counter is accepted. `NETWORKDAYS` sharing the
+   holiday reader is accepted; its tests did not change.
+6. Items 1 to 3 are P3's first commit, tests alone.
+7. P3's brief: then the design note for the 6 lookup functions,
+   outside the tree, and a stop for planning's reading. For
+   each function it gives the rule, documented or a named
+   choice, each error, and the code it reuses. It must state:
+   - `HLOOKUP`: the code shared with `VLOOKUP` and that
+     `VLOOKUP`'s tests do not change;
+   - `LOOKUP`: the vector form with vectors of unequal length
+     or direction, the array form's choice of row or column,
+     and a lookup value below the first;
+   - `ADDRESS`: each kind of reference, the R1C1 form, a row
+     or column out of range, and the quoting of a sheet name;
+   - `HYPERLINK`: what it gives for each argument count;
+   - `INDIRECT`: each form of text read and by which code; the
+     second argument; a text that names a defined name; what
+     it gives as a value and as an area inside another call;
+     each refusal and its class;
+   - each place `OFFSET`'s treatment is used in the graph and
+     the recalculation, by file and line, and how `INDIRECT`
+     joins it; a cycle through `INDIRECT`;
+   - each place `INDIRECT` is named today, the survey tool
+     included, and what changes;
+   - how many of the 39 call `INDIRECT`, from the record, and
+     the dry run's rule for changed counts, as ruling D 5 has
+     it for `NOW`;
+   - the cost: no text makes the reader walk more than its
+     length.
