@@ -908,3 +908,40 @@ fn a_formula_of_specs_0068_p1_is_fed_by_the_cell_it_reads() {
     assert!(report.kept.is_empty());
     assert_untouched(&input, &output, &[SHEET], &[]);
 }
+
+#[test]
+fn a_formula_calling_now_is_fed_by_every_edit() {
+    // specs/0069 ruling D 1: NOW leaves the kept list and joins TODAY's.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"B5\"><f>INT(NOW())-TODAY()</f><v>1</v></c>\
+         <c r=\"C5\"><f>HOUR(NOW())</f><v>1</v></c>\
+         </row>",
+        false,
+    );
+    let now = DateTime {
+        year: 2026,
+        month: 12,
+        day: 13,
+        hour: 9,
+        minute: 30,
+        second: 0,
+        millisecond: 0,
+    };
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], Some(now));
+    let w = written(&report);
+    assert_eq!(w["B5"], Written::Number(0.0));
+    assert_eq!(w["C5"], Written::Number(9.0));
+    assert!(report.kept.is_empty());
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+    // With no date and time, NOW is refused.
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("B5".to_string(), Class::Refused(Refused::TodayNotGiven)),
+            ("C5".to_string(), Class::Refused(Refused::TodayNotGiven)),
+        ])
+    );
+    assert!(!READS_OUTSIDE.contains(&"NOW") && RECALCULATED.contains(&"NOW"));
+}

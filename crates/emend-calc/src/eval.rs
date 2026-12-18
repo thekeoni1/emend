@@ -239,6 +239,14 @@ pub trait Cells {
         None
     }
 
+    /// The caller's date and time as a serial in the workbook's date
+    /// system, whole, to the millisecond, which `NOW` gives (`specs/0069`
+    /// ruling D 1). `None`, the default, when it is not given: then a call
+    /// of `NOW` is refused as [`Class::TodayNotGiven`].
+    fn now(&self) -> Option<f64> {
+        None
+    }
+
     /// The text of a defined name, as the workbook stores it with no
     /// leading `=` (`specs/0065` ruling D 2): asked by the name as written
     /// (`name`, its qualifier not included) and the sheet its qualifier
@@ -338,7 +346,8 @@ pub enum Class {
     /// reference is not refused: its area leaves the text whole.
     NameArea,
     /// A call of `TODAY` when the caller gives no date ([`Cells::today`];
-    /// `specs/0064` decision 2).
+    /// `specs/0064` decision 2), or of `NOW` when it gives no date and
+    /// time ([`Cells::now`]; `specs/0069` ruling D 1).
     TodayNotGiven,
     /// A text outside the forms [`dates::text_to_date`] reads that Excel
     /// may read as a date or a time: one whose order of day, month and

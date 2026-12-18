@@ -28,6 +28,7 @@ pub(crate) struct Grid {
     pub(crate) epoch: Option<Epoch>,
     /// Today's serial, when given.
     pub(crate) today: Option<f64>,
+    pub(crate) now: Option<f64>,
     /// Defined names by (sheet name, "" for the workbook's; name in upper
     /// case) to their text. Besides these, the name `Bad` always gives
     /// `1+`, a text the parser refuses.
@@ -118,6 +119,10 @@ impl Cells for Grid {
 
     fn today(&self) -> Option<f64> {
         self.today
+    }
+
+    fn now(&self) -> Option<f64> {
+        self.now
     }
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {

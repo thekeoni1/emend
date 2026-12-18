@@ -17,12 +17,13 @@
 //! edge shows what they read, these are fed by every edit, with what they
 //! feed:
 //!
-//! - a formula that calls `OFFSET` or `TODAY`, or that holds the range
-//!   operator between two operands not both written references;
+//! - a formula that calls `OFFSET`, `TODAY` or `NOW` (`specs/0069` ruling
+//!   D 1), or that holds the range operator between two operands not both
+//!   written references;
 //! - a kept formula whose text does not parse;
 //! - a kept formula calling a function that reads outside its arguments or
-//!   is volatile in Excel: `INDIRECT`, `NOW`, `RAND`, `RANDBETWEEN`,
-//!   `RANDARRAY`, `CELL`, `INFO`.
+//!   is volatile in Excel: `INDIRECT`, `RAND`, `RANDBETWEEN`, `RANDARRAY`,
+//!   `CELL`, `INFO`.
 //!
 //! These tests read the formula's text and the text of every name it
 //! reads, at any depth, each name once (ruling O 3): a formula is also fed
@@ -239,9 +240,8 @@ impl From<emend::Error> for Error {
 
 /// The functions whose call in a kept formula makes it fed by every edit
 /// (ruling M 5).
-const READS_OUTSIDE: [&str; 7] = [
+const READS_OUTSIDE: [&str; 6] = [
     "INDIRECT",
-    "NOW",
     "RAND",
     "RANDBETWEEN",
     "RANDARRAY",
@@ -251,11 +251,13 @@ const READS_OUTSIDE: [&str; 7] = [
 
 /// The functions whose call in any formula makes it fed by every edit
 /// (ruling M 5).
-const RECALCULATED: [&str; 2] = ["OFFSET", "TODAY"];
+const RECALCULATED: [&str; 3] = ["OFFSET", "TODAY", "NOW"];
 
 /// Reads `package`, records `edits` and the values of the formulas they
-/// feed, and reports what it wrote and kept. `today` is the caller's date,
-/// which `TODAY` takes; with none a formula fed that calls it is refused.
+/// feed, and reports what it wrote and kept. `today` is the caller's date
+/// and time: `NOW` takes it whole, to the millisecond, and `TODAY` its date
+/// alone (`specs/0069` ruling D 1); with none a formula fed that calls
+/// either is refused.
 ///
 /// The edits and the values are recorded, not written: the caller writes
 /// the package with `Package::write_to`, which is where emend refuses an
@@ -282,8 +284,12 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
     filled_cap: u64,
 ) -> Result<Report, Error> {
     let mut book = Book::read(package, filled_cap)?;
-    // `TODAY` is the date alone.
-    let today = today.and_then(|d| d.serial(book.epoch)).map(f64::floor);
+    // `NOW` is the date and time whole, to the millisecond; `TODAY` is
+    // its date alone (`specs/0069` ruling D 1).
+    let now = today
+        .and_then(|d| d.serial(book.epoch))
+        .map(|s| (s * 86_400_000.0).round() / 86_400_000.0);
+    let today = now.map(f64::floor);
 
     // The edits, the last for a cell winning, applied to the book.
     let mut last: HashMap<(usize, u32, u32), &Edit> = HashMap::new();
@@ -525,6 +531,7 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
         filled: &filled,
         unreadable: &unreadable,
         today,
+        now,
         states,
     };
     graph::run(&graph, &mut run);
@@ -921,6 +928,7 @@ struct Run<'a> {
     /// The sheets whose formulas are stale (ruling O 4).
     unreadable: &'a HashSet<usize>,
     today: Option<f64>,
+    now: Option<f64>,
     states: Vec<State>,
 }
 
@@ -969,6 +977,7 @@ impl graph::Evaluate for Run<'_> {
                 own: sheet,
                 at: (row, column),
                 today: self.today,
+                now: self.now,
                 refused: None,
             },
             run: &*self,
@@ -1062,6 +1071,10 @@ impl Cells for Evaluated<'_, '_> {
 
     fn today(&self) -> Option<f64> {
         self.inner.today()
+    }
+
+    fn now(&self) -> Option<f64> {
+        self.inner.now()
     }
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {

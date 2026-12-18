@@ -675,3 +675,331 @@ fn a_day_and_a_month_name_with_no_today_are_refused() {
         "1"
     );
 }
+
+// specs/0069 P2: the eleven of date and time and planning's ruling D.
+
+const D0: &str = "#DIV/0!";
+
+/// A grid whose caller gives `now` and, floored, `today`.
+fn at_now(now: f64) -> Grid {
+    Grid {
+        today: Some(now.floor()),
+        now: Some(now),
+        ..Grid::default()
+    }
+}
+
+#[test]
+fn now_is_the_callers_date_and_time_and_today_its_date() {
+    let v = |text: &str| show(&eval_in(&mut at_now(46369.395833333336), text).unwrap());
+    assert_eq!(v("NOW()=46369.395833333336"), "TRUE");
+    assert_eq!(v("INT(NOW())-TODAY()"), "0");
+    assert_eq!(v("NOW()>=TODAY()"), "TRUE");
+    assert_eq!(v("NOW()-TODAY()<1"), "TRUE");
+    assert_eq!(v("HOUR(NOW())"), "9");
+    assert_eq!(v("MINUTE(NOW())"), "30");
+    // Not given: refused under TODAY's class (ruling D 1).
+    assert_eq!(d("NOW()"), "refused today_not_given");
+    assert_eq!(d("1+NOW()"), "refused today_not_given");
+    let mut today_alone = Grid {
+        today: Some(46369.0),
+        ..Grid::default()
+    };
+    assert_eq!(
+        eval_in(&mut today_alone, "NOW()").unwrap_err().class,
+        Class::TodayNotGiven
+    );
+    assert_eq!(d("NOW(1)"), "refused argument_count");
+}
+
+#[test]
+fn hour_minute_and_second_round_to_the_nearest_second() {
+    assert_eq!(d("HOUR(0.5)"), "12");
+    assert_eq!(d("MINUTE(0.5)"), "0");
+    assert_eq!(d("HOUR(43831.75)"), "18");
+    assert_eq!(d("MINUTE(15/1440)"), "15");
+    assert_eq!(d("SECOND(1/86400)"), "1");
+    // Half a second up, less down (choice 1).
+    assert_eq!(d("SECOND(0.5/86400)"), "1");
+    assert_eq!(d("SECOND(0.499/86400)"), "0");
+    // Under half a second below a whole day is the next day's 00:00:00.
+    assert_eq!(d("HOUR(1-0.4/86400)"), "0");
+    assert_eq!(d("SECOND(1-0.4/86400)"), "0");
+    assert_eq!(d("HOUR(1-0.6/86400)"), "23");
+    assert_eq!(d("MINUTE(1-0.6/86400)"), "59");
+    assert_eq!(d("SECOND(1-0.6/86400)"), "59");
+    assert_eq!(d("HOUR(2958465.99)"), "23");
+    assert_eq!(d("HOUR(-0.1)"), NUM);
+    assert_eq!(d("HOUR(2958466)"), NUM);
+    assert_eq!(d("MINUTE(1E308)"), NUM);
+    assert_eq!(d("SECOND(-1E308)"), NUM);
+    assert_eq!(d("HOUR(A6)"), "0");
+    assert_eq!(d("HOUR(A5)"), D0);
+    assert_eq!(d("HOUR(A2)"), V);
+    // A time text in a number argument stays refused (choice 2).
+    assert_eq!(d("HOUR(\"10:30\")"), "refused date_text_not_read");
+    assert_eq!(d4("HOUR(2957003.5)"), "12");
+    assert_eq!(d4("HOUR(2957004)"), NUM);
+}
+
+#[test]
+fn time_rolls_over_and_stops_at_32767() {
+    assert_eq!(d("TIME(12,0,0)"), "0.5");
+    assert_eq!(d("TIME(0,0,0)"), "0");
+    assert_eq!(d("TIME(24,0,0)"), "0");
+    assert_eq!(d("TIME(25,0,0)=TIME(1,0,0)"), "TRUE");
+    assert_eq!(d("TIME(0,90,0)=TIME(1,30,0)"), "TRUE");
+    assert_eq!(d("TIME(1.9,0,0)=TIME(1,0,0)"), "TRUE");
+    assert_eq!(d("TIME(32767,0,0)=TIME(7,0,0)"), "TRUE");
+    assert_eq!(d("TIME(0,0,32767)=TIME(9,6,7)"), "TRUE");
+    assert_eq!(d("TIME(32768,0,0)"), NUM);
+    assert_eq!(d("TIME(0,32768,0)"), NUM);
+    assert_eq!(d("TIME(0,0,32768)"), NUM);
+    // Negative parts with a total not below 0 (choice 3).
+    assert_eq!(d("TIME(1,-30,0)=TIME(0,30,0)"), "TRUE");
+    assert_eq!(d("TIME(0,-1,0)"), NUM);
+    assert_eq!(d("TIME(1E308,0,0)"), NUM);
+    assert_eq!(d("TIME(-1E308,0,0)"), NUM);
+    assert_eq!(d("TIME(0,1E308,0)"), NUM);
+    assert_eq!(d("TIME(0,-1E308,0)"), NUM);
+    assert_eq!(d("TIME(0,0,1E308)"), NUM);
+    assert_eq!(d("TIME(0,0,-1E308)"), NUM);
+    assert_eq!(d("TIME(#N/A,1/0,0)"), NA);
+    assert_eq!(d("TIME(1,2)"), "refused argument_count");
+}
+
+#[test]
+fn timevalue_reads_the_forms_that_mean_one_time() {
+    assert_eq!(d("TIMEVALUE(\"12:00\")"), "0.5");
+    assert_eq!(d("TIMEVALUE(\"12:00:00\")"), "0.5");
+    assert_eq!(d("TIMEVALUE(\" 6:00 PM \")"), "0.75");
+    assert_eq!(d("TIMEVALUE(\"6:00PM\")"), "0.75");
+    assert_eq!(d("TIMEVALUE(\"6:00 pm\")"), "0.75");
+    assert_eq!(d("TIMEVALUE(\"12:00 AM\")"), "0");
+    assert_eq!(d("TIMEVALUE(\"12:00 PM\")"), "0.5");
+    assert_eq!(d("TIMEVALUE(\"23:59:59\")=TIME(23,59,59)"), "TRUE");
+    // A date before the time is dropped.
+    assert_eq!(d("TIMEVALUE(\"2020-01-15 12:00\")"), "0.5");
+    assert_eq!(d("TIMEVALUE(\"15 January 2020 6:00 PM\")"), "0.75");
+    assert_eq!(d("TIMEVALUE(\"Jan 15, 2020 6:00:00 AM\")"), "0.25");
+    // Refused (choice 4).
+    for text in [
+        "24:00",
+        "12:00:00.5",
+        "13:00 PM",
+        "0:30 AM",
+        "6 PM",
+        "1/2/2020 12:00",
+        "12:5",
+    ] {
+        assert_eq!(
+            d(&format!("TIMEVALUE(\"{text}\")")),
+            "refused date_text_not_read",
+            "{text}"
+        );
+    }
+    assert_eq!(d("TIMEVALUE(\"12:60\")"), V);
+    assert_eq!(d("TIMEVALUE(\"12:00:60\")"), V);
+    assert_eq!(d("TIMEVALUE(\"2020-02-30 12:00\")"), V);
+    assert_eq!(d("TIMEVALUE(\"abc\")"), V);
+    assert_eq!(d("TIMEVALUE(0.5)"), V);
+    assert_eq!(d("TIMEVALUE(A6)"), V);
+    assert_eq!(d("TIMEVALUE(A5)"), D0);
+    assert_eq!(d4("TIMEVALUE(\"2020-01-15 18:00\")"), "0.75");
+    assert_eq!(d("TIMEVALUE()"), "refused argument_count");
+}
+
+#[test]
+fn days360_at_the_ends_of_february_in_both_methods() {
+    let us = |a: &str, b: &str| d(&format!("DAYS360(DATE({a}),DATE({b}))"));
+    let eu = |a: &str, b: &str| d(&format!("DAYS360(DATE({a}),DATE({b}),TRUE)"));
+    // An end on February's last day is unchanged (choice 5).
+    assert_eq!(us("2021,1,15", "2021,2,28"), "43");
+    assert_eq!(us("2021,2,28", "2021,3,31"), "30");
+    assert_eq!(us("2021,1,31", "2021,3,31"), "60");
+    assert_eq!(us("2021,1,15", "2021,3,31"), "76");
+    assert_eq!(us("2020,2,29", "2021,2,28"), "358");
+    assert_eq!(us("2020,2,28", "2020,3,1"), "3");
+    assert_eq!(us("2021,3,1", "2021,1,1"), "-60");
+    assert_eq!(eu("2021,1,31", "2021,3,31"), "60");
+    assert_eq!(eu("2021,1,15", "2021,3,31"), "75");
+    assert_eq!(eu("2021,2,28", "2021,3,31"), "32");
+    assert_eq!(d("DAYS360(DATE(2021,1,15),DATE(2021,3,31),1)"), "75");
+    assert_eq!(d("DAYS360(DATE(2021,1,15),DATE(2021,3,31),1E308)"), "75");
+    assert_eq!(d("DAYS360(DATE(2021,1,15),DATE(2021,3,31),-1E308)"), "75");
+    // 29 February 1900 is that February's last day.
+    assert_eq!(d("DAYS360(60,61)"), "1");
+    assert_eq!(d("DAYS360(59,61)"), "3");
+    assert_eq!(d("DAYS360(-1,1)"), NUM);
+    assert_eq!(d("DAYS360(1,1E308)"), NUM);
+    assert_eq!(d("DAYS360(-1E308,1)"), NUM);
+    assert_eq!(d("DAYS360(A5,#N/A)"), D0);
+    assert_eq!(d4("DAYS360(DATE(2021,1,15),DATE(2021,2,28))"), "43");
+    assert_eq!(d("DAYS360(1)"), "refused argument_count");
+    assert_eq!(d("DAYS360(1,2,3,4)"), "refused argument_count");
+}
+
+#[test]
+fn workday_counts_working_days_without_a_walk() {
+    // 43833 is Friday 3 January 2020; 43834 and 43835 the weekend.
+    assert_eq!(d("WORKDAY(43833,1)"), "43836");
+    assert_eq!(d("WORKDAY(43833,5)"), "43840");
+    assert_eq!(d("WORKDAY(43833,6)"), "43843");
+    assert_eq!(d("WORKDAY(43833,10)"), "43847");
+    assert_eq!(d("WORKDAY(43836,-1)"), "43833");
+    assert_eq!(d("WORKDAY(43833,1.9)"), "43836");
+    // 0 days, a weekend start, a negative count (choice 7).
+    assert_eq!(d("WORKDAY(43833,0)"), "43833");
+    assert_eq!(d("WORKDAY(43834,0)"), "43834");
+    assert_eq!(d("WORKDAY(43834,1)"), "43836");
+    assert_eq!(d("WORKDAY(43835,1)"), "43836");
+    assert_eq!(d("WORKDAY(43834,5)"), "43840");
+    assert_eq!(d("WORKDAY(43834,-1)"), "43833");
+    // Holidays: A3:A4 are Wednesday 1 and Friday 3 January 2020.
+    assert_eq!(d("WORKDAY(43833,1,43836)"), "43837");
+    assert_eq!(d("WORKDAY(43830,3,A3:A4)"), "43837");
+    assert_eq!(d("WORKDAY(43837,-3,A3:A4)"), "43830");
+    assert_eq!(d("WORKDAY(43831,1,A3:A4)"), "43832");
+    assert_eq!(d("WORKDAY(43833,1,43834)"), "43836");
+    assert_eq!(d("WORKDAY(43833,0,43833)"), "43833");
+    // A count of any size costs no walk (ruling D 4).
+    assert_eq!(d("WORKDAY(1,2000000)"), "2799999");
+    assert_eq!(d("WORKDAY(43833,1E308)"), NUM);
+    assert_eq!(d("WORKDAY(43833,-1E308)"), NUM);
+    assert_eq!(d("WORKDAY(1E308,1)"), NUM);
+    assert_eq!(d("WORKDAY(-1E308,1)"), NUM);
+    assert_eq!(d("WORKDAY(43833,1,1E308)"), NUM);
+    assert_eq!(d("WORKDAY(43833,1,-1E308)"), NUM);
+    assert_eq!(d("WORKDAY(2958465,1)"), NUM);
+    assert_eq!(d("WORKDAY(1,-1)"), NUM);
+    // A boolean is #VALUE! (choice 7).
+    assert_eq!(d("WORKDAY(TRUE,1)"), V);
+    assert_eq!(d("WORKDAY(43833,TRUE)"), V);
+    assert_eq!(d("WORKDAY(43833,1,TRUE)"), V);
+    assert_eq!(d("WORKDAY(A5,#N/A)"), D0);
+    assert_eq!(d("WORKDAY(43833,1,A1:A2)"), V);
+    assert_eq!(d4("WORKDAY(DATE(2020,1,3),1)"), d4("DATE(2020,1,6)"));
+    assert_eq!(d("WORKDAY(1)"), "refused argument_count");
+}
+
+#[test]
+fn weeknum_by_its_return_types_and_the_iso_week() {
+    let w = |date: &str, kind: &str| d(&format!("WEEKNUM(DATE({date}){kind})"));
+    assert_eq!(w("2020,1,1", ""), "1");
+    assert_eq!(w("2020,1,4", ""), "1");
+    assert_eq!(w("2020,1,5", ""), "2");
+    assert_eq!(w("2020,1,5", ",17"), "2");
+    assert_eq!(w("2020,1,5", ",2"), "1");
+    assert_eq!(w("2020,1,6", ",2"), "2");
+    assert_eq!(w("2020,1,6", ",11"), "2");
+    assert_eq!(w("2020,1,6", ",12"), "1");
+    assert_eq!(w("2020,1,7", ",12"), "2");
+    assert_eq!(w("2020,12,31", ""), "53");
+    assert_eq!(w("2020,1,5", ",1.9"), "2");
+    // ISO weeks across the year's ends.
+    assert_eq!(w("2020,1,1", ",21"), "1");
+    assert_eq!(w("2021,1,1", ",21"), "53");
+    assert_eq!(w("2019,12,30", ",21"), "1");
+    assert_eq!(w("2026,12,31", ",21"), "53");
+    assert_eq!(w("2027,1,3", ",21"), "53");
+    assert_eq!(w("2015,12,31", ",21"), "53");
+    for kind in ["0", "3", "10", "18", "20", "22", "1E308", "-1E308"] {
+        assert_eq!(w("2020,1,1", &format!(",{kind}")), NUM, "{kind}");
+    }
+    assert_eq!(d("WEEKNUM(-1)"), NUM);
+    assert_eq!(d("WEEKNUM(1E308)"), NUM);
+    assert_eq!(d("WEEKNUM(-1E308)"), NUM);
+    // Before 1 March 1900 the days follow the serial (choice 8).
+    assert_eq!(d("WEEKNUM(1)"), "1");
+    assert_eq!(d("WEEKNUM(0)"), "0");
+    assert_eq!(d("WEEKNUM(#N/A,A5)"), NA);
+    assert_eq!(d4("WEEKNUM(DATE(2020,1,5))"), "2");
+    assert_eq!(d("WEEKNUM()"), "refused argument_count");
+    assert_eq!(d("WEEKNUM(1,2,3)"), "refused argument_count");
+}
+
+#[test]
+fn yearfrac_by_its_five_bases() {
+    let y = |a: &str, b: &str, basis: &str| d(&format!("YEARFRAC(DATE({a}),DATE({b}){basis})"));
+    assert_eq!(y("2020,1,1", "2020,7,1", ""), "0.5");
+    assert_eq!(y("2020,7,1", "2020,1,1", ""), "0.5");
+    // Basis 0 with both days February's last (choice 9).
+    assert_eq!(y("2021,2,28", "2022,2,28", ",0"), "1");
+    // Basis 1 (choice 9).
+    assert_eq!(
+        d("YEARFRAC(DATE(2020,1,1),DATE(2020,7,1),1)=182/366"),
+        "TRUE"
+    );
+    assert_eq!(
+        d("YEARFRAC(DATE(2021,1,1),DATE(2021,7,1),1)=181/365"),
+        "TRUE"
+    );
+    assert_eq!(y("2019,6,1", "2020,6,1", ",1"), "1");
+    assert_eq!(
+        d("YEARFRAC(DATE(2019,1,1),DATE(2021,1,2),1)=732/(1096/3)"),
+        "TRUE"
+    );
+    assert_eq!(
+        d("YEARFRAC(DATE(2020,1,1),DATE(2020,7,1),2)=182/360"),
+        "TRUE"
+    );
+    assert_eq!(
+        d("YEARFRAC(DATE(2020,1,1),DATE(2020,7,1),3)=182/365"),
+        "TRUE"
+    );
+    assert_eq!(
+        d("YEARFRAC(DATE(2021,1,31),DATE(2021,3,31),4)=60/360"),
+        "TRUE"
+    );
+    assert_eq!(
+        d("YEARFRAC(DATE(2021,1,31),DATE(2021,3,31),4.9)=60/360"),
+        "TRUE"
+    );
+    for basis in ["-1", "5", "1E308", "-1E308"] {
+        assert_eq!(
+            y("2020,1,1", "2020,7,1", &format!(",{basis}")),
+            NUM,
+            "{basis}"
+        );
+    }
+    // A serial out of range is #NUM! (ruling D 3).
+    assert_eq!(d("YEARFRAC(-1,1)"), NUM);
+    assert_eq!(d("YEARFRAC(1,1E308)"), NUM);
+    assert_eq!(d("YEARFRAC(-1E308,1)"), NUM);
+    assert_eq!(d("YEARFRAC(1,A5)"), D0);
+    assert_eq!(d4("YEARFRAC(DATE(2020,1,1),DATE(2020,7,1))"), "0.5");
+    assert_eq!(d("YEARFRAC(1)"), "refused argument_count");
+}
+
+#[test]
+fn datedif_by_its_six_units() {
+    let u = |unit: &str| {
+        d(&format!(
+            "DATEDIF(DATE(2020,1,15),DATE(2021,3,10),\"{unit}\")"
+        ))
+    };
+    assert_eq!(u("Y"), "1");
+    assert_eq!(u("M"), "13");
+    assert_eq!(u("D"), "420");
+    assert_eq!(u("YM"), "1");
+    assert_eq!(u("MD"), "23");
+    assert_eq!(u("YD"), "54");
+    assert_eq!(u("y"), "1");
+    assert_eq!(u("md"), "23");
+    assert_eq!(u("X"), NUM);
+    assert_eq!(u(""), NUM);
+    // MD may be negative; YD's 29 February (choice 10).
+    assert_eq!(d("DATEDIF(DATE(2021,1,31),DATE(2021,3,1),\"MD\")"), "-2");
+    assert_eq!(d("DATEDIF(DATE(2020,2,29),DATE(2021,3,1),\"YD\")"), "0");
+    assert_eq!(d("DATEDIF(DATE(2021,1,31),DATE(2021,2,28),\"M\")"), "0");
+    assert_eq!(d("DATEDIF(DATE(2021,3,10),DATE(2020,1,15),\"D\")"), NUM);
+    assert_eq!(d("DATEDIF(1,1E308,\"D\")"), NUM);
+    assert_eq!(d("DATEDIF(-1E308,1,\"D\")"), NUM);
+    assert_eq!(d("DATEDIF(1E308,1,\"D\")"), NUM);
+    assert_eq!(d("DATEDIF(1,-1E308,\"D\")"), NUM);
+    assert_eq!(d("DATEDIF(1,2958465,\"D\")"), "2958464");
+    assert_eq!(d("DATEDIF(A5,1,\"D\")"), D0);
+    assert_eq!(d("DATEDIF(1,2,#N/A)"), NA);
+    assert_eq!(d4("DATEDIF(DATE(2020,1,15),DATE(2021,3,10),\"M\")"), "13");
+    assert_eq!(d("DATEDIF(1,2)"), "refused argument_count");
+}

@@ -1,7 +1,10 @@
 //! The ten date functions (`specs/0064-calc-functions-second-set.md`,
 //! "Dates (P1)", and planning's ruling A): `DATE`, `DAY`, `MONTH`, `YEAR`,
 //! `WEEKDAY`, `EDATE`, `EOMONTH`, `NETWORKDAYS`, `TODAY` and `DATEVALUE`;
-//! and the one reader of a text as a date, [`text_to_date`].
+//! the one reader of a text as a date, [`text_to_date`]; and the eleven of
+//! `specs/0069-calc-functions-fourth-set.md`, "Date and time (P2)", and
+//! its ruling D: `NOW`, `HOUR`, `MINUTE`, `SECOND`, `TIME`, `TIMEVALUE`,
+//! `DAYS360`, `WORKDAY`, `WEEKNUM`, `YEARFRAC` and `DATEDIF`.
 //!
 //! A date is a serial number in the workbook's date system, which the
 //! caller gives ([`Cells::date_system`], the 1900 system by default). The
@@ -62,6 +65,71 @@
 //!   value that is not a text is `#VALUE!`; a text the reader does not read
 //!   but Excel may read as a date is refused as [`Class::DateTextNotRead`]
 //!   (decision 3, planning's ruling C).
+//!
+//! # The eleven of `specs/0069`
+//!
+//! The rules Microsoft documents:
+//!
+//! - `NOW()`: the date and time the caller gives ([`Cells::now`]), whole;
+//!   with none the formula is refused as [`Class::TodayNotGiven`], as
+//!   `TODAY` is (ruling D 1).
+//! - `HOUR`, `MINUTE`, `SECOND(serial)`: the part of the serial's time of
+//!   day; a serial below 0 or past the last day is `#NUM!`.
+//! - `TIME(hour, minute, second)`: each truncated and at most 32767, the
+//!   total taken modulo a day, so the result is below 1.
+//! - `TIMEVALUE(text)`: the fraction of a day a time text names, any date
+//!   in it dropped; a value that is not a text is `#VALUE!`.
+//! - `DAYS360(start, end, method)`: the days on a year of twelve 30-day
+//!   months, by the U.S. method (the default) or the European (`method`
+//!   not 0); a 31st is the 30th in the European.
+//! - `WORKDAY(start, days, holidays)`: the date `days` working days on,
+//!   back when negative, the holidays read as `NETWORKDAYS` reads them; a
+//!   result out of range is `#NUM!`.
+//! - `WEEKNUM(serial, type)`: types 1, 2 and 11 to 17 count from the week
+//!   holding 1 January, beginning Sunday, Monday, or Monday to Sunday; 21
+//!   is the ISO week. Another type, or a serial out of range, is `#NUM!`.
+//! - `YEARFRAC(start, end, basis)`: the fraction of a year by bases 0 (U.S.
+//!   30/360), 1 (actual/actual), 2 (actual/360), 3 (actual/365) and 4
+//!   (European 30/360); a basis outside 0 to 4 is `#NUM!`.
+//! - `DATEDIF(start, end, unit)`: whole years `Y`, months `M`, days `D`,
+//!   and `MD`, `YM`, `YD` ignoring the larger units; a start after the end
+//!   is `#NUM!`.
+//!
+//! The named choices of ruling D, each stated by a test and given a tagged
+//! case in P4:
+//!
+//! 1. `HOUR`, `MINUTE` and `SECOND` take the serial to the millisecond,
+//!    then to the nearest second, half up; under half a second below a
+//!    whole day reads as 00:00:00.
+//! 2. A time text in a number argument stays refused as
+//!    [`Class::DateTextNotRead`].
+//! 3. `TIME` takes negative parts whose total is not below 0; a total
+//!    below 0 is `#NUM!`.
+//! 4. `TIMEVALUE` reads `h:mm` and `h:mm:ss` with the hour 0 to 23, or
+//!    with `AM` or `PM` (with or without a space) and the hour 1 to 12,
+//!    alone or after a date in one of [`text_to_date`]'s forms with a year.
+//!    An hour from 24, a fraction of a second, and any other text that may
+//!    be a time are refused as [`Class::DateTextNotRead`]; a minute or a
+//!    second from 60 is `#VALUE!`.
+//! 5. `DAYS360`'s U.S. method leaves an end on February's last day as it
+//!    is; a start on its month's last day is the 30th.
+//! 6. A serial out of range is `#NUM!` in each of the eleven, `YEARFRAC`
+//!    included (ruling D 3).
+//! 7. `WORKDAY` with 0 days gives the start itself; from a weekend, 1 day
+//!    is the next working day; a boolean argument is `#VALUE!`. Whole
+//!    weeks are jumped, so a count of any size costs no walk (ruling D 4).
+//! 8. `WEEKNUM` before 1 March 1900 follows the serial's days, as
+//!    `WEEKDAY` does, so serial 0 is week 0.
+//! 9. `YEARFRAC` takes its days in order, so it is never negative. Basis 0
+//!    makes an end on February's last day the 30th when the start is also
+//!    February's last day. Basis 1's year is 366 days within one year when
+//!    the span holds a 29 February or both days are in one leap year,
+//!    else 365; over more years, the average length of the years spanned.
+//! 10. `DATEDIF`'s `MD` takes the month before the end's when the end's
+//!     day is below the start's, and may be negative; `YD` moves 29
+//!     February to 1 March in a year without one; the unit is read case
+//!     ignored, and an unknown unit is `#NUM!`.
+//! 11. `NOW` without a date and time is refused.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -444,17 +512,25 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     cells: &mut C,
 ) -> Result<Value, Refusal> {
     let epoch = cells.date_system();
-    if f == Function::Today {
-        return match cells.today() {
+    if f == Function::Today || f == Function::Now {
+        let given = if f == Function::Now {
+            cells.now()
+        } else {
+            cells.today()
+        };
+        return match given {
             Some(t) => Ok(Value::number(t)),
             None => Err(refuse(Class::TodayNotGiven, at)),
         };
     }
     let mut args = args.into_iter();
-    if f == Function::NetworkDays {
+    if f == Function::NetworkDays || f == Function::WorkDay {
         let start = scalar(args.next().unwrap_or(Item::Missing), cells)?;
         let end = scalar(args.next().unwrap_or(Item::Missing), cells)?;
         let holidays = args.next();
+        if f == Function::WorkDay {
+            return work_day(&start, &end, holidays, epoch, at, cells);
+        }
         return network_days(&start, &end, holidays, epoch, at, cells);
     }
     let mut values = Vec::new();
@@ -473,6 +549,31 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             },
             _ => Value::Error(ErrorValue::Value),
         });
+    }
+    if f == Function::TimeValue {
+        return Ok(match arg(0) {
+            Value::Error(e) => Value::Error(e),
+            Value::Text(t) => match time_value(&t, epoch) {
+                TimeText::Fraction(x) => Value::Number(x),
+                TimeText::NotRead => return Err(refuse(Class::DateTextNotRead, at)),
+                TimeText::NotATime => Value::Error(ErrorValue::Value),
+            },
+            _ => Value::Error(ErrorValue::Value),
+        });
+    }
+    if f == Function::DateDif {
+        if let Some(e) = values.iter().find_map(|v| match v {
+            Value::Error(e) => Some(*e),
+            _ => None,
+        }) {
+            return Ok(Value::Error(e));
+        }
+        let (start, end) = match (number(&arg(0), at, cells)?, number(&arg(1), at, cells)?) {
+            (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
+            (Ok(s), Ok(e)) => (s, e),
+        };
+        let unit = arg(2).to_text().unwrap_or_default().to_ascii_uppercase();
+        return Ok(date_dif(start, end, &unit, epoch));
     }
     let mut numbers = Vec::new();
     for v in &values {
@@ -507,7 +608,457 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::EDate | Function::EoMonth => {
             months_on(f, n(0).unwrap_or(0.0), n(1).unwrap_or(0.0), epoch)
         }
+        Function::Hour | Function::Minute | Function::Second => {
+            match seconds_of_day(n(0).unwrap_or(0.0), epoch) {
+                Some(sec) => Value::Number(match f {
+                    Function::Hour => sec / 3600,
+                    Function::Minute => sec % 3600 / 60,
+                    _ => sec % 60,
+                } as f64),
+                None => Value::Error(ErrorValue::Num),
+            }
+        }
+        Function::Time => time(
+            n(0).unwrap_or(0.0),
+            n(1).unwrap_or(0.0),
+            n(2).unwrap_or(0.0),
+        ),
+        Function::Days360 => {
+            match (
+                whole_day(n(0).unwrap_or(0.0), epoch),
+                whole_day(n(1).unwrap_or(0.0), epoch),
+            ) {
+                (Some(s), Some(e)) => days360(s, e, n(2).is_some_and(|m| m != 0.0), false, epoch)
+                    .map_or(Value::Error(ErrorValue::Num), Value::Number),
+                _ => Value::Error(ErrorValue::Num),
+            }
+        }
+        Function::WeekNum => week_num(n(0).unwrap_or(0.0), n(1).unwrap_or(1.0), epoch),
+        Function::YearFrac => year_frac(
+            n(0).unwrap_or(0.0),
+            n(1).unwrap_or(0.0),
+            n(2).unwrap_or(0.0),
+            epoch,
+        ),
         _ => Value::Error(ErrorValue::Value),
+    })
+}
+
+/// The seconds into its day of a serial, taken to the millisecond and then
+/// to the nearest second, half up; a serial under half a second below a
+/// whole day reads as that day's end, 0 (`specs/0069` choice 1). `None`
+/// below 0 or past the last day.
+fn seconds_of_day(serial: f64, epoch: Epoch) -> Option<i64> {
+    whole_day(serial, epoch)?;
+    // Within the range, so at most about 2.6E14: exact in an i64.
+    let ms = (serial * DAY_MS).round() as i64;
+    let in_day = ms.rem_euclid(DAY_MS as i64);
+    Some(((in_day + 500) / 1000) % 86_400)
+}
+
+/// `TIME(hour, minute, second)`: each truncated, each at most 32767; the
+/// total taken modulo a day; a total below 0 is `#NUM!`.
+fn time(hour: f64, minute: f64, second: f64) -> Value {
+    let (h, m, s) = (hour.trunc(), minute.trunc(), second.trunc());
+    if h > 32767.0 || m > 32767.0 || s > 32767.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    let total = h * 3600.0 + m * 60.0 + s;
+    if total < 0.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    // At most about 1.2E8 seconds: exact.
+    Value::Number((total as i64 % 86_400) as f64 / 86_400.0)
+}
+
+/// What a text read as a time gives ([`time_value`]).
+enum TimeText {
+    /// The fraction of a day.
+    Fraction(f64),
+    /// A text outside the forms read that may be a time or a date:
+    /// refused, [`Class::DateTextNotRead`].
+    NotRead,
+    /// Not a time: `#VALUE!`.
+    NotATime,
+}
+
+/// A time alone: `h:mm` or `h:mm:ss`, the hour of one or two digits, the
+/// minute and second of two, then `AM` or `PM` (case ignored, with or
+/// without one space) or nothing. `None` for a text of no such shape;
+/// `Some(Err(true))` for an hour this reader refuses (24 or more, or
+/// outside 1 to 12 with `AM` or `PM`), `Some(Err(false))` for a minute or
+/// second from 60 up.
+fn time_alone(text: &str) -> Option<Result<i64, bool>> {
+    let lower = text.to_ascii_lowercase();
+    let (clock, half) = if let Some(c) = lower.strip_suffix("am") {
+        (c.strip_suffix(' ').unwrap_or(c), Some(false))
+    } else if let Some(c) = lower.strip_suffix("pm") {
+        (c.strip_suffix(' ').unwrap_or(c), Some(true))
+    } else {
+        (lower.as_str(), None)
+    };
+    let parts: Vec<&str> = clock.split(':').collect();
+    let digits_of = |w: &str, lo: usize, hi: usize| {
+        (w.len() >= lo && w.len() <= hi && w.bytes().all(|b| b.is_ascii_digit()))
+            .then(|| w.parse::<i64>().ok())
+            .flatten()
+    };
+    let (h, m, s) = match parts[..] {
+        [h, m] => (digits_of(h, 1, 2)?, digits_of(m, 2, 2)?, 0),
+        [h, m, s] => (
+            digits_of(h, 1, 2)?,
+            digits_of(m, 2, 2)?,
+            digits_of(s, 2, 2)?,
+        ),
+        _ => return None,
+    };
+    let hour = match half {
+        None if h < 24 => h,
+        Some(pm) if (1..=12).contains(&h) => h % 12 + if pm { 12 } else { 0 },
+        _ => return Some(Err(true)),
+    };
+    if m >= 60 || s >= 60 {
+        return Some(Err(false));
+    }
+    Some(Ok(hour * 3600 + m * 60 + s))
+}
+
+/// `TIMEVALUE`'s text (`specs/0069` choice 4): a time alone, or a date in
+/// one of [`text_to_date`]'s forms with a year, a space and a time alone;
+/// the date is dropped. Any other text is refused when it may be a date or
+/// a time ([`may_be_a_date`]), else not a time.
+fn time_value(text: &str, epoch: Epoch) -> TimeText {
+    let text = text.trim_matches(' ');
+    let of = |got: Result<i64, bool>| match got {
+        Ok(sec) => TimeText::Fraction(sec as f64 / 86_400.0),
+        Err(true) => TimeText::NotRead,
+        Err(false) => TimeText::NotATime,
+    };
+    if let Some(got) = time_alone(text) {
+        return of(got);
+    }
+    // The time is the last word, or the last two when the last is AM or PM.
+    let words: Vec<(usize, &str)> = text.match_indices(' ').collect();
+    for &(i, _) in words.iter().rev().take(2) {
+        let (date, clock) = (text[..i].trim_end_matches(' '), &text[i + 1..]);
+        if let Some(got) = time_alone(clock)
+            && let Some((y, m, d)) = read_form(date)
+        {
+            return match day_of(y, m, d, epoch) {
+                DateText::Serial(_) => of(got),
+                _ => TimeText::NotATime,
+            };
+        }
+    }
+    if may_be_a_date(text) {
+        TimeText::NotRead
+    } else {
+        TimeText::NotATime
+    }
+}
+
+/// Whether a whole day is the last of February in its year (29 February
+/// 1900 in the 1900 system).
+fn last_of_february(y: i64, m: u32, d: u32, epoch: Epoch) -> bool {
+    m == 2 && month_days(y, 2, epoch).is_some_and(|n| i64::from(d) == n)
+}
+
+/// `DAYS360`'s count between two whole days: the European method, or the
+/// U.S. one, where a start on its month's last day is the 30th and an end
+/// on the 31st is the 30th when the start is; an end on February's last
+/// day is not changed (`specs/0069` choice 5) unless `both_february` and
+/// the start is also February's last day (`YEARFRAC` basis 0, choice 9).
+fn days360(start: i64, end: i64, european: bool, both_february: bool, epoch: Epoch) -> Option<f64> {
+    let (y1, m1, d1) = civil(start, epoch)?;
+    let (y2, m2, d2) = civil(end, epoch)?;
+    let (mut a, mut b) = (i64::from(d1), i64::from(d2));
+    if european {
+        a = a.min(30);
+        b = b.min(30);
+    } else {
+        let start_february = last_of_february(y1, m1, d1, epoch);
+        if start_february || a == 31 {
+            a = 30;
+        }
+        if both_february && start_february && last_of_february(y2, m2, d2, epoch) {
+            b = 30;
+        }
+        if b == 31 && a >= 30 {
+            b = 30;
+        }
+    }
+    Some(((y2 - y1) * 360 + (i64::from(m2) - i64::from(m1)) * 30 + (b - a)) as f64)
+}
+
+/// `WEEKNUM(serial, type)`: types 1, 2 and 11 to 17 count weeks from the
+/// one holding 1 January; 21 is the ISO week.
+fn week_num(serial: f64, kind: f64, epoch: Epoch) -> Value {
+    let kind = kind.trunc();
+    let begins = match kind {
+        1.0 | 17.0 => 0,
+        2.0 | 11.0 => 1,
+        12.0..=16.0 => kind as i64 - 10,
+        21.0 => -1,
+        _ => return Value::Error(ErrorValue::Num),
+    };
+    let Some(day) = whole_day(serial, epoch) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    let Some((year, _, _)) = civil(day, epoch) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    let Some(jan1) = first_of_month(year, 1, epoch) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    if begins >= 0 {
+        let offset = (day_of_week(jan1, epoch) - begins).rem_euclid(7);
+        return Value::Number(((day - jan1 + offset).div_euclid(7) + 1) as f64);
+    }
+    // ISO: the week's Thursday names its year; week 1 holds that year's
+    // first Thursday.
+    let thursday = day - (day_of_week(day, epoch) + 6).rem_euclid(7) + 3;
+    for y in [year + 1, year, year - 1] {
+        if let Some(start) = year_start(y, epoch)
+            && thursday >= start
+        {
+            return Value::Number(((thursday - start) / 7 + 1) as f64);
+        }
+    }
+    Value::Error(ErrorValue::Num)
+}
+
+/// The serial of 1 January of `year`, the year 10000 included.
+fn year_start(year: i64, epoch: Epoch) -> Option<i64> {
+    if year == 10000 {
+        Some(first_of_month(9999, 12, epoch)? + 31)
+    } else {
+        first_of_month(year, 1, epoch)
+    }
+}
+
+/// `YEARFRAC(start, end, basis)`: never negative; a serial out of range is
+/// `#NUM!` (`specs/0069` ruling D 3).
+fn year_frac(start: f64, end: f64, basis: f64, epoch: Epoch) -> Value {
+    let basis = basis.trunc();
+    if !(0.0..=4.0).contains(&basis) {
+        return Value::Error(ErrorValue::Num);
+    }
+    let (Some(a), Some(b)) = (whole_day(start, epoch), whole_day(end, epoch)) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    let (s, e) = (a.min(b), a.max(b));
+    let actual = (e - s) as f64;
+    let got = match basis as i64 {
+        0 => days360(s, e, false, true, epoch).map(|d| d / 360.0),
+        1 => actual_actual(s, e, epoch).map(|year| actual / year),
+        2 => Some(actual / 360.0),
+        3 => Some(actual / 365.0),
+        _ => days360(s, e, true, false, epoch).map(|d| d / 360.0),
+    };
+    got.map_or(Value::Error(ErrorValue::Num), Value::Number)
+}
+
+/// Basis 1's year length (`specs/0069` choice 9): within one year, 366
+/// when the span holds a 29 February or both days are in one leap year,
+/// else 365; over more, the average length of the years spanned.
+fn actual_actual(s: i64, e: i64, epoch: Epoch) -> Option<f64> {
+    let (ys, ms, ds) = civil(s, epoch)?;
+    let (ye, me, de) = civil(e, epoch)?;
+    let leap = |y: i64| month_days(y, 2, epoch) == Some(29);
+    let within = ye == ys || (ye == ys + 1 && (me, de) <= (ms, ds));
+    if within {
+        let holds = |y: i64| {
+            leap(y)
+                && first_of_month(y, 3, epoch).is_some_and(|march| (s..=e).contains(&(march - 1)))
+        };
+        let long = if ye == ys {
+            leap(ys)
+        } else {
+            holds(ys) || holds(ye)
+        };
+        return Some(if long { 366.0 } else { 365.0 });
+    }
+    let days = year_start(ye + 1, epoch)? - year_start(ys, epoch)?;
+    Some(days as f64 / (ye - ys + 1) as f64)
+}
+
+/// `DATEDIF(start, end, unit)`.
+fn date_dif(start: f64, end: f64, unit: &str, epoch: Epoch) -> Value {
+    let (Some(s), Some(e)) = (whole_day(start, epoch), whole_day(end, epoch)) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    if s > e {
+        return Value::Error(ErrorValue::Num);
+    }
+    let (Some((ys, ms, ds)), Some((ye, me, de))) = (civil(s, epoch), civil(e, epoch)) else {
+        return Value::Error(ErrorValue::Num);
+    };
+    let months = (ye - ys) * 12 + i64::from(me) - i64::from(ms) - i64::from(de < ds);
+    let got = match unit {
+        "Y" => Some(months.div_euclid(12)),
+        "M" => Some(months),
+        "D" => Some(e - s),
+        "YM" => Some(months.rem_euclid(12)),
+        "MD" => {
+            // choice 10: the previous month's days when the end's day is
+            // below the start's; may be negative.
+            if de >= ds {
+                Some(i64::from(de) - i64::from(ds))
+            } else {
+                let (py, pm) = add_months(ye, i64::from(me), -1);
+                month_days(py, pm, epoch).map(|n| n - i64::from(ds) + i64::from(de))
+            }
+        }
+        "YD" => {
+            // The start moved to the end's year, or the year before; 29
+            // February becomes 1 March in a year without one (choice 10).
+            let moved = |y: i64| first_of_month(y, ms, epoch).map(|f| f + i64::from(ds) - 1);
+            match moved(ye) {
+                Some(m) if m <= e => Some(e - m),
+                _ => moved(ye - 1).map(|m| e - m),
+            }
+        }
+        _ => None,
+    };
+    got.map_or(Value::Error(ErrorValue::Num), |n| Value::Number(n as f64))
+}
+
+/// The holidays of `NETWORKDAYS` and `WORKDAY`, each a whole day: an area
+/// or one value (choice 6).
+fn holiday_days<C: Cells + ?Sized>(
+    holidays: Option<Item>,
+    epoch: Epoch,
+    at: usize,
+    cells: &mut C,
+) -> Result<Result<Vec<i64>, ErrorValue>, Refusal> {
+    let mut days: Vec<i64> = Vec::new();
+    let mut error = None;
+    let mut take = |v: Value, area: bool| -> bool {
+        let got = match v {
+            Value::Empty if area => return true,
+            Value::Error(e) => Err(e),
+            Value::Text(_) | Value::Boolean(_) if area => Err(ErrorValue::Value),
+            // One value, read as a number by the caller (below).
+            v => match v.to_number() {
+                Ok(n) => whole_day(n, epoch).ok_or(ErrorValue::Num),
+                Err(e) => Err(e),
+            },
+        };
+        match got {
+            Ok(d) => {
+                days.push(d);
+                true
+            }
+            Err(e) => {
+                error = Some(e);
+                false
+            }
+        }
+    };
+    match holidays {
+        None | Some(Item::Missing) => {}
+        Some(Item::Value(v)) => {
+            let v = match v {
+                Value::Boolean(_) => Value::Error(ErrorValue::Value),
+                v => match number(&v, at, cells)? {
+                    Ok(n) => Value::Number(n),
+                    Err(e) => Value::Error(e),
+                },
+            };
+            take(v, false);
+        }
+        Some(Item::Area(area, at)) => each(&area, at, cells, |v| take(v, true))?,
+    }
+    if let Some(e) = error {
+        return Ok(Err(e));
+    }
+    days.sort_unstable();
+    days.dedup();
+    Ok(Ok(days))
+}
+
+/// The whole day `count` (1 or more) working days from `day` in direction
+/// `dir`, the start not counted: whole weeks jumped, the rest walked (at
+/// most nine days).
+fn add_working(day: i64, count: i64, dir: i64, epoch: Epoch) -> i64 {
+    let weeks = (count - 1) / 5;
+    let mut cur = day + dir * 7 * weeks;
+    let mut left = count - 5 * weeks;
+    while left > 0 {
+        cur += dir;
+        if !matches!(day_of_week(cur, epoch), 0 | 6) {
+            left -= 1;
+        }
+    }
+    cur
+}
+
+/// `WORKDAY(start, days, holidays)` (`specs/0069` choice 7 and ruling
+/// D 4): never a walk a day at a time over `days`.
+fn work_day<C: Cells + ?Sized>(
+    start: &Value,
+    days: &Value,
+    holidays: Option<Item>,
+    epoch: Epoch,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    // A boolean is #VALUE!, as NETWORKDAYS gives (choice 7).
+    let read = |v: &Value, cells: &C| match v {
+        Value::Boolean(_) => Ok(Err(ErrorValue::Value)),
+        v => number(v, at, cells),
+    };
+    let (start, days) = match (read(start, cells)?, read(days, cells)?) {
+        (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
+        (Ok(s), Ok(d)) => (s, d.trunc()),
+    };
+    let Some(start) = whole_day(start, epoch) else {
+        return Ok(Value::Error(ErrorValue::Num));
+    };
+    let holidays = match holiday_days(holidays, epoch, at, cells)? {
+        Ok(h) => h,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    if days == 0.0 {
+        return Ok(Value::Number(start as f64));
+    }
+    let last = last(epoch);
+    // Each working day is a day at least: past the system by that alone.
+    if days.abs() > (last + 1) as f64 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let dir = if days > 0.0 { 1 } else { -1 };
+    // At most the system's days: exact.
+    let mut cur = add_working(start, days.abs() as i64, dir, epoch);
+    let working: Vec<i64> = holidays
+        .into_iter()
+        .filter(|&d| !matches!(day_of_week(d, epoch), 0 | 6))
+        .collect();
+    // The holidays past the start in the direction, nearest first; each one
+    // reached moves the result one working day on.
+    let mut ahead: Vec<i64> = working
+        .into_iter()
+        .filter(|&d| (d - start) * dir > 0)
+        .collect();
+    if dir < 0 {
+        ahead.reverse();
+    }
+    let mut next = 0;
+    loop {
+        let reached = ahead[next..]
+            .iter()
+            .take_while(|&&d| (cur - d) * dir >= 0)
+            .count();
+        if reached == 0 {
+            break;
+        }
+        next += reached;
+        cur = add_working(cur, reached as i64, dir, epoch);
+    }
+    Ok(if (0..=last).contains(&cur) {
+        Value::Number(cur as f64)
+    } else {
+        Value::Error(ErrorValue::Num)
     })
 }
 
@@ -603,44 +1154,10 @@ fn network_days<C: Cells + ?Sized>(
     let (Some(start), Some(end)) = (whole_day(start, epoch), whole_day(end, epoch)) else {
         return Ok(Value::Error(ErrorValue::Num));
     };
-    let mut days: Vec<i64> = Vec::new();
-    let mut error = None;
-    let mut take = |v: Value, area: bool| -> bool {
-        let got = match v {
-            Value::Empty if area => return true,
-            Value::Error(e) => Err(e),
-            Value::Text(_) | Value::Boolean(_) if area => Err(ErrorValue::Value),
-            // One value, read as a number by the caller (below).
-            v => match v.to_number() {
-                Ok(n) => whole_day(n, epoch).ok_or(ErrorValue::Num),
-                Err(e) => Err(e),
-            },
-        };
-        match got {
-            Ok(d) => {
-                days.push(d);
-                true
-            }
-            Err(e) => {
-                error = Some(e);
-                false
-            }
-        }
+    let days = match holiday_days(holidays, epoch, at, cells)? {
+        Ok(d) => d,
+        Err(e) => return Ok(Value::Error(e)),
     };
-    match holidays {
-        None | Some(Item::Missing) => {}
-        Some(Item::Value(v)) => {
-            let v = match read(&v, cells)? {
-                Ok(n) => Value::Number(n),
-                Err(e) => Value::Error(e),
-            };
-            take(v, false);
-        }
-        Some(Item::Area(area, at)) => each(&area, at, cells, |v| take(v, true))?,
-    }
-    if let Some(e) = error {
-        return Ok(Value::Error(e));
-    }
     let (low, high, sign) = if start <= end {
         (start, end, 1)
     } else {
@@ -652,8 +1169,6 @@ fn network_days<C: Cells + ?Sized>(
     for d in low + span / 7 * 7..=high {
         count += i64::from(working(d));
     }
-    days.sort_unstable();
-    days.dedup();
     count -= days
         .iter()
         .filter(|&&d| d >= low && d <= high && working(d))

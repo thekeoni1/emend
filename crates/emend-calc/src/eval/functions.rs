@@ -16,7 +16,8 @@
 //! `super::numeric`. Its "Math (P2)" adds the sixteen of math in
 //! `super::math`, which share `ROUND`'s code (`decimal_round`).
 //! `specs/0069-calc-functions-fourth-set.md`, "Text (P1)", adds the
-//! fourteen of text in `super::text`.
+//! fourteen of text in `super::text`, and its "Date and time (P2)" the
+//! eleven of date and time in `super::dates`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -113,7 +114,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 111] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 122] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -225,6 +226,17 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 111] = [
     ("CODE", Function::Code, 1, 1),
     ("CLEAN", Function::Clean, 1, 1),
     ("T", Function::T, 1, 1),
+    ("NOW", Function::Now, 0, 0),
+    ("HOUR", Function::Hour, 1, 1),
+    ("MINUTE", Function::Minute, 1, 1),
+    ("SECOND", Function::Second, 1, 1),
+    ("TIME", Function::Time, 3, 3),
+    ("TIMEVALUE", Function::TimeValue, 1, 1),
+    ("DAYS360", Function::Days360, 2, 3),
+    ("WORKDAY", Function::WorkDay, 2, 3),
+    ("WEEKNUM", Function::WeekNum, 1, 2),
+    ("YEARFRAC", Function::YearFrac, 2, 3),
+    ("DATEDIF", Function::DateDif, 3, 3),
 ];
 
 /// A function the evaluator knows.
@@ -453,6 +465,28 @@ pub enum Function {
     Clean,
     /// `T`
     T,
+    /// `NOW`
+    Now,
+    /// `HOUR`
+    Hour,
+    /// `MINUTE`
+    Minute,
+    /// `SECOND`
+    Second,
+    /// `TIME`
+    Time,
+    /// `TIMEVALUE`
+    TimeValue,
+    /// `DAYS360`
+    Days360,
+    /// `WORKDAY`
+    WorkDay,
+    /// `WEEKNUM`
+    WeekNum,
+    /// `YEARFRAC`
+    YearFrac,
+    /// `DATEDIF`
+    DateDif,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -581,7 +615,18 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::EoMonth
         | Function::NetworkDays
         | Function::Today
-        | Function::DateValue => super::dates::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::DateValue
+        | Function::Now
+        | Function::Hour
+        | Function::Minute
+        | Function::Second
+        | Function::Time
+        | Function::TimeValue
+        | Function::Days360
+        | Function::WorkDay
+        | Function::WeekNum
+        | Function::YearFrac
+        | Function::DateDif => super::dates::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Left
         | Function::Len
         | Function::Lower

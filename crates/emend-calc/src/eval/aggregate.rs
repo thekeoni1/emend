@@ -605,6 +605,10 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
     fn today(&self) -> Option<f64> {
         self.0.today()
     }
+
+    fn now(&self) -> Option<f64> {
+        self.0.now()
+    }
 }
 
 /// `SUMPRODUCT(a, ...)`.

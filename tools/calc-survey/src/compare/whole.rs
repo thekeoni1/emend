@@ -541,6 +541,10 @@ impl Cells for Whole<'_> {
         self.inner.today()
     }
 
+    fn now(&self) -> Option<f64> {
+        self.inner.now()
+    }
+
     fn name(&mut self, sheet: Option<&eval::Sheet>, name: &str) -> Option<String> {
         self.inner.name(sheet, name)
     }

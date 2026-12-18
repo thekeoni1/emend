@@ -306,6 +306,8 @@ pub(super) struct Caller<'a> {
     pub at: (u32, u32),
     /// The caller's today, as a serial of the workbook's date system.
     pub today: Option<f64>,
+    /// The caller's date and time, whole, as a serial of that system.
+    pub now: Option<f64>,
     /// Why a cell read was refused.
     pub refused: Option<&'static str>,
 }
@@ -365,6 +367,10 @@ impl Cells for Caller<'_> {
 
     fn today(&self) -> Option<f64> {
         self.today
+    }
+
+    fn now(&self) -> Option<f64> {
+        self.now
     }
 
     fn name(&mut self, sheet: Option<&Sheet>, name: &str) -> Option<String> {
