@@ -638,3 +638,56 @@ P3 is DONE. `emend-calc` implements 128 functions.
    - the counts over the 39 against the record's rows.
 7. No case holds anything from a real workbook. Every text,
    name and number in the file is made up for it.
+
+## Planning ruling J: P4's design note and the word (2026-12-18)
+
+Read: the doc commit 93e10e1 (two files, each hash equal to
+planning's), the carry f889914 (four files; outside comments
+and doc lines its one change is the test, which now asserts one
+outcome), and the design note whole (317 lines, sha256
+0b45eaec...).
+
+1. Ruling I 1's finding is accepted: the order of components is
+   fixed by the workbook's sheet and cell order and a sorted
+   walk, not by a hash map. The test asserts the one outcome.
+2. The cases file and its plan are accepted: 278 cases for the
+   31, six at least each, the `MODE` case and the two controls,
+   281 lines. The three choices that cannot be planted (C 2,
+   H 2's two cells, H 3's table name) stay with their unit
+   tests, named as limits in the record.
+3. The three changes to the tool are accepted, in the cases
+   module alone:
+   - a fixed, fictional date and time given to `emend-calc`,
+     printed in a summary line, and a second recalculation with
+     none for the cases tagged `D11-now-no-date`;
+   - the escape for a character outside ASCII in a quoted
+     input text;
+   - a second input row and its markers.
+   A test shows that the file of `specs/0068` is read as
+   before: the same cases, formulas and inputs.
+4. Tags. The file's first form carries the choice tags of the
+   note's section 2 and `A6-mode-equality`, and no tag that
+   names a cause in LibreOffice. A cause is tagged after a run
+   has shown the difference and planning has ruled on it, as
+   `specs/0068` ruling H did. So dry run 1 may end with
+   FINDING lines for differences with no tag; that is its
+   purpose and no fault. The stop report lists each by case,
+   function, both values and the cause proposed, the two new
+   causes the note names among them.
+5. A tag on a case that then agrees: the comparison counts
+   such cases by tag and prints the count. For a choice tag
+   that is information; for a cause tag, once there are any,
+   it is a FINDING.
+6. The text of 32767 units: accepted as an untagged case. A
+   difference there names the route.
+7. The size and the counts over the 39: accepted as sections
+   11 and 12 have them. The fresh output over the 39 equals
+   P3's logged one byte for byte, or each changed line is a
+   FINDING.
+8. The word: the cases file, the tool's change and its tests in
+   one commit; a driver made from `specs/0068` P3's; ONE dry
+   run; the stop report with the table by function, the counts
+   agree, differ and refused, each split tagged and untagged,
+   the two sizes, the core's budget and the tests on both
+   targets. No second run and no logged run before planning's
+   word.
