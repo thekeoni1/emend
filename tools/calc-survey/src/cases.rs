@@ -1,10 +1,11 @@
 //! The reference cases (`specs/0068-calc-functions-third-set.md`, "The
-//! reference run and the size (P3)", planning's rulings F 3 to F 5 and G):
+//! reference run and the size (P3)", planning's rulings F 3 to F 5 and G;
+//! `specs/0069`, "The reference run and the size (P4)", and its ruling J):
 //! `--cases-write`, `--cases-plant` and `--cases-compare`.
 //!
 //! # The case file
 //!
-//! `cases/0068.txt`, ASCII, every value fictional. One case a line, five
+//! `cases/0068.txt` and `cases/0069.txt`, ASCII, every value fictional. One case a line, five
 //! fields separated by tabs: an id (`[a-z0-9-]+`, unique), the function it
 //! is counted under, the formula without `=`, the inputs and a tag. In the
 //! formula `$1` to `$9` name the case's input cells; the inputs, `-` for
@@ -15,11 +16,21 @@
 //! `# tags: ...` lists. A line that starts with `#` is a comment. The two
 //! cases whose function is `control` are the controls of recalculation.
 //!
+//! Two forms specs/0069 ruling J 3 added, neither in `0068.txt`, so that
+//! file reads as before:
+//! - inside a quoted input text, `\u{XXXX}` (one to six hex digits) is
+//!   that character and `\\` a backslash, so a character outside ASCII
+//!   can be written in an ASCII file;
+//! - the inputs may hold one `;`: the values after it are a second row,
+//!   written from column C of row r + [`SECOND_ROW`], and `@1` to `@9` in
+//!   the formula name those cells as `$1` to `$9` name row r's.
+//!
 //! # `--cases-write <cases> <out.xlsx>`
 //!
 //! The workbook, built by emend's own calls ([`write()`]): one worksheet,
 //! line n's case in row n (comments not counted), its id as text at A,
-//! its formula at B and its inputs from C. Each case's formula cell caches
+//! its formula at B and its inputs from C (its second row's, if any, at
+//! row n + [`SECOND_ROW`]). Each case's formula cell caches
 //! the text `stale`, which no case gives, and each control's the number
 //! 999, where 6 is right. The workbook asks for no full calculation on
 //! load.
@@ -34,16 +45,21 @@
 //!
 //! emend-calc's side: the generated workbook, each case's formula given to
 //! `emend_calc::recalc::recalculate` as an edit of its own cell to the same
-//! formula, so each is evaluated, with no date; the value it writes, or the
-//! class it keeps the cell for. LibreOffice's side: the copy's cached
+//! formula, so each is evaluated, with the fixed fictional date and time
+//! [`NOW`] (specs/0069 ruling J 3); the value it writes, or the class it
+//! keeps the cell for. A case tagged [`NO_DATE_TAG`] takes its value from a
+//! second recalculation given no date. LibreOffice's side: the copy's cached
 //! value at the same cell. They are compared by `harness::agreement_lo`,
 //! the rule of `docs/measurements.md` ("Calculation") with LibreOffice's
 //! two-step rounding (specs/0065 ruling W 4). It prints:
 //!
-//! - `summary` lines: the cases written (the file's case lines), the cases
-//!   read (those whose copy cell holds a value), the copy cells still
-//!   `stale`, the cases that agree, differ and are refused, and of those the
-//!   untagged ones;
+//! - `summary` lines: the date and time given, the cases written (the
+//!   file's case lines), the cases read (those whose copy cell holds a
+//!   value), the copy cells still `stale`, the cases that agree, differ and
+//!   are refused, and of those the untagged ones; the tagged cases that
+//!   agree, and of those the ones whose tag names a cause in LibreOffice
+//!   (`LO-`), which ruling J 5 makes a finding;
+//! - `tagged_agree` lines: by tag, the tagged cases that agree;
 //! - `control` lines: each control's copy value and whether it is 6;
 //! - `function` lines: by function, read, agree, differ, refused;
 //! - `agree` lines: by agreement;
@@ -75,6 +91,27 @@ pub const CONTROL_RIGHT: f64 = 6.0;
 /// The function name the control lines carry.
 pub const CONTROL: &str = "control";
 
+/// How far below its case's row a second input row is written.
+pub const SECOND_ROW: u32 = 10_000;
+
+/// The tag whose cases are computed with no date (specs/0069 ruling J 3).
+pub const NO_DATE_TAG: &str = "D11-now-no-date";
+
+/// The start of a tag that names a cause in LibreOffice.
+pub const CAUSE_PREFIX: &str = "LO-";
+
+/// The fixed, fictional date and time emend-calc is given: NOW's, and
+/// TODAY's day (specs/0069 ruling J 3).
+pub const NOW: emend::DateTime = emend::DateTime {
+    year: 2027,
+    month: 3,
+    day: 9,
+    hour: 14,
+    minute: 25,
+    second: 36,
+    millisecond: 0,
+};
+
 /// One input cell.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
@@ -101,6 +138,8 @@ pub struct Case {
     pub formula: String,
     /// The inputs, from column C.
     pub inputs: Vec<Input>,
+    /// The second row's inputs, from column C of row r + [`SECOND_ROW`].
+    pub second: Vec<Input>,
     /// `-` or a named choice.
     pub tag: String,
 }
@@ -119,6 +158,45 @@ const ERRORS: [&str; 7] = [
     "#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A",
 ];
 
+/// A quoted input's text with `\u{XXXX}` and `\\` read.
+fn unescape(inner: &str) -> Result<String, String> {
+    let mut out = String::new();
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('\\') => out.push('\\'),
+            Some('u') if chars.next() == Some('{') => {
+                let mut hex = String::new();
+                let mut closed = false;
+                for d in chars.by_ref() {
+                    if d == '}' {
+                        closed = true;
+                        break;
+                    }
+                    hex.push(d);
+                }
+                let ch = (closed && (1..=6).contains(&hex.len()))
+                    .then(|| u32::from_str_radix(&hex, 16).ok())
+                    .flatten()
+                    .and_then(char::from_u32)
+                    .ok_or(format!("an escape does not read: \\u{{{hex}}}"))?;
+                out.push(ch);
+            }
+            _ => return Err(format!("a backslash that is no escape: {inner}")),
+        }
+    }
+    Ok(out)
+}
+
+/// One row's input fields.
+fn inputs_of(row: &str) -> Result<Vec<Input>, String> {
+    row.split('|').map(input).collect()
+}
+
 /// One input field.
 fn input(field: &str) -> Result<Input, String> {
     if field.is_empty() {
@@ -131,7 +209,7 @@ fn input(field: &str) -> Result<Input, String> {
         && field.len() >= 2
         && !inner.contains('"')
     {
-        return Ok(Input::Text(inner.to_string()));
+        return unescape(inner).map(Input::Text);
     }
     if ERRORS.contains(&field) {
         return Ok(Input::Error(field.to_string()));
@@ -177,22 +255,30 @@ pub fn parse(text: &str) -> Result<File, String> {
         if formula.is_empty() || formula.starts_with('=') {
             return Err(format!("line {n}: a formula"));
         }
-        let inputs = if inputs == "-" {
-            Vec::new()
+        let (inputs, second) = if inputs == "-" {
+            (Vec::new(), Vec::new())
         } else {
-            inputs
-                .split('|')
-                .map(input)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| format!("line {n}: {e}"))?
+            let (first, second) = match inputs.split_once(';') {
+                Some((a, b)) => (a, Some(b)),
+                None => (inputs, None),
+            };
+            let first = inputs_of(first).map_err(|e| format!("line {n}: {e}"))?;
+            let second = match second {
+                Some(b) => inputs_of(b).map_err(|e| format!("line {n}: {e}"))?,
+                None => Vec::new(),
+            };
+            (first, second)
         };
-        if inputs.len() > 9 {
-            return Err(format!("line {n}: more than nine inputs"));
+        if inputs.len() > 9 || second.len() > 9 {
+            return Err(format!("line {n}: more than nine inputs in a row"));
         }
         // Each placeholder names an input the line gives.
         for k in 1..=9u8 {
             if formula.contains(&format!("${k}")) && usize::from(k) > inputs.len() {
                 return Err(format!("line {n}: ${k} names no input"));
+            }
+            if formula.contains(&format!("@{k}")) && usize::from(k) > second.len() {
+                return Err(format!("line {n}: @{k} names no input"));
             }
         }
         let listed = tags
@@ -206,8 +292,12 @@ pub fn parse(text: &str) -> Result<File, String> {
             function: function.to_string(),
             formula: formula.to_string(),
             inputs,
+            second,
             tag: tag.to_string(),
         });
+    }
+    if cases.len() >= SECOND_ROW as usize {
+        return Err(format!("{SECOND_ROW} cases or more"));
     }
     Ok(File {
         tags: tags.ok_or("no tags line")?,
@@ -232,19 +322,21 @@ fn input_col(k: u32) -> u32 {
     2 + k
 }
 
-/// The formula with `$1` to `$9` made the cells of row `row`.
+/// The formula with `$1` to `$9` made the cells of row `row`, and `@1` to
+/// `@9` those of row `row` + [`SECOND_ROW`].
 pub fn expand(formula: &str, row: u32) -> String {
     let mut out = String::new();
     let mut chars = formula.chars().peekable();
     while let Some(c) = chars.next() {
-        if c == '$'
+        if (c == '$' || c == '@')
             && let Some(d) = chars
                 .peek()
                 .and_then(|d| d.to_digit(10))
                 .filter(|d| *d >= 1)
         {
             chars.next();
-            out.push_str(&format!("{}{row}", letters(input_col(d))));
+            let r = if c == '@' { row + SECOND_ROW } else { row };
+            out.push_str(&format!("{}{r}", letters(input_col(d))));
             continue;
         }
         out.push(c);
@@ -265,6 +357,28 @@ fn row_of(index: usize) -> u32 {
     u32::try_from(index + 1).unwrap_or(u32::MAX)
 }
 
+/// The cells of one row's inputs, from column C of row `r`.
+fn input_cells(rows: &mut String, inputs: &[Input], r: u32) {
+    for (k, value) in inputs.iter().enumerate() {
+        let at = format!("{}{r}", letters(input_col(k as u32 + 1)));
+        match value {
+            Input::Empty => {}
+            Input::Number(n) => rows.push_str(&format!("<c r=\"{at}\"><v>{n}</v></c>")),
+            Input::Boolean(b) => rows.push_str(&format!(
+                "<c r=\"{at}\" t=\"b\"><v>{}</v></c>",
+                u8::from(*b)
+            )),
+            Input::Text(t) => rows.push_str(&format!(
+                "<c r=\"{at}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}</t></is></c>",
+                xml(t)
+            )),
+            Input::Error(e) => {
+                rows.push_str(&format!("<c r=\"{at}\" t=\"e\"><v>{}</v></c>", xml(e)));
+            }
+        }
+    }
+}
+
 /// The generated workbook.
 ///
 /// # Errors
@@ -272,6 +386,8 @@ fn row_of(index: usize) -> u32 {
 /// emend's, from its template and its write.
 pub fn write(file: &File) -> Result<Vec<u8>, emend::Error> {
     let mut rows = String::new();
+    // The second rows, after every case's row, in order.
+    let mut seconds = String::new();
     for (i, case) in file.cases.iter().enumerate() {
         let r = row_of(i);
         rows.push_str(&format!(
@@ -288,26 +404,16 @@ pub fn write(file: &File) -> Result<Vec<u8>, emend::Error> {
                 "<c r=\"B{r}\" t=\"str\"><f>{f}</f><v>{STALE}</v></c>"
             ));
         }
-        for (k, value) in case.inputs.iter().enumerate() {
-            let at = format!("{}{r}", letters(input_col(k as u32 + 1)));
-            match value {
-                Input::Empty => {}
-                Input::Number(n) => rows.push_str(&format!("<c r=\"{at}\"><v>{n}</v></c>")),
-                Input::Boolean(b) => rows.push_str(&format!(
-                    "<c r=\"{at}\" t=\"b\"><v>{}</v></c>",
-                    u8::from(*b)
-                )),
-                Input::Text(t) => rows.push_str(&format!(
-                    "<c r=\"{at}\" t=\"inlineStr\"><is><t xml:space=\"preserve\">{}</t></is></c>",
-                    xml(t)
-                )),
-                Input::Error(e) => {
-                    rows.push_str(&format!("<c r=\"{at}\" t=\"e\"><v>{}</v></c>", xml(e)));
-                }
-            }
-        }
+        input_cells(&mut rows, &case.inputs, r);
         rows.push_str("</row>");
+        if !case.second.is_empty() {
+            let r2 = r + SECOND_ROW;
+            seconds.push_str(&format!("<row r=\"{r2}\">"));
+            input_cells(&mut seconds, &case.second, r2);
+            seconds.push_str("</row>");
+        }
     }
+    rows.push_str(&seconds);
     let sheet = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
          <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
@@ -376,10 +482,38 @@ pub fn plant(file: &File, copy: &[u8], id: &str) -> Result<Vec<u8>, String> {
 }
 
 /// emend-calc's side: each case's value, or the class its cell was kept
-/// for, by row.
+/// for, by row. The cases tagged [`NO_DATE_TAG`] are taken from a second
+/// recalculation given no date; every other case from the first, given
+/// [`NOW`].
 fn computed(
     file: &File,
     generated: &[u8],
+) -> Result<BTreeMap<u32, Result<Cached, String>>, String> {
+    let mut out = recalculated(file, generated, Some(NOW))?;
+    let no_date: Vec<u32> = file
+        .cases
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.tag == NO_DATE_TAG)
+        .map(|(i, _)| row_of(i))
+        .collect();
+    if !no_date.is_empty() {
+        let mut without = recalculated(file, generated, None)?;
+        for row in no_date {
+            match without.remove(&row) {
+                Some(v) => out.insert(row, v),
+                None => out.remove(&row),
+            };
+        }
+    }
+    Ok(out)
+}
+
+/// One recalculation of every case, given `now` or no date.
+fn recalculated(
+    file: &File,
+    generated: &[u8],
+    now: Option<emend::DateTime>,
 ) -> Result<BTreeMap<u32, Result<Cached, String>>, String> {
     let mut package =
         Package::open(Cursor::new(generated.to_vec())).map_err(|_| "the generated workbook")?;
@@ -397,7 +531,7 @@ fn computed(
             }
         })
         .collect();
-    let report = recalc::recalculate(&mut package, &edits, None)
+    let report = recalc::recalculate(&mut package, &edits, now)
         .map_err(|e| format!("recalculate: {}", harness::error_key(&e)))?;
     let mut out = BTreeMap::new();
     for (at, w) in &report.written {
@@ -448,6 +582,7 @@ pub fn compare(
     let ours = computed(file, generated)?;
     let mut by_function: BTreeMap<&str, Tally> = BTreeMap::new();
     let mut agree: BTreeMap<&str, u64> = BTreeMap::new();
+    let mut tagged_agree: BTreeMap<&str, u64> = BTreeMap::new();
     let mut lines = Vec::new();
     let (mut read, mut stale, mut missing) = (0u64, 0u64, 0u64);
     let (mut agreed, mut differ, mut refused) = (0u64, 0u64, 0u64);
@@ -485,6 +620,9 @@ pub fn compare(
                     tally.agree += 1;
                     agreed += 1;
                     *agree.entry(kind).or_default() += 1;
+                    if case.tag != "-" {
+                        *tagged_agree.entry(case.tag.as_str()).or_default() += 1;
+                    }
                 }
                 None => {
                     tally.differ += 1;
@@ -530,6 +668,14 @@ pub fn compare(
     let written = file.cases.len();
     let controls = file.cases.iter().filter(|c| c.function == CONTROL).count() as u64;
     let w = |out: &mut dyn Write, l: String| writeln!(out, "{l}").map_err(|_| "write".to_string());
+    let n = NOW;
+    w(
+        out,
+        format!(
+            "summary\tdate\t{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}",
+            n.year, n.month, n.day, n.hour, n.minute, n.second, n.millisecond
+        ),
+    )?;
     w(out, format!("summary\tcases_written\t{written}"))?;
     w(out, format!("summary\tcases_read\t{read}"))?;
     w(out, format!("summary\tcases_missing\t{missing}"))?;
@@ -544,6 +690,14 @@ pub fn compare(
         out,
         format!("summary\tuntagged_refused\t{untagged_refused}"),
     )?;
+    let tagged: u64 = tagged_agree.values().sum();
+    let cause: u64 = tagged_agree
+        .iter()
+        .filter(|(t, _)| t.starts_with(CAUSE_PREFIX))
+        .map(|(_, n)| n)
+        .sum();
+    w(out, format!("summary\ttagged_agree\t{tagged}"))?;
+    w(out, format!("summary\tcause_tagged_agree\t{cause}"))?;
     for (f, t) in &by_function {
         w(
             out,
@@ -555,6 +709,9 @@ pub fn compare(
     }
     for (k, n) in &agree {
         w(out, format!("agree\t{k}\t{n}"))?;
+    }
+    for (t, n) in &tagged_agree {
+        w(out, format!("tagged_agree\t{t}\t{n}"))?;
     }
     for l in lines {
         w(out, l)?;

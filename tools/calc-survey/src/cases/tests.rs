@@ -224,3 +224,234 @@ fn a_case_emend_calc_refuses_is_listed_with_its_class() {
         "{text}"
     );
 }
+
+/// FNV-1a over bytes: a digest that does not change with the toolchain.
+fn fnv(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in bytes {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+#[test]
+fn the_file_of_specs_0068_reads_as_before() {
+    // specs/0069 ruling J 3. The two digests were taken at f889914, before
+    // the escape, the second row and the date: of each case's id,
+    // function, formula, expanded formula, inputs and tag, and of the
+    // generated workbook's bytes.
+    let file = parse(FILE).expect("reads");
+    assert_eq!(file.cases.len(), 387);
+    let mut text = String::new();
+    for (i, c) in file.cases.iter().enumerate() {
+        assert!(c.second.is_empty(), "{}", c.id);
+        text.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{:?}\t{}\n",
+            c.id,
+            c.function,
+            c.formula,
+            expand(&c.formula, row_of(i)),
+            c.inputs,
+            c.tag
+        ));
+    }
+    assert_eq!(fnv(text.as_bytes()), 0x464a_e4fe_a986_ec36);
+    assert_eq!(fnv(&write(&file).expect("written")), 0x2267_2fea_746c_a61a);
+}
+
+/// The 31 functions of specs/0069.
+const THIRTY_ONE: [&str; 31] = [
+    "CONCATENATE",
+    "RIGHT",
+    "MID",
+    "FIND",
+    "SEARCH",
+    "SUBSTITUTE",
+    "REPLACE",
+    "REPT",
+    "EXACT",
+    "PROPER",
+    "CHAR",
+    "CODE",
+    "CLEAN",
+    "T",
+    "NOW",
+    "HOUR",
+    "MINUTE",
+    "SECOND",
+    "TIME",
+    "TIMEVALUE",
+    "DAYS360",
+    "WORKDAY",
+    "WEEKNUM",
+    "YEARFRAC",
+    "DATEDIF",
+    "HLOOKUP",
+    "LOOKUP",
+    "COLUMNS",
+    "ADDRESS",
+    "INDIRECT",
+    "HYPERLINK",
+];
+
+/// The committed case file of specs/0069.
+const FILE_0069: &str = include_str!("../../cases/0069.txt");
+
+/// Whether `$` or `@` followed by a digit stands inside a text literal.
+fn marker_in_literal(formula: &str) -> bool {
+    let mut quoted = false;
+    let mut chars = formula.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if quoted && (c == '$' || c == '@') && chars.peek().is_some_and(char::is_ascii_digit)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_file_of_specs_0069_reads_and_covers_the_31_and_each_tag() {
+    // specs/0069 rulings I 6 and 7, J 2 and J 4.
+    let file = parse(FILE_0069).expect("the case file reads");
+    assert_eq!(file.cases.len(), 281);
+    let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &file.cases {
+        *by_function.entry(c.function.as_str()).or_default() += 1;
+    }
+    for f in THIRTY_ONE {
+        assert!(by_function.get(f).copied().unwrap_or(0) >= 6, "{f}");
+    }
+    // Beside the 31: the two controls and specs/0068 ruling J 1's MODE.
+    for f in by_function.keys() {
+        assert!(
+            THIRTY_ONE.contains(f) || *f == CONTROL || *f == "MODE",
+            "{f}"
+        );
+    }
+    assert_eq!(by_function.get(CONTROL), Some(&2));
+    assert_eq!(by_function.get("MODE"), Some(&1));
+    for t in &file.tags {
+        assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
+        // No tag names a cause in LibreOffice before a run shows it.
+        assert!(!t.starts_with(CAUSE_PREFIX), "{t}");
+    }
+    for c in &file.cases {
+        if c.function != CONTROL {
+            assert!(c.formula.contains(&format!("{}(", c.function)), "{}", c.id);
+        }
+        // specs/0068 ruling J 2 will leave a marker in a literal alone.
+        assert!(!marker_in_literal(&c.formula), "{}", c.id);
+    }
+    assert!(file.cases.iter().any(|c| c.tag == NO_DATE_TAG));
+    assert!(FILE_0069.is_ascii());
+}
+
+#[test]
+fn an_escape_writes_a_character_outside_ascii() {
+    let head = "# tags: t\n";
+    let one = parse(&format!(
+        "{head}a\tF\tF($1)\t\"x\\u{{1F600}}\\u{{e9}}\\\\y\"\t-\n"
+    ))
+    .expect("reads");
+    assert_eq!(
+        one.cases[0].inputs,
+        vec![Input::Text("x\u{1F600}\u{e9}\\y".to_string())]
+    );
+    for bad in [
+        "\"\\u{}\"",
+        "\"\\u{1234567}\"",
+        "\"\\u{d800}\"",
+        "\"\\u{41\"",
+        "\"\\x\"",
+        "\"a\\\"",
+    ] {
+        assert!(
+            parse(&format!("{head}a\tF\tF($1)\t{bad}\t-\n")).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn a_second_row_is_written_below_and_named_by_its_markers() {
+    let head = "# tags: t\n";
+    let file = parse(&format!("{head}a-1\tF\tSUM($1:@2)\t1|2;3|4\t-\n")).expect("reads");
+    assert_eq!(file.cases[0].second.len(), 2);
+    assert_eq!(expand("SUM($1:@2)+@1", 1), "SUM(C1:D10001)+C10001");
+    for bad in [
+        "a\tF\tF(@3)\t1;2|3\t-\n",
+        "a\tF\tF(@1)\t1\t-\n",
+        "a\tF\tF($1)\t1;2;3\t-\n",
+    ] {
+        assert!(parse(&format!("{head}{bad}")).is_err(), "{bad:?}");
+    }
+    let generated = write(&file).expect("written");
+    let mut package = Package::open(Cursor::new(generated)).expect("opens");
+    let part = package.workbook().expect("workbook").sheets[0].part.clone();
+    let wanted = [(1, 3), (1, 4), (10_001, 3), (10_001, 4)]
+        .into_iter()
+        .collect();
+    let got = harness::values_at(&mut package, &part, &wanted).expect("reads");
+    assert_eq!(got[&(10_001, 3)], Ok(Value::Number(3.0)));
+    assert_eq!(got[&(10_001, 4)], Ok(Value::Number(4.0)));
+    assert_eq!(got[&(1, 4)], Ok(Value::Number(2.0)));
+}
+
+#[test]
+fn the_cases_are_given_the_fixed_date_but_the_no_date_tag() {
+    let file = parse(&format!(
+        "# tags: {NO_DATE_TAG}\n\
+         a-1\tNOW\tINT(NOW())\t-\t-\n\
+         b-1\tNOW\tNOW()\t-\t{NO_DATE_TAG}\n\
+         c-1\tTODAY\tTODAY()\t-\t-\n"
+    ))
+    .expect("reads");
+    let generated = write(&file).expect("written");
+    let got = computed(&file, &generated).expect("computes");
+    // 2027-03-09 in the 1900 system.
+    assert_eq!(got[&1], Ok(Ok(Value::Number(46455.0))));
+    assert_eq!(got[&3], Ok(Ok(Value::Number(46455.0))));
+    assert_eq!(got[&2], Err("refused.today_not_given".to_string()));
+    let copy = copy_with(
+        &file,
+        &[
+            Written::Number(46455.0),
+            Written::Number(46455.5),
+            Written::Number(46455.0),
+        ],
+    );
+    let (_, text) = run(&file, &copy);
+    assert!(
+        text.contains("summary\tdate\t2027-03-09T14:25:36.000\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_tagged_case_that_agrees_is_counted_by_its_tag() {
+    // specs/0069 ruling J 5.
+    let file = parse(
+        "# tags: t LO-x\n\
+         a-1\tINT\tINT($1)\t2.5\tt\n\
+         b-1\tINT\tINT($1)\t3.5\tLO-x\n\
+         c-1\tINT\tINT($1)\t4.5\t-\n",
+    )
+    .expect("reads");
+    let copy = copy_with(
+        &file,
+        &[
+            Written::Number(2.0),
+            Written::Number(3.0),
+            Written::Number(4.0),
+        ],
+    );
+    let (_, text) = run(&file, &copy);
+    assert!(text.contains("summary\ttagged_agree\t2\n"), "{text}");
+    assert!(text.contains("summary\tcause_tagged_agree\t1\n"), "{text}");
+    assert!(text.contains("tagged_agree\tt\t1\n"), "{text}");
+    assert!(text.contains("tagged_agree\tLO-x\t1\n"), "{text}");
+}
