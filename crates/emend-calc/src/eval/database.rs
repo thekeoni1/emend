@@ -52,6 +52,13 @@
 //!   it, is the computed criterion of Excel. It is not read: the call is
 //!   refused as [`Class::ComputedCriterion`] (ruling F 3). With no
 //!   condition under it the column takes no part `[C]`.
+//! - A row with no condition takes every record wherever it stands
+//!   (ruling H 2) `[C]`. Every row in use is read; a refusal met in a row
+//!   (a computed criterion, a date text not read, today not given) is
+//!   kept, and raised only when no row is without a condition: the first
+//!   by row, then by column. So no order of the rows changes the answer.
+//!   An area past its rows in use takes every record before a row is
+//!   read.
 //!
 //! # The records taken
 //!
@@ -294,8 +301,12 @@ fn conditions<C: Cells + ?Sized>(
     // Each criteria column's field, found when a condition needs it.
     let mut fields: Vec<Option<Option<u32>>> = vec![None; criteria_columns as usize];
     let mut rows = Vec::new();
+    // The first refusal met, raised when no row takes every record
+    // (ruling H 2).
+    let mut refused = None;
     for row in 2..=last {
         let mut conditions = Vec::new();
+        let mut row_refused = false;
         for c in 1..=criteria_columns {
             let v = criteria
                 .value(row, c, cells)
@@ -318,20 +329,34 @@ fn conditions<C: Cells + ?Sized>(
                     field
                 }
             };
-            // A computed criterion (ruling F 3).
-            let Some(field) = field else {
-                return Err(refuse(Class::ComputedCriterion, criteria_at));
+            // A computed criterion (ruling F 3), or a condition not read.
+            let condition = match field {
+                None => Err(refuse(Class::ComputedCriterion, criteria_at)),
+                Some(field) => database_condition(&v, epoch, today)
+                    .map(|condition| (field, condition))
+                    .map_err(|class| refuse(class, at)),
             };
-            let condition =
-                database_condition(&v, epoch, today).map_err(|class| refuse(class, at))?;
-            conditions.push((field, condition));
+            match condition {
+                Ok(condition) => conditions.push(condition),
+                Err(refusal) => {
+                    refused.get_or_insert(refusal);
+                    row_refused = true;
+                    break;
+                }
+            }
+        }
+        if row_refused {
+            continue;
         }
         if conditions.is_empty() {
             return Ok(Conditions::All);
         }
         rows.push(conditions);
     }
-    Ok(Conditions::Rows(rows))
+    match refused {
+        Some(refusal) => Err(refusal),
+        None => Ok(Conditions::Rows(rows)),
+    }
 }
 
 #[cfg(test)]

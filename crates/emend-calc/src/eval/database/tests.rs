@@ -345,6 +345,34 @@ fn a_computed_criterion_is_refused() {
 }
 
 #[test]
+fn a_row_with_no_condition_takes_every_record_in_either_order() {
+    // Ruling H 2: a header that is no field over a condition, then an
+    // empty row, and the other order: 6 either way.
+    let mut g = with(&[(1, 7, text("Nope")), (2, 7, text(">1"))]);
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E7,,G1:G3)"), "6");
+    let mut g = with(&[(1, 7, text("Nope")), (3, 7, text(">1"))]);
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E7,,G1:G3)"), "6");
+    // The same with no empty row stays refused.
+    let mut g = with(&[(1, 7, text("Nope")), (2, 7, text(">1"))]);
+    assert_eq!(
+        shown(&mut g, "DCOUNT(A1:E7,,G1:G2)"),
+        "refused computed_criterion"
+    );
+    // A date text not read, before an empty row, and alone.
+    let mut g = with(&[(1, 7, text("Date")), (2, 7, text("1/2/2020"))]);
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E7,,G1:G3)"), "6");
+    assert_eq!(
+        shown(&mut g, "DCOUNT(A1:E7,,G1:G2)"),
+        "refused date_text_not_read"
+    );
+    // The area past its rows in use takes every record.
+    let mut g = grid()
+        .with("C", 1, 1, text("Nope"))
+        .with("C", 2, 1, text(">1"));
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E7,,C!A1:A20)"), "6");
+}
+
+#[test]
 fn what_each_takes_from_a_record() {
     // Price: 1.5, 2.5, a text, TRUE, #DIV/0! and a number text. Every
     // record passes: the error is the result, and DCOUNT skips it.
