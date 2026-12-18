@@ -477,3 +477,57 @@ P2 is DONE.
      it for `NOW`;
    - the cost: no text makes the reader walk more than its
      length.
+
+## Planning ruling G: P3's design note and the word to code (2026-12-18)
+
+Read: the doc commit 6ed1845 (two files, each hash equal to
+planning's), the carry 9f8e11a (one test file, 34 lines added,
+none removed; ruling F 1 to 3), and the design note whole (422
+lines, sha256 7f1e4413...).
+
+1. `HLOOKUP`, `LOOKUP`, `COLUMNS`, `ADDRESS` and `HYPERLINK`:
+   accepted as the note has them, each named choice tagged in
+   P4. `ADDRESS` quotes a sheet name by the reference
+   repairer's rule, written again in `emend-calc` over emend's
+   public lexer; the core is not touched. Its tests give each
+   quoting case the note lists.
+2. `INDIRECT`'s reading: accepted. The text goes through the
+   parser and the evaluator's own machine, `evaluate` keeps its
+   behaviour, and a name the text reaches that calls `INDIRECT`
+   is refused as `name`.
+3. Three changes to the note's table of results. The rule
+   behind them: `#REF!` is given only where Excel gives it for
+   every workbook; where the answer depends on what emend does
+   not read, the call is refused.
+   - A structured reference in the text is read as a written
+     one is: given, or refused as `table`. It is not `#REF!`.
+   - A reference into another workbook takes the path a
+     written one takes today, a refusal, and is not `#REF!`.
+     Excel reads it when that workbook is open.
+   - The code's doc states what a text that is a table's bare
+     name gives, and a test states it. If the evaluator cannot
+     tell it from a name the caller does not give, that is
+     `#REF!` with a tagged case and a named limit.
+4. The second argument FALSE is refused under the new class
+   `reference_style_not_read`, appended last; no existing key
+   moves. A sheet the workbook does not hold stays refused as
+   `cell_refused`; the trait is not widened.
+5. `OFFSET`'s treatment: accepted as the note lists it. The
+   tests state a cycle of one cell and of two cells through
+   `INDIRECT`, a formula fed through `INDIRECT`, and a read of
+   a later component refused as `order`. The stale doc line on
+   `NameTexts::feed_all` is corrected in the code commit.
+6. The dry run's rule for changed counts takes the six, as the
+   note proposes: a count may change only in a workbook that
+   calls one of them, each changed line is printed, and a
+   change elsewhere is a FINDING. The new class's 6 lines are
+   printed.
+7. For part 4, no change now: `docs/calculation.md` names `NOW`
+   and `INDIRECT` among the kept. Part 2 writes no document
+   sentence, so the document is corrected in part 4 with the
+   others.
+8. The word to code: the 6 functions in one or two commits,
+   then a driver made from P2's, ONE dry run, and the stop
+   report with the function count (128 expected), the classes'
+   count (19), the tests on both targets, the core's budget
+   and item 6's result.
