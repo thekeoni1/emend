@@ -179,7 +179,7 @@ main with no tag.
 |---|---|---|
 | P1 | the carry; text (14) | DONE 2026-12-18 (docs 953ca91, 616fbb5; carry 4fbb582; code 27da055; record 6b5edef, local; 111 functions; tests 283 on both targets; budget 456344; corpus counts unchanged, the new class `code_page_not_read` 0; `records/logs/m12p2-p1/`; rulings A to C) |
 | P2 | date and time (11) | DONE 2026-12-18 (docs f7ff44d, ccf74ae; carry c6c4eb1; code 059f744; record cb24375, local; 122 functions; tests 293 on both targets; budget 456344; corpus counts unchanged, no workbook calls `NOW`; `records/logs/m12p2-p2/`; rulings C to F) |
-| P3 | lookup (6) | not started |
+| P3 | lookup (6) | DONE 2026-12-18 (docs 6ed1845, 65fd4dc; carry 9f8e11a; code 1b5fa95, 5e4c0a0; record 557cf92, local; 128 functions, 19 classes; tests 307 on both targets; budget 456344; corpus counts unchanged, the new class `reference_style_not_read` 0; `records/logs/m12p2-p3/`; rulings F to I) |
 | P4 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
 
@@ -531,3 +531,110 @@ lines, sha256 7f1e4413...).
    report with the function count (128 expected), the classes'
    count (19), the tests on both targets, the core's budget
    and item 6's result.
+
+## Planning ruling H: P3's dry run and the word (2026-12-18)
+
+Read: the doc commit 65fd4dc (the spec 4d4bdaeb...), the code
+commits 1b5fa95 and 5e4c0a0 (the diff 9f8e11a..5e4c0a0, read
+whole outside the tests), the driver (sha256 c4d2f094..., its
+dry copy byte-equal) and dry run 1's log (1890 lines, sha256
+86868e19...): 115 checks as expected, 0 not, 0 FINDING lines,
+exit 0, 0 home paths.
+
+1. The code is accepted as ruling G has it.
+2. A cycle of two cells through `INDIRECT` is not found as a
+   cycle: the cell that calls `INDIRECT` is refused for the
+   order and the other is stale. Accepted. Neither cell is
+   given a value, and the test and the module's doc state it.
+   A cell that reads itself through `INDIRECT` is refused as a
+   cycle.
+3. Accepted too: a union or an intersection in the text is
+   refused as a written one is; a table's bare name gives its
+   data as a written one does, tagged in P4; the second
+   argument follows the evaluator's logical rule, so an empty
+   cell there is FALSE and refused; the changed test of the
+   formulas fed by every edit.
+4. Dry run 1's figures: 128 functions and 19 classes;
+   `emend-calc` 307 tests, `calc-survey` 124 and `ref-survey`
+   31 on both targets; the gate's nine steps PASS; the core's
+   budget 456344, unchanged; the counts over the 39 equal to
+   the record's rows; no workbook calls one of the six; 0
+   changed lines; the new class 0 in each of its 6 lines.
+5. This is the word for ONE logged run: the same driver,
+   unchanged (sha256 c4d2f094...), at 5e4c0a0, in a new run
+   directory. A result other than 115, 0 and 0 is a stop with
+   no record commit.
+6. Then the independent check, given this ruling as a file, the
+   spec, the diff 9f8e11a..5e4c0a0, the draft report and the
+   logs. Then the record commit, local, under
+   `records/logs/m12p2-p3/`: the logged run's log, dry run 1's
+   log, the driver, the design note, the check and a README.
+   Its message lists each file's sha256. Then STOP.
+
+## Planning verification: P3 (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The record commit 557cf92 holds six files under
+  `records/logs/m12p2-p3/`; each file's sha256 is in the
+  message. `run.log` (c8b5f1e4...) is byte-equal to the run
+  directory's. No file holds a home path and all six are ASCII.
+- The logged run, ended 2026-12-18T15:18:48Z at 5e4c0a0 with
+  the driver c4d2f094...: 115 as expected, 0 not, 0 FINDING
+  lines, exit 0, 0 home paths.
+- The figures are ruling H 4's.
+- The independent check answers PARTLY, YES, PARTLY and says no
+  figure is wrong. Its four README points were corrected before
+  the commit. Its other points are ruled in I.
+- Main is 16 commits ahead of the remote, nothing pushed.
+
+P3 is DONE. `emend-calc` implements 128 functions.
+
+## Planning ruling I: P3's carried points and P4's brief (2026-12-18)
+
+1. The test of a formula fed through `INDIRECT` accepts two
+   outcomes for one cell. A test states one outcome. The
+   implementing session finds whether the order of the two
+   cells' components is fixed by a rule or follows the order of
+   a hash map. If it is fixed, the test asserts the one
+   outcome. If it is not, that is a stop and a report before
+   any change: a recalculation must give the same report for
+   the same input.
+2. The tests of a read refused for the order assert the class
+   `cell_refused`. If the report carries the reason, they
+   assert it too; if it does not, they stay.
+3. `INDIRECT` of a name the caller does not give is `#REF!`.
+   Confirmed: the recalculation gives every name the workbook
+   defines, so a name not given is not defined, and a table's
+   bare name is read before this case. The doc of `Cells::name`
+   says that a caller who gives no names gets `#REF!` there.
+4. The doc lines past the usual width are rewrapped. The
+   driver's header comment that says four commits for five is a
+   recorded slip; the record is not changed.
+5. Items 1 to 4 are P4's first commit: tests, doc lines and
+   comments alone, no code.
+6. P4's brief, as the section "The reference run and the size
+   (P4)" has it and as `specs/0068` P3 ran: a design note
+   outside the tree, a stop for planning's reading, then the
+   cases file, the tool's change if one is needed, ONE dry run
+   and the stop report. The note states:
+   - the cases file's name, its count, and the count for each
+     of the 31 (five at least);
+   - one tagged case at least for each named choice of the
+     three design notes and for each choice a ruling added or
+     changed: A 4, C 2, D 3, E 5, F 3, G 3 and H 2 and 3;
+   - the `MODE` case of `specs/0068` ruling J 1;
+   - the tags by cause it expects from LibreOffice, taken from
+     `specs/0068` P3's nine and any new one, each with its
+     reason;
+   - how a case emend refuses is written and counted (the two
+     new classes, a date text not read, `NOW` with no date);
+   - the `NOW` and `TODAY` cases of ruling D 6 and the date and
+     time emend is given for them;
+   - how `INDIRECT`, `ADDRESS` and `HYPERLINK` cases are planted
+     so that both sides read the same cells and sheet names;
+   - a text near 32767 units: whether the route carries it;
+   - the size: the two figures of `specs/0068` ruling I 3;
+   - the counts over the 39 against the record's rows.
+7. No case holds anything from a real workbook. Every text,
+   name and number in the file is made up for it.
