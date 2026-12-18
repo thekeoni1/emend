@@ -189,3 +189,55 @@ The last 13 of the 89 (part 3). The documents, the Excel check
 and the release (part 4). Functions outside the standard's
 list. Array formulas, which keep their cached values. Any
 change to the core.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-18)
+
+Read: the doc commit 953ca91 (three files, each hash equal to
+planning's), the carry 4fbb582 (two test files, 60 lines added,
+no code), and the design note whole (340 lines, sha256
+48bb4998...). The carry's `MODE` case stays a unit test; its
+line in a cases file goes to this part's file at P4.
+
+1. Counting: accepted as proposed. `RIGHT`, `MID`, `REPLACE` and
+   the positions of `FIND` and `SEARCH` count characters as
+   `LEFT` does. Named choice 1 stands, one tagged case a
+   function. The stale comment on `LEFT`'s helper is corrected
+   in the code commit.
+2. `CHAR` from 128 to 255 and `CODE` of a first character above
+   U+007F are refused under the new class `code_page_not_read`,
+   appended after `cycle`. No existing key moves or changes its
+   name. The dry run shows the corpus counts equal to the
+   record's under every existing key and prints the new key's
+   count. Windows-1252 is not taken: a Mac reads those codes
+   otherwise.
+3. `SEARCH`: accepted with one condition. `criteria::pattern`
+   takes the fold argument, and `wildcard`, `MATCH` and the
+   criteria keep their behaviour and their tests unchanged. The
+   new prefix match must not cost the text's length squared.
+   When the pieces before the first `*` match at a start and
+   the rest then fails, no later start can match, so the search
+   ends there. A test runs a pattern of several `*` that does
+   not match against a text of 32767 characters.
+4. `FIND` and `SEARCH` with an empty `find`: changed from the
+   note. The result is `start` when `start` is at most the
+   length plus 1, so both texts empty give 1 and an empty
+   `find` in a text of 3 with a start of 4 gives 4. A start
+   past that is `#VALUE!`. The documentation's two sentences
+   do not settle these cases. This is planning's choice,
+   tagged, and part 4's Excel values decide.
+5. Lengths: accepted. `REPT` gives `#VALUE!` past 32767 units,
+   checked before the text is built. `CONCATENATE` is cut as
+   `&` is. `SUBSTITUTE` and `REPLACE` give `#VALUE!`. Each
+   choice has its tagged case at the edge.
+6. `PROPER`, `EXACT`, `CLEAN`, `T`, `SUBSTITUTE`'s and
+   `REPLACE`'s other choices, and the argument limits: accepted
+   as the note has them.
+7. Added tests: a count, a start and an instance of 1E308 and
+   of -1E308 in each function that takes one, with no overflow
+   and no allocation by the count; `CHAR` of 65.9; `MID` and
+   `REPLACE` with a start of 0.5.
+8. The word to code: the 14 functions in one or two commits,
+   then a driver made from `specs/0068` P1's, ONE dry run, and
+   the stop report. The report gives the function count (111
+   expected), the tests on both targets, the core's budget, and
+   the corpus counts.
