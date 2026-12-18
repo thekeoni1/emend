@@ -180,7 +180,7 @@ main with no tag.
 | P1 | the carry; text (14) | DONE 2026-12-18 (docs 953ca91, 616fbb5; carry 4fbb582; code 27da055; record 6b5edef, local; 111 functions; tests 283 on both targets; budget 456344; corpus counts unchanged, the new class `code_page_not_read` 0; `records/logs/m12p2-p1/`; rulings A to C) |
 | P2 | date and time (11) | DONE 2026-12-18 (docs f7ff44d, ccf74ae; carry c6c4eb1; code 059f744; record cb24375, local; 122 functions; tests 293 on both targets; budget 456344; corpus counts unchanged, no workbook calls `NOW`; `records/logs/m12p2-p2/`; rulings C to F) |
 | P3 | lookup (6) | DONE 2026-12-18 (docs 6ed1845, 65fd4dc; carry 9f8e11a; code 1b5fa95, 5e4c0a0; record 557cf92, local; 128 functions, 19 classes; tests 307 on both targets; budget 456344; corpus counts unchanged, the new class `reference_style_not_read` 0; `records/logs/m12p2-p3/`; rulings F to I) |
-| P4 | the reference run, the size | not started |
+| P4 | the reference run, the size | DONE 2026-12-18 (docs 93e10e1, fb8d6ad, 38f8e33; carry f889914; cases and tool 25afd09, tags 95f27a9; record 0db41e5, local; 281 cases: agree 224, differ 44 tagged, refused 11 tagged; size 312200 and 460964; `records/logs/m12p2-p4/`; rulings I to M) |
 | Close | the close-out push, no tag | not started |
 
 ## Out of scope
@@ -743,3 +743,88 @@ expected such lines.
    refused 11, each all tagged, no case with a cause tag that
    agrees, and the sizes and counts of item 1. Then the stop
    report; no logged run before planning's word.
+
+## Planning ruling L: P4's second dry run and the word (2026-12-18)
+
+Read: the doc commit 38f8e33 (the spec 90d5d01a...), the tags
+commit 95f27a9 (the cases file: the header's tag line and 19
+cases, no id, function, formula or input changed; the file's
+test, which now admits the nine cause tags of ruling K 3 and no
+other), the second driver (sha256 b3a521ea..., 52 lines changed
+from the first) and dry run 2's log (2674 lines, sha256
+965cf7b6...): 137 checks as expected, 0 not, 0 FINDING lines,
+exit 0, 0 home paths.
+
+1. Dry run 2's figures: agree 224, differ 44 and refused 11,
+   each difference and refusal tagged; no case with a cause
+   tag agrees; tests 307, 130 and 31 on both targets; the
+   gate's nine steps PASS; the core's budget 456344; the
+   output over the 39 equal to P3's byte for byte; the sizes
+   312200 without `recalculate` and 460964 with it.
+2. The driver's changes are the ones ruling K 6 allows: the
+   new commits, the tags and the expected totals.
+3. The log holds two lines with a character outside ASCII,
+   LibreOffice's values for the two code-page cases. They stay
+   as read; the cases are made up.
+4. This is the word for ONE logged run: the second driver,
+   unchanged but for its name and title if the script needs
+   them (say so in the report, with the hash), at 95f27a9, in
+   a new run directory. A result other than 137, 0 and 0, or
+   totals other than item 1's, is a stop with no record commit.
+5. Then the independent check, given this ruling and ruling K
+   as files, the spec, the diff f889914..95f27a9, the draft
+   report and the logs. Then the record commit, local, under
+   `records/logs/m12p2-p4/`: the logged run's log and its
+   comparison output, both dry runs' logs, the drivers, the
+   design note, the check and a README. The README names the
+   three choices that have no case (C 2, H 2's two cells, H 3's
+   table name) and says that each cause is a reading of two
+   values. Its message lists each file's sha256. Then STOP.
+
+## Planning verification: P4 (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The record commit 0db41e5 holds nine files under
+  `records/logs/m12p2-p4/`; each file's sha256 is in the
+  message. `run.log` (257ca7c1...) is byte-equal to the run
+  directory's. No file holds a home path.
+- The logged run, 2026-12-18T16:40:43Z to 16:54:50Z at 95f27a9
+  with the driver b3a521ea..., unchanged: 137 as expected, 0
+  not, 0 FINDING lines, exit 0, 0 home paths. Its title still
+  reads "second dry run", since the driver was not changed;
+  the README says so.
+- The figures are ruling L 1's: agree 224, differ 44, refused
+  11, each difference and refusal tagged; the sizes 312200
+  and 460964 at 95f27a9.
+- A correction to ruling L 3: the two lines outside ASCII in
+  each log are both LibreOffice's value for one case, `CHAR`
+  of 200, printed twice. `CODE`'s value is a number.
+- The independent check answers PARTLY, YES, PARTLY. Its four
+  README points were corrected before the commit. Its other
+  points are ruled in M.
+- Main is 23 commits ahead of the remote, nothing pushed.
+
+P4 is DONE.
+
+## Planning ruling M: P4's carried points and the close-out (2026-12-18)
+
+1. The two doc lines past the usual width in the cases module
+   are rewrapped in part 3's first commit.
+2. The tool refusing a file of 10000 cases or more, and its
+   changed message for more than nine inputs in a row, follow
+   from ruling J 3's second input row. Accepted.
+3. The gate's output names no commit; the driver's own lines
+   do. Accepted as it is.
+4. Carried to part 4 with `specs/0068` ruling J 2: the Excel
+   set is both cases files, 668 cases; the three choices with
+   no case are checked by hand there or stay named limits;
+   `docs/calculation.md` and the other documents are corrected
+   there; no document sentence cites the new functions before.
+5. The close-out: after the doc commit of this ruling, the
+   push word is given against that tip and is given by
+   message, since the tip must not move. The push needs the
+   maintainer's authorisation typed in the implementing
+   session. No gate run is added: the logged run's gate passed
+   at 95f27a9, and the commits since change records and
+   planning's documents alone.
