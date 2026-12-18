@@ -161,3 +161,58 @@ The documents, the Excel check and the release (part 4).
 Functions outside the 89. Computed criteria in the database
 functions. Array formulas, which keep their cached values. Any
 change to the core.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-18)
+
+Read: the doc commit 4aafe8d (three files, each hash equal to
+planning's), the carry 80a6af9 (one file, comment lines alone;
+`specs/0069` ruling M 1), and the design note whole (324 lines,
+sha256 dac064eb...).
+
+1. The module, the code shared with `PMT`, the equation, the
+   signs and the type: accepted. `PMT`'s tests do not change and
+   its results keep their bits.
+2. `PV`, `FV`, `NPER`, `IPMT` and `PPMT`: accepted as the note
+   has them, with two changes.
+   - A rate of -1 or below giving `#NUM!` was read from Excel
+     for `PMT` alone. For the other five it is a named choice,
+     marked so in the module's doc, with a tagged case a
+     function in P3.
+   - `NPER` at a rate of 0 with a payment of 0 gives `#DIV/0!`,
+     as the division it is, and not `#NUM!`. Planning's choice,
+     tagged.
+3. `NPV`: accepted as the note has it. An error in an area is
+   returned, as the spec says, where Microsoft's text says it
+   is ignored; a written text that is no number is `#VALUE!`
+   where that text says ignored. Both are named choices with
+   tagged cases. An error is chosen over a number because a
+   wrong error is seen and a wrong number is not.
+4. `IRR` and `RATE`, the method: accepted. Newton's method from
+   the guess, settled at a change of 1e-7 within 20 steps, then
+   three steps more at most.
+5. `IRR` and `RATE`, a run that does not settle: changed from
+   the note. Excel's method is not documented, so a run of this
+   method that does not settle says nothing certain about
+   Excel's. Such a run, and a run cut by a derivative of 0, a
+   value that is not finite or a step to -1 or below, is
+   refused under a new class, `iteration_not_settled`, appended
+   last. No existing key moves. `#NUM!` stays where the
+   documentation gives it whatever the method: `IRR` without
+   one positive and one negative value.
+6. A guess of -1 or below, a guess written empty read as 0, and
+   `RATE` with a count of periods of 0 or below: accepted as
+   named choices, tagged.
+7. The other root: accepted as the note names it. The tagged
+   cases of P3 include two sign changes from three guesses and
+   `RATE` with two roots.
+8. Overflow: accepted. Tests give 1E308 and -1E308 in each
+   number argument of the eight. The independent check's table
+   of them is asked for in the report: each argument, both
+   values, the test's line.
+9. The word to code: the 8 functions in one or two commits,
+   then a driver made from `specs/0069` P3's, ONE dry run, and
+   the stop report with the function count (136 expected), the
+   classes' count (20), the tests on both targets, the core's
+   budget and the counts over the 39 against the record's rows
+   and P3's logged output of `specs/0069`, the 8's lines and
+   the new class's taken out first.
