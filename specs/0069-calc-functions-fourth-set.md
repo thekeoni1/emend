@@ -691,3 +691,55 @@ outcome), and the design note whole (317 lines, sha256
    the two sizes, the core's budget and the tests on both
    targets. No second run and no logged run before planning's
    word.
+
+## Planning ruling K: P4's dry run and its 19 findings (2026-12-18)
+
+Read: the doc commit fb8d6ad (the spec b08dc255...), the commit
+25afd09 (the cases file, 281 cases, ASCII, no cause tag; the
+cases module and its tests), the driver (sha256 bee28098...)
+and dry run 1's log (2548 lines, sha256 3a41c450...): 128
+checks as expected, 0 not, 19 FINDING lines, exit 0, 0 home
+paths. Each of the 19 is a difference with no tag; ruling J 4
+expected such lines.
+
+1. Dry run 1's figures: agree 224, differ 44 (25 tagged, 19
+   not), refused 11 (all tagged, the eleven the file is
+   written to reach); tests 307, 130 and 31 on both targets;
+   the gate's nine steps PASS; the core's budget 456344; the
+   output over the 39 equal to P3's byte for byte; the sizes
+   312200 without `recalculate` and 460964 with it.
+2. Planning read each of the 44 differences and the 11
+   refusals with both values. In none does `emend-calc` leave
+   the rule its design note or a ruling states. No code
+   changes.
+3. The 19 are tagged by cause, one tag a case:
+
+   | Tag | Cases | LibreOffice's side |
+   |---|---|---|
+   | `LO-logical-text` | concatenate-2, mid-7 | a logical made into the text 1 |
+   | `LO-error-kind` | time-6, weeknum-6, yearfrac-9, datedif-9, hlookup-7 | another error value for the same condition |
+   | `LO-error-order` | find-6 | the second argument's error first |
+   | `LO-char-zero` | char-3 | a character for code 0 |
+   | `LO-code-empty` | code-3 | 0 for the empty text |
+   | `LO-negative-serial` | hour-4, minute-4, second-5, workday-8, weeknum-10 | a value for a serial below 0 |
+   | `LO-weeknum-type` | weeknum-12 | week 1 for the last day of a year under type 15 |
+   | `LO-columns-scalar` | columns-4 | an error for a number in a reference's place |
+   | `LO-address-sheet` | address-8 | its own separator after the sheet |
+   | `K4-time-truncate` | time-7 | no truncation of the arguments |
+
+4. `TIME` truncating each argument is not in Microsoft's
+   documentation and the note did not mark it. It is a named
+   choice from here, tagged `K4-time-truncate`, and part 4's
+   Excel values decide it.
+5. Each cause is a reading of the two values and not of
+   LibreOffice's source. The record says so. No document
+   sentence cites these cases before part 4, and part 4's
+   Excel set is this whole file with the file of `specs/0068`.
+6. Next: one commit that adds the ten tags to the file's
+   header and the 19 cases, nothing else. The driver changes
+   only where the new commit and the tags need it; the change
+   is named in the report. Then a second dry run. Expected: 0
+   not as expected, 0 FINDING lines, agree 224, differ 44 and
+   refused 11, each all tagged, no case with a cause tag that
+   agrees, and the sizes and counts of item 1. Then the stop
+   report; no logged run before planning's word.
