@@ -161,7 +161,7 @@ close-out pushes main with no tag.
 |---|---|---|
 | P1 | logic, information, counting and statistics (29) | DONE 2026-12-18 (docs 4293234, 8cdfb85; code 9a21e67, d18fe25; record bd674f9, local; 81 functions; tests 253 on both targets; corpus counts unchanged; `records/logs/m12p1-p1/`; rulings A to C) |
 | P2 | math (16) | DONE 2026-12-18 (docs be1e30b, d3ba6c0; carry ad0d005; code a59bf3b; record 4983987, local; 97 functions; tests 264 on both targets; corpus counts unchanged; `records/logs/m12p1-p2/`; rulings C to F) |
-| P3 | the reference run, the size | not started |
+| P3 | the reference run, the size | DONE 2026-12-18 (docs 12db462, 5b978e9, 69c7dda; carry f654383; cases and tool 413d090, tags 3658172; fix c786015 (`SUBTOTAL` 2 and 102); record b0fd468, local; 387 cases: agree 317, differ 68 tagged, refused 0; size 273880 and 427424; `records/logs/m12p1-p3/`; rulings F to J) |
 | Close | the close-out push, no tag | not started |
 
 ## Out of scope
@@ -526,3 +526,85 @@ Agree 315, differ 70, refused 0. Of the 70, 17 carry a tag.
    FINDING lines, agree 317, differ 68, each tagged, refused 0.
    Any other figure is reported as it is. Then a stop report
    and planning's reading before the logged run.
+
+## Planning ruling I: P3's second dry run and the word (2026-12-18)
+
+Read: the doc commit 69c7dda (the spec at e3f8b616...), the tag
+commit 3658172 (the cases file alone; each changed case line
+keeps its five fields), the fix commit c786015 (`SUBTOTAL` 2
+and 102 call `COUNT`'s reader; two files), the second dry run's
+log (sha256 e6efb4f7..., 2605 lines, 136 checks as expected, 0
+not, 0 FINDING lines, exit 0, no home path) and the driver.
+
+1. The figures are ruling H 7's: agree 317, differ 68, each
+   tagged, refused 0.
+2. The counts over the 39 are the same before and after the
+   fix, line for line, and equal the record's rows. No corpus
+   cell changes by the fix.
+3. The size at c786015: `emend-calc` without `recalculate`
+   273880 (was 249828, up 24052) and with it 427424 (was
+   403416, up 24008). These replace ruling H 6's figures, which
+   were read before the fix. The core's budget is 456344.
+4. The word: ONE logged run at the tip c786015 with a clean
+   tree, the driver at sha256
+   e148600c2616703aa48b6cb000243d1538c991b98b63a724aac82dfbdd7593ed,
+   its one mode `run`, in a fresh run directory. Then the
+   independent check, handed this ruling as a file, and one
+   record commit under `records/logs/m12p1-p3` (the logged
+   log, both dry logs, the drivers, the design note, the check,
+   a README with the table by function and the 68 tagged
+   differences by tag) whose message lists each file's sha256.
+   Then stop. No push.
+
+## Planning verification: P3 (2026-12-18)
+
+Read from primaries at b0fd468, tree clean, 19 commits ahead of
+the remote main, nothing pushed.
+
+- The record commit b0fd468 adds eight files under
+  `records/logs/m12p1-p3` and no other, and its message lists
+  each file's sha256; planning's own hashes equal them.
+  `run.log` (sha256 1ca381ac..., 2605 lines) is byte-equal to
+  the phase directory's log. No file holds a home path or a
+  byte outside ASCII.
+- The logged run at c786015: 136 checks and controls as
+  expected, 0 not, 0 FINDING lines, exit 0. The reference run:
+  agree 317, differ 68, each tagged, refused 0. The counts over
+  the 39 are the same before and after the `SUBTOTAL` fix. The
+  budget is 456344. The size is 273880 without `recalculate`
+  and 427424 with it.
+- The independent check answers yes, yes, partly. Its README
+  points were corrected before the commit. Its code points are
+  ruled in J below.
+
+P3 is DONE. What the reference run shows and does not show: 317
+of 385 cases agree with LibreOffice. The other 68 differ for
+causes recorded by tag, and Excel's values in part 4 decide
+them. No sentence about these 45 functions may cite Excel
+before part 4.
+
+## Planning ruling J: P3's carried points and the close-out (2026-12-18)
+
+1. Carried to part 2's first commit, tests and cases alone: a
+   `SUBTOTAL` test that tells 2 from 102 over a row hidden by
+   hand and one over a nested `SUBTOTAL`; a `MODE` case in
+   which both sides find a repeat only if two numbers that
+   print alike are equal, since the case tagged for `MODE`'s
+   equality finds no repeat on either side.
+2. Carried to part 4, before the cases tool reads Excel's
+   values: a stale cell is counted apart from agree and differ;
+   the two sides are matched by case id and not by row alone; a
+   value the tool does not report is counted apart from a
+   refusal; the test's function check reads the call's name
+   whole; a place marker inside a text literal is left alone.
+   None changes this run's counts.
+3. The third tool mode, the planting of one changed value, and
+   the header's tag list changing with the tags are accepted.
+   The driver's stale head comment stands in the record.
+4. The close-out is one push of main with no tag, after the
+   doc commit that holds this ruling. Planning's word names the
+   tip and is given by message, since the tip must not move.
+   The push needs the maintainer's authorisation typed in the
+   implementing session. No gate run is added: the logged run's
+   gate passed at c786015, and the commits since change records
+   and planning's documents alone.
