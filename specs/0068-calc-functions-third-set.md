@@ -159,7 +159,7 @@ close-out pushes main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | logic, information, counting and statistics (29) | not started |
+| P1 | logic, information, counting and statistics (29) | DONE 2026-12-18 (docs 4293234, 8cdfb85; code 9a21e67, d18fe25; record bd674f9, local; 81 functions; tests 253 on both targets; corpus counts unchanged; `records/logs/m12p1-p1/`; rulings A to C) |
 | P2 | math (16) | not started |
 | P3 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
@@ -217,3 +217,83 @@ no home path), whole.
    ONE dry run of the phase driver (the tests on both targets,
    the gate, the count comparison of item 5 over the 39), a
    stop report, and planning's reading before the logged run.
+
+## Planning ruling B: P1's dry run and the word (2026-12-18)
+
+Read: the doc commit 8cdfb85 (the spec at 3d376332...), the code
+commits 9a21e67 and d18fe25 (14 files under
+`crates/emend-calc/src` and no other; the two new modules and
+the aggregate changes read against the design note), the dry
+run's log (sha256 35c31252..., 1550 lines, exit 1, no home
+path) and the two drivers.
+
+1. The dry run's one "no" is the driver's: it expected the
+   core's budget at 456360, a figure from part 6 P3b. The log
+   measures 989560 - 533216 = 456344, the figure last recorded
+   (`records/logs/m11p6-p4/README.md`). The budget is unchanged.
+2. The named fix is the one constant, with its comment. The two
+   drivers differ in those lines alone (planning's own diff).
+   No second dry run: the check that failed prints its measured
+   value in the dry run's log, and no other check changes.
+3. The counts over the 39 equal the `emend-calc` rows of
+   `records/compare-ironcalc-2026-12-17-f7d5939.md`, as the
+   acceptance asks.
+4. The word: ONE logged run at the tip d18fe25 with a clean
+   tree, the driver at sha256
+   ef9704bb523c80ea9dbe9f9c5ce8e51fcf1ce88ded9566641bef57cb562208e8,
+   mode logged. Then the independent check, handed this ruling
+   as a file, and one record commit with the logged run's log,
+   the dry run's log, both drivers, the design note, the check
+   and a README under `records/logs/m12p1-p1`. Then stop. No
+   push.
+
+## Planning verification: P1 (2026-12-18)
+
+Read from primaries at bd674f9, tree clean, 6 commits ahead of
+the remote main, nothing pushed.
+
+- The record commit bd674f9 adds seven files under
+  `records/logs/m12p1-p1` and no other. `run.log` (sha256
+  e1e7fe90..., 1553 lines) is byte-equal to the phase
+  directory's log; the dry log, both drivers and the design
+  note are at the hashes read before. No file holds a home path
+  or a byte outside ASCII.
+- The logged run: 94 checks and controls as expected, 0 not, 0
+  FINDING lines, exit 0. The budget is 989560 - 533216 =
+  456344. The counts over the 39 are 1640, 1633, 3, 2, 2, 0
+  (Excel-written) and 263528, 263043, 175, 277, 3, 30 (all),
+  the record's rows.
+- The driver has one mode, `run`. Ruling B's "mode logged"
+  named a mode it does not have; the run as made is accepted.
+- The record commit's message does not list each file's sha256.
+  The README does. Later record commits list them in the
+  message, as the earlier ones did.
+- The independent check answers partly, yes, partly. Its README
+  points were corrected before the commit. Its code points are
+  ruled in C below.
+
+P1 is DONE. The commits stay local until the close-out.
+
+## Planning ruling C: P1's carried points and P2's brief (2026-12-18)
+
+1. `CORREL` is as the code has it: `#DIV/0!` when either
+   argument's values are all equal. The design note's sentence
+   named the wrong argument.
+2. The shared helpers are as the code has them: `numbers`,
+   `second` and `array` shared, `area_numbers` private.
+3. P2's first commit is the carry, tests alone: an error
+   argument and an error cell returned by `STDEVP` and `VARP`,
+   an error cell in an area returned by `MINA`, and `CORREL`'s
+   `#DIV/0!` for each argument all equal where a test is not
+   there already.
+4. P2 is the 16 math functions. First a design note, outside
+   the tree, then stop for planning's reading before the code.
+   Per function: the argument count, what it takes, each error,
+   each refusal class, and the result for each pair of signs
+   where the spec asks (`CEILING`, `FLOOR`, `MROUND`).
+5. The note states how `ROUNDUP`, `ROUNDDOWN` and `TRUNC` reach
+   the decimal value `ROUND` works on, by naming the code
+   `ROUND` uses, and says where it believes LibreOffice and
+   Excel differ.
+6. The driver's expected figures come from the latest record,
+   each cited by its path in a comment.

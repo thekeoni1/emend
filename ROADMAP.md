@@ -1685,7 +1685,7 @@ recommended option:
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | functions, third set: logic and information, counting and statistics, math (45) | `specs/0068-calc-functions-third-set.md` APPROVED 2026-12-17; not started |
+| 1 | functions, third set: logic and information, counting and statistics, math (45) | `specs/0068-calc-functions-third-set.md` APPROVED 2026-12-17; P1 DONE 2026-12-18 (29 functions, code 9a21e67 and d18fe25, record bd674f9, local); P2 briefed |
 | 2 | functions, fourth set: text, date and time with `NOW`, lookup with `INDIRECT` and `HYPERLINK` (31) | not scoped |
 | 3 | functions, fifth set: financial and database (13) | not scoped |
 | 4 | the Excel check, the documents, the comparison with `ironcalc` rerun, the release of 0.4.0 | not scoped |
