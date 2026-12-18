@@ -69,7 +69,7 @@
 //!   first, in upper case, every other letter in lower case.
 //! - `CHAR(code)`: from 1 to 127 the ASCII character; below 1 or above 255
 //!   `#VALUE!`. `CODE(text)`: the code of the first character, from
-//!   U+0001 to U+007F; the empty text is `#VALUE!`. Above those the code
+//!   U+0000 to U+007F; the empty text is `#VALUE!`. Above those the code
 //!   names the machine's character set: refused as
 //!   [`Class::CodePageNotRead`] (ruling A 2).
 //! - `CLEAN(text)`: the characters U+0000 to U+001F removed.

@@ -390,6 +390,7 @@ fn find_matches_case_and_takes_no_wildcard() {
     assert_eq!(t("FIND(\"\",\"\")"), "1");
     assert_eq!(t("FIND(\"\",\"\",2)"), V);
     assert_eq!(t("FIND(\"\",\"abc\",1E308)"), V);
+    assert_eq!(t("FIND(\"\",\"abc\",-1E308)"), V);
     // A long text found or not, by a linear search.
     assert_eq!(t("FIND(REPT(\"a\",16000)&\"b\",REPT(\"a\",32767))"), V);
     assert_eq!(t("FIND(\"b\",REPT(\"a\",32766)&\"b\")"), "32767");
@@ -417,6 +418,8 @@ fn search_ignores_case_and_takes_the_wildcards() {
     assert_eq!(t("SEARCH(\"a~\",\"xa~\")"), "2");
     assert_eq!(t("SEARCH(\"\",\"abc\",4)"), "4");
     assert_eq!(t("SEARCH(\"\",\"\")"), "1");
+    assert_eq!(t("SEARCH(\"\",\"abc\",-1E308)"), V);
+    assert_eq!(t("SEARCH(\"\",\"abc\",1E308)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",0)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",1E308)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",-1E308)"), V);
@@ -482,6 +485,16 @@ fn substitute_replaces_every_occurrence_or_the_one_named() {
     );
     assert_eq!(t("LEN(SUBSTITUTE(REPT(\"a\",32767),\"a\",\"bb\",1))"), V);
     assert_eq!(t("LEN(SUBSTITUTE(REPT(\"a\",32767),\"a\",\"\"))"), "0");
+    // At exactly 32767 units and one past it (specs/0069 ruling C 3).
+    assert_eq!(
+        t("LEN(SUBSTITUTE(REPT(\"a\",32765)&\"x\",\"x\",\"bb\"))"),
+        "32767"
+    );
+    assert_eq!(t("SUBSTITUTE(REPT(\"a\",32766)&\"x\",\"x\",\"bb\")"), V);
+    assert_eq!(
+        t("LEN(SUBSTITUTE(REPT(\"a\",32766)&\"x\",\"x\",\"b\",1))"),
+        "32767"
+    );
 }
 
 #[test]
