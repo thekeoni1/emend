@@ -258,3 +258,40 @@ expected, 0 not, 0 FINDING lines, exit 0, 0 home paths.
    changes only for the new commit, the test count and its one
    corrected note line. Then a second dry run and the stop
    report; no logged run before planning's word.
+
+## Planning ruling C: P1's second dry run and a second fix (2026-12-18)
+
+Read: the doc commit 787af7a (the spec eec39867...), the fix
+2e580f1 (three changed lines of code in the module, and its
+tests), the second driver (sha256 ec3f8876...) and dry run 2's
+log (1947 lines, sha256 f7cb9df8...): 115 checks as expected, 0
+not, 0 FINDING lines, exit 0, 0 home paths. Tests 321, 130 and
+31 on both targets; the other figures are dry run 1's.
+
+1. The fix is what ruling B 3 asked for and is accepted.
+2. Planning then worked the method by hand near -1, as it
+   should have before ruling A. A run can settle where there is
+   no root. `IRR` of -100 and three of 10 from a guess of
+   -0.9999999 takes one step smaller than 1e-7 and stops, at a
+   rate where the sum is about 4e21 and not 0. The step is
+   small there because the sum and its slope are both huge, not
+   because the sum is near 0. This is in the method as the
+   note had it, before the fix as after. It needs a guess a
+   hair above -1, but the result is a wrong number given with
+   no sign.
+3. The second fix: a settled run gives its rate only when the
+   sum there is small beside its own terms. With the rate
+   reached, the function's value must be at most 1e-8 times the
+   sum of the absolute values of its terms (for `IRR` each
+   value times its discount; for `RATE` the three terms of the
+   equation divided by the growth). Otherwise the run is
+   refused as `iteration_not_settled`. At a root reached by the
+   three last steps the ratio is near 1e-16, so no run that
+   found a root is refused.
+4. Tests: the case of item 2 is refused; every test that
+   settles today still settles to the same value; a `RATE` case
+   from a guess a hair above -1 is refused or reaches its root.
+5. Next: the second fix and its tests in one commit, named. The
+   driver changes only for the new commit and the test count.
+   Then a third dry run and the stop report; no logged run
+   before planning's word.
