@@ -1,0 +1,1771 @@
+# M12 part 2 P2 run log (specs/0069-calc-functions-fourth-set.md, "Date and time (P2)"; planning's ruling D)
+# run started 2026-12-18T13:48:26Z
+# root: <target-root> stands for <run>/target, this run's build directory
+# root: <size-root> stands for <run>/size-target, the size builds' directory
+# root: <run> stands for RUN_DIR, under <phase>
+# root: <phase> stands for <build>/m12p2-p2, the phase's directory
+# root: <build> stands for <home>/.cache/emend-build, the phases' directories
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <corpus> stands for <home>/emend-testing/corpus, the directory that directly holds the corpus workbooks
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m12p2-p2-run.sh run 059f7448f45e7d3f940e73045c6a17e64884ffe7
+# tool guard: command -v found every tool this script calls (26): git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp diff env bash cargo rustc rustup find df rm size
+# script sha256: 987611eee2cb951db234ac2800c8f35170dffd86fa5d9cffee4620a96f4c3997
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 12 part 2 P2 (specs/0069-calc-functions-fourth-set.md, "Date
+#     # and time (P2)", planning's ruling D 7): the phase driver, made from P1's
+#     # (records/logs/m12p2-p1/m12p2-p1-run.sh). It checks the chain from main
+#     # as pushed through P1's commits and record to P2's four commits (the doc
+#     # commit of ruling B, P1's verification and ruling C; the carry of ruling
+#     # C 2 and 3; the doc commit of ruling D; the commit of the eleven date and
+#     # time functions), runs the gate, runs emend-calc's tests by module and
+#     # calc-survey's and ref-survey's tests on both targets, reads the core's
+#     # budget, and compares the counts of a fresh calc-survey --whole over the
+#     # 39 corpus workbooks with the emend-calc rows of
+#     # records/compare-ironcalc-2026-12-17-f7d5939.md and, line by line, with
+#     # the --whole output of P1's logged run, the lines of the 11 new
+#     # functions taken out first. With NOW moved (ruling D 1), a count may
+#     # change only in a workbook that calls NOW: each changed line is printed
+#     # (a workbook's id, a key, the count before and after) with whether the
+#     # workbook calls NOW, read from the fresh output's line
+#     # <id> whole.fn.NOW.read; a changed line elsewhere is a FINDING (ruling
+#     # D 5).
+#     #
+#     # Usage: RUN_DIR=<dir> bash m12p2-p2-run.sh run <code commit>
+#     #
+#     # RUN_DIR must not exist and must be under the phase directory. <code
+#     # commit> must be HEAD with the tree clean. Builds go into RUN_DIR/target
+#     # and RUN_DIR/size-target, removed last. The script changes no file of
+#     # the repository.
+#     #
+#     # The corpus is read by calc-survey --whole alone. The script counts the
+#     # corpus directory's files with find | wc -l and never prints a file name;
+#     # --whole's output goes to a file, and the log prints its sha256, its
+#     # summary lines and the lines the comparison takes out or finds different
+#     # (workbook ids, keys and counts alone).
+#     #
+#     # Before it creates its directory the script checks with command -v every
+#     # external tool it calls and refuses to start if one is missing.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output and nothing else, except where a line says the
+#     # output went to a file; every line the script itself prints begins "# ".
+#     # A check prints "# <what>: as-expected" or "# <what>: no"; a control
+#     # "# control: <what>: ..."; a result that is not a failure of the run
+#     # prints "# FINDING: ...". The roots <target-root>, <size-root>, <run>,
+#     # <phase>, <build>, <repo>, <corpus> and <home> stand in for the paths. The
+#     # home-path check reads the whole log once it is written and its count is
+#     # the log's last line.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true
+#     export CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<dir> bash m12p2-p2-run.sh run <code commit>"
+#     MODE=${1:-}
+#     AT_ARG=${2:-}
+#     RUN=${RUN_DIR:-}
+#     if [ "$#" -ne 2 ] || [ -z "$RUN" ] || [ "$MODE" != run ]; then echo "$USAGE" >&2; exit 2; fi
+#     TOOLS="git sha256sum readlink mkdir cat cut sed sort tr wc grep tail head awk date cmp diff env bash cargo rustc rustup find df rm size"
+#     tools_missing() {
+#       local t miss=0
+#       [ "$#" -gt 0 ] || { echo "(no tool named)"; return 1; }
+#       for t in "$@"; do command -v "$t" >/dev/null 2>&1 || { echo "$t"; miss=1; }; done
+#       return "$miss"
+#     }
+#     # shellcheck disable=SC2086
+#     MISSING=$(tools_missing $TOOLS) || { echo "missing tool(s), not starting: $(echo $MISSING)" >&2; exit 2; }
+#     readonly REPO=$HOME/emend
+#     readonly BUILD=$HOME/.cache/emend-build
+#     readonly PHASE=$BUILD/m12p2-p2
+#     readonly CORPUS=$HOME/emend-testing/corpus
+#     case "$RUN" in "$PHASE"/*) ;; *) echo "RUN_DIR is not under the phase directory" >&2; exit 2 ;; esac
+#     [ ! -e "$RUN" ] || { echo "RUN_DIR exists; each run takes a new directory" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     readonly TR=$RUN/target
+#     readonly SR=$RUN/size-target
+#     readonly W=$RUN/work
+#     mkdir -p "$W" || exit 2
+#     SELF=$(readlink -f "$0")
+#     cd "$REPO" || exit 2
+#     
+#     # main as pushed (specs/0068's close-out, ruling K), the phase's base; P1's
+#     # commits and record as P1's record names them; P2's two doc commits with
+#     # their files and planning's sha256; the carry and the code commit with
+#     # their files.
+#     readonly PUSHED=11d5812c130ee2615552a6288d013bf5bec87c2d
+#     readonly DOC1=953ca914f209b106086b056dd0d8162181ddf0d2
+#     readonly CARRY1=4fbb582f4deb0ecd39363c81a35ae89ec7e74026
+#     readonly DOC2=616fbb5c11eb0626426d4c91e5d022d85a3475ca
+#     readonly P1CODE=27da055ec7494914883e8639295f004cc45cae6f
+#     readonly P1REC=6b5edef8eb98d841f7099a420be753b84e3bc2ee
+#     readonly DOC3=f7ff44db4b1b2df0d3bfc29c4c83dfd7cc017efc
+#     readonly DOC3_FILES="ROADMAP.md specs/0069-calc-functions-fourth-set.md "
+#     readonly DOC3_SHAS="cd33f51236c48a6199236ee8f9e90114a1fd216c25de76e85f0ea91b734f3696 f739ab47e3d1b0eb271f0353d0fceb64d853f53f1d99a040c4a2a261ca310f25 "
+#     readonly CARRY=c6c4eb1aa4ab005a6832ce7819dd7bf79e2df741
+#     readonly CARRY_FILES="crates/emend-calc/src/eval/text.rs crates/emend-calc/src/eval/text/tests.rs "
+#     readonly DOC4=ccf74ae9be7c9f66c53ab0d63ffb29e75ad6b580
+#     readonly DOC4_FILES="specs/0069-calc-functions-fourth-set.md "
+#     readonly DOC4_SHAS="b78b20d3cf1b05bcaff2af84810bc550a3cbf90ea4060d4b44fbd47680173622 "
+#     readonly CODE_FILES="crates/emend-calc/src/eval.rs crates/emend-calc/src/eval/aggregate.rs crates/emend-calc/src/eval/dates.rs crates/emend-calc/src/eval/dates/tests.rs crates/emend-calc/src/eval/functions.rs crates/emend-calc/src/eval/functions/tests.rs crates/emend-calc/src/eval/tests.rs crates/emend-calc/src/recalc.rs crates/emend-calc/src/recalc/book.rs crates/emend-calc/src/recalc/tests.rs tools/calc-survey/src/compare/whole.rs "
+#     # The one tool file the code commit changes: calc-survey's forwarder of
+#     # the caller (the design note's forwarders; ruling D 1).
+#     readonly TOOL_FILE=tools/calc-survey/src/compare/whole.rs
+#     # The 11 (specs/0069, "The fourth set", date and time); NOW is the one
+#     # whose lines may be other than 0 (ruling D 5). No new class (ruling D 1).
+#     readonly NEW_FNS="NOW HOUR MINUTE SECOND TIME TIMEVALUE DAYS360 WORKDAY WEEKNUM YEARFRAC DATEDIF"
+#     readonly OTHER_FNS="HOUR MINUTE SECOND TIME TIMEVALUE DAYS360 WORKDAY WEEKNUM YEARFRAC DATEDIF"
+#     readonly NEW_COUNT=11
+#     # Each new function gives 7 total lines (whole.fn.<F>.{read, agree, differ,
+#     # refused, stale, excel_agree}, whole.changed.fn.<F>) and one function
+#     # line.
+#     readonly NEW_LINES_WANT=$((NEW_COUNT * 8))
+#     # The base of the line comparison: P1's logged --whole output
+#     # (records/logs/m12p2-p1/run.log line 1594 gives its sha256).
+#     readonly BASE_WHOLE=$BUILD/m12p2-p1/logged/whole.txt
+#     readonly BASE_WHOLE_SHA=3f8d777af1fbd39406f9ac08d6eacaf16c88c6540631aafe424750df11b50b9d
+#     readonly RECORD=records/compare-ironcalc-2026-12-17-f7d5939.md
+#     readonly WANT_BOOKS=39
+#     # The core's budget as last recorded: records/logs/m11p6-p4/README.md line
+#     # 141 (456344), unchanged through specs/0068 and specs/0069 P1
+#     # (records/logs/m12p2-p1).
+#     readonly BUDGET_WANT=456344
+#     # emend-calc's tests: P1's 283 (records/logs/m12p2-p1/run.log), the
+#     # carry's none (its lines join existing tests) and the code commit's 10
+#     # (9 in eval::dates, 1 in recalc), by module at the code commit.
+#     readonly CALC_TESTS=293
+#     readonly CALC_MODS="eval:34 eval::aggregate:22 eval::area:7 eval::criteria:11 eval::dates:38 eval::functions:17 eval::information:7 eval::lookup:11 eval::math:13 eval::names:17 eval::numeric:9 eval::statistics:6 eval::table:6 eval::text:26 graph:17 parser:17 recalc:25 value:10"
+#     readonly TOOL_TESTS=124
+#     readonly SURVEY_TESTS=31
+#     readonly I686=i686-unknown-linux-musl
+#     readonly MIN_FREE=$((40 * 1024 * 1024 * 1024))
+#     readonly PASS_RE='^PASS (host|i686|fmt|clippy|doc|native|licences|hygiene|privacy)( \(.*\))?$'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+#     
+#     FAILS=0
+#     OKS=0
+#     FINDINGS=0
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; OKS=$((OKS + 1)); }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     sub() { ( eval "$1" ); }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     digits() { [[ "$1" =~ ^[0-9]+$ ]]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     # quiet: as run, but stdout kept in the file and stderr in <file>.err, not
+#     # printed.
+#     quiet() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       note "(output to a file, not printed)"
+#       "$@" >"$f" 2>"$f.err"
+#       RC=$?
+#       SHOW=""
+#     }
+#     SHOW=""
+#     EMDASH=$(printf '\342\200\224')
+#     blob_sha() { git show "$1:$2" | sha256sum | cut -d' ' -f1; }
+#     names_of() { git show --name-only --format= "$1" | sort | tr '\n' ' '; }
+#     tot() { awk -F '\t' -v k="$2" '$1 == "total" && $2 == k { print $3; f = 1 } END { if (!f) print "none" }' "$1"; }
+#     totsum() { awk -F '\t' -v p="$2" '$1 == "total" && index($2, p) == 1 { s += $3; f = 1 } END { if (f) print s + 0; else print "none" }' "$1"; }
+#     total_of() { awk '$1 == "Total" { print $2 }' "$1"; }
+#     unstripped_of() { grep -c -E '^\.(symtab|strtab|debug_[a-z_]+)[[:space:]]' "$1"; }
+#     # The record's emend-calc row for a set ("written by Excel" or "all"):
+#     # read agree differ kept refused stale, as the table prints them.
+#     record_row() { awk -F' [|] ' -v set="$2" '$1 == "| " set && $3 == "emend-calc" { print $4, $5, $6, $9, $10, substr($11, 1, length($11) - 2) }' "$1"; }
+#     
+#     message_ok() {
+#       local m=$1 last
+#       [ -z "$(printf "%s" "$m" | LC_ALL=C tr -d "\n -~")" ] || return 1
+#       last=$(printf "%s\n" "$m" | awk 'BEGIN { RS = ""} { p = $0 } END { print p }')
+#       [ "$(printf "%s\n" "$last" | grep -c -E "^[A-Za-z-]+: ")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$last" | grep -c -x -F "$COAUTH")" = 1 ] || return 1
+#       [ "$(printf "%s\n" "$m" | sed "/^$/d" | tail -n 1)" = "$COAUTH" ] || return 1
+#       ! printf "%s\n" "$m" | grep -q -i -E "^Claude-Session:"
+#     }
+#     
+#     env_check() {
+#       note "## the environment"
+#       SHOW="df -B1 --output=avail <phase>"
+#       run "$W/free" df -B1 --output=avail "$PHASE"
+#       local free
+#       free=$(tail -n 1 "$W/free" | tr -d ' ')
+#       digits "$free" || { bad "the free space is a number"; return 1; }
+#       note "free space of the file system holding <phase>: $free bytes ($((free / 1024 / 1024 / 1024)) GiB); the stop is under 40 GiB"
+#       if [ "$free" -lt "$MIN_FREE" ]; then bad "at least 40 GiB free before building"; return 1; fi
+#       ok "at least 40 GiB free before building"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; return 1; fi
+#       ok "ANTHROPIC_API_KEY is unset"
+#       local v
+#       for v in CARGO_REGISTRY_TOKEN CARGO_REGISTRIES_CRATES_IO_TOKEN; do
+#         if [ -n "${!v+set}" ]; then bad "$v is absent"; else ok "$v is absent"; fi
+#       done
+#       run "$W/rustup" rustup --version
+#       run "$W/rustc" rustc --version
+#       check "rustc is the pinned 1.98.1 (rust-toolchain.toml)" grep -q -E '^rustc 1\.98\.1 ' "$W/rustc"
+#       SHOW="find <corpus> -maxdepth 1 -type f | wc -l"
+#       run "$W/corpus-files" bash -c 'find "$1" -maxdepth 1 -type f | wc -l' _ "$CORPUS"
+#       SHOW="find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)' | wc -l"
+#       run "$W/corpus-books" bash -c 'find "$1" -maxdepth 1 -type f -regextype posix-extended -regex ".*/[0-9a-f]{12}\\.(xlsx|xlsm|xltx)" | wc -l' _ "$CORPUS"
+#       check "the corpus directory directly holds $WANT_BOOKS files, each named as a corpus workbook" same "$(tr -d ' ' <"$W/corpus-files"):$(tr -d ' ' <"$W/corpus-books")" "$WANT_BOOKS:$WANT_BOOKS"
+#     }
+#     
+#     commits() {
+#       note "## the commits"
+#       local code f i
+#       code=$(git rev-parse --verify "$AT_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       CODE=$code
+#       run "$W/log" git log -6 --format='%H %P %s' "$CODE"
+#       check "the code commit is HEAD" same "$CODE" "$(git rev-parse HEAD)"
+#       run "$W/status" git status --porcelain
+#       check "the work tree is clean (no status line)" same "$(wc -c <"$W/status" | tr -d ' ')" 0
+#       [ "$CODE" = "$(git rev-parse HEAD)" ] && [ ! -s "$W/status" ] || return 1
+#       check "the code commit's parent is ${DOC4:0:7} (the doc commit of ruling D)" same "$(git rev-parse "$CODE^1")" "$DOC4"
+#       check "${DOC4:0:7}'s parent is ${CARRY:0:7} (the carry of ruling C 2 and 3)" same "$(git rev-parse "$DOC4^1")" "$CARRY"
+#       check "${CARRY:0:7}'s parent is ${DOC3:0:7} (the doc commit of ruling B, P1's verification and ruling C)" same "$(git rev-parse "$CARRY^1")" "$DOC3"
+#       check "${DOC3:0:7}'s parent is ${P1REC:0:7} (P1's record)" same "$(git rev-parse "$DOC3^1")" "$P1REC"
+#       check "${P1REC:0:7}'s parent is ${P1CODE:0:7} (P1's code)" same "$(git rev-parse "$P1REC^1")" "$P1CODE"
+#       check "${P1CODE:0:7}'s parent is ${DOC2:0:7} (the doc commit of ruling A)" same "$(git rev-parse "$P1CODE^1")" "$DOC2"
+#       check "${DOC2:0:7}'s parent is ${CARRY1:0:7} (the carry of specs/0068 ruling J 1)" same "$(git rev-parse "$DOC2^1")" "$CARRY1"
+#       check "${CARRY1:0:7}'s parent is ${DOC1:0:7} (the doc commit of the specs and ROADMAP)" same "$(git rev-parse "$CARRY1^1")" "$DOC1"
+#       check "${DOC1:0:7}'s parent is ${PUSHED:0:7} (main as pushed, specs/0068's close-out)" same "$(git rev-parse "$DOC1^1")" "$PUSHED"
+#       SHOW="git ls-remote origin refs/heads/main | cut -f1"
+#       run "$W/remote" bash -c 'git ls-remote origin refs/heads/main | cut -f1'
+#       check "origin's main is ${PUSHED:0:7}" same "$(cat "$W/remote")" "$PUSHED"
+#       check "each message from ${DOC1:0:7} to the code commit is ASCII alone, its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line" sub '
+#         for c in "$CODE" "$DOC4" "$CARRY" "$DOC3" "$P1REC" "$P1CODE" "$DOC2" "$CARRY1" "$DOC1"; do message_ok "$(git log -1 --format=%B "$c")" || exit 1; done'
+#       accept "the same test over a planted message with a Claude-Session line fails" not message_ok "$(printf 'x\n\n%s\nClaude-Session: y\n' "$COAUTH")"
+#       accept "the same test over a planted message with a body line \"Changed: x\" in its last paragraph fails" not message_ok "$(printf 'x\n\nChanged: x\n%s\n' "$COAUTH")"
+#       check "the doc commit ${DOC3:0:7} holds exactly $DOC3_FILES" same "$(names_of "$DOC3")" "$DOC3_FILES"
+#       i=0; for f in $DOC3_FILES; do i=$((i + 1)); check "$f at ${DOC3:0:7} has planning's sha256" same "$(blob_sha "$DOC3" "$f")" "$(echo $DOC3_SHAS | cut -d' ' -f$i)"; done
+#       check "the carry ${CARRY:0:7} holds exactly text.rs and its tests" same "$(names_of "$CARRY")" "$CARRY_FILES"
+#       SHOW="git show --numstat --format= $CARRY"
+#       run "$W/carry-numstat" git show --numstat --format= "$CARRY"
+#       check "the carry changes one line of text.rs (its doc line) and adds test lines alone" sub 'awk "(\$3 ~ /text\.rs\$/ && (\$1 != 1 || \$2 != 1)) || (\$3 ~ /tests\.rs\$/ && \$2 != 0) { exit 1 }" "$W/carry-numstat"'
+#       check "the doc commit ${DOC4:0:7} holds exactly $DOC4_FILES" same "$(names_of "$DOC4")" "$DOC4_FILES"
+#       check "specs/0069 at ${DOC4:0:7} has ruling D's sha256" same "$(blob_sha "$DOC4" specs/0069-calc-functions-fourth-set.md)" "$(echo $DOC4_SHAS | cut -d' ' -f1)"
+#       check "the code commit holds exactly its eleven files" same "$(names_of "$CODE")" "$CODE_FILES"
+#       SHOW="git diff --name-only $PUSHED $CODE -- crates/emend Cargo.lock Cargo.toml crates/emend-calc/Cargo.toml tools"
+#       run "$W/core" git diff --name-only "$PUSHED" "$CODE" -- crates/emend Cargo.lock Cargo.toml crates/emend-calc/Cargo.toml tools
+#       check "the core, the manifests and the lock file are untouched from ${PUSHED:0:7} to the code commit, and of the tools $TOOL_FILE alone changes" same "$(cat "$W/core")" "$TOOL_FILE"
+#       SHOW="git show --numstat --format= $CODE -- $TOOL_FILE"
+#       run "$W/tool-numstat" git show --numstat --format= "$CODE" -- "$TOOL_FILE"
+#       check "the code commit adds lines alone to $TOOL_FILE (the forwarder of now), and the survey's three places that name NOW stay (ruling D 1)" sub 'awk "\$2 != 0 { exit 1 } END { if (NR != 1) exit 1 }" "$W/tool-numstat"'
+#       SHOW="git grep -n -E 'unsafe' $CODE -- crates/emend-calc"
+#       run "$W/unsafe" git grep -n -E 'unsafe' "$CODE" -- crates/emend-calc
+#       check "the one mention of unsafe in emend-calc is lib.rs's #![forbid(unsafe_code)]" sub '[ "$(wc -l <"$W/unsafe" | tr -d " ")" = 1 ] && grep -q -E "^[0-9a-f]+:crates/emend-calc/src/lib\.rs:[0-9]+:#!\[forbid\(unsafe_code\)\]$" "$W/unsafe"'
+#       check "no U+2014 and no byte outside printable ASCII, tab and newline in the files P2's four commits hold" sub '
+#         for f in $(echo $CODE_FILES $CARRY_FILES $DOC3_FILES $DOC4_FILES | tr " " "\n" | sort -u); do
+#           git show "$CODE:$f" >"$W/blob" || exit 1
+#           [ "$(grep -c -F "$EMDASH" "$W/blob")" = 0 ] || exit 1
+#           [ -z "$(LC_ALL=C tr -d "\n\t -~" <"$W/blob")" ] || exit 1
+#         done'
+#       printf 'x \342\200\224 y\n' >"$RUN/ctl-emdash"
+#       accept "the same test over a planted file with one U+2014 fails" not sub 'f="$RUN/ctl-emdash"; [ "$(grep -c -F "$EMDASH" "$f")" = 0 ] || exit 1; [ -z "$(LC_ALL=C tr -d "\n\t -~" <"$f")" ] || exit 1'
+#       SHOW="git grep -c -F 'evaluates the 52 functions' $CODE -- crates/emend-calc/src/lib.rs"
+#       run "$W/lib52" git grep -c -F 'evaluates the 52 functions' "$CODE" -- crates/emend-calc/src/lib.rs
+#       check "lib.rs's \"52\" stays until part 4 (specs/0068 ruling A 4; part 2 writes no document sentence)" grep -q -E ':1$' "$W/lib52"
+#     }
+#     
+#     gate() {
+#       note "## the gate, both targets"
+#       SHOW="CARGO_TARGET_DIR=<target-root> scripts/check.sh"
+#       run "$W/gate" env CARGO_TARGET_DIR="$TR" scripts/check.sh
+#       check "the gate exits 0" same "$RC" 0
+#       check "the gate printed PASS for each of its nine steps" same "$(grep -c -E "$PASS_RE" "$W/gate")" 9
+#       printf 'PASS host\nPASS i686\nPASS fmt\nFAIL clippy: x\n' >"$RUN/ctl-gate"
+#       accept "the same count over a planted output that stopped at clippy is 3" same "$(grep -c -E "$PASS_RE" "$RUN/ctl-gate")" 3
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo tree --locked -p emend-calc -e normal --depth 1 --prefix none"
+#       run "$W/tree" env CARGO_TARGET_DIR="$TR" cargo tree --locked -p emend-calc -e normal --depth 1 --prefix none
+#       check "emend-calc depends on emend alone" sub 'same "$RC" 0 && same "$(sed -n "2,\$p" "$W/tree" | sed "/^$/d" | cut -d" " -f1 | tr "\n" " ")" "emend "'
+#     }
+#     
+#     passed() { awk '/^test result: ok\./ { s += $4 } END { print s + 0 }' "$1"; }
+#     failed_any() { grep -q -E '^test result: FAILED|^error' "$1"; }
+#     
+#     tests() {
+#       note "## the tests on both targets"
+#       local spec label want args tgt f m mod n
+#       for tgt in host "$I686"; do
+#         for spec in "emend-calc|$CALC_TESTS|-p emend-calc --lib" "calc-survey|$TOOL_TESTS|-p calc-survey" "ref-survey|$SURVEY_TESTS|-p ref-survey"; do
+#           label=${spec%%|*}; want=${spec#*|}; want=${want%%|*}; args=${spec##*|}
+#           f="$W/test-$label-$tgt"
+#           if [ "$tgt" = host ]; then
+#             SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked $args"
+#             # shellcheck disable=SC2086
+#             run "$f" env CARGO_TARGET_DIR="$TR" cargo test --locked $args
+#           else
+#             SHOW="CARGO_TARGET_DIR=<target-root> cargo test --locked --target $I686 $args"
+#             # shellcheck disable=SC2086
+#             run "$f" env CARGO_TARGET_DIR="$TR" cargo test --locked --target "$I686" $args
+#           fi
+#           check "$label's tests on $tgt pass, $want of them" sub 'same "$RC" 0 && not failed_any "$f" && same "$(passed "$f")" "$want"'
+#         done
+#         f="$W/test-emend-calc-$tgt"
+#         for m in $CALC_MODS; do
+#           mod=${m%:*}; n=${m##*:}
+#           check "emend-calc on $tgt: module $mod ran $n tests, each ok" same "$(grep -c -E "^test ${mod}::(tests::)?[a-z0-9_]+ \.\.\. ok$" "$f")" "$n"
+#         done
+#       done
+#       printf 'test result: ok. 5 passed; 0 failed\ntest result: ok. 2 passed; 0 failed\n' >"$RUN/ctl-passed"
+#       accept "the passed count over a planted output of two result lines is 7" same "$(passed "$RUN/ctl-passed")" 7
+#       printf 'test eval::tests::a ... ok\ntest eval::aggregate::tests::b ... ok\ntest eval::tests::c ... FAILED\n' >"$RUN/ctl-mod"
+#       accept "the module count over a planted output counts eval's ok line alone (1), not its submodule's or a failed one" same "$(grep -c -E "^test eval::(tests::)?[a-z0-9_]+ \.\.\. ok$" "$RUN/ctl-mod")" 1
+#     }
+#     
+#     sizes() {
+#       note "## the core's budget probe (as specs/0060 measured it) for $I686"
+#       local b label bin feat f
+#       declare -gA SECT
+#       for b in "zipxml probe-zip-xml xml" "format probe-emend-format-write-xml emend,xml"; do
+#         # shellcheck disable=SC2086
+#         set -- $b; label=$1; bin=$2; feat=$3
+#         SHOW="CARGO_TARGET_DIR=<size-root> cargo build --locked -p size-probe --bin $bin --features $feat --profile size --target $I686"
+#         run "$W/build-$label" env CARGO_TARGET_DIR="$SR" cargo build --locked -p size-probe --bin "$bin" --features "$feat" --profile size --target "$I686"
+#         check "the $label build exits 0 with no warning" sub 'same "$RC" 0 && same "$(grep -c -E "^warning" "$W/build-$label")" 0'
+#         SHOW="size -A <size-root>/$I686/size/$bin"
+#         run "$W/size-$label" size -A "$SR/$I686/size/$bin"
+#         f="$W/size-$label"; SECT[$label]=$(total_of "$f")
+#         check "the $label figure was read (digits) and the binary is stripped" sub 'digits "${SECT[$label]}" && same "$(unstripped_of "$f")" 0'
+#       done
+#       printf 'x  :\nsection   size   addr\n.text   10   0\n.symtab   5   0\nTotal   12345\n' >"$RUN/ctl-size"
+#       accept "the readers take exactly 12345 and one symbol section from a planted size output" same "$(total_of "$RUN/ctl-size") $(unstripped_of "$RUN/ctl-size")" "12345 1"
+#       BUDGET=$(( ${SECT[format]:-0} - ${SECT[zipxml]:-0} ))
+#       note "the budget: probe-emend-format-write-xml ${SECT[format]} - probe-zip-xml ${SECT[zipxml]} = $BUDGET"
+#       check "the core's budget is unchanged at $BUDGET_WANT" same "$BUDGET" "$BUDGET_WANT"
+#     }
+#     
+#     # The lines of a --whole output that name one of the 11: the total and
+#     # workbook lines whole.fn.<F>.<part> and whole.changed.fn.<F>, and the
+#     # function line.
+#     fns_re() { echo "$1" | tr ' ' '|'; }
+#     new_re() { echo "^((total|[0-9a-f]{12})	whole[.](changed[.])?fn[.]($(fns_re "$NEW_FNS"))([.][a-z_]+)?	|function	($(fns_re "$NEW_FNS"))	)"; }
+#     new_lines() { grep -E "$(new_re)" "$1"; }
+#     without_new() { grep -v -E "$(new_re)" "$1"; }
+#     # The new lines that are totals or function lines (11 x 8), and those that
+#     # are a workbook's.
+#     new_agg() { new_lines "$1" | grep -E '^(total|function)	'; }
+#     new_books() { new_lines "$1" | grep -v -E '^(total|function)	'; }
+#     # Of the lines of the ten other than NOW, those not 0 (a total or a
+#     # workbook line) or not "unproven" (a function line).
+#     others_not_zero() { new_lines "$1" | grep -E "^[a-z0-9]+	(whole[.](changed[.])?fn[.]|)($(fns_re "$OTHER_FNS"))([.][a-z_]+)?	" | awk -F'\t' '($1 == "function" && $3 != "unproven") || ($1 != "function" && $3 != "0")' | wc -l | tr -d ' '; }
+#     # The workbooks that call NOW: the ids of the fresh output's lines
+#     # <id> whole.fn.NOW.read above 0.
+#     now_books() { awk -F'\t' '$1 ~ /^[0-9a-f]{12}$/ && $2 == "whole.fn.NOW.read" && $3 > 0 { print $1 }' "$1" | sort -u; }
+#     # The changed lines of two outputs, the new lines taken out of each: one
+#     # line "<id or kind> <key> <before> <after> <calls NOW: yes|no|->" for
+#     # each key whose count differs or that one side lacks ("none"). A
+#     # workbook's line names whether the workbook calls NOW (by the third
+#     # file, the fresh output's NOW workbooks); a total's, "-".
+#     changed() {
+#       # The three files are told apart by their order; an empty one would be
+#       # skipped, so each is given with a first line: the NOW list with a
+#       # header, the outputs as they are (never empty).
+#       awk -F'\t' -v OFS='\t' '
+#         FNR == 1 { file++ }
+#         file == 1 { if (FNR > 1) now[$1] = 1; next }
+#         file == 2 { k = $1 OFS $2; b[k] = $3; seen[k] = 1; next }
+#         { k = $1 OFS $2; a[k] = $3; seen[k] = 1 }
+#         END {
+#           for (k in seen) {
+#             x = (k in b) ? b[k] : "none"; y = (k in a) ? a[k] : "none"
+#             if (x != y) { split(k, p, OFS); c = (p[1] ~ /^[0-9a-f]{12}$/) ? ((p[1] in now) ? "yes" : "no") : "-"; print p[1], p[2], x, y, c }
+#           }
+#         }' <(echo "now:"; cat "$1") "$2" "$3" | sort
+#     }
+#     # Of the changed lines, those not explained by NOW (ruling D 5): a
+#     # workbook's line in a workbook that does not call NOW; a total whose
+#     # change is not the sum of its key's changes in the workbooks; any other
+#     # line (a summary or function line).
+#     unexplained() {
+#       awk -F'\t' '
+#         $5 == "yes" { d[$2] += ($4 == "none" ? 0 : $4) - ($3 == "none" ? 0 : $3); next }
+#         $5 == "no" { bad++; next }
+#         $1 == "total" { t[$2] = ($4 == "none" ? 0 : $4) - ($3 == "none" ? 0 : $3); next }
+#         { bad++ }
+#         END { for (k in t) if (t[k] != d[k]) bad++; for (k in d) if (!(k in t) && d[k] != 0) bad++; print bad + 0 }' "$1"
+#     }
+#     
+#     whole() {
+#       note "## the counts over the 39 (the spec's acceptance; ruling D 5)"
+#       local cs=$TR/release/calc-survey wh=$RUN/whole.txt ex al rex ral
+#       SHOW="CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p calc-survey"
+#       run "$W/build-cs" env CARGO_TARGET_DIR="$TR" cargo build --locked --release -p calc-survey
+#       check "calc-survey builds" same "$RC" 0
+#       mkdir -p "$RUN/emend-values"
+#       : >"$RUN/cells.tsv"
+#       SHOW="CALC_SURVEY_VALUES=<run>/emend-values CALC_SURVEY_CELLS=<run>/cells.tsv <target-root>/release/calc-survey --whole <corpus>"
+#       quiet "$wh" env CALC_SURVEY_VALUES="$RUN/emend-values" CALC_SURVEY_CELLS="$RUN/cells.tsv" "$cs" --whole "$CORPUS"
+#       note "exit $RC; $(wc -l <"$wh") lines; stderr bytes $(wc -c <"$wh.err"); sha256 $(sha256sum <"$wh" | cut -d' ' -f1)"
+#       check "--whole exits 0 with nothing on stderr" same "$RC:$(wc -c <"$wh.err" | tr -d ' ')" "0:0"
+#       grep -E '^summary	' "$wh"
+#       check "--whole read $WANT_BOOKS workbooks, none unreadable, and its summary says whole yes" same "$(tot "$wh" workbook.read) $(tot "$wh" workbook.unreadable) $(awk -F'\t' '$1 == "summary" && $2 == "whole" { print $3 }' "$wh")" "$WANT_BOOKS 0 yes"
+#       ex="$(tot "$wh" by.whole.excel.read) $(totsum "$wh" by.whole.excel.agree.) $(tot "$wh" by.whole.excel.differ) $(tot "$wh" by.whole.excel.kept) $(totsum "$wh" by.whole.excel.refused.) $(tot "$wh" by.whole.excel.stale)"
+#       al="$(tot "$wh" whole.read) $(totsum "$wh" whole.agree.) $(tot "$wh" whole.differ) $(tot "$wh" whole.kept) $(totsum "$wh" whole.refused.) $(tot "$wh" whole.stale)"
+#       note "written by Excel (read agree differ kept refused stale): $ex"
+#       note "all (read agree differ kept refused stale): $al"
+#       SHOW="grep -n -E '^[|] (written by Excel|all) [|] [0-9]+ [|] emend-calc [|]' $RECORD"
+#       run "$W/record-rows" grep -n -E '^[|] (written by Excel|all) [|] [0-9]+ [|] emend-calc [|]' "$RECORD"
+#       rex=$(record_row "$RECORD" "written by Excel"); ral=$(record_row "$RECORD" all)
+#       note "the record's emend-calc rows: written by Excel $rex; all $ral"
+#       accept "the record reader takes six figures for each row (1640 1633 3 2 2 0 and 263528 263043 175 277 3 30, as the record was read when this script was written)" same "$rex|$ral" "1640 1633 3 2 2 0|263528 263043 175 277 3 30"
+#       RECORD_SAME=no
+#       [ "$ex|$al" = "$rex|$ral" ] && RECORD_SAME=yes
+#       note "the counts over the 39 are the record's: $RECORD_SAME (a change may come from workbooks that call NOW alone; the line comparison below says whether it does, ruling D 5)"
+#     
+#       note "### the line comparison with P1's logged --whole output (ruling D 5)"
+#       SHOW="sha256sum <build>/m12p2-p1/logged/whole.txt"
+#       run "$W/base-sha" sha256sum "$BASE_WHOLE"
+#       check "the base is P1's logged output (sha256 ${BASE_WHOLE_SHA:0:8}...)" same "$(cut -d' ' -f1 "$W/base-sha")" "$BASE_WHOLE_SHA"
+#       check "the base names none of the 11 (0 lines)" same "$(new_lines "$BASE_WHOLE" | wc -l | tr -d ' ')" 0
+#       note "total and function lines of the 11 in the fresh output: $(new_agg "$wh" | wc -l | tr -d ' ') (want $NEW_LINES_WANT: 11 x 7 total lines, 11 function lines)"
+#       check "the fresh output gains exactly $NEW_LINES_WANT total and function lines for the 11" same "$(new_agg "$wh" | wc -l | tr -d ' ')" "$NEW_LINES_WANT"
+#       note "NOW's total and function lines:"
+#       new_agg "$wh" | grep -E '^(total	whole[.](changed[.])?fn[.]NOW([.][a-z_]+)?|function	NOW)	'
+#       note "the workbook lines of the 11 in the fresh output: $(new_books "$wh" | wc -l | tr -d ' ')"
+#       new_books "$wh"
+#       check "each line of the ten other than NOW is 0 (a total or a workbook line) or unproven (a function line)" same "$(others_not_zero "$wh")" 0
+#       now_books "$wh" >"$W/now-books"
+#       note "the workbooks that call NOW (a line <id> whole.fn.NOW.read above 0): $(wc -l <"$W/now-books" | tr -d ' ')"
+#       cat "$W/now-books"
+#       without_new "$wh" >"$W/rest.txt"
+#       changed "$W/now-books" "$BASE_WHOLE" "$W/rest.txt" >"$W/changed"
+#       note "the changed lines, the 11's taken out (id or kind, key, before, after, the workbook calls NOW): $(wc -l <"$W/changed" | tr -d ' ')"
+#       cat "$W/changed"
+#       UNEXPLAINED=$(unexplained "$W/changed")
+#       check "every changed line is in a workbook that calls NOW, or a total that is the sum of such lines (ruling D 5)" same "$UNEXPLAINED" 0
+#       [ "$UNEXPLAINED" = 0 ] || finding "$UNEXPLAINED changed line(s) of the --whole output not explained by a workbook that calls NOW (printed above: ids, keys and counts)"
+#       check "the counts over the 39 are the record's, or the line comparison explains each change by NOW" sub '[ "$RECORD_SAME" = yes ] || [ "$UNEXPLAINED" = 0 ]'
+#       SHOW="diff <build>/m12p2-p1/logged/whole.txt <the fresh output without the new lines>"
+#       run "$W/rest-diff" diff "$BASE_WHOLE" "$W/rest.txt"
+#       note "the rest is the base, byte for byte: $([ "$RC" = 0 ] && echo yes || echo no)"
+#       printf 'total\twhole.fn.NOW.read\t0\nabcdef012345\twhole.fn.NOW.read\t2\ntotal\twhole.fn.NOWX.read\t0\nfunction\tHOUR\tunproven\nabcdef012345\twhole.fn.HOUR.agree\t1\nfunction\tSUM\tproven\ntotal\twhole.fn.SUM.read\t3\ntotal\twhole.fn.SECOND.read\t0\n' >"$RUN/ctl-new.txt"
+#       accept "of a planted output, the reader takes the five lines of the 11 (not NOWX's or SUM's)" same "$(new_lines "$RUN/ctl-new.txt" | wc -l | tr -d ' ')" 5
+#       accept "of them, the one of the ten other than NOW that is not 0 is counted (1), so the check fails on it" same "$(others_not_zero "$RUN/ctl-new.txt")" 1
+#       accept "the planted output's NOW workbook is abcdef012345 alone" same "$(now_books "$RUN/ctl-new.txt" | tr '\n' ' ')" "abcdef012345 "
+#       printf 'abcdef012345\n' >"$RUN/ctl-now"
+#       printf 'total\twhole.kept.other_function\t5\ntotal\twhole.refused.today_not_given\t1\nabcdef012345\twhole.kept.other_function\t2\n111111111111\twhole.read\t4\nsummary\twhole\tyes\n' >"$RUN/ctl-base"
+#       printf 'total\twhole.kept.other_function\t3\ntotal\twhole.refused.today_not_given\t3\nabcdef012345\twhole.refused.today_not_given\t2\n111111111111\twhole.read\t4\nsummary\twhole\tyes\n' >"$RUN/ctl-fresh"
+#       changed "$RUN/ctl-now" "$RUN/ctl-base" "$RUN/ctl-fresh" >"$RUN/ctl-changed"
+#       accept "of a planted pair whose change is a NOW workbook's two lines and the two totals they sum to, four lines change and none is unexplained" same "$(wc -l <"$RUN/ctl-changed" | tr -d ' ') $(unexplained "$RUN/ctl-changed")" "4 0"
+#       printf 'total\twhole.kept.other_function\t3\ntotal\twhole.refused.today_not_given\t3\nabcdef012345\twhole.refused.today_not_given\t2\n111111111111\twhole.read\t5\nsummary\twhole\tyes\n' >"$RUN/ctl-fresh2"
+#       changed "$RUN/ctl-now" "$RUN/ctl-base" "$RUN/ctl-fresh2" >"$RUN/ctl-changed2"
+#       accept "the same pair with one more change, in a workbook that does not call NOW, gives that line (no) and one unexplained" same "$(grep -c -E '	no$' "$RUN/ctl-changed2") $(unexplained "$RUN/ctl-changed2")" "1 1"
+#       printf 'total\twhole.kept.other_function\t4\ntotal\twhole.refused.today_not_given\t3\nabcdef012345\twhole.refused.today_not_given\t2\n111111111111\twhole.read\t4\nsummary\twhole\tyes\n' >"$RUN/ctl-fresh3"
+#       changed "$RUN/ctl-now" "$RUN/ctl-base" "$RUN/ctl-fresh3" >"$RUN/ctl-changed3"
+#       accept "the same pair with a total that is not the sum of the NOW workbook's change gives one unexplained" same "$(unexplained "$RUN/ctl-changed3")" 1
+#     }
+#     
+#     remove_targets() {
+#       local d
+#       for d in "$TR" "$SR"; do [ -e "$d" ] && rm -rf "$d"; done
+#       if [ -e "$TR" ] || [ -e "$SR" ]; then note "the run's build directories are removed: no"; else note "the run's build directories are removed: yes"; fi
+#     }
+#     
+#     header() {
+#       note "M12 part 2 P2 run log (specs/0069-calc-functions-fourth-set.md, \"Date and time (P2)\"; planning's ruling D)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <target-root> stands for <run>/target, this run's build directory"
+#       note "root: <size-root> stands for <run>/size-target, the size builds' directory"
+#       note "root: <run> stands for RUN_DIR, under <phase>"
+#       note "root: <phase> stands for <build>/m12p2-p2, the phase's directory"
+#       note "root: <build> stands for <home>/.cache/emend-build, the phases' directories"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <corpus> stands for <home>/emend-testing/corpus, the directory that directly holds the corpus workbooks"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m12p2-p2-run.sh $MODE $AT_ARG"
+#       # shellcheck disable=SC2086
+#       note "tool guard: command -v found every tool this script calls ($(echo $TOOLS | wc -w | tr -d ' ')): $TOOLS"
+#       note "script sha256: $(sha256sum <"$SELF" | cut -d' ' -f1)"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#     }
+#     
+#     main() {
+#       header
+#       env_check || { note "## summary"; note "stopped before building"; note "run log checks all as expected: no"; return 1; }
+#       commits || { note "## summary"; note "stopped at the commits"; note "run log checks all as expected: no"; return 1; }
+#       gate
+#       tests
+#       sizes
+#       whole
+#       note "## summary"
+#       note "checks and controls as expected: $OKS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "FINDING lines: $FINDINGS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       local rc=0
+#       [ "$FAILS" -eq 0 ] || rc=1
+#       remove_targets
+#       return "$rc"
+#     }
+#     
+#     scrub() { sed -u -e "s#$SR#<size-root>#g" -e "s#$TR#<target-root>#g" -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$BUILD#<build>#g" -e "s#$CORPUS#<corpus>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     rc=${PIPESTATUS[0]}
+#     homes=$(grep -c -F "$HOME/" "$RUN/run.log")
+#     echo "# home paths in the log above (lines holding the home directory followed by /): $homes" >>"$RUN/run.log"
+#     [ "$homes" = 0 ] || rc=1
+#     exit "$rc"
+# ## the environment
+$ df -B1 --output=avail <phase>
+       Avail
+175296258048
+# free space of the file system holding <phase>: 175296258048 bytes (163 GiB); the stop is under 40 GiB
+# at least 40 GiB free before building: as-expected
+# ANTHROPIC_API_KEY is unset: as-expected
+# CARGO_REGISTRY_TOKEN is absent: as-expected
+# CARGO_REGISTRIES_CRATES_IO_TOKEN is absent: as-expected
+$ rustup --version
+rustup 1.29.3 (edbc831ce 2026-11-02)
+info: This is the version for the rustup toolchain manager, not the rustc compiler.
+info: the currently active `rustc` version is `rustc 1.98.1 (48a229cea 2026-09-01)`
+$ rustc --version
+rustc 1.98.1 (48a229cea 2026-09-01)
+# rustc is the pinned 1.98.1 (rust-toolchain.toml): as-expected
+$ find <corpus> -maxdepth 1 -type f | wc -l
+39
+$ find <corpus> -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{12}\.(xlsx|xlsm|xltx)' | wc -l
+39
+# the corpus directory directly holds 39 files, each named as a corpus workbook: as-expected
+# ## the commits
+$ git log -6 --format=%H %P %s 059f7448f45e7d3f940e73045c6a17e64884ffe7
+059f7448f45e7d3f940e73045c6a17e64884ffe7 ccf74ae9be7c9f66c53ab0d63ffb29e75ad6b580 M12 part 2 P2: the eleven date and time functions (0069 ruling D)
+ccf74ae9be7c9f66c53ab0d63ffb29e75ad6b580 c6c4eb1aa4ab005a6832ce7819dd7bf79e2df741 M12 part 2 P2: commit planning docs (0069 ruling D)
+c6c4eb1aa4ab005a6832ce7819dd7bf79e2df741 f7ff44db4b1b2df0d3bfc29c4c83dfd7cc017efc M12 part 2 P2: the carry, a doc line and tests alone (0069 ruling C 2, C 3)
+f7ff44db4b1b2df0d3bfc29c4c83dfd7cc017efc 6b5edef8eb98d841f7099a420be753b84e3bc2ee M12 part 2 P1: commit planning docs (0069 ruling B, P1 verification, ruling C; ROADMAP)
+6b5edef8eb98d841f7099a420be753b84e3bc2ee 27da055ec7494914883e8639295f004cc45cae6f M12 part 2 P1 record: the logged run, dry run 1, the check (0069 ruling B)
+27da055ec7494914883e8639295f004cc45cae6f 616fbb5c11eb0626426d4c91e5d022d85a3475ca M12 part 2 P1: the fourteen text functions (0069 ruling A)
+# the code commit is HEAD: as-expected
+$ git status --porcelain
+# the work tree is clean (no status line): as-expected
+# the code commit's parent is ccf74ae (the doc commit of ruling D): as-expected
+# ccf74ae's parent is c6c4eb1 (the carry of ruling C 2 and 3): as-expected
+# c6c4eb1's parent is f7ff44d (the doc commit of ruling B, P1's verification and ruling C): as-expected
+# f7ff44d's parent is 6b5edef (P1's record): as-expected
+# 6b5edef's parent is 27da055 (P1's code): as-expected
+# 27da055's parent is 616fbb5 (the doc commit of ruling A): as-expected
+# 616fbb5's parent is 4fbb582 (the carry of specs/0068 ruling J 1): as-expected
+# 4fbb582's parent is 953ca91 (the doc commit of the specs and ROADMAP): as-expected
+# 953ca91's parent is 11d5812 (main as pushed, specs/0068's close-out): as-expected
+$ git ls-remote origin refs/heads/main | cut -f1
+11d5812c130ee2615552a6288d013bf5bec87c2d
+# origin's main is 11d5812: as-expected
+# each message from 953ca91 to the code commit is ASCII alone, its last paragraph holds one trailer, the Co-Authored-By line, and no line is a Claude-Session line: as-expected
+# control: the same test over a planted message with a Claude-Session line fails: as-expected
+# control: the same test over a planted message with a body line "Changed: x" in its last paragraph fails: as-expected
+# the doc commit f7ff44d holds exactly ROADMAP.md specs/0069-calc-functions-fourth-set.md : as-expected
+# ROADMAP.md at f7ff44d has planning's sha256: as-expected
+# specs/0069-calc-functions-fourth-set.md at f7ff44d has planning's sha256: as-expected
+# the carry c6c4eb1 holds exactly text.rs and its tests: as-expected
+$ git show --numstat --format= c6c4eb1aa4ab005a6832ce7819dd7bf79e2df741
+1	1	crates/emend-calc/src/eval/text.rs
+13	0	crates/emend-calc/src/eval/text/tests.rs
+# the carry changes one line of text.rs (its doc line) and adds test lines alone: as-expected
+# the doc commit ccf74ae holds exactly specs/0069-calc-functions-fourth-set.md : as-expected
+# specs/0069 at ccf74ae has ruling D's sha256: as-expected
+# the code commit holds exactly its eleven files: as-expected
+$ git diff --name-only 11d5812c130ee2615552a6288d013bf5bec87c2d 059f7448f45e7d3f940e73045c6a17e64884ffe7 -- crates/emend Cargo.lock Cargo.toml crates/emend-calc/Cargo.toml tools
+tools/calc-survey/src/compare/whole.rs
+# the core, the manifests and the lock file are untouched from 11d5812 to the code commit, and of the tools tools/calc-survey/src/compare/whole.rs alone changes: as-expected
+$ git show --numstat --format= 059f7448f45e7d3f940e73045c6a17e64884ffe7 -- tools/calc-survey/src/compare/whole.rs
+4	0	tools/calc-survey/src/compare/whole.rs
+# the code commit adds lines alone to tools/calc-survey/src/compare/whole.rs (the forwarder of now), and the survey's three places that name NOW stay (ruling D 1): as-expected
+$ git grep -n -E 'unsafe' 059f7448f45e7d3f940e73045c6a17e64884ffe7 -- crates/emend-calc
+059f7448f45e7d3f940e73045c6a17e64884ffe7:crates/emend-calc/src/lib.rs:31:#![forbid(unsafe_code)]
+# the one mention of unsafe in emend-calc is lib.rs's #![forbid(unsafe_code)]: as-expected
+# no U+2014 and no byte outside printable ASCII, tab and newline in the files P2's four commits hold: as-expected
+# control: the same test over a planted file with one U+2014 fails: as-expected
+$ git grep -c -F 'evaluates the 52 functions' 059f7448f45e7d3f940e73045c6a17e64884ffe7 -- crates/emend-calc/src/lib.rs
+059f7448f45e7d3f940e73045c6a17e64884ffe7:crates/emend-calc/src/lib.rs:1
+# lib.rs's "52" stays until part 4 (specs/0068 ruling A 4; part 2 writes no document sentence): as-expected
+# ## the gate, both targets
+$ CARGO_TARGET_DIR=<target-root> scripts/check.sh
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+# the gate exits 0: as-expected
+# the gate printed PASS for each of its nine steps: as-expected
+# control: the same count over a planted output that stopped at clippy is 3: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo tree --locked -p emend-calc -e normal --depth 1 --prefix none
+emend-calc v0.3.0 (<repo>/crates/emend-calc)
+emend v0.3.0 (<repo>/crates/emend)
+# emend-calc depends on emend alone: as-expected
+# ## the tests on both targets
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p emend-calc --lib
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.88s
+     Running unittests src/lib.rs (<target-root>/debug/deps/emend_calc-12e23f4a196f8617)
+
+running 293 tests
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::aggregate::tests::counta ... ok
+test eval::aggregate::tests::countblank_counts_empty_cells_and_the_empty_text ... ok
+test eval::aggregate::tests::count_takes_numbers_and_never_an_error ... ok
+test eval::aggregate::tests::averagea_maxa_mina_take_texts_and_booleans_from_an_area ... ok
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::aggregate::tests::stdevp_varp_and_mina_return_errors ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::aggregate::tests::subtotal_2_and_102_skip_an_error_cell_as_count_does ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::aggregate::tests::subtotal_2_and_102_part_over_a_row_hidden_by_hand_and_skip_a_nested_one ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::aggregate::tests::product_stdev_stdevp_var_varp_take_numbers_as_sum_does ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::small_reads_as_large_does ... ok
+test eval::criteria::tests::a_sum_area_past_the_sheets_edge_is_cut ... ok
+test eval::criteria::tests::averageifs_reads_as_sumifs_and_averages ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::a_day_and_a_month_name_with_no_today_are_refused ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::dates::tests::a_day_and_a_month_name_take_todays_year ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::dates::tests::edate_takes_a_boolean_as_value ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::eomonth_takes_a_boolean_as_value ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::dates::tests::networkdays_takes_a_boolean_as_value ... ok
+test eval::dates::tests::now_is_the_callers_date_and_time_and_today_its_date ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::dates::tests::hour_minute_and_second_round_to_the_nearest_second ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::dates::tests::days360_at_the_ends_of_february_in_both_methods ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::dates::tests::datedif_by_its_six_units ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::functions::tests::abs ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::dates::tests::time_rolls_over_and_stops_at_32767 ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::functions::tests::or_over_values_written_as_arguments ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::dates::tests::yearfrac_by_its_five_bases ... ok
+test eval::information::tests::isblank_takes_a_cell_alone ... ok
+test eval::dates::tests::workday_counts_working_days_without_a_walk ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::information::tests::iseven_and_isodd_return_errors ... ok
+test eval::dates::tests::weeknum_by_its_return_types_and_the_iso_week ... ok
+test eval::information::tests::iseven_and_isodd_truncate_their_number ... ok
+test eval::information::tests::n_of_each_kind ... ok
+test eval::functions::tests::or_over_areas_skips_texts_and_empty_cells ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::information::tests::the_seven_tests_over_values_written ... ok
+test eval::lookup::tests::a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell ... ok
+test eval::lookup::tests::index_and_offset_give_a_reference_in_an_array_place ... ok
+test eval::information::tests::one_value_by_implicit_intersection ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::math::tests::ceiling_floor_and_mround_for_each_pair_of_signs ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::math::tests::int_on_the_double_and_trunc_on_the_decimal_differ_below_a_whole_number ... ok
+test eval::math::tests::log_takes_three_ways_and_its_errors ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::math::tests::round_is_unchanged_by_the_shared_code ... ok
+test eval::information::tests::the_seven_tests_over_each_kind_of_cell ... ok
+test eval::math::tests::each_kind_of_value_is_read_as_arithmetic_reads_it ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::math::tests::roundup_passes_the_largest_double_and_rounddown_and_trunc_cannot ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::math::tests::roundup_rounddown_and_trunc_on_the_15_digit_decimal ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::math::tests::sumsq_takes_numbers_as_sum_does ... ok
+test eval::math::tests::the_quotient_and_the_product_are_taken_as_15_digit_decimals ... ok
+test eval::math::tests::the_first_arguments_error_comes_first ... ok
+test eval::math::tests::sqrt_power_exp_ln_log_log10_sign_pi ... ok
+test eval::names::tests::a_calling_cell_at_row_or_column_0_refuses_a_relative_name ... ok
+test eval::names::tests::a_name_is_asked_with_its_qualifiers_sheet_and_once ... ok
+test eval::names::tests::a_name_the_caller_does_not_give_is_name_error ... ok
+test eval::names::tests::a_name_inside_a_sheets_names_text_is_read_among_the_workbooks ... ok
+test eval::names::tests::a_name_that_reaches_itself_is_refused ... ok
+test eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name ... ok
+test eval::names::tests::a_tables_name_alone_gives_its_data ... ok
+test eval::names::tests::a_name_whose_text_is_a_value_or_a_formula ... ok
+test eval::names::tests::a_name_whose_text_is_a_reference_is_read_as_one ... ok
+test eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text ... ok
+test eval::names::tests::a_relative_reference_in_a_name_is_read_from_a1_at_the_calling_cell ... ok
+test eval::numeric::tests::intercept_and_correl_take_both_arguments_as_arrays ... ok
+test eval::names::tests::what_a_name_refuses_and_where ... ok
+test eval::names::tests::every_name_on_a_cycle_is_refused_however_the_cycle_is_met ... ok
+test eval::names::tests::an_area_reduced_inside_a_names_text_is_refused ... ok
+test eval::numeric::tests::pmt_at_a_rate_of_minus_1_and_below_is_num ... ok
+test eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::statistics::tests::mode_finds_a_repeat_only_when_numbers_that_print_alike_are_equal ... ok
+test eval::statistics::tests::percentile_and_quartile_take_their_array_as_an_array ... ok
+test eval::names::tests::names_nest_to_16_deep ... ok
+test eval::numeric::tests::intercept_and_correl_read_pairs_as_slope_does ... ok
+test eval::statistics::tests::median_takes_numbers_as_sum_does ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::table::tests::each_form_gives_its_area ... ok
+test eval::statistics::tests::mode_gives_the_first_most_frequent ... ok
+test eval::table::tests::each_form_is_read ... ok
+test eval::table::tests::the_forms_not_listed_are_not_read ... ok
+test eval::table::tests::what_a_form_gives_at_each_side_of_its_limits ... ok
+test eval::table::tests::a_table_reference_in_a_formula ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::statistics::tests::percentile_interpolates_as_excels_inclusive_form ... ok
+test eval::statistics::tests::quartile_truncates_its_quart ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::numeric::tests::pmt_keeps_the_digits_of_a_small_rate ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::math::tests::each_of_the_14_over_each_kind_of_first_argument_by_reference_and_written ... ok
+test eval::tests::an_outermost_sum_or_difference_near_0_is_0 ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::literals ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::table::tests::a_table_that_is_no_area_of_the_grid_is_refused ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_cut ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::text::tests::char_and_code_read_ascii_and_refuse_above_127 ... ok
+test eval::text::tests::exact_compares_case_proper_clean_and_t ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::text::tests::search_and_match_share_the_pattern_and_match_keeps_its_rule ... ok
+test eval::text::tests::mid_takes_a_start_and_a_count ... ok
+test eval::text::tests::right_counts_characters_as_left_does ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test eval::text::tests::rept_repeats_up_to_the_cells_length ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test eval::text::tests::the_fourteen_return_an_error_argument_the_first_first ... ok
+test eval::text::tests::replace_works_by_position_and_count ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test eval::text::tests::find_matches_case_and_takes_no_wildcard ... ok
+test graph::tests::a_branch_not_taken_that_names_the_cell_itself_is_computed ... ok
+test graph::tests::a_cell_that_sums_its_own_column_is_a_cycle ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test graph::tests::a_component_with_a_true_cycle_left_computes_the_rest_and_its_readers_are_stale ... ok
+test graph::tests::a_formula_not_listed_has_no_precedents_and_is_read ... ok
+test graph::tests::a_reference_an_area_and_another_sheet_give_edges ... ok
+test graph::tests::a_table_reference_reads_its_area_at_the_calling_cell ... ok
+test eval::names::tests::the_name_texts_entered_are_bounded ... ok
+test eval::text::tests::the_fourteens_argument_counts_at_each_side_of_their_limits ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test graph::tests::an_index_of_its_own_column_that_picks_another_cell_is_computed ... ok
+test graph::tests::cycles_are_found_and_the_order_puts_each_cell_after_what_it_reads ... ok
+test graph::tests::each_edge_says_how_it_was_found ... ok
+test graph::tests::names_are_followed_as_the_evaluator_reads_them ... ok
+test graph::tests::row_column_rows_and_offsets_first_argument_give_no_edge ... ok
+test graph::tests::the_edges_are_capped ... ok
+test graph::tests::two_cells_that_read_each_other_are_a_cycle ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test parser::tests::each_literal_kind ... ok
+test graph::tests::the_tries_of_a_component_are_capped ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test parser::tests::each_refusal_class ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test eval::math::tests::sumsq_over_an_unbounded_area_is_refused ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test eval::text::tests::concatenate_joins_as_ampersand_does ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test eval::text::tests::search_ignores_case_and_takes_the_wildcards ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test recalc::tests::a_computed_value_the_format_cannot_carry_is_not_written ... ok
+test eval::text::tests::substitute_replaces_every_occurrence_or_the_one_named ... ok
+test recalc::tests::a_chain_a_name_a_table_column_and_a_shared_member_are_written ... ok
+test recalc::tests::a_cycle_that_reads_another_cell_is_computed ... ok
+test recalc::tests::a_cycle_left_and_a_kept_formula_upstream_set_the_flag ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test recalc::tests::a_data_table_and_an_array_without_text_are_reported_by_their_kind ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test recalc::tests::a_formula_of_specs_0068_p1_is_fed_by_the_cell_it_reads ... ok
+test recalc::tests::a_formula_replaced_by_a_new_formula ... ok
+test recalc::tests::a_filled_cell_the_edits_do_not_reach_reads_as_cached_in_any_order ... ok
+test recalc::tests::a_name_inside_a_name_is_looked_into ... ok
+test recalc::tests::a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit ... ok
+test recalc::tests::a_formula_calling_now_is_fed_by_every_edit ... ok
+test recalc::tests::a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test recalc::tests::a_new_formula_without_a_chain_changes_the_sheet_alone ... ok
+test recalc::tests::a_new_formula_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_number_reads_back_as_the_double_computed ... ok
+test recalc::tests::a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test recalc::tests::a_text_value_and_a_text_result ... ok
+test recalc::tests::an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing ... ok
+test recalc::tests::a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it ... ok
+test recalc::tests::a_value_equal_to_the_cached_one_is_still_written_and_counted ... ok
+test recalc::tests::offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+test recalc::tests::an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale ... ok
+test recalc::tests::the_cells_filled_in_a_workbook_are_bounded_together ... ok
+test recalc::tests::the_formulas_fed_by_every_edit ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test graph::tests::a_column_each_reading_the_one_above_is_computed_in_any_order_of_the_nodes ... ok
+test graph::tests::a_chain_of_100000_cells_is_ordered_with_no_recursion ... ok
+test graph::tests::a_whole_column_is_not_quadratic_in_the_formula_cells ... ok
+test eval::names::tests::resolving_is_not_quadratic_in_the_names ... ok
+
+test result: ok. 293 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+# emend-calc's tests on host pass, 293 of them: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p calc-survey
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.26s
+     Running unittests src/main.rs (<target-root>/debug/deps/calc_survey-8877db303a5096f1)
+
+running 124 tests
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test cases::tests::a_line_that_does_not_read_is_refused ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test byfunction::tests::a_name_a_table_or_a_function_outside_the_set_is_not_first_set ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test cases::tests::the_placeholders_name_the_cases_own_row ... ok
+test cells::tests::a_line_holds_eight_fields_and_no_sheet_name ... ok
+test compare::criteria::tests::an_operator_is_taken_off_and_the_rest_read_by_kind ... ok
+test compare::tests::a_gap_falls_in_one_band_each ... ok
+test compare::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test compare::criteria::tests::the_criterion_arguments_of_each_function ... ok
+test compare::tests::a_today_cell_is_a_formula_whose_whole_text_is_today ... ok
+test compare::tests::a_shared_formula_is_moved_by_its_members_place ... ok
+test compare::tests::a_refused_call_is_named_only_when_it_is_one_of_the_52 ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test byfunction::tests::a_shared_member_calls_its_masters_functions ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test cases::tests::the_committed_file_reads_and_covers_the_45_and_each_tag ... ok
+test compare::tests::the_application_element_is_matched_by_its_exact_local_name ... ok
+test compare::tests::the_caller_gives_the_date_system_and_today ... ok
+test byfunction::tests::each_function_is_counted_once_per_cell_by_plan_and_producer ... ok
+test compare::tests::the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row ... ok
+test byfunction::tests::a_kept_plan_key_is_written_with_underscores_and_the_name_is_last ... ok
+test compare::tests::a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted ... ok
+test byfunction::tests::the_printout_holds_ids_keys_counts_and_function_names_alone ... ok
+test compare::tests::differences_of_text_boolean_error_kind_and_error_against_value ... ok
+test compare::tests::only_the_plans_part2_cells_are_read ... ok
+test compare::tests::refusals_by_class_and_the_callers_reasons ... ok
+test compare::tests::agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds ... ok
+test compare::tests::precedents_are_read_from_each_kind_of_cached_value_and_another_sheet ... ok
+test compare::tests::the_producer_reader_skips_comments ... ok
+test compare::tests::the_raw_part_gives_hidden_rows_the_autofilter_and_cm ... ok
+test compare::tests::the_keys_are_fixed_and_name_every_class ... ok
+test compare::tests::the_diagnosis_answers_a_for_an_error_against_a_text ... ok
+test compare::tests::the_stored_digits_of_a_numbers_text ... ok
+test compare::tests::the_criteria_operands_are_counted_by_kind ... ok
+test compare::tests::the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys ... ok
+test compare::tests::the_digit_bands_by_outcome_and_of_the_precedents ... ok
+test compare::tests::the_gap_against_the_operands_shows_cancellation ... ok
+test compare::tests::a_refused_today_cell_does_not_stop_a_candidate ... ok
+test cases::tests::a_case_emend_calc_refuses_is_listed_with_its_class ... ok
+test compare::tests::todays_date_is_the_number_every_today_cell_holds ... ok
+test compare::values::tests::hashes_are_the_cell_sink_s ... ok
+test cases::tests::the_generated_workbook_caches_stale_and_the_controls_999 ... ok
+test compare::values::tests::calls_are_found_at_any_depth ... ok
+test compare::values::tests::other_error_texts_differ_and_bad_lines_refuse ... ok
+test compare::values::tests::the_rule_is_compare_s ... ok
+test compare::values::tests::values_read_back_as_written ... ok
+test compare::tests::the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals ... ok
+test compare::tests::the_printout_holds_ids_keys_and_counts_alone ... ok
+test compare::tests::the_third_set_reads_names_and_table_references ... ok
+test compare::tests::the_second_set_cells_are_read_beside_the_others_members_included ... ok
+test compare::values::tests::the_splits_of_differ_by_types_gap_and_root ... ok
+test compare::whole::tests::a_cell_of_an_unmarked_component_that_reads_itself_is_left_on_a_cycle ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test compare::whole::tests::a_cell_that_agreed_from_cached_precedents_and_differs_is_counted_apart ... ok
+test graph::tests::a_defined_names_text_is_read_by_kind ... ok
+test compare::whole::tests::a_stale_cell_is_not_counted_as_reading_a_kept_cell ... ok
+test compare::whole::tests::each_differ_cell_is_counted_by_its_cached_digits ... ok
+test compare::whole::tests::the_keys_hold_each_outcome_and_function ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test compare::tests::the_survey_and_the_comparison_count_the_same_part2_cells ... ok
+test graph::tests::a_table_forms_rows_come_from_the_tables_rows ... ok
+test compare::whole::tests::a_component_on_a_cycle_is_evaluated_by_what_its_cells_read ... ok
+test graph::tests::a_table_spans_brackets_are_read_by_form ... ok
+test harness::tests::a_copys_value_is_the_double_rounded_to_16_digits_then_15 ... ok
+test compare::whole::tests::offset_reaching_a_cell_not_yet_computed_is_refused_as_order ... ok
+test compare::tests::the_first_set_cells_are_read_beside_part_twos_members_included ... ok
+test harness::tests::a_gap_is_banded_by_its_relative_size ... ok
+test harness::tests::a_formulas_operators_are_classed ... ok
+test harness::tests::a_manifest_value_survives_a_tab_and_a_line_break ... ok
+test compare::whole::tests::each_formula_cell_gets_one_outcome_from_computed_precedents ... ok
+test harness::tests::a_number_read_back_is_the_same_double ... ok
+test harness::tests::a_number_not_finite_has_no_two_step_agreement ... ok
+test graph::tests::a_kept_cell_is_counted_whether_or_not_its_text_is_read ... ok
+test graph::tests::a_name_whose_sheet_is_not_the_workbooks_is_not_counted_as_defined ... ok
+test harness::tests::a_sheet_with_a_range_that_cannot_be_read_gives_no_cell ... ok
+test graph::tests::the_names_and_table_spans_are_counted_over_texts ... ok
+test graph::tests::the_graph_counts_cells_edges_chains_cycles_and_what_is_not_followed ... ok
+test graph::tests::the_once_volatile_cells_are_counted_by_what_the_comparison_does ... ok
+test cases::tests::a_copy_that_agrees_is_whole_and_one_planted_value_is_one_difference ... ok
+test harness::tests::the_workbook_check_allows_the_flag_alone ... ok
+test harness::tests::the_sheet_check_refuses_any_other_difference ... ok
+test proof::tests::a_text_is_parsed_and_printed_back_equal_and_a_refusal_counted_by_class ... ok
+test harness::tests::the_committed_controls_are_the_generators ... ok
+test proof::tests::the_keys_are_fixed_and_name_every_class ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test graph::tests::the_graph_output_prints_no_text_of_the_workbook ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test compare::tests::the_producer_is_read_from_the_extended_properties ... ok
+test tests::the_proof_prints_every_key_and_is_whole_only_with_no_unequal ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test harness::tests::runs_a_and_b_take_the_first_cell_read_and_the_one_read_most ... ok
+test harness::tests::the_controls_cache_a_wrong_value_and_differ_by_the_flag_alone ... ok
+test harness::tests::there_is_no_run_b_when_the_cell_read_most_is_the_first ... ok
+test harness::tests::under_a_new_difference_are_the_fed_functions_and_the_moved_cells_it_reads ... ok
+test harness::tests::a_cell_written_on_another_sheet_is_checked_and_listed_by_its_position ... ok
+test harness::tests::a_run_writes_its_output_and_manifest_with_no_finding ... ok
+test compare::tests::the_saved_day_is_read_from_the_modified_element ... ok
+test harness::tests::a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_counted ... ok
+test compare::tests::todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone ... ok
+test harness::tests::the_second_pass_agrees_with_copies_that_hold_emends_values ... ok
+test harness::tests::control_3_is_the_committed_fixture_and_its_run_writes_both_forms ... ok
+test harness::tests::a_copy_that_rounds_near_zero_to_zero_and_moves_a_balance_is_counted ... ok
+
+test result: ok. 124 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+# calc-survey's tests on host pass, 124 of them: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked -p ref-survey
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling ref-survey v0.1.0 (<repo>/tools/ref-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.30s
+     Running unittests src/main.rs (<target-root>/debug/deps/ref_survey-0b7fe08affbc88a0)
+
+running 31 tests
+test autofit::tests::a1_writes_the_reference_and_one_cell_keeps_that_cell_alone ... ok
+test autofit::tests::column_of_reads_the_letters ... ok
+test autofit::tests::best_fit_cols_reads_the_flagged_cols_with_a_width ... ok
+test autofit::tests::cut_cols_takes_the_roots_one_cols_child_alone ... ok
+test autofit::tests::one_column_keeps_that_columns_cells_and_everything_else ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test lo::tests::a_list_folds_the_sheet_name_and_the_reference_and_keeps_dollars ... ok
+test lo::tests::a_differing_list_is_counted_by_kind_and_a_one_sided_text_apart ... ok
+test lo::tests::a_text_on_one_side_only_is_counted_by_its_cause ... ok
+test lo::tests::a_whole_axis_area_equals_its_short_form_in_the_comparison ... ok
+test lo::tests::an_area_over_a_whole_axis_reads_as_the_short_form ... ok
+test lo::tests::the_rule_cause_emend_rule_has_formula ... ok
+test lo::tests::the_rule_cause_emend_rule_no_formula ... ok
+test lo::tests::the_rule_cause_neither ... ok
+test lo::tests::the_rule_cause_second_no_ref ... ok
+test lo::tests::the_rule_cause_sqref_absent ... ok
+test lo_sheets::tests::a_link_on_one_side_only_has_its_cause ... ok
+test lo_sheets::tests::a_difference_in_a_qualifier_alone_has_its_kind ... ok
+test lo_sheets::tests::series_lists_are_compared_as_multisets ... ok
+test sheet_runs::tests::a_difference_in_quoting_alone_is_counted_apart ... ok
+test sheet_runs::tests::name_rule_keys_each_message_and_nothing_else ... ok
+test sheet_runs::tests::a_qualifier_naming_the_removed_sheet_is_found ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test tests::an_unreadable_text_is_counted_and_not_equal ... ok
+test tests::a_fictional_worksheet_is_counted_by_place_and_form ... ok
+test lo_sheets::tests::series_naming_the_new_name_are_counted_on_a_rename ... ok
+test lo::tests::a_shared_member_reads_as_the_crate_writes_it_alone ... ok
+test lo_sheets::tests::the_sheet_book_reads_its_links_and_series ... ok
+test lo::tests::the_generated_workbooks_open_and_each_has_a_sample_sheet ... ok
+test lo_sheets::tests::the_sheet_book_renames_and_removes_with_the_repair_on ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+# ref-survey's tests on host pass, 31 of them: as-expected
+# emend-calc on host: module eval ran 34 tests, each ok: as-expected
+# emend-calc on host: module eval::aggregate ran 22 tests, each ok: as-expected
+# emend-calc on host: module eval::area ran 7 tests, each ok: as-expected
+# emend-calc on host: module eval::criteria ran 11 tests, each ok: as-expected
+# emend-calc on host: module eval::dates ran 38 tests, each ok: as-expected
+# emend-calc on host: module eval::functions ran 17 tests, each ok: as-expected
+# emend-calc on host: module eval::information ran 7 tests, each ok: as-expected
+# emend-calc on host: module eval::lookup ran 11 tests, each ok: as-expected
+# emend-calc on host: module eval::math ran 13 tests, each ok: as-expected
+# emend-calc on host: module eval::names ran 17 tests, each ok: as-expected
+# emend-calc on host: module eval::numeric ran 9 tests, each ok: as-expected
+# emend-calc on host: module eval::statistics ran 6 tests, each ok: as-expected
+# emend-calc on host: module eval::table ran 6 tests, each ok: as-expected
+# emend-calc on host: module eval::text ran 26 tests, each ok: as-expected
+# emend-calc on host: module graph ran 17 tests, each ok: as-expected
+# emend-calc on host: module parser ran 17 tests, each ok: as-expected
+# emend-calc on host: module recalc ran 25 tests, each ok: as-expected
+# emend-calc on host: module value ran 10 tests, each ok: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked --target i686-unknown-linux-musl -p emend-calc --lib
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.11s
+     Running unittests src/lib.rs (<target-root>/i686-unknown-linux-musl/debug/deps/emend_calc-a58d03e35c07610d)
+
+running 293 tests
+test eval::aggregate::tests::counta ... ok
+test eval::aggregate::tests::a_whole_column_is_read_over_its_cells_in_use ... ok
+test eval::aggregate::tests::countblank_counts_empty_cells_and_the_empty_text ... ok
+test eval::aggregate::tests::an_area_gives_only_its_numbers_and_a_written_value_is_coerced ... ok
+test eval::aggregate::tests::a_missing_argument_and_an_empty_value ... ok
+test eval::aggregate::tests::stdevp_varp_and_mina_return_errors ... ok
+test eval::aggregate::tests::subtotal_2_and_102_part_over_a_row_hidden_by_hand_and_skip_a_nested_one ... ok
+test eval::aggregate::tests::count_takes_numbers_and_never_an_error ... ok
+test eval::area::tests::a_sub_area_as_a_function_that_gives_a_reference_makes_one ... ok
+test eval::area::tests::an_area_of_cells_has_its_corners_in_either_order ... ok
+test eval::area::tests::an_area_reads_its_cells_one_at_a_time_through_the_caller ... ok
+test eval::aggregate::tests::averagea_maxa_mina_take_texts_and_booleans_from_an_area ... ok
+test eval::aggregate::tests::subtotal_2_and_102_skip_an_error_cell_as_count_does ... ok
+test eval::area::tests::an_array_in_memory ... ok
+test eval::area::tests::implicit_intersection ... ok
+test eval::aggregate::tests::rank_ties_order_and_a_number_not_in_the_list ... ok
+test eval::area::tests::the_extent_at_each_side_of_the_cells_in_use ... ok
+test eval::aggregate::tests::subtotal_skips_the_cells_the_caller_says_hold_one ... ok
+test eval::aggregate::tests::large_at_each_side_of_its_limits ... ok
+test eval::area::tests::the_span_of_two_areas_on_one_sheet ... ok
+test eval::aggregate::tests::product_stdev_stdevp_var_varp_take_numbers_as_sum_does ... ok
+test eval::aggregate::tests::small_reads_as_large_does ... ok
+test eval::aggregate::tests::sum_average_min_max_over_no_number ... ok
+test eval::criteria::tests::a_criterion_takes_one_value_by_implicit_intersection ... ok
+test eval::aggregate::tests::sumproduct_shapes_texts_and_errors ... ok
+test eval::criteria::tests::a_sum_area_past_the_sheets_edge_is_cut ... ok
+test eval::criteria::tests::cells_past_those_in_use_are_empty_and_counted_when_they_match ... ok
+test eval::criteria::tests::the_empty_criteria ... ok
+test eval::dates::tests::a_day_and_a_month_name_with_no_today_are_refused ... ok
+test eval::dates::tests::an_area_gives_one_cell_where_one_value_is_needed ... ok
+test eval::criteria::tests::averageifs_reads_as_sumifs_and_averages ... ok
+test eval::criteria::tests::sumifs_and_countifs_pairs_and_shapes ... ok
+test eval::aggregate::tests::subtotal_function_numbers_at_each_side_of_the_sets ... ok
+test eval::criteria::tests::a_criterion_date_text_is_a_number_criterion_or_refused ... ok
+test eval::dates::tests::argument_counts ... ok
+test eval::criteria::tests::wildcards ... ok
+test eval::dates::tests::date_adds_1900_to_a_year_below_1900 ... ok
+test eval::criteria::tests::a_number_criterion_at_below_and_above_its_value ... ok
+test eval::dates::tests::date_counts_from_the_first_of_the_month ... ok
+test eval::aggregate::tests::subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand ... ok
+test eval::criteria::tests::sumif_and_averageif ... ok
+test eval::criteria::tests::texts_booleans_and_errors ... ok
+test eval::dates::tests::date_truncates_its_arguments_toward_zero ... ok
+test eval::dates::tests::date_outside_the_serials_is_num ... ok
+test eval::dates::tests::a_serial_argument_is_read_as_arithmetic_reads_it ... ok
+test eval::dates::tests::date_rolls_months_over_into_years ... ok
+test eval::dates::tests::edate_takes_a_boolean_as_value ... ok
+test eval::dates::tests::eomonth_takes_a_boolean_as_value ... ok
+test eval::dates::tests::day_month_and_year ... ok
+test eval::dates::tests::eomonth_gives_the_last_day ... ok
+test eval::dates::tests::a_day_and_a_month_name_take_todays_year ... ok
+test eval::dates::tests::edate_and_eomonth_in_february_1900 ... ok
+test eval::dates::tests::networkdays_holidays_duplicated_in_an_area ... ok
+test eval::dates::tests::networkdays_takes_a_boolean_as_value ... ok
+test eval::aggregate::tests::an_argument_read_as_an_array_is_a_reference_or_a_literal ... ok
+test eval::dates::tests::the_new_classes_are_in_the_one_list ... ok
+test eval::dates::tests::datevalue_gives_value_for_anything_else ... ok
+test eval::dates::tests::edate_keeps_the_day_or_the_month_end ... ok
+test eval::dates::tests::now_is_the_callers_date_and_time_and_today_its_date ... ok
+test eval::dates::tests::networkdays_counts_monday_to_friday ... ok
+test eval::dates::tests::today_is_the_callers_date_or_refused ... ok
+test eval::dates::tests::datevalue_reads_the_forms_that_mean_one_date ... ok
+test eval::dates::tests::hour_minute_and_second_round_to_the_nearest_second ... ok
+test eval::dates::tests::networkdays_takes_holidays_as_an_area_or_a_value ... ok
+test eval::functions::tests::abs ... ok
+test eval::functions::tests::a_logical_is_read_from_numbers_booleans_empty_and_two_texts ... ok
+test eval::dates::tests::the_1904_system ... ok
+test eval::functions::tests::and_reads_a_refused_cell_as_a_refusal ... ok
+test eval::dates::tests::datedif_by_its_six_units ... ok
+test eval::dates::tests::days360_at_the_ends_of_february_in_both_methods ... ok
+test eval::dates::tests::the_days_around_29_february_1900 ... ok
+test eval::functions::tests::and_over_values_written_as_arguments ... ok
+test eval::dates::tests::weekday_return_types ... ok
+test eval::dates::tests::time_rolls_over_and_stops_at_32767 ... ok
+test eval::functions::tests::and_over_areas_skips_texts_and_empty_cells ... ok
+test eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time ... ok
+test eval::functions::tests::isnumber_is_never_an_error ... ok
+test eval::functions::tests::not_takes_one_value_by_implicit_intersection ... ok
+test eval::functions::tests::choose_picks_by_an_index_truncated_toward_zero ... ok
+test eval::functions::tests::the_functions_are_found_in_any_case_with_their_limits ... ok
+test eval::functions::tests::iferror_takes_the_alternative_for_an_error ... ok
+test eval::functions::tests::if_takes_a_branch ... ok
+test eval::functions::tests::or_over_areas_skips_texts_and_empty_cells ... ok
+test eval::functions::tests::or_over_values_written_as_arguments ... ok
+test eval::functions::tests::true_false_and_na ... ok
+test eval::dates::tests::datevalue_refuses_a_text_excel_may_read_as_a_date ... ok
+test eval::functions::tests::mod_takes_the_divisors_sign ... ok
+test eval::information::tests::isblank_takes_a_cell_alone ... ok
+test eval::information::tests::iseven_and_isodd_return_errors ... ok
+test eval::dates::tests::workday_counts_working_days_without_a_walk ... ok
+test eval::information::tests::iseven_and_isodd_truncate_their_number ... ok
+test eval::functions::tests::the_value_of_each_function_against_its_own_rule ... ok
+test eval::information::tests::n_of_each_kind ... ok
+test eval::dates::tests::yearfrac_by_its_five_bases ... ok
+test eval::information::tests::one_value_by_implicit_intersection ... ok
+test eval::dates::tests::weeknum_by_its_return_types_and_the_iso_week ... ok
+test eval::lookup::tests::a_later_argument_of_index_or_offset_in_an_array_place_is_one_cell ... ok
+test eval::information::tests::the_seven_tests_over_values_written ... ok
+test eval::functions::tests::round_half_away_from_zero_at_fifteen_digits ... ok
+test eval::lookup::tests::the_binary_search_follows_its_documented_steps ... ok
+test eval::lookup::tests::index_and_offset_give_a_reference_in_an_array_place ... ok
+test eval::lookup::tests::whole_columns_are_searched_over_the_cells_in_use ... ok
+test eval::lookup::tests::row_column_and_rows ... ok
+test eval::math::tests::int_on_the_double_and_trunc_on_the_decimal_differ_below_a_whole_number ... ok
+test eval::lookup::tests::the_array_places_of_the_lookup_functions ... ok
+test eval::math::tests::log_takes_three_ways_and_its_errors ... ok
+test eval::math::tests::round_is_unchanged_by_the_shared_code ... ok
+test eval::information::tests::the_seven_tests_over_each_kind_of_cell ... ok
+test eval::lookup::tests::match_exact_and_its_wildcards ... ok
+test eval::math::tests::ceiling_floor_and_mround_for_each_pair_of_signs ... ok
+test eval::lookup::tests::match_approximate_at_each_side_of_the_values ... ok
+test eval::lookup::tests::vlookup_and_its_column_limits ... ok
+test eval::math::tests::sumsq_takes_numbers_as_sum_does ... ok
+test eval::math::tests::each_kind_of_value_is_read_as_arithmetic_reads_it ... ok
+test eval::math::tests::the_quotient_and_the_product_are_taken_as_15_digit_decimals ... ok
+test eval::math::tests::the_first_arguments_error_comes_first ... ok
+test eval::math::tests::roundup_passes_the_largest_double_and_rounddown_and_trunc_cannot ... ok
+test eval::names::tests::a_calling_cell_at_row_or_column_0_refuses_a_relative_name ... ok
+test eval::names::tests::a_name_the_caller_does_not_give_is_name_error ... ok
+test eval::names::tests::a_name_is_asked_with_its_qualifiers_sheet_and_once ... ok
+test eval::lookup::tests::index_picks_a_cell_a_row_or_a_column ... ok
+test eval::math::tests::roundup_rounddown_and_trunc_on_the_15_digit_decimal ... ok
+test eval::math::tests::sqrt_power_exp_ln_log_log10_sign_pi ... ok
+test eval::names::tests::a_name_inside_a_sheets_names_text_is_read_among_the_workbooks ... ok
+test eval::names::tests::a_tables_name_alone_gives_its_data ... ok
+test eval::names::tests::a_name_whose_text_is_a_value_or_a_formula ... ok
+test eval::lookup::tests::offset_moves_and_sizes_at_each_side_of_the_sheet ... ok
+test eval::names::tests::a_name_that_reaches_itself_is_refused ... ok
+test eval::names::tests::a_name_inside_a_workbook_names_text_is_a_workbook_name ... ok
+test eval::names::tests::a_name_whose_text_is_a_reference_is_read_as_one ... ok
+test eval::names::tests::a_relative_reference_in_a_name_is_read_from_a1_at_the_calling_cell ... ok
+test eval::numeric::tests::intercept_and_correl_take_both_arguments_as_arrays ... ok
+test eval::numeric::tests::pmt_gives_excels_two_values_of_the_first_round_bit_for_bit ... ok
+test eval::names::tests::what_a_name_refuses_and_where ... ok
+test eval::numeric::tests::pmt_at_a_rate_of_minus_1_and_below_is_num ... ok
+test eval::names::tests::a_name_in_an_array_place_is_admitted_by_its_text ... ok
+test eval::numeric::tests::pmt_keeps_the_digits_of_a_small_rate ... ok
+test eval::numeric::tests::pmt_reads_its_arguments_as_arithmetic_does ... ok
+test eval::numeric::tests::slope_takes_both_arguments_as_arrays ... ok
+test eval::statistics::tests::median_takes_numbers_as_sum_does ... ok
+test eval::numeric::tests::pmt_pays_present_down_to_future ... ok
+test eval::statistics::tests::mode_finds_a_repeat_only_when_numbers_that_print_alike_are_equal ... ok
+test eval::statistics::tests::percentile_and_quartile_take_their_array_as_an_array ... ok
+test eval::names::tests::every_name_on_a_cycle_is_refused_however_the_cycle_is_met ... ok
+test eval::names::tests::an_area_reduced_inside_a_names_text_is_refused ... ok
+test eval::table::tests::each_form_gives_its_area ... ok
+test eval::numeric::tests::intercept_and_correl_read_pairs_as_slope_does ... ok
+test eval::table::tests::each_form_is_read ... ok
+test eval::table::tests::the_forms_not_listed_are_not_read ... ok
+test eval::table::tests::what_a_form_gives_at_each_side_of_its_limits ... ok
+test eval::statistics::tests::mode_gives_the_first_most_frequent ... ok
+test eval::tests::a_chains_union_or_intersection_is_refused_before_its_operands ... ok
+test eval::numeric::tests::slope_reads_pairs ... ok
+test eval::table::tests::a_table_reference_in_a_formula ... ok
+test eval::math::tests::sumsq_over_an_unbounded_area_is_refused ... ok
+test eval::tests::a_deleted_sheets_reference_is_ref_and_the_caller_is_not_asked ... ok
+test eval::tests::a_refused_cell_is_found_when_its_value_is_used ... ok
+test eval::statistics::tests::quartile_truncates_its_quart ... ok
+test eval::statistics::tests::percentile_interpolates_as_excels_inclusive_form ... ok
+test eval::tests::a_reference_asks_the_caller_for_its_cell ... ok
+test eval::tests::a_merged_range_is_read_by_implicit_intersection_as_any_area ... ok
+test eval::tests::arithmetic_errors ... ok
+test eval::tests::coercion_of_booleans_and_empty ... ok
+test eval::tests::a_date_text_in_arithmetic_is_its_serial_or_refused ... ok
+test eval::tests::a_concatenation_longer_than_a_cell_holds_is_cut ... ok
+test eval::tests::coercion_of_text_in_arithmetic ... ok
+test eval::names::tests::names_nest_to_16_deep ... ok
+test eval::tests::concatenation_prints_numbers_in_general_format ... ok
+test eval::tests::errors_pass_through_the_left_first ... ok
+test eval::tests::each_refusal_class ... ok
+test eval::tests::add_for_every_pair_of_kinds ... ok
+test eval::tests::implicit_intersection_of_two_dimensions_and_of_one_cell ... ok
+test eval::tests::implicit_intersection_on_a_column_takes_the_own_row ... ok
+test eval::tests::implicit_intersection_on_a_row_takes_the_own_column ... ok
+test eval::tests::an_outermost_sum_or_difference_near_0_is_0 ... ok
+test eval::tests::if_iferror_and_choose_take_only_their_branch ... ok
+test eval::tests::concatenate_for_every_pair_of_kinds ... ok
+test eval::tests::divide_for_every_pair_of_kinds ... ok
+test eval::tests::equal_for_every_pair_of_kinds ... ok
+test eval::aggregate::tests::an_unbounded_area_at_each_side_of_the_stated_number ... ok
+test eval::tests::literals ... ok
+test eval::tests::the_first_refusal_in_evaluation_order_is_returned ... ok
+test eval::tests::precedence_and_order ... ok
+test eval::tests::prefix_and_percent_for_every_kind ... ok
+test eval::text::tests::an_error_is_the_result_the_first_arguments_first ... ok
+test eval::tests::less_for_every_pair_of_kinds ... ok
+test eval::tests::multiply_for_every_pair_of_kinds ... ok
+test eval::tests::power_for_every_pair_of_kinds ... ok
+test eval::tests::the_range_operator_spans_two_references ... ok
+test eval::math::tests::each_of_the_14_over_each_kind_of_first_argument_by_reference_and_written ... ok
+test eval::tests::subtract_for_every_pair_of_kinds ... ok
+test eval::text::tests::len_counts_utf16_code_units ... ok
+test eval::text::tests::char_and_code_read_ascii_and_refuse_above_127 ... ok
+test eval::text::tests::lower_and_upper_use_unicode_case_mapping ... ok
+test eval::text::tests::left_counts_utf16_code_units ... ok
+test eval::text::tests::search_and_match_share_the_pattern_and_match_keeps_its_rule ... ok
+test eval::text::tests::mid_takes_a_start_and_a_count ... ok
+test eval::text::tests::exact_compares_case_proper_clean_and_t ... ok
+test eval::text::tests::right_counts_characters_as_left_does ... ok
+test eval::text::tests::rept_repeats_up_to_the_cells_length ... ok
+test eval::text::tests::text_refuses_a_comma_after_the_decimal_point ... ok
+test eval::text::tests::text_of_a_text_a_boolean_and_an_empty_value ... ok
+test eval::text::tests::text_refuses_more_than_15_significant_digits ... ok
+test eval::text::tests::replace_works_by_position_and_count ... ok
+test eval::text::tests::find_matches_case_and_takes_no_wildcard ... ok
+test eval::text::tests::text_writes_a_date_or_a_time ... ok
+test eval::text::tests::the_fourteen_return_an_error_argument_the_first_first ... ok
+test eval::text::tests::text_writes_a_number_by_the_renderers_codes ... ok
+test eval::text::tests::concatenate_joins_as_ampersand_does ... ok
+test eval::text::tests::trim_takes_the_space_character_alone ... ok
+test graph::tests::a_branch_not_taken_that_names_the_cell_itself_is_computed ... ok
+test eval::text::tests::text_refuses_a_serial_whose_date_is_not_excels ... ok
+test graph::tests::a_cell_that_sums_its_own_column_is_a_cycle ... ok
+test eval::text::tests::value_reads_a_number_first_and_a_date_second ... ok
+test eval::text::tests::text_refuses_each_place_the_renderer_is_not_excels_text ... ok
+test graph::tests::a_component_with_a_true_cycle_left_computes_the_rest_and_its_readers_are_stale ... ok
+test graph::tests::a_formula_not_listed_has_no_precedents_and_is_read ... ok
+test graph::tests::a_reference_an_area_and_another_sheet_give_edges ... ok
+test graph::tests::a_table_reference_reads_its_area_at_the_calling_cell ... ok
+test graph::tests::an_index_of_its_own_column_that_picks_another_cell_is_computed ... ok
+test graph::tests::cycles_are_found_and_the_order_puts_each_cell_after_what_it_reads ... ok
+test graph::tests::each_edge_says_how_it_was_found ... ok
+test graph::tests::row_column_rows_and_offsets_first_argument_give_no_edge ... ok
+test graph::tests::names_are_followed_as_the_evaluator_reads_them ... ok
+test graph::tests::the_edges_are_capped ... ok
+test graph::tests::two_cells_that_read_each_other_are_a_cycle ... ok
+test graph::tests::the_tries_of_a_component_are_capped ... ok
+test eval::tests::the_other_comparisons_for_every_pair_of_kinds ... ok
+test parser::tests::a_refusal_names_its_position ... ok
+test parser::tests::array_constants ... ok
+test parser::tests::a_prefix_binds_tighter_than_power_and_percent_and_looser_than_references ... ok
+test parser::tests::case_and_whitespace_are_kept_by_their_tokens ... ok
+test eval::text::tests::search_ignores_case_and_takes_the_wildcards ... ok
+test parser::tests::each_reference_form_the_lexer_gives ... ok
+test eval::text::tests::the_fourteens_argument_counts_at_each_side_of_their_limits ... ok
+test parser::tests::each_literal_kind ... ok
+test parser::tests::power_is_read_left_to_right ... ok
+test parser::tests::empty_arguments_are_kept ... ok
+test parser::tests::each_refusal_class ... ok
+test parser::tests::the_class_keys_are_distinct_and_fixed ... ok
+test eval::table::tests::a_table_that_is_no_area_of_the_grid_is_refused ... ok
+test parser::tests::range_intersection_and_union_in_their_order ... ok
+test eval::text::tests::substitute_replaces_every_occurrence_or_the_one_named ... ok
+test parser::tests::whitespace_beside_an_operator_or_bracket_is_not_an_intersection ... ok
+test parser::tests::the_depth_limit_holds_at_the_limit_and_refuses_one_past_it ... ok
+test eval::dates::tests::the_date_functions_run_on_a_small_stack ... ok
+test parser::tests::every_pair_of_binary_operators_groups_by_precedence_then_left_to_right ... ok
+test recalc::tests::a_computed_value_the_format_cannot_carry_is_not_written ... ok
+test recalc::tests::a_chain_a_name_a_table_column_and_a_shared_member_are_written ... ok
+test eval::names::tests::the_name_texts_entered_are_bounded ... ok
+test recalc::tests::a_cycle_that_reads_another_cell_is_computed ... ok
+test recalc::tests::a_cycle_left_and_a_kept_formula_upstream_set_the_flag ... ok
+test recalc::tests::a_data_table_and_an_array_without_text_are_reported_by_their_kind ... ok
+test recalc::tests::a_filled_cell_the_edits_do_not_reach_reads_as_cached_in_any_order ... ok
+test recalc::tests::a_formula_of_specs_0068_p1_is_fed_by_the_cell_it_reads ... ok
+test recalc::tests::a_formula_calling_now_is_fed_by_every_edit ... ok
+test recalc::tests::a_formula_replaced_by_a_new_formula ... ok
+test recalc::tests::a_name_inside_a_name_is_looked_into ... ok
+test recalc::tests::a_formula_replaced_by_a_value_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_name_whose_text_calls_offset_feeds_its_reader_by_every_edit ... ok
+test recalc::tests::a_name_whose_text_does_not_parse_feeds_its_reader_which_is_not_written ... ok
+test recalc::tests::a_new_formula_without_a_chain_changes_the_sheet_alone ... ok
+test parser::tests::a_long_chain_does_not_deepen_the_tree ... ok
+test recalc::tests::a_number_reads_back_as_the_double_computed ... ok
+test recalc::tests::a_new_formula_drops_the_chain_and_not_the_flag ... ok
+test recalc::tests::a_new_formula_not_computed_is_written_without_a_value_and_sets_the_flag ... ok
+test recalc::tests::a_text_value_and_a_text_result ... ok
+test recalc::tests::a_value_equal_to_the_cached_one_is_still_written_and_counted ... ok
+test recalc::tests::an_array_formula_whose_range_cannot_be_read_makes_its_sheet_stale ... ok
+test value::tests::a_comparison_passes_the_left_error_first ... ok
+test recalc::tests::a_reader_of_a_cell_an_array_formula_fills_is_stale_when_the_edit_reaches_it ... ok
+test recalc::tests::an_edit_of_a_cell_in_a_shared_formula_or_of_no_sheet_records_nothing ... ok
+test value::tests::a_number_that_is_not_finite_is_num ... ok
+test value::tests::an_empty_value_compares_as_the_other_sides_kind ... ok
+test value::tests::coercion_to_a_number ... ok
+test value::tests::coercion_to_a_text ... ok
+test value::tests::comparison_order_numbers_texts_booleans ... ok
+test value::tests::comparison_within_a_kind ... ok
+test value::tests::every_error_value_reads_back_from_its_text_in_any_case ... ok
+test value::tests::texts_that_read_as_numbers ... ok
+test value::tests::general_format_to_fifteen_digits ... ok
+test recalc::tests::offset_reaching_a_formula_the_edit_does_not_feed_reads_its_cached_value ... ok
+test recalc::tests::the_cells_filled_in_a_workbook_are_bounded_together ... ok
+test recalc::tests::the_formulas_fed_by_every_edit ... ok
+test eval::aggregate::tests::every_argument_count_at_each_side_of_its_limits ... ok
+test eval::tests::evaluation_needs_a_small_stack ... ok
+test eval::tests::calls_nest_without_the_machine_stack ... ok
+test parser::tests::the_parser_print_and_drop_need_a_small_stack_at_the_limit ... ok
+test parser::tests::the_print_back_is_the_text_byte_for_byte_over_a_generated_set ... ok
+test graph::tests::a_column_each_reading_the_one_above_is_computed_in_any_order_of_the_nodes ... ok
+test graph::tests::a_chain_of_100000_cells_is_ordered_with_no_recursion ... ok
+test graph::tests::a_whole_column_is_not_quadratic_in_the_formula_cells ... ok
+test eval::names::tests::resolving_is_not_quadratic_in_the_names ... ok
+
+test result: ok. 293 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.22s
+
+# emend-calc's tests on i686-unknown-linux-musl pass, 293 of them: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked --target i686-unknown-linux-musl -p calc-survey
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.44s
+     Running unittests src/main.rs (<target-root>/i686-unknown-linux-musl/debug/deps/calc_survey-c7ecc1b54232a98c)
+
+running 124 tests
+test analyse::tests::a_name_outside_the_list_is_other_and_prefixed_names_are_listed ... ok
+test analyse::tests::an_empty_call_has_no_argument_and_a_trailing_comma_an_empty_one ... ok
+test analyse::tests::an_unreadable_text_is_unlexed ... ok
+test analyse::tests::calls_arguments_and_depth ... ok
+test analyse::tests::literals_errors_and_arrays ... ok
+test analyse::tests::operators_alone ... ok
+test analyse::tests::comparisons_percent_and_booleans ... ok
+test analyse::tests::qualifiers_names_and_tables ... ok
+test analyse::tests::spaces_around_an_operator_are_not_an_intersection ... ok
+test analyse::tests::the_bands_cover_their_edges ... ok
+test analyse::tests::union_intersection_and_range_operators ... ok
+test analyse::tests::whole_rows_and_columns_have_their_areas ... ok
+test book::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test book::tests::an_unresolved_name_is_kept ... ok
+test book::tests::a_listed_function_with_a_text_cached_is_part_3_4 ... ok
+test book::tests::an_array_formula_with_a_boolean_cached_is_kept ... ok
+test book::tests::an_unlexed_text_is_kept ... ok
+test book::tests::a_defined_name_and_a_table_reference_are_part_5 ... ok
+test book::tests::another_sheet_is_counted_and_compared_and_another_workbook_kept ... ok
+test book::tests::operators_alone_with_a_number_cached_is_part_2 ... ok
+test book::tests::every_formula_cell_is_planned_once ... ok
+test book::tests::no_cached_value_and_a_volatile_function_are_kept ... ok
+test book::tests::the_bands_and_maxima_are_counted ... ok
+test book::tests::shared_members_take_their_masters_holds ... ok
+test cases::tests::a_line_that_does_not_read_is_refused ... ok
+test cases::tests::the_placeholders_name_the_cases_own_row ... ok
+test book::tests::a_name_outside_the_list_is_kept_counted_as_other_and_never_printed ... ok
+test cells::tests::a_line_holds_eight_fields_and_no_sheet_name ... ok
+test compare::criteria::tests::an_operator_is_taken_off_and_the_rest_read_by_kind ... ok
+test compare::tests::a_gap_falls_in_one_band_each ... ok
+test compare::tests::a_package_that_is_not_a_workbook_is_unreadable ... ok
+test compare::tests::a_today_cell_is_a_formula_whose_whole_text_is_today ... ok
+test byfunction::tests::a_shared_member_calls_its_masters_functions ... ok
+test compare::tests::a_shared_formula_is_moved_by_its_members_place ... ok
+test compare::tests::a_refused_call_is_named_only_when_it_is_one_of_the_52 ... ok
+test byfunction::tests::a_name_a_table_or_a_function_outside_the_set_is_not_first_set ... ok
+test compare::criteria::tests::the_criterion_arguments_of_each_function ... ok
+test byfunction::tests::a_kept_plan_key_is_written_with_underscores_and_the_name_is_last ... ok
+test compare::tests::the_application_element_is_matched_by_its_exact_local_name ... ok
+test compare::tests::the_caller_gives_the_date_system_and_today ... ok
+test byfunction::tests::each_function_is_counted_once_per_cell_by_plan_and_producer ... ok
+test compare::tests::the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row ... ok
+test compare::tests::a_literal_counts_as_an_operand_and_a_formula_precedent_is_counted ... ok
+test compare::tests::agreement_to_15_digits_and_a_number_difference_with_its_gap_and_holds ... ok
+test compare::tests::precedents_are_read_from_each_kind_of_cached_value_and_another_sheet ... ok
+test compare::tests::the_diagnosis_answers_a_for_an_error_against_a_text ... ok
+test compare::tests::differences_of_text_boolean_error_kind_and_error_against_value ... ok
+test compare::tests::refusals_by_class_and_the_callers_reasons ... ok
+test compare::tests::only_the_plans_part2_cells_are_read ... ok
+test compare::tests::the_producer_reader_skips_comments ... ok
+test compare::tests::the_raw_part_gives_hidden_rows_the_autofilter_and_cm ... ok
+test byfunction::tests::the_printout_holds_ids_keys_counts_and_function_names_alone ... ok
+test compare::tests::the_criteria_operands_are_counted_by_kind ... ok
+test compare::tests::the_diagnosis_answers_b_c_d_e_and_f_under_its_own_keys ... ok
+test compare::tests::the_stored_digits_of_a_numbers_text ... ok
+test compare::tests::the_digit_bands_by_outcome_and_of_the_precedents ... ok
+test compare::tests::the_gap_against_the_operands_shows_cancellation ... ok
+test compare::tests::a_refused_today_cell_does_not_stop_a_candidate ... ok
+test compare::tests::todays_date_is_the_number_every_today_cell_holds ... ok
+test compare::values::tests::hashes_are_the_cell_sink_s ... ok
+test compare::values::tests::calls_are_found_at_any_depth ... ok
+test compare::values::tests::other_error_texts_differ_and_bad_lines_refuse ... ok
+test compare::values::tests::the_rule_is_compare_s ... ok
+test compare::tests::the_caller_gives_the_own_cell_the_cells_in_use_and_subtotals ... ok
+test compare::values::tests::values_read_back_as_written ... ok
+test cases::tests::a_case_emend_calc_refuses_is_listed_with_its_class ... ok
+test cases::tests::the_generated_workbook_caches_stale_and_the_controls_999 ... ok
+test compare::whole::tests::a_cell_of_an_unmarked_component_that_reads_itself_is_left_on_a_cycle ... ok
+test cases::tests::the_committed_file_reads_and_covers_the_45_and_each_tag ... ok
+test compare::tests::the_survey_and_the_comparison_count_the_same_part2_cells ... ok
+test compare::values::tests::the_splits_of_differ_by_types_gap_and_root ... ok
+test compare::whole::tests::a_cell_that_agreed_from_cached_precedents_and_differs_is_counted_apart ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test compare::tests::the_third_set_reads_names_and_table_references ... ok
+test compare::tests::the_second_set_cells_are_read_beside_the_others_members_included ... ok
+test compare::whole::tests::a_component_on_a_cycle_is_evaluated_by_what_its_cells_read ... ok
+test graph::tests::a_table_forms_rows_come_from_the_tables_rows ... ok
+test graph::tests::a_defined_names_text_is_read_by_kind ... ok
+test compare::tests::the_printout_holds_ids_keys_and_counts_alone ... ok
+test graph::tests::a_table_spans_brackets_are_read_by_form ... ok
+test compare::whole::tests::a_stale_cell_is_not_counted_as_reading_a_kept_cell ... ok
+test compare::tests::the_keys_are_fixed_and_name_every_class ... ok
+test compare::whole::tests::the_keys_hold_each_outcome_and_function ... ok
+test compare::tests::the_first_set_cells_are_read_beside_part_twos_members_included ... ok
+test harness::tests::a_copys_value_is_the_double_rounded_to_16_digits_then_15 ... ok
+test harness::tests::a_formulas_operators_are_classed ... ok
+test harness::tests::a_gap_is_banded_by_its_relative_size ... ok
+test harness::tests::a_manifest_value_survives_a_tab_and_a_line_break ... ok
+test compare::whole::tests::offset_reaching_a_cell_not_yet_computed_is_refused_as_order ... ok
+test harness::tests::a_number_not_finite_has_no_two_step_agreement ... ok
+test harness::tests::a_number_read_back_is_the_same_double ... ok
+test compare::tests::the_saved_day_is_read_from_the_modified_element ... ok
+test graph::tests::a_kept_cell_is_counted_whether_or_not_its_text_is_read ... ok
+test graph::tests::a_name_whose_sheet_is_not_the_workbooks_is_not_counted_as_defined ... ok
+test compare::whole::tests::each_differ_cell_is_counted_by_its_cached_digits ... ok
+test compare::whole::tests::each_formula_cell_gets_one_outcome_from_computed_precedents ... ok
+test harness::tests::a_sheet_with_a_range_that_cannot_be_read_gives_no_cell ... ok
+test harness::tests::the_committed_controls_are_the_generators ... ok
+test compare::tests::the_producer_is_read_from_the_extended_properties ... ok
+test harness::tests::the_workbook_check_allows_the_flag_alone ... ok
+test harness::tests::the_sheet_check_refuses_any_other_difference ... ok
+test harness::tests::runs_a_and_b_take_the_first_cell_read_and_the_one_read_most ... ok
+test proof::tests::a_text_is_parsed_and_printed_back_equal_and_a_refusal_counted_by_class ... ok
+test proof::tests::the_keys_are_fixed_and_name_every_class ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test tests::an_unreadable_book_makes_the_survey_not_whole ... ok
+test tests::the_proof_prints_every_key_and_is_whole_only_with_no_unequal ... ok
+test tests::the_totals_print_every_key_and_take_the_largest_max ... ok
+test graph::tests::the_graph_counts_cells_edges_chains_cycles_and_what_is_not_followed ... ok
+test graph::tests::the_names_and_table_spans_are_counted_over_texts ... ok
+test graph::tests::the_graph_output_prints_no_text_of_the_workbook ... ok
+test graph::tests::the_once_volatile_cells_are_counted_by_what_the_comparison_does ... ok
+test harness::tests::there_is_no_run_b_when_the_cell_read_most_is_the_first ... ok
+test harness::tests::under_a_new_difference_are_the_fed_functions_and_the_moved_cells_it_reads ... ok
+test harness::tests::the_controls_cache_a_wrong_value_and_differ_by_the_flag_alone ... ok
+test cases::tests::a_copy_that_agrees_is_whole_and_one_planted_value_is_one_difference ... ok
+test harness::tests::a_cell_written_on_another_sheet_is_checked_and_listed_by_its_position ... ok
+test compare::tests::todays_date_comes_from_the_saved_day_when_no_cell_is_today_alone ... ok
+test harness::tests::a_run_writes_its_output_and_manifest_with_no_finding ... ok
+test harness::tests::a_new_difference_is_split_by_evaluating_the_copy_and_cells_not_written_are_counted ... ok
+test harness::tests::the_second_pass_agrees_with_copies_that_hold_emends_values ... ok
+test harness::tests::control_3_is_the_committed_fixture_and_its_run_writes_both_forms ... ok
+test harness::tests::a_copy_that_rounds_near_zero_to_zero_and_moves_a_balance_is_counted ... ok
+
+test result: ok. 124 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+# calc-survey's tests on i686-unknown-linux-musl pass, 124 of them: as-expected
+$ CARGO_TARGET_DIR=<target-root> cargo test --locked --target i686-unknown-linux-musl -p ref-survey
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling ref-survey v0.1.0 (<repo>/tools/ref-survey)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.96s
+     Running unittests src/main.rs (<target-root>/i686-unknown-linux-musl/debug/deps/ref_survey-9ab3b98665c901f0)
+
+running 31 tests
+test autofit::tests::column_of_reads_the_letters ... ok
+test autofit::tests::a1_writes_the_reference_and_one_cell_keeps_that_cell_alone ... ok
+test autofit::tests::cut_cols_takes_the_roots_one_cols_child_alone ... ok
+test autofit::tests::best_fit_cols_reads_the_flagged_cols_with_a_width ... ok
+test functions::tests::a_prefix_comes_off_and_an_unlisted_name_is_none ... ok
+test autofit::tests::one_column_keeps_that_columns_cells_and_everything_else ... ok
+test functions::tests::the_list_is_sorted_and_has_no_duplicate ... ok
+test lo::tests::a_list_folds_the_sheet_name_and_the_reference_and_keeps_dollars ... ok
+test lo::tests::the_rule_cause_emend_rule_has_formula ... ok
+test lo::tests::a_whole_axis_area_equals_its_short_form_in_the_comparison ... ok
+test lo::tests::the_rule_cause_emend_rule_no_formula ... ok
+test lo::tests::an_area_over_a_whole_axis_reads_as_the_short_form ... ok
+test lo::tests::the_rule_cause_neither ... ok
+test lo::tests::a_differing_list_is_counted_by_kind_and_a_one_sided_text_apart ... ok
+test lo::tests::a_text_on_one_side_only_is_counted_by_its_cause ... ok
+test lo::tests::the_rule_cause_second_no_ref ... ok
+test lo::tests::the_rule_cause_sqref_absent ... ok
+test lo_sheets::tests::a_link_on_one_side_only_has_its_cause ... ok
+test sheet_runs::tests::a_qualifier_naming_the_removed_sheet_is_found ... ok
+test lo_sheets::tests::series_lists_are_compared_as_multisets ... ok
+test tests::a_corpus_name_gives_its_id_and_any_other_name_none ... ok
+test sheet_runs::tests::name_rule_keys_each_message_and_nothing_else ... ok
+test lo_sheets::tests::a_difference_in_a_qualifier_alone_has_its_kind ... ok
+test sheet_runs::tests::a_difference_in_quoting_alone_is_counted_apart ... ok
+test tests::an_unreadable_text_is_counted_and_not_equal ... ok
+test tests::a_fictional_worksheet_is_counted_by_place_and_form ... ok
+test lo_sheets::tests::the_sheet_book_reads_its_links_and_series ... ok
+test lo_sheets::tests::series_naming_the_new_name_are_counted_on_a_rename ... ok
+test lo::tests::a_shared_member_reads_as_the_crate_writes_it_alone ... ok
+test lo::tests::the_generated_workbooks_open_and_each_has_a_sample_sheet ... ok
+test lo_sheets::tests::the_sheet_book_renames_and_removes_with_the_repair_on ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+# ref-survey's tests on i686-unknown-linux-musl pass, 31 of them: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval ran 34 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::aggregate ran 22 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::area ran 7 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::criteria ran 11 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::dates ran 38 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::functions ran 17 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::information ran 7 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::lookup ran 11 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::math ran 13 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::names ran 17 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::numeric ran 9 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::statistics ran 6 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::table ran 6 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module eval::text ran 26 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module graph ran 17 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module parser ran 17 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module recalc ran 25 tests, each ok: as-expected
+# emend-calc on i686-unknown-linux-musl: module value ran 10 tests, each ok: as-expected
+# control: the passed count over a planted output of two result lines is 7: as-expected
+# control: the module count over a planted output counts eval's ok line alone (1), not its submodule's or a failed one: as-expected
+# ## the core's budget probe (as specs/0060 measured it) for i686-unknown-linux-musl
+$ CARGO_TARGET_DIR=<size-root> cargo build --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl
+   Compiling crc32fast v1.5.2
+   Compiling cfg-if v1.0.4
+   Compiling zlib-rs v0.6.8
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling memchr v2.8.3
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 6.82s
+# the zipxml build exits 0 with no warning: as-expected
+$ size -A <size-root>/i686-unknown-linux-musl/size/probe-zip-xml
+<size-root>/i686-unknown-linux-musl/size/probe-zip-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+# the zipxml figure was read (digits) and the binary is stripped: as-expected
+$ CARGO_TARGET_DIR=<size-root> cargo build --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 12.37s
+# the format build exits 0 with no warning: as-expected
+$ size -A <size-root>/i686-unknown-linux-musl/size/probe-emend-format-write-xml
+<size-root>/i686-unknown-linux-musl/size/probe-emend-format-write-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771779   134516752
+.fini                     7   135288531
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989560
+
+
+# the format figure was read (digits) and the binary is stripped: as-expected
+# control: the readers take exactly 12345 and one symbol section from a planted size output: as-expected
+# the budget: probe-emend-format-write-xml 989560 - probe-zip-xml 533216 = 456344
+# the core's budget is unchanged at 456344: as-expected
+# ## the counts over the 39 (the spec's acceptance; ruling D 5)
+$ CARGO_TARGET_DIR=<target-root> cargo build --locked --release -p calc-survey
+   Compiling crc32fast v1.5.2
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling memchr v2.8.3
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling indexmap v2.14.2
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling emend v0.3.0 (<repo>/crates/emend)
+   Compiling emend-calc v0.3.0 (<repo>/crates/emend-calc)
+   Compiling calc-survey v0.1.0 (<repo>/tools/calc-survey)
+    Finished `release` profile [optimized] target(s) in 21.56s
+# calc-survey builds: as-expected
+$ CALC_SURVEY_VALUES=<run>/emend-values CALC_SURVEY_CELLS=<run>/cells.tsv <target-root>/release/calc-survey --whole <corpus>
+# (output to a file, not printed)
+# exit 0; 1866 lines; stderr bytes 0; sha256 75990b36df4283fec516edec56063eb116685df4e02cfa968c6a436b01e5c9d7
+# --whole exits 0 with nothing on stderr: as-expected
+summary	workbooks	39
+summary	other_files	0
+summary	whole_cells	263528
+summary	whole_edges	31118
+summary	cells_are_the_outcomes	yes
+summary	excel_cells_are_the_outcomes	yes
+summary	other_cells_are_the_outcomes	yes
+summary	absent_cells_are_the_outcomes	yes
+summary	producers_are_the_cells	yes
+summary	differ_is_the_sets	yes
+summary	cycle_cells_are_done_or_left	yes
+summary	excel_cycle_cells_are_done_or_left	yes
+summary	other_cycle_cells_are_done_or_left	yes
+summary	absent_cycle_cells_are_done_or_left	yes
+summary	cycle_left_is_refused_cycle	yes
+summary	kept_are_the_reasons	yes
+summary	whole	yes
+# --whole read 39 workbooks, none unreadable, and its summary says whole yes: as-expected
+# written by Excel (read agree differ kept refused stale): 1640 1633 3 2 2 0
+# all (read agree differ kept refused stale): 263528 263043 175 277 3 30
+$ grep -n -E '^[|] (written by Excel|all) [|] [0-9]+ [|] emend-calc [|]' records/compare-ironcalc-2026-12-17-f7d5939.md
+50:| written by Excel | 17 | emend-calc | 1640 | 1633 | 3 | - | - | 2 | 2 | 0 |
+52:| all | 39 | emend-calc | 263528 | 263043 | 175 | - | - | 277 | 3 | 30 |
+# the record's emend-calc rows: written by Excel 1640 1633 3 2 2 0; all 263528 263043 175 277 3 30
+# control: the record reader takes six figures for each row (1640 1633 3 2 2 0 and 263528 263043 175 277 3 30, as the record was read when this script was written): as-expected
+# the counts over the 39 are the record's: yes (a change may come from workbooks that call NOW alone; the line comparison below says whether it does, ruling D 5)
+# ### the line comparison with P1's logged --whole output (ruling D 5)
+$ sha256sum <build>/m12p2-p1/logged/whole.txt
+3f8d777af1fbd39406f9ac08d6eacaf16c88c6540631aafe424750df11b50b9d  <build>/m12p2-p1/logged/whole.txt
+# the base is P1's logged output (sha256 3f8d777a...): as-expected
+# the base names none of the 11 (0 lines): as-expected
+# total and function lines of the 11 in the fresh output: 88 (want 88: 11 x 7 total lines, 11 function lines)
+# the fresh output gains exactly 88 total and function lines for the 11: as-expected
+# NOW's total and function lines:
+total	whole.changed.fn.NOW	0
+total	whole.fn.NOW.agree	0
+total	whole.fn.NOW.differ	0
+total	whole.fn.NOW.excel_agree	0
+total	whole.fn.NOW.read	0
+total	whole.fn.NOW.refused	0
+total	whole.fn.NOW.stale	0
+function	NOW	unproven
+# the workbook lines of the 11 in the fresh output: 0
+# each line of the ten other than NOW is 0 (a total or a workbook line) or unproven (a function line): as-expected
+# the workbooks that call NOW (a line <id> whole.fn.NOW.read above 0): 0
+# the changed lines, the 11's taken out (id or kind, key, before, after, the workbook calls NOW): 0
+# every changed line is in a workbook that calls NOW, or a total that is the sum of such lines (ruling D 5): as-expected
+# the counts over the 39 are the record's, or the line comparison explains each change by NOW: as-expected
+$ diff <build>/m12p2-p1/logged/whole.txt <the fresh output without the new lines>
+# the rest is the base, byte for byte: yes
+# control: of a planted output, the reader takes the five lines of the 11 (not NOWX's or SUM's): as-expected
+# control: of them, the one of the ten other than NOW that is not 0 is counted (1), so the check fails on it: as-expected
+# control: the planted output's NOW workbook is abcdef012345 alone: as-expected
+# control: of a planted pair whose change is a NOW workbook's two lines and the two totals they sum to, four lines change and none is unexplained: as-expected
+# control: the same pair with one more change, in a workbook that does not call NOW, gives that line (no) and one unexplained: as-expected
+# control: the same pair with a total that is not the sum of the NOW workbook's change gives one unexplained: as-expected
+# ## summary
+# checks and controls as expected: 105
+# checks and controls not as expected: 0
+# FINDING lines: 0
+# run ended 2026-12-18T14:01:25Z
+# run log checks all as expected: yes
+# the run's build directories are removed: yes
+# script exit status: 0
+# home paths in the log above (lines holding the home directory followed by /): 0
