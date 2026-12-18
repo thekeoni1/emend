@@ -376,9 +376,11 @@ pub enum Class {
     /// (`specs/0069` ruling G 4).
     ReferenceStyleNotRead,
     /// A call of `IRR` or `RATE` whose iteration did not settle within its
-    /// steps, or was cut by a derivative of 0, a value that is not finite
-    /// or a step to a rate of -1 or below: Excel's method is not
-    /// documented, so the result is not known (`specs/0070` ruling A 5).
+    /// steps, was cut by a derivative of 0 or a value that is not finite,
+    /// or settled where the value is not small beside its terms, so at no
+    /// root: Excel's method is not documented, so the result is not known
+    /// (`specs/0070` rulings A 5 and C 3). A step to a rate of -1 or below
+    /// goes half way to -1 instead (ruling B 3).
     IterationNotSettled,
 }
 

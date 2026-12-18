@@ -274,6 +274,13 @@ fn irr_errors_and_refusals() {
     // No root: the run does not settle (ruling A 5), with the half-way
     // step of ruling B 3 in place.
     assert_eq!(n("IRR(F1:F3)"), "refused iteration_not_settled");
+    // A written value in the array place that is a text or a logical is
+    // skipped, as an area's are, so no value is left and the call gives
+    // #NUM!; NPV gives #VALUE! for a written text (ruling E 5, a named
+    // choice `[C]`).
+    assert_eq!(n("IRR(\"x\")"), NUM);
+    assert_eq!(n("IRR(\"5\")"), NUM);
+    assert_eq!(n("IRR(TRUE)"), NUM);
     // An array literal, and an expression in the array place.
     assert_eq!(n("IRR({-1,2})"), "refused array");
     assert_eq!(n("IRR(C1:C3*1)"), "refused array_argument");
@@ -301,8 +308,9 @@ fn a_run_that_settles_where_there_is_no_root_is_refused() {
     // ruling C 3 that rate was the result.
     assert_eq!(n("IRR(I1:I4,-0.9999999)"), NOT_SETTLED);
     assert_eq!(n("IRR(C1:C3,-0.9999999)"), NOT_SETTLED);
-    // RATE from a guess a hair above -1: refused, the run settling at
-    // about -0.99999987 with no root there.
+    // RATE from a guess a hair above -1: refused. RATE(3,...) settled at
+    // about -0.99999987 with no root there; RATE(48,...) did not settle
+    // and was refused before ruling C 3 too.
     assert_eq!(n("RATE(3,-100,250,0,0,-0.9999999)"), NOT_SETTLED);
     assert_eq!(n("RATE(48,-200,8000,0,0,-0.9999999)"), NOT_SETTLED);
     // A root found is not refused: at it the value is near 1e-16 of the

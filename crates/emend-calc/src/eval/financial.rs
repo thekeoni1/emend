@@ -105,6 +105,13 @@
 //! documented, so this one not settling says nothing certain about Excel's
 //! result. Where the values change sign more than once, or the equation has
 //! two roots, the method can settle on another root than Excel's `[C]`.
+//!
+//! A stated limit (ruling D 3): a long flow far from the default guess can
+//! fail to settle in 20 steps though it has a root. -100 followed by 240
+//! of 1 (`RATE(240,1,-100)` alike) is refused from the default guess, its
+//! root near 0.0088: the first step goes far below 0 and the run creeps
+//! back. A refusal keeps the cached value; part 4's Excel values decide
+//! whether the method widens.
 
 use super::{Cells, Class, Item, Refusal, aggregate, each, number, refuse, scalar};
 use crate::eval::functions::Function;
