@@ -532,3 +532,48 @@ origin e17b4d4, tree clean, nothing pushed).
    note's section 11), what an iterated value's last digits may
    do under the comparison of 15 digits, and the size figures'
    commands. No code before planning's word.
+
+## Planning ruling I: P3's design note and the word to code (2026-12-18)
+
+Read: the doc commit 8cc4e9a (two files, each hash equal to
+planning's) and P3's design note whole (355 lines, sha256
+84bc517f...).
+
+1. Ruling H 2's change as the note's section 1 has it, with its
+   doc paragraph and its test of four cases: accepted.
+2. The cases file's plan (131 cases and the two controls, six
+   at least a function) and the tags of section 3: accepted.
+   The one choice with no case, a defined name in an array
+   place, stays with its unit test and is named as a limit in
+   the record.
+3. The block form of section 4 is accepted in place of the P2
+   note's section 11, in the cases module alone, with two
+   points added:
+   a. A case that means an area past the sheet's rows in use
+      names rows past the greatest row that any case's row, any
+      second row or any block writes. The file's test states
+      it; the note's 1000 rows hold only while no case of the
+      file has a second row.
+   b. The cases of the first two files read as before, by a
+      test. The driver also compares the sha256 of the workbook
+      written from each of those two files with the one
+      `specs/0069` P4's logged run printed, if that log holds
+      it, and says so if it holds none.
+4. Section 5: each value case of `IRR` and `RATE` is compared
+   as it is; the ten twins under `ROUND` to 12 places are
+   accepted, untagged. No case is rounded in place of being
+   compared. A direct difference whose twin agrees is listed
+   for a cause tag after the run; a twin that differs is a
+   finding.
+5. Section 6's expected causes stay listed and untagged until
+   a run has shown them. Sections 7 to 9 (the refusals, the
+   size, the counts over the 39 byte-equal to P2's logged
+   output): accepted.
+6. Two commits, emend-calc's and then calc-survey's: accepted.
+7. The word to code: the two commits, the driver made from
+   `specs/0069` P4's, ONE dry run with LibreOffice's one run,
+   and the stop report: the table by function; agree, differ
+   and refused, each split tagged and untagged; the twins; the
+   two sizes beside 312200 and 460964; the budget; the tests on
+   both targets; the counts over the 39. No logged run before
+   planning's word.
