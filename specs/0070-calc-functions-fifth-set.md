@@ -385,3 +385,56 @@ From primaries, not from the report.
 6. P1 is done. P2 starts with that one carry commit, then the
    database design note outside the tree, and stops for
    planning's reading.
+
+## Planning ruling F: P2's design note and the word to code (2026-12-18)
+
+Read: the doc commit ff7238e (two files, each hash equal to
+planning's), the carry 5bf3a5e (comment lines and three asserts,
+no code), and the database design note whole (375 lines, sha256
+bf773ad1...).
+
+1. A correction to ruling D 3, planning's slip: the root of -100
+   followed by 240 of 1 is near 0.0088 (0.00877009..., worked
+   again by planning), not 0.0077. Planning had not printed the
+   figure before writing it. The module's doc has the right one.
+2. The module, the reuse of `SUMIF`'s criteria reader, the areas
+   read to their cells in use, the graph's edges and the cost:
+   accepted.
+3. The new class `computed_criterion`, appended last, 21 classes:
+   accepted, for a criteria header that is no field name, or is
+   empty, with a condition under it. With no condition under it
+   the column takes no part.
+4. The marks. Planning read Microsoft's pages for `DSUM` and
+   `DCOUNT` on 2026-12-18. They give: the field as a label in
+   quotation marks or a position number; `DCOUNT` counting every
+   record that passes when the field is left out; a criteria
+   range holding "at least one column label and at least one
+   cell below the column label"; a blank line below the labels
+   taking the whole column. They do not give the rule that a
+   bare text matches as a prefix, nor the form for an exact
+   match. Those two stay as the note has them, but as named
+   choices, marked so in the module's doc, each with a tagged
+   case.
+5. Changed from the note: a criteria area of the header row
+   alone, one cell included, gives `#VALUE!` and does not pass
+   every record. The page asks for a cell below the label, and a
+   wrong error is seen where a wrong number is not. A named
+   choice, tagged.
+6. `DCOUNT` with a field skips an error, as `COUNT` does:
+   accepted as a named choice, tagged. The spec's sentence on an
+   error returned is for the four that take the numbers.
+7. The note's other choices (its section 12, items 1 to 4, 6
+   and 10 to 12) are accepted as named choices, each stated by a
+   test and tagged in P3.
+8. The note's section 11 (P3's planting of several rows) is
+   P3's, ruled with P3's note.
+9. Tests: the plan of 20 is accepted, with item 5's case added
+   and 1E308 and -1E308 in the field for each of the five. The
+   stop report holds the table the note describes.
+10. The word to code: the five in one or two commits, a driver
+    made from P1's with ruling E 3's label corrected, ONE dry
+    run, and the stop report: the function count (141
+    expected), the classes' (21), the tests on both targets, the
+    core's budget, and the counts over the 39 against the
+    record's rows and against P1's logged output, the five's
+    lines and the new class's taken out first.
