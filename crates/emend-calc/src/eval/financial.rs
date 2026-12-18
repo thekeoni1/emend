@@ -86,8 +86,13 @@
 //! the one before and not 0, so the rate carries its last digits (ruling A
 //! 4). At most 23 steps, whatever the arguments.
 //!
-//! A run that does not settle, or that a derivative of 0, a value that is
-//! not finite or a step to -1 or below cuts, is refused as
+//! A step that would reach -1 or below is replaced by a step half way from
+//! the rate to -1; it counts among the 20, and the run settles by the size
+//! of the step taken (ruling B 3). A polishing step that would reach -1 or
+//! below is not taken.
+//!
+//! A run that does not settle, or that a derivative of 0 or a value that
+//! is not finite cuts, is refused as
 //! [`Class::IterationNotSettled`] (ruling A 5): Excel's method is not
 //! documented, so this one not settling says nothing certain about Excel's
 //! result. Where the values change sign more than once, or the equation has
@@ -402,12 +407,17 @@ fn rate(
 
 /// Newton's method from `guess` on a function giving its value and its
 /// derivative: the rate it settles at, or none for a run that does not
-/// settle or is cut (ruling A 5).
+/// settle or is cut (ruling A 5). A step that would reach -1 or below goes
+/// half way from the rate to -1 instead (ruling B 3).
 fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
     let mut r = guess;
     let mut last = None;
     for _ in 0..STEPS {
-        let delta = step(r, &mut f)?;
+        let mut delta = step(r, &mut f)?;
+        if r - delta <= -1.0 {
+            // The next rate is (r - 1) / 2, half way from r to -1.
+            delta = (r + 1.0) / 2.0;
+        }
         r -= delta;
         if delta.abs() <= SETTLED {
             last = Some(delta.abs());
@@ -420,7 +430,7 @@ fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
             break;
         }
         match step(r, &mut f) {
-            Some(delta) if delta != 0.0 && delta.abs() < last => {
+            Some(delta) if delta != 0.0 && delta.abs() < last && r - delta > -1.0 => {
                 r -= delta;
                 last = delta.abs();
             }
@@ -430,16 +440,16 @@ fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
     Some(r)
 }
 
-/// One step's change at `r`, or none where the derivative is 0, a value
-/// is not finite or the next rate is -1 or below.
+/// One Newton step's change at `r`, or none where the derivative is 0 or
+/// a value is not finite. The caller decides what a step to -1 or below
+/// does.
 fn step(r: f64, f: &mut impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
     let (value, slope) = f(r);
     if slope == 0.0 || !value.is_finite() || !slope.is_finite() {
         return None;
     }
     let delta = value / slope;
-    let next = r - delta;
-    (delta.is_finite() && next.is_finite() && next > -1.0).then_some(delta)
+    (delta.is_finite() && (r - delta).is_finite()).then_some(delta)
 }
 
 #[cfg(test)]

@@ -14,10 +14,10 @@ const NOT_SETTLED: &str = "refused iteration_not_settled";
 /// A1:A7 100, 200, 300, "x", TRUE, empty, 400; B1:B2 #DIV/0!, 5; C1:C3
 /// -100, 60, 60; D1:D3 -100, 230, -132 (roots 0.1 and 0.2); E1:E2 -1, -2;
 /// F1:F3 -100, 300, -300 (no root); G1:G4 -1000, 300, 400, 500; H1:H2
-/// -1E308, 1E308.
+/// -1E308, 1E308; I1:I4 -100, 10, 10, 10 (one root, -0.424).
 fn grid() -> Grid {
     let mut grid = Grid::default();
-    let columns: [(u32, &[Value]); 8] = [
+    let columns: [(u32, &[Value]); 9] = [
         (
             1,
             &[
@@ -66,6 +66,15 @@ fn grid() -> Grid {
             ],
         ),
         (8, &[Value::Number(-1e308), Value::Number(1e308)]),
+        (
+            9,
+            &[
+                Value::Number(-100.0),
+                Value::Number(10.0),
+                Value::Number(10.0),
+                Value::Number(10.0),
+            ],
+        ),
     ];
     for (column, values) in columns {
         for (row, v) in values.iter().enumerate() {
@@ -262,11 +271,26 @@ fn irr_errors_and_refusals() {
     // An error in the values, then in the guess.
     assert_eq!(n("IRR(B1:B2)"), DIV0);
     assert_eq!(n("IRR(C1:C3,#N/A)"), NA);
-    // No root: the run does not settle (ruling A 5).
+    // No root: the run does not settle (ruling A 5), with the half-way
+    // step of ruling B 3 in place.
     assert_eq!(n("IRR(F1:F3)"), "refused iteration_not_settled");
     // An array literal, and an expression in the array place.
     assert_eq!(n("IRR({-1,2})"), "refused array");
     assert_eq!(n("IRR(C1:C3*1)"), "refused array_argument");
+}
+
+#[test]
+fn a_step_to_minus_1_or_below_goes_half_way_and_the_run_settles() {
+    // -100 and three of 10: from the default guess the first Newton step
+    // reaches -1.6; half way steps take the run to the one root,
+    // -0.4244174438316308177915530 (ruling B 4).
+    close("IRR(I1:I4)", -0.424_417_443_831_630_8, 1e-14);
+    let root = number("IRR(I1:I4)");
+    let npv = number(&format!("NPV({root},I2:I4)")) - 100.0;
+    assert!(npv.abs() < 1e-10, "{npv}");
+    // The same from a guess written empty (0) and from 0.5.
+    close("IRR(I1:I4,)", -0.424_417_443_831_630_8, 1e-14);
+    close("IRR(I1:I4,0.5)", -0.424_417_443_831_630_8, 1e-14);
 }
 
 #[test]
@@ -282,11 +306,12 @@ fn rate_recovers_pmts_rate_and_settles() {
         0.007_701_472_488_202_044,
         1e-15,
     );
-    // From 0.5 the first step of the equation divided by the growth
-    // overshoots below -1, and the run is cut (ruling A 5).
-    assert_eq!(
-        n("RATE(48,-200,8000,0,0,0.5)"),
-        "refused iteration_not_settled"
+    // From 0.5 the first Newton step would reach below -1; the step goes
+    // half way to -1 instead and the run settles (ruling B 3 and 4).
+    close(
+        "RATE(48,-200,8000,0,0,0.5)",
+        0.007_701_472_488_202_044,
+        1e-15,
     );
     // A guess written empty is 0, where the derivative's series is used.
     close("RATE(48,-200,8000,,,)", 0.007_701_472_488_202_044, 1e-15);
