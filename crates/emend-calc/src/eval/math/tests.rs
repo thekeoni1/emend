@@ -250,3 +250,127 @@ fn sumsq_takes_numbers_as_sum_does() {
     assert_eq!(ev("SUMSQ(2,)"), "4");
     assert_eq!(ev("SUMSQ(1E200,1E200)"), NUM);
 }
+
+/// The expected result of one of the 14 at a first argument read as the
+/// number `x`.
+fn expected(f: &str, x: f64) -> Value {
+    let num = Value::Error(ErrorValue::Num);
+    match f {
+        "ROUNDUP" => Value::number(if x > 0.0 { x.ceil() } else { x.floor() }),
+        "ROUNDDOWN" | "TRUNC" => Value::number(x.trunc()),
+        "INT" => Value::number(x.floor()),
+        "CEILING" => Value::number((x / 2.0).ceil() * 2.0),
+        "FLOOR" => Value::number((x / 2.0).floor() * 2.0),
+        "MROUND" => Value::number((x / 2.0).round() * 2.0),
+        "SQRT" => Value::number(x.sqrt()),
+        "POWER" => Value::number(x * x),
+        "EXP" => Value::number(x.exp()),
+        "LN" if x <= 0.0 => num,
+        "LN" => Value::number(x.ln()),
+        "LOG" | "LOG10" if x <= 0.0 => num,
+        "LOG" | "LOG10" => Value::number(x.log10()),
+        "SIGN" => Value::Number(if x > 0.0 { 1.0 } else { 0.0 }),
+        _ => unreachable!("{f}"),
+    }
+}
+
+#[test]
+fn each_of_the_14_over_each_kind_of_first_argument_by_reference_and_written() {
+    // Ruling F 1: the 14 with a one-value first argument (all but PI and
+    // SUMSQ), each with the second argument it is given here, if any.
+    let fns = [
+        ("ROUNDUP", ",0"),
+        ("ROUNDDOWN", ",0"),
+        ("INT", ""),
+        ("TRUNC", ""),
+        ("CEILING", ",2"),
+        ("FLOOR", ",2"),
+        ("SQRT", ""),
+        ("POWER", ",2"),
+        ("EXP", ""),
+        ("LN", ""),
+        ("LOG", ""),
+        ("LOG10", ""),
+        ("SIGN", ""),
+        ("MROUND", ",2"),
+    ];
+    // A number, a boolean, an empty cell, a numeric text, another text and
+    // an error: the cell of grid() that holds it, what it reads as, and the
+    // same value written.
+    let kinds: [(&str, Option<f64>, &str); 6] = [
+        ("A1", Some(2.5), "2.5"),
+        ("A2", Some(1.0), "TRUE"),
+        ("A3", Some(0.0), ""),
+        ("A4", Some(4.0), "\"4\""),
+        ("A5", None, "\"x\""),
+        ("A6", None, "#N/A"),
+    ];
+    let mut cases = 0;
+    for (f, second) in fns {
+        for (cell, read, written) in kinds {
+            let want = match (read, cell) {
+                (Some(x), _) => expected(f, x),
+                (None, "A5") => Value::Error(ErrorValue::Value),
+                (None, _) => Value::Error(ErrorValue::NA),
+            };
+            let by_ref = format!("{f}({cell}{second})");
+            assert_eq!(
+                eval_in(&mut grid(None), &by_ref),
+                Ok(want.clone()),
+                "{by_ref}"
+            );
+            let text = format!("{f}({written}{second})");
+            let got = eval_in(&mut grid(None), &text);
+            if written.is_empty() && second.is_empty() {
+                // A one-argument function written with nothing between its
+                // brackets has no argument: refused, as too few arguments.
+                assert_eq!(got.unwrap_err().class, Class::ArgumentCount, "{text}");
+            } else {
+                assert_eq!(got, Ok(want), "{text}");
+            }
+            cases += 2;
+        }
+    }
+    assert_eq!(cases, 14 * 6 * 2);
+}
+
+#[test]
+fn roundup_passes_the_largest_double_and_rounddown_and_trunc_cannot() {
+    let max = "1.7976931348623157E308";
+    assert_eq!(double(max), f64::MAX);
+    // 1.797...E308 up at -308 digits is 2E308: past the largest double.
+    assert_eq!(ev(&format!("ROUNDUP({max},-308)")), NUM);
+    assert_eq!(ev(&format!("ROUNDUP(-{max},-308)")), NUM);
+    // Every count of digits that keeps 15 figures or fewer rounds it up past
+    // the largest double; past 15 figures it is returned unchanged.
+    for digits in [-307, -300, -294] {
+        assert_eq!(ev(&format!("ROUNDUP({max},{digits})")), NUM, "{digits}");
+    }
+    assert_eq!(double(&format!("ROUNDUP({max},-293)")), f64::MAX);
+    // Toward 0 the magnitude never grows: at the largest double every
+    // count of digits gives a finite number no larger than it.
+    for digits in [-308, -307, -300, -1, 0, 2, 15] {
+        for f in ["ROUNDDOWN", "TRUNC"] {
+            let text = format!("{f}({max},{digits})");
+            let n = double(&text);
+            assert!(n.is_finite() && n <= f64::MAX, "{text}: {n}");
+        }
+    }
+    assert_eq!(double(&format!("TRUNC({max})")), f64::MAX);
+}
+
+#[test]
+fn sumsq_over_an_unbounded_area_is_refused() {
+    let mut grid = Grid {
+        unbounded: true,
+        ..Grid::default()
+    };
+    assert_eq!(
+        eval_in(&mut grid, "SUMSQ(A1:A100000)"),
+        Ok(Value::Number(0.0))
+    );
+    let r = eval_in(&mut grid, "SUMSQ(A:A)").unwrap_err();
+    assert_eq!(r.class, Class::UnboundedArea);
+    let r = eval_in(&mut grid, "SUMSQ(A1:A100001)").unwrap_err();
+    assert_eq!(r.class, Class::UnboundedArea);
+}
