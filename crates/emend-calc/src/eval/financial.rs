@@ -1,0 +1,446 @@
+//! The eight financial functions (`specs/0070-calc-functions-fifth-set.md`,
+//! "Financial (P1)", and planning's ruling A): `PV`, `FV`, `NPV`, `IRR`,
+//! `RATE`, `NPER`, `IPMT` and `PPMT`; and the pieces `PMT`
+//! (`super::numeric`) shares with them: the reader, the type and the
+//! shrink.
+//!
+//! Marks: `[D]` Microsoft's documentation states the rule; `[P]` `PMT`'s
+//! rule since 0.3.0; `[C]` a named choice, stated by a test, given a tagged
+//! case in P3 and decided by part 4's Excel values.
+//!
+//! # The equation, the signs and the type `[D]`
+//!
+//! Money paid out is negative and money received positive. `type` 0, the
+//! default, pays at each period's end and 1 at its start; a type that reads
+//! as 0 is 0 and any other is 1 `[P]`. Each function solves one equation,
+//! the one `PV`'s documentation gives:
+//!
+//! - rate not 0: `pv * (1 + rate)^nper + pmt * (1 + rate * type) * ((1 +
+//!   rate)^nper - 1) / rate + fv = 0`;
+//! - rate 0: `pv + pmt * nper + fv = 0`.
+//!
+//! It is worked divided by the growth `(1 + rate)^nper` where that keeps
+//! the numbers finite: with `s = (1 + rate)^-nper`, worked with `s - 1` as
+//! `exp_m1(-nper * ln_1p(rate))` [P, `specs/0066` ruling G 2], and `k = 1 +
+//! rate * type`, it is `pv + pmt * k * (1 - s) / rate + fv * s = 0`.
+//!
+//! Each argument but `IRR`'s first is one value read as arithmetic reads
+//! it, a date text included; an error is the result, the first argument's
+//! first; an argument written empty reads as 0 `[P]`. A result that is not
+//! a finite number is `#NUM!` `[P]`.
+//!
+//! # The functions
+//!
+//! - `PV(rate, nper, pmt, fv, type)`: `-(pmt * k * (1 - s) / rate + fv *
+//!   s)`; at rate 0, `-(pmt * nper + fv)`.
+//! - `FV(rate, nper, pmt, pv, type)`: `-(pv * g + pmt * k * (g - 1) /
+//!   rate)`, `g = (1 + rate)^nper` and `g - 1` as `exp_m1(nper *
+//!   ln_1p(rate))`; at rate 0, `-(pv + pmt * nper)`.
+//! - `NPER(rate, pmt, pv, fv, type)`: with `a = pmt * k / rate`, `ln((a -
+//!   fv) / (pv + a)) / ln_1p(rate)`; `#NUM!` where no count of periods
+//!   solves the equation: `pv + a` is 0, or the quotient is 0 or below. At
+//!   rate 0, `-(pv + fv) / pmt`, and a pmt of 0 is `#DIV/0!`, the division
+//!   it is [C, ruling A 2]. A negative result is given as it is `[C]`.
+//! - `IPMT(rate, per, nper, pv, fv, type)` and `PPMT(...)`: `per` from 1 to
+//!   `nper`, or `#NUM!` `[D]`; a fractional `per` is used as it is `[C]`.
+//!   With `pmt` `PMT`'s value and `B(j)` `FV(rate, j, pmt, pv, type)`:
+//!   `IPMT` is `rate * B(per - 1)` for type 0; for type 1 it is 0 at per 1
+//!   (the first payment is at time 0) and `rate * (B(per - 2) - pmt)` after
+//!   `[C]`. `PPMT` is `pmt - IPMT` `[D]`. At rate 0 `IPMT` is 0.
+//! - `nper` 0 gives `PV` = -fv and `FV` = -pv; a negative or fractional
+//!   `nper` is taken as given `[C]`.
+//! - A rate of -1 or below is `#NUM!` in `PV`, `FV`, `NPER`, `IPMT` and
+//!   `PPMT`: Excel was read giving it for `PMT` alone `[P]`; for these five
+//!   it is a named choice [C, ruling A 2].
+//! - `NPV(rate, value1, ...)`: the sum of `value_i / (1 + rate)^i`, `i`
+//!   from 1 in the order the values are taken `[D]`. The values are read as
+//!   `SUM` reads its arguments (`super::aggregate::numbers`): in an area a
+//!   number is taken, a text, a logical and an empty cell skipped, and an
+//!   error is the result [C: Microsoft's text says an error in an area is
+//!   ignored]; a value written is taken when it is a number, a logical or a
+//!   text that reads as a number, any other text is `#VALUE!` and an error
+//!   is the result [C: Microsoft's text says such values are ignored]. A
+//!   skipped cell takes no period `[D]`. The discount is `exp(-i *
+//!   ln_1p(rate))` above a rate of -1 and `(1 + rate)^-i` below it. A rate
+//!   of -1 is `#DIV/0!` `[C]`; no value taken gives 0 `[C]`.
+//! - `IRR(values, guess)`: the rate at which the sum of `value_i / (1 +
+//!   rate)^i`, `i` from 0, is 0. `values` is read as an array (an area, a
+//!   name or a table reference; `specs/0063` ruling I); its numbers are
+//!   taken as `NPV` takes an area's `[D]`, an error is the result `[C]`,
+//!   and without one positive and one negative number the result is `#NUM!`
+//!   `[D]`.
+//! - `RATE(nper, pmt, pv, fv, type, guess)`: the rate solving the equation
+//!   divided by the growth, `h(r) = pv + pmt * k * (1 - s) / r + fv * s`,
+//!   which has the equation's roots above -1 and does not overflow with a
+//!   large `nper`. At `r` 0, `h` is `pv + pmt * nper + fv` and its
+//!   derivative `pmt * (type * nper - nper * (nper + 1) / 2) - nper * fv`.
+//!   `nper` of 0 or below is `#NUM!` `[C]`.
+//!
+//! # IRR's and RATE's method [C; D for the 20 steps and the tolerance]
+//!
+//! Newton's method from `guess`: 0.1 when not given `[D]`, 0 when written
+//! empty `[C]`, and `#NUM!` at -1 or below `[C]`. The run settles at the
+//! first step whose change is at most 1e-7 in absolute value, within 20
+//! steps [D: Microsoft's "0.00001 percent" and "20 tries"]; it then takes
+//! up to three steps more, each taken only while its change is smaller than
+//! the one before and not 0, so the rate carries its last digits (ruling A
+//! 4). At most 23 steps, whatever the arguments.
+//!
+//! A run that does not settle, or that a derivative of 0, a value that is
+//! not finite or a step to -1 or below cuts, is refused as
+//! [`Class::IterationNotSettled`] (ruling A 5): Excel's method is not
+//! documented, so this one not settling says nothing certain about Excel's
+//! result. Where the values change sign more than once, or the equation has
+//! two roots, the method can settle on another root than Excel's `[C]`.
+
+use super::{Cells, Class, Item, Refusal, aggregate, each, number, refuse, scalar};
+use crate::eval::functions::Function;
+use crate::value::{ErrorValue, Value};
+
+/// The steps a run may take before it settles (Microsoft's "20 tries").
+const STEPS: usize = 20;
+/// The change at which a run settles (Microsoft's "0.00001 percent").
+const SETTLED: f64 = 1e-7;
+/// The steps taken after settling, at most (ruling A 4).
+const MORE: usize = 3;
+/// The guess when none is given `[D]`.
+const GUESS: f64 = 0.1;
+
+/// One of the eight applied to its arguments, all read.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    match f {
+        Function::Npv => npv(args, at, cells),
+        Function::Irr => irr(args, at, cells),
+        _ => {
+            let given = args.len();
+            let read = match read::<6, C>(args, at, cells)? {
+                Ok(read) => read,
+                Err(e) => return Ok(Value::Error(e)),
+            };
+            Ok(match f {
+                Function::Pv => pv(read),
+                Function::Fv => fv(read),
+                Function::Nper => nper(read),
+                Function::Ipmt => per_part(read, true),
+                Function::Ppmt => per_part(read, false),
+                Function::Rate => return rate(read, given, at),
+                _ => Value::Error(ErrorValue::Value),
+            })
+        }
+    }
+}
+
+/// The arguments, each one value read as arithmetic reads it; those not
+/// given are 0. The first error, the first argument's first, is the
+/// result `[P]`.
+pub(crate) fn read<const N: usize, C: Cells + ?Sized>(
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Result<[f64; N], ErrorValue>, Refusal> {
+    let mut read = [0.0; N];
+    for (i, arg) in args.into_iter().enumerate() {
+        let v = scalar(arg, cells)?;
+        read[i] = match number(&v, at, cells)? {
+            Ok(n) => n,
+            Err(e) => return Ok(Err(e)),
+        };
+    }
+    Ok(Ok(read))
+}
+
+/// The type: 0 when it reads as 0, 1 otherwise `[P]`.
+pub(crate) fn kind(read: f64) -> f64 {
+    if read == 0.0 { 0.0 } else { 1.0 }
+}
+
+/// The shrink less 1, `(1 + rate)^-periods - 1`, worked out by `ln_1p`
+/// and `exp_m1` so that neither the rounding of 1 + rate nor the
+/// subtraction of 1 costs digits (planning's ruling V 3 of `specs/0065`).
+pub(crate) fn shrink_less_one(rate: f64, periods: f64) -> f64 {
+    (-periods * rate.ln_1p()).exp_m1()
+}
+
+/// `PMT`'s payment, or its error: `#NUM!` for no periods or a rate of -1
+/// or below (`specs/0066` ruling J 7). Not yet checked for being finite.
+pub(crate) fn payment(
+    rate: f64,
+    periods: f64,
+    present: f64,
+    future: f64,
+    kind_read: f64,
+) -> Result<f64, ErrorValue> {
+    if periods == 0.0 {
+        return Err(ErrorValue::Num);
+    }
+    // A rate of -1 or below is #NUM! (specs/0066 ruling J 7).
+    if rate <= -1.0 {
+        return Err(ErrorValue::Num);
+    }
+    Ok(if rate == 0.0 {
+        -(present + future) / periods
+    } else {
+        let kind = kind(kind_read);
+        // Numerator and denominator divided by the growth (1 +
+        // rate)^periods (specs/0066 ruling G 2).
+        let shrink_less_one = shrink_less_one(rate, periods);
+        let shrink = shrink_less_one + 1.0;
+        -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
+    })
+}
+
+/// `FV(rate, periods, payment, present, type)` for a rate above -1, not
+/// yet checked for being finite.
+fn future_value(rate: f64, periods: f64, payment: f64, present: f64, kind: f64) -> f64 {
+    if rate == 0.0 {
+        return -(present + payment * periods);
+    }
+    let growth_less_one = (periods * rate.ln_1p()).exp_m1();
+    let growth = growth_less_one + 1.0;
+    -(present * growth + payment * (1.0 + rate * kind) * growth_less_one / rate)
+}
+
+/// `PV(rate, nper, pmt, fv, type)`.
+fn pv([rate, periods, payment, future, kind_read, _]: [f64; 6]) -> Value {
+    if rate <= -1.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    if rate == 0.0 {
+        return Value::number(-(payment * periods + future));
+    }
+    let k = 1.0 + rate * kind(kind_read);
+    let shrink_less_one = shrink_less_one(rate, periods);
+    let shrink = shrink_less_one + 1.0;
+    Value::number(-(payment * k * -shrink_less_one / rate + future * shrink))
+}
+
+/// `FV(rate, nper, pmt, pv, type)`.
+fn fv([rate, periods, payment, present, kind_read, _]: [f64; 6]) -> Value {
+    if rate <= -1.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    Value::number(future_value(
+        rate,
+        periods,
+        payment,
+        present,
+        kind(kind_read),
+    ))
+}
+
+/// `NPER(rate, pmt, pv, fv, type)`.
+fn nper([rate, payment, present, future, kind_read, _]: [f64; 6]) -> Value {
+    if rate <= -1.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    if rate == 0.0 {
+        // The division it is (ruling A 2).
+        if payment == 0.0 {
+            return Value::Error(ErrorValue::Div0);
+        }
+        return Value::number(-(present + future) / payment);
+    }
+    let a = payment * (1.0 + rate * kind(kind_read)) / rate;
+    let below = present + a;
+    if below == 0.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    let quotient = (a - future) / below;
+    // Not above 0, or not a number: no count of periods solves it.
+    if quotient.is_nan() || quotient <= 0.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    Value::number(quotient.ln() / rate.ln_1p())
+}
+
+/// `IPMT` (`interest`) or `PPMT` of `(rate, per, nper, pv, fv, type)`.
+fn per_part([rate, per, periods, present, future, kind_read]: [f64; 6], interest: bool) -> Value {
+    if !(per >= 1.0 && per <= periods) {
+        return Value::Error(ErrorValue::Num);
+    }
+    let payment = match payment(rate, periods, present, future, kind_read) {
+        Ok(p) => p,
+        Err(e) => return Value::Error(e),
+    };
+    let kind = kind(kind_read);
+    let part = if rate == 0.0 {
+        0.0
+    } else if kind == 0.0 {
+        rate * future_value(rate, per - 1.0, payment, present, 0.0)
+    } else if per == 1.0 {
+        0.0
+    } else {
+        rate * (future_value(rate, per - 2.0, payment, present, 1.0) - payment)
+    };
+    Value::number(if interest { part } else { payment - part })
+}
+
+/// `NPV(rate, value1, ...)`.
+fn npv<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let values = args.split_off(1);
+    let rate = match read::<1, C>(args, at, cells)? {
+        Ok([rate]) => rate,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let mut period = 0.0;
+    let mut sum = 0.0;
+    let log_growth = rate.ln_1p();
+    let error = aggregate::numbers(&values, at, cells, &mut |v| {
+        period += 1.0;
+        let discount = if rate > -1.0 {
+            (-period * log_growth).exp()
+        } else {
+            (1.0 + rate).powf(-period)
+        };
+        sum += v * discount;
+    })?;
+    if let Some(e) = error {
+        return Ok(Value::Error(e));
+    }
+    if rate == -1.0 {
+        return Ok(Value::Error(ErrorValue::Div0));
+    }
+    Ok(Value::number(sum))
+}
+
+/// `IRR(values, guess)`.
+fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let given = args.len();
+    let guess = args.split_off(1);
+    let mut values = Vec::new();
+    let mut error = None;
+    match args.pop() {
+        Some(Item::Area(area, area_at)) => each(&area, area_at, cells, |v| match v {
+            Value::Number(n) => {
+                values.push(n);
+                true
+            }
+            Value::Error(e) => {
+                error = Some(e);
+                false
+            }
+            _ => true,
+        })?,
+        Some(Item::Value(Value::Number(n))) => values.push(n),
+        Some(Item::Value(Value::Error(e))) => error = Some(e),
+        _ => {}
+    }
+    if let Some(e) = error {
+        return Ok(Value::Error(e));
+    }
+    let guess = match read::<1, C>(guess, at, cells)? {
+        Ok([g]) if given > 1 => g,
+        Ok(_) => GUESS,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    // One positive and one negative value, or #NUM! `[D]`.
+    if !(values.iter().any(|v| *v > 0.0) && values.iter().any(|v| *v < 0.0)) {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    if guess <= -1.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let result = settle(guess, |r| {
+        let log_growth = r.ln_1p();
+        let (mut f, mut slope) = (0.0, 0.0);
+        for (i, v) in values.iter().enumerate() {
+            let i = i as f64;
+            let term = v * (-i * log_growth).exp();
+            f += term;
+            slope -= i * term;
+        }
+        (f, slope / (1.0 + r))
+    });
+    Ok(match result {
+        Some(r) => Value::number(r),
+        None => return Err(refuse(Class::IterationNotSettled, at)),
+    })
+}
+
+/// `RATE(nper, pmt, pv, fv, type, guess)`, with `given` arguments.
+fn rate(
+    [periods, payment, present, future, kind_read, guess]: [f64; 6],
+    given: usize,
+    at: usize,
+) -> Result<Value, Refusal> {
+    if periods <= 0.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let guess = if given > 5 { guess } else { GUESS };
+    if guess <= -1.0 {
+        return Ok(Value::Error(ErrorValue::Num));
+    }
+    let t = kind(kind_read);
+    let n = periods;
+    let result = settle(guess, |r| {
+        if r == 0.0 {
+            let h = present + payment * n + future;
+            let slope = payment * (t * n - n * (n + 1.0) / 2.0) - n * future;
+            return (h, slope);
+        }
+        let shrink_less_one = shrink_less_one(r, n);
+        let shrink = shrink_less_one + 1.0;
+        let one_less_shrink = -shrink_less_one;
+        let k = 1.0 + r * t;
+        let h = present + payment * k * one_less_shrink / r + future * shrink;
+        // d s / d r = -n s / (1 + r).
+        let ds = -n * shrink / (1.0 + r);
+        let slope = payment * (t * one_less_shrink / r + k * (-ds / r - one_less_shrink / (r * r)))
+            + future * ds;
+        (h, slope)
+    });
+    match result {
+        Some(r) => Ok(Value::number(r)),
+        None => Err(refuse(Class::IterationNotSettled, at)),
+    }
+}
+
+/// Newton's method from `guess` on a function giving its value and its
+/// derivative: the rate it settles at, or none for a run that does not
+/// settle or is cut (ruling A 5).
+fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
+    let mut r = guess;
+    let mut last = None;
+    for _ in 0..STEPS {
+        let delta = step(r, &mut f)?;
+        r -= delta;
+        if delta.abs() <= SETTLED {
+            last = Some(delta.abs());
+            break;
+        }
+    }
+    let mut last = last?;
+    for _ in 0..MORE {
+        if last == 0.0 {
+            break;
+        }
+        match step(r, &mut f) {
+            Some(delta) if delta != 0.0 && delta.abs() < last => {
+                r -= delta;
+                last = delta.abs();
+            }
+            _ => break,
+        }
+    }
+    Some(r)
+}
+
+/// One step's change at `r`, or none where the derivative is 0, a value
+/// is not finite or the next rate is -1 or below.
+fn step(r: f64, f: &mut impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
+    let (value, slope) = f(r);
+    if slope == 0.0 || !value.is_finite() || !slope.is_finite() {
+        return None;
+    }
+    let delta = value / slope;
+    let next = r - delta;
+    (delta.is_finite() && next.is_finite() && next > -1.0).then_some(delta)
+}
+
+#[cfg(test)]
+mod tests;

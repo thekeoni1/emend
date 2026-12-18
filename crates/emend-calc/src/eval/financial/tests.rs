@@ -1,0 +1,449 @@
+//! Tests of the eight financial functions (`specs/0070`, "Financial (P1)",
+//! and planning's ruling A). Each value is worked by the closed form or,
+//! for `IRR` and `RATE`, by bisection, to 60 digits outside the crate and
+//! written to 15 as `general` writes it. No corpus is read.
+
+use crate::eval::Class;
+use crate::eval::tests::{Grid, NA, V, eval_in, show};
+use crate::value::{ErrorValue, Value};
+
+const NUM: &str = "#NUM!";
+const DIV0: &str = "#DIV/0!";
+const NOT_SETTLED: &str = "refused iteration_not_settled";
+
+/// A1:A7 100, 200, 300, "x", TRUE, empty, 400; B1:B2 #DIV/0!, 5; C1:C3
+/// -100, 60, 60; D1:D3 -100, 230, -132 (roots 0.1 and 0.2); E1:E2 -1, -2;
+/// F1:F3 -100, 300, -300 (no root); G1:G4 -1000, 300, 400, 500; H1:H2
+/// -1E308, 1E308.
+fn grid() -> Grid {
+    let mut grid = Grid::default();
+    let columns: [(u32, &[Value]); 8] = [
+        (
+            1,
+            &[
+                Value::Number(100.0),
+                Value::Number(200.0),
+                Value::Number(300.0),
+                Value::Text(String::new()),
+                Value::Boolean(true),
+                Value::Empty,
+                Value::Number(400.0),
+            ],
+        ),
+        (2, &[Value::Error(ErrorValue::Div0), Value::Number(5.0)]),
+        (
+            3,
+            &[
+                Value::Number(-100.0),
+                Value::Number(60.0),
+                Value::Number(60.0),
+            ],
+        ),
+        (
+            4,
+            &[
+                Value::Number(-100.0),
+                Value::Number(230.0),
+                Value::Number(-132.0),
+            ],
+        ),
+        (5, &[Value::Number(-1.0), Value::Number(-2.0)]),
+        (
+            6,
+            &[
+                Value::Number(-100.0),
+                Value::Number(300.0),
+                Value::Number(-300.0),
+            ],
+        ),
+        (
+            7,
+            &[
+                Value::Number(-1000.0),
+                Value::Number(300.0),
+                Value::Number(400.0),
+                Value::Number(500.0),
+            ],
+        ),
+        (8, &[Value::Number(-1e308), Value::Number(1e308)]),
+    ];
+    for (column, values) in columns {
+        for (row, v) in values.iter().enumerate() {
+            let row = u32::try_from(row).expect("small") + 1;
+            let v = match v {
+                Value::Text(t) if t.is_empty() => Value::Text("x".into()),
+                v => v.clone(),
+            };
+            grid = grid.with("", row, column, v);
+        }
+    }
+    grid
+}
+
+fn n(text: &str) -> String {
+    match eval_in(&mut grid(), text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    }
+}
+
+fn number(text: &str) -> f64 {
+    match eval_in(&mut grid(), text) {
+        Ok(Value::Number(x)) => x,
+        other => panic!("{text}: {other:?}"),
+    }
+}
+
+/// The value within `rel` of `exact` (its 25 digits in the comment, the
+/// literal the double nearest them): for a value
+/// whose 15th digit sits at a rounding edge, so that the double nearest
+/// the exact value may print the next digit, and for an iterated or
+/// cancelling sum, whose last bits the order of operations sets.
+fn close(text: &str, exact: f64, rel: f64) {
+    let x = number(text);
+    assert!(
+        (x - exact).abs() <= rel * exact.abs(),
+        "{text}: {x:e} against {exact:e}"
+    );
+}
+
+#[test]
+fn pv_by_the_equation() {
+    assert_eq!(n("PV(0.1,3,-100)"), "248.685199098422");
+    assert_eq!(n("PV(0.1,3,-100,0,1)"), "273.553719008264");
+    assert_eq!(n("PV(0.1,3,-100,,2)"), "273.553719008264");
+    assert_eq!(n("PV(0.05,10,-50,1000)"), "-227.826507081519");
+    assert_eq!(n("PV(0.08,2.5,-100)"), "218.781669400103");
+    assert_eq!(n("PV(0.1,-2,-100)"), "-210");
+    // Rate 0, and no periods: -(pmt * nper + fv).
+    assert_eq!(n("PV(0,4,-25)"), "100");
+    assert_eq!(n("PV(0,4,-25,20)"), "80");
+    assert_eq!(n("PV(0.1,0,-100,50)"), "-50");
+}
+
+#[test]
+fn fv_by_the_equation() {
+    assert_eq!(n("FV(0.1,3,-100)"), "331");
+    assert_eq!(n("FV(0.1,3,-100,-1000,1)"), "1695.1");
+    assert_eq!(n("FV(0.005,120,-200,-500,1)"), "33849.4470751151");
+    assert_eq!(n("FV(0.08,2.5,-100)"), "265.198046461254");
+    assert_eq!(n("FV(0,4,-25,-100)"), "200");
+    assert_eq!(n("FV(0.1,0,-100,50)"), "-50");
+    // FV of PV's result is the future value given to PV.
+    assert_eq!(n("FV(0.05,10,-50,PV(0.05,10,-50,1000))"), "1000");
+}
+
+#[test]
+fn nper_by_the_equation_and_where_none_solves_it() {
+    assert_eq!(n("NPER(0.01,-100,1000)"), "10.5886444594232");
+    assert_eq!(n("NPER(0.01,-100,1000,0,1)"), "10.4781450851168");
+    assert_eq!(n("NPER(0.005,-200,8000,-1000,1)"), "39.4403322379713");
+    assert_eq!(n("NPER(0.1,0,100,-200)"), "7.27254089734172");
+    // A negative count is given as it is.
+    assert_eq!(n("NPER(0.1,100,1000)"), "-7.27254089734172");
+    assert_eq!(n("NPER(0,-25,100)"), "4");
+    // Rate 0 and pmt 0: the division it is (ruling A 2).
+    assert_eq!(n("NPER(0,0,100)"), DIV0);
+    // pv + pmt / rate is 0; the quotient below 0.
+    assert_eq!(n("NPER(0.1,-10,100)"), NUM);
+    assert_eq!(n("NPER(0.1,-5,100)"), NUM);
+    assert_eq!(n("NPER(0.1,0,100)"), NUM);
+    // NPER recovers the periods PMT was given.
+    assert_eq!(n("NPER(0.1,PMT(0.1,3,100),100)"), "3");
+}
+
+#[test]
+fn ipmt_and_ppmt_by_period_and_type() {
+    assert_eq!(n("IPMT(0.1,1,3,1000)"), "-100");
+    assert_eq!(n("IPMT(0.1,2,3,1000)"), "-69.7885196374622");
+    assert_eq!(n("IPMT(0.1,3,3,1000)"), "-36.5558912386707");
+    // Type 1: the first payment is at time 0, no interest.
+    assert_eq!(n("IPMT(0.1,1,3,1000,0,1)"), "0");
+    assert_eq!(n("IPMT(0.1,2,3,1000,0,1)"), "-63.4441087613293");
+    assert_eq!(n("IPMT(0.1,3,3,1000,0,1)"), "-33.2326283987915");
+    // A fractional period is used as it is.
+    assert_eq!(n("IPMT(0.1,1.5,3,1000)"), "-85.2541244198938");
+    assert_eq!(n("IPMT(0.1,2.5,3,1000,0,1)"), "-48.6982331812231");
+    assert_eq!(n("PPMT(0.1,1,3,1000)"), "-302.114803625378");
+    assert_eq!(n("PPMT(0.1,2,3,1000)"), "-332.326283987915");
+    assert_eq!(n("PPMT(0.1,1,3,1000,0,1)"), "-365.558912386707");
+    // -398.7915407854984892983013: the nearest double prints ...499.
+    close("PPMT(0.1,3,3,1000,200,1)", -398.791_540_785_498_5, 1e-15);
+    // Rate 0: no interest, the payment all principal.
+    assert_eq!(n("IPMT(0,2,4,100)"), "0");
+    assert_eq!(n("PPMT(0,2,4,100)"), "-25");
+    // A period outside 1 to nper.
+    for text in [
+        "IPMT(0.1,0,3,1000)",
+        "IPMT(0.1,3.5,3,1000)",
+        "IPMT(0.1,0.5,3,1000,0,1)",
+        "PPMT(0.1,4,3,1000)",
+        "PPMT(0.1,-1,3,1000)",
+        "IPMT(0.1,1,0,1000)",
+    ] {
+        assert_eq!(n(text), NUM, "{text}");
+    }
+}
+
+#[test]
+fn ppmt_and_ipmt_add_to_pmt_and_ppmt_pays_the_principal() {
+    for rate in ["0.1", "0.005", "-0.3", "2", "0"] {
+        for kind in ["0", "1"] {
+            let pmt = number(&format!("PMT({rate},12,1000,100,{kind})"));
+            let mut principal = 0.0;
+            for per in 1..=12 {
+                let i = number(&format!("IPMT({rate},{per},12,1000,100,{kind})"));
+                let p = number(&format!("PPMT({rate},{per},12,1000,100,{kind})"));
+                assert!(
+                    ((i + p) - pmt).abs() <= 1e-15 * pmt.abs(),
+                    "{rate} {per} {kind}"
+                );
+                principal += p;
+            }
+            if kind == "0" {
+                // At rate 2 the growth 3^12 cancels to 1e-11 of it.
+                assert!((principal + 1100.0).abs() < 1e-7, "{rate}: {principal}");
+            }
+        }
+    }
+}
+
+#[test]
+fn npv_discounts_from_period_1_and_reads_as_sum_does() {
+    assert_eq!(n("NPV(0.1,100,200,300)"), "481.592787377911");
+    assert_eq!(n("NPV(0.1,A1:A3)"), "481.592787377911");
+    // In an area a text, a logical and an empty cell take no period.
+    assert_eq!(n("NPV(0.1,A1:A7)"), "754.79816952394");
+    // 16.32354297090363746869361, the -1000 cancelling the rest.
+    close("NPV(0.08,G1:G4)", 16.323_542_970_903_638, 1e-14);
+    // Written: a logical and a number text are taken; another text is
+    // #VALUE! (ruling A 3).
+    assert_eq!(n("NPV(0.1,TRUE,\"2\")"), "2.56198347107438");
+    assert_eq!(n("NPV(0.1,\"x\")"), V);
+    // An error in an area is the result (ruling A 3).
+    assert_eq!(n("NPV(0.1,B1:B2)"), DIV0);
+    assert_eq!(n("NPV(0.1,A1,#N/A)"), NA);
+    assert_eq!(n("NPV(#N/A,#DIV/0!)"), NA);
+    // A rate below -1, and -1.
+    assert_eq!(n("NPV(-1.5,100,100)"), "200");
+    assert_eq!(n("NPV(-1,100)"), DIV0);
+    // No value taken.
+    assert_eq!(n("NPV(0.1,A4:A6)"), "0");
+}
+
+#[test]
+fn irr_settles_at_the_root_npv_takes_to_0() {
+    // 0.1306623862918074852584263, half a unit of the 15th digit from
+    // its edge.
+    close("IRR(C1:C3)", 0.130_662_386_291_807_5, 1e-15);
+    assert_eq!(n("IRR(G1:G4)"), "0.0889633946933499");
+    // NPV at the IRR is 0, for the values after the first.
+    let rest = number("NPV(IRR(G1:G4),G2:G4)+G1");
+    assert!(rest.abs() < 1e-9, "{rest}");
+    // A guess, and a guess written empty (0).
+    close("IRR(C1:C3,0.5)", 0.130_662_386_291_807_5, 1e-15);
+    close("IRR(C1:C3,)", 0.130_662_386_291_807_5, 1e-15);
+    // Two sign changes: the root of the guess's basin. The two roots are
+    // close together, so f' is small against the terms and their
+    // rounding moves the root by some 1e-15.
+    close("IRR(D1:D3)", 0.1, 1e-13);
+    close("IRR(D1:D3,0.05)", 0.1, 1e-13);
+    close("IRR(D1:D3,0.3)", 0.2, 1e-13);
+}
+
+#[test]
+fn irr_errors_and_refusals() {
+    // No positive value, no negative value [D].
+    assert_eq!(n("IRR(E1:E2)"), NUM);
+    assert_eq!(n("IRR(A1:A3)"), NUM);
+    assert_eq!(n("IRR(5)"), NUM);
+    // A guess of -1 or below.
+    assert_eq!(n("IRR(C1:C3,-1)"), NUM);
+    // An error in the values, then in the guess.
+    assert_eq!(n("IRR(B1:B2)"), DIV0);
+    assert_eq!(n("IRR(C1:C3,#N/A)"), NA);
+    // No root: the run does not settle (ruling A 5).
+    assert_eq!(n("IRR(F1:F3)"), "refused iteration_not_settled");
+    // An array literal, and an expression in the array place.
+    assert_eq!(n("IRR({-1,2})"), "refused array");
+    assert_eq!(n("IRR(C1:C3*1)"), "refused array_argument");
+}
+
+#[test]
+fn rate_recovers_pmts_rate_and_settles() {
+    // 0.007701472488202043815969130; h cancels 8000 against 8000.
+    close("RATE(48,-200,8000)", 0.007_701_472_488_202_044, 1e-15);
+    assert_eq!(n("RATE(10,-100,700,0,1)"), "0.0898051031100071");
+    assert_eq!(n("RATE(2.5,-50,100)"), "0.138382347167344");
+    assert_eq!(n("RATE(3,PMT(0.1,3,100),100)"), "0.1");
+    assert_eq!(n("RATE(3,PMT(0.1,3,100,0,1),100,0,1)"), "0.1");
+    close(
+        "RATE(48,-200,8000,0,0,0.02)",
+        0.007_701_472_488_202_044,
+        1e-15,
+    );
+    // From 0.5 the first step of the equation divided by the growth
+    // overshoots below -1, and the run is cut (ruling A 5).
+    assert_eq!(
+        n("RATE(48,-200,8000,0,0,0.5)"),
+        "refused iteration_not_settled"
+    );
+    // A guess written empty is 0, where the derivative's series is used.
+    close("RATE(48,-200,8000,,,)", 0.007_701_472_488_202_044, 1e-15);
+    // A root at 0.
+    assert!(number("RATE(4,-25,100)").abs() < 1e-12);
+    // nper 0 or below; a guess of -1 or below.
+    assert_eq!(n("RATE(0,-25,100)"), NUM);
+    assert_eq!(n("RATE(-4,-25,100)"), NUM);
+    assert_eq!(n("RATE(4,-25,100,0,0,-1)"), NUM);
+    // No root: the run does not settle (ruling A 5).
+    assert_eq!(n("RATE(3,100,100)"), "refused iteration_not_settled");
+}
+
+#[test]
+fn a_rate_of_minus_1_and_below_is_num() {
+    for f in [
+        "PV(@,3,-100)",
+        "FV(@,3,-100)",
+        "NPER(@,-100,1000)",
+        "IPMT(@,1,3,1000)",
+        "PPMT(@,1,3,1000)",
+    ] {
+        for rate in ["-1", "-2"] {
+            let text = f.replace('@', rate);
+            assert_eq!(n(&text), NUM, "{text}");
+        }
+    }
+}
+
+#[test]
+fn an_error_in_each_place_is_the_result_the_first_first() {
+    let calls: [&[&str]; 7] = [
+        &["PV", "0.1", "3", "-100", "50", "1"],
+        &["FV", "0.1", "3", "-100", "50", "1"],
+        &["NPER", "0.1", "-100", "500", "50", "1"],
+        &["IPMT", "0.1", "2", "3", "1000", "50", "1"],
+        &["PPMT", "0.1", "2", "3", "1000", "50", "1"],
+        &["RATE", "3", "-100", "250", "0", "0", "0.1"],
+        &["NPV", "0.1", "100", "200"],
+    ];
+    for call in calls {
+        for place in 1..call.len() {
+            let mut args: Vec<&str> = call[1..].to_vec();
+            args[place - 1] = "#N/A";
+            if place < args.len() {
+                args[place] = "#DIV/0!";
+            }
+            let text = format!("{}({})", call[0], args.join(","));
+            assert_eq!(n(&text), NA, "{text}");
+        }
+    }
+}
+
+#[test]
+fn a_date_text_is_read_as_arithmetic_reads_it() {
+    let refused = |text: &str| eval_in(&mut grid(), text).map_err(|r| r.class);
+    for text in [
+        "PV(\"1/2/2020\",3,-100)",
+        "NPER(0.1,\"1/2/2020\",100)",
+        "IPMT(0.1,1,3,\"1/2/2020\")",
+        "RATE(3,-100,250,0,0,\"1/2/2020\")",
+        "NPV(\"1/2/2020\",1)",
+        "IRR(C1:C3,\"1/2/2020\")",
+    ] {
+        assert_eq!(refused(text), Err(Class::DateTextNotRead), "{text}");
+    }
+    assert_eq!(n("FV(\"0.1\",\"3\",\"-100\")"), "331");
+}
+
+/// 1E308 and -1E308 in each number argument of the eight (ruling A 8):
+/// the call, and its result. `~0` is a value within 1e-12 of 0.
+const OVERFLOW: [(&str, &str); 76] = [
+    ("PV(1E308,3,-100,50,1)", NUM),
+    ("PV(-1E308,3,-100,50,1)", NUM),
+    ("PV(0.1,1E308,-100,50,1)", "1100"),
+    ("PV(0.1,-1E308,-100,50,1)", NUM),
+    ("PV(0.1,3,1E308,50,1)", NUM),
+    ("PV(0.1,3,-1E308,50,1)", NUM),
+    ("PV(0.1,3,-100,1E308,1)", "-7.51314800901578E+307"),
+    ("PV(0.1,3,-100,-1E308,1)", "7.51314800901578E+307"),
+    ("PV(0.1,3,-100,50,1E308)", "235.987978963186"),
+    ("PV(0.1,3,-100,50,-1E308)", "235.987978963186"),
+    ("FV(1E308,3,-100,50,1)", NUM),
+    ("FV(-1E308,3,-100,50,1)", NUM),
+    ("FV(0.1,1E308,-100,50,1)", NUM),
+    ("FV(0.1,-1E308,-100,50,1)", "-1100"),
+    ("FV(0.1,3,1E308,50,1)", NUM),
+    ("FV(0.1,3,-1E308,50,1)", NUM),
+    ("FV(0.1,3,-100,1E308,1)", "-1.331E+308"),
+    ("FV(0.1,3,-100,-1E308,1)", "1.331E+308"),
+    ("FV(0.1,3,-100,50,1E308)", "297.55"),
+    ("FV(0.1,3,-100,50,-1E308)", "297.55"),
+    ("NPER(1E308,-100,500,50,1)", NUM),
+    ("NPER(-1E308,-100,500,50,1)", NUM),
+    ("NPER(0.1,1E308,500,50,1)", NUM),
+    ("NPER(0.1,-1E308,500,50,1)", NUM),
+    ("NPER(0.1,-100,1E308,50,1)", NUM),
+    ("NPER(0.1,-100,-1E308,50,1)", "-7366.98527756788"),
+    ("NPER(0.1,-100,500,1E308,1)", "7373.81128049303"),
+    ("NPER(0.1,-100,500,-1E308,1)", NUM),
+    ("NPER(0.1,-100,500,50,1E308)", "6.82600292515268"),
+    ("NPER(0.1,-100,500,50,-1E308)", "6.82600292515268"),
+    ("IPMT(1E308,2,3,1000,50,1)", NUM),
+    ("IPMT(-1E308,2,3,1000,50,1)", NUM),
+    ("IPMT(0.1,1E308,3,1000,50,1)", NUM),
+    ("IPMT(0.1,-1E308,3,1000,50,1)", NUM),
+    ("IPMT(0.1,2,1E308,1000,50,1)", "-90.9090909090909"),
+    ("IPMT(0.1,2,-1E308,1000,50,1)", NUM),
+    ("IPMT(0.1,2,3,1E308,50,1)", "-6.34441087613293E+306"),
+    ("IPMT(0.1,2,3,-1E308,50,1)", "6.34441087613293E+306"),
+    ("IPMT(0.1,2,3,1000,1E308,1)", "2.74649821477616E+306"),
+    ("IPMT(0.1,2,3,1000,-1E308,1)", "-2.74649821477616E+306"),
+    ("IPMT(0.1,2,3,1000,50,1E308)", "-62.0708596539412"),
+    ("IPMT(0.1,2,3,1000,50,-1E308)", "-62.0708596539412"),
+    ("PPMT(1E308,2,3,1000,50,1)", NUM),
+    ("PPMT(-1E308,2,3,1000,50,1)", NUM),
+    ("PPMT(0.1,1E308,3,1000,50,1)", NUM),
+    ("PPMT(0.1,-1E308,3,1000,50,1)", NUM),
+    ("PPMT(0.1,2,1E308,1000,50,1)", "~0"),
+    ("PPMT(0.1,2,-1E308,1000,50,1)", NUM),
+    ("PPMT(0.1,2,3,1E308,50,1)", "-3.02114803625378E+307"),
+    ("PPMT(0.1,2,3,-1E308,50,1)", "3.02114803625378E+307"),
+    ("PPMT(0.1,2,3,1000,1E308,1)", "-3.02114803625378E+307"),
+    ("PPMT(0.1,2,3,1000,-1E308,1)", "3.02114803625378E+307"),
+    ("PPMT(0.1,2,3,1000,50,1E308)", "-317.220543806647"),
+    ("PPMT(0.1,2,3,1000,50,-1E308)", "-317.220543806647"),
+    ("RATE(1E308,-100,250,0,0,0.1)", "0.4"),
+    ("RATE(-1E308,-100,250,0,0,0.1)", NUM),
+    ("RATE(3,1E308,250,0,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-1E308,250,0,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-100,1E308,0,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-100,-1E308,0,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-100,250,1E308,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-100,250,-1E308,0,0.1)", NOT_SETTLED),
+    ("RATE(3,-100,250,0,1E308,0.1)", "0.21525043702153"),
+    ("RATE(3,-100,250,0,-1E308,0.1)", "0.21525043702153"),
+    ("RATE(3,-100,250,0,0,1E308)", NOT_SETTLED),
+    ("RATE(3,-100,250,0,0,-1E308)", NUM),
+    ("NPV(1E308,100,200)", "9.99999999999987E-307"),
+    ("NPV(-1E308,100,200)", "-1E-306"),
+    ("NPV(0.1,1E308,200)", "9.09090909090909E+307"),
+    ("NPV(0.1,-1E308,200)", "-9.09090909090909E+307"),
+    ("NPV(0.1,100,1E308)", "8.26446280991736E+307"),
+    ("NPV(0.1,100,-1E308)", "-8.26446280991736E+307"),
+    ("IRR(C1:C3,1E308)", NOT_SETTLED),
+    ("IRR(C1:C3,-1E308)", NUM),
+    ("IRR(H1:H2)", "~0"),
+    ("IRR(H1:H2,0.2)", "~0"),
+];
+
+#[test]
+fn overflow_in_each_number_argument_is_num_or_a_finite_value() {
+    for (text, want) in OVERFLOW {
+        if want == "~0" {
+            assert!(number(text).abs() < 1e-12, "{text}");
+        } else {
+            assert_eq!(n(text), want, "{text}");
+        }
+    }
+}

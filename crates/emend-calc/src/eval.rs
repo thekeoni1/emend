@@ -126,6 +126,7 @@ mod aggregate;
 pub mod area;
 mod criteria;
 pub mod dates;
+mod financial;
 pub mod functions;
 mod information;
 mod lookup;
@@ -333,7 +334,8 @@ pub enum Class {
     UnboundedArea,
     /// An argument read as an array by Excel (each of `SUMPRODUCT`'s,
     /// `SLOPE`'s, `INTERCEPT`'s and `CORREL`'s, the first of `LARGE`,
-    /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX`, `ROWS` and `COLUMNS`,
+    /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX`, `ROWS`, `COLUMNS` and
+    /// `IRR`,
     /// the second of `MATCH`, `VLOOKUP` and `HLOOKUP`, the second and
     /// third of `LOOKUP`) that is not a reference, a name, a table
     /// reference, those joined by the range operator, a literal, or one of
@@ -373,15 +375,21 @@ pub enum Class {
     /// the R1C1 style, which Excel reads and the evaluator does not
     /// (`specs/0069` ruling G 4).
     ReferenceStyleNotRead,
+    /// A call of `IRR` or `RATE` whose iteration did not settle within its
+    /// steps, or was cut by a derivative of 0, a value that is not finite
+    /// or a step to a rate of -1 or below: Excel's method is not
+    /// documented, so the result is not known (`specs/0070` ruling A 5).
+    IterationNotSettled,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
     /// those of part 4, then part 5's `cycle`, part 6's `name_area`, and
-    /// `specs/0069`'s `code_page_not_read`. One list, so a count prints
-    /// a key for each (planning's rulings E 5 and L 3, `specs/0064` ruling
-    /// A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 19] = [
+    /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
+    /// and `specs/0070`'s `iteration_not_settled`. One list, so a count
+    /// prints a key for each (planning's rulings E 5 and L 3, `specs/0064`
+    /// ruling A 4 and `specs/0065` ruling I 5).
+    pub const ALL: [Class; 20] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -401,6 +409,7 @@ impl Class {
         Class::NameArea,
         Class::CodePageNotRead,
         Class::ReferenceStyleNotRead,
+        Class::IterationNotSettled,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -425,6 +434,7 @@ impl Class {
             Class::NameArea => "name_area",
             Class::CodePageNotRead => "code_page_not_read",
             Class::ReferenceStyleNotRead => "reference_style_not_read",
+            Class::IterationNotSettled => "iteration_not_settled",
         }
     }
 }
@@ -1216,6 +1226,7 @@ fn call<'a>(
         Function::Match | Function::VLookup | Function::HLookup => i == 1,
         Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
+        Function::Irr => i == 0,
         _ => false,
     };
     let within = ctx.map(|c| c.1);

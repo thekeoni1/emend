@@ -52,7 +52,7 @@
 //!    pairs the cells by their place row by row in each.
 
 use super::area::Area;
-use super::{Cells, Item, Refusal, extent_of, number, refuse_cell, scalar};
+use super::{Cells, Item, Refusal, extent_of, financial, refuse_cell};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
 
@@ -70,39 +70,20 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
 }
 
-/// `PMT(rate, periods, present, future, type)`.
+/// `PMT(rate, periods, present, future, type)`: its reader, its type and
+/// its shrink are `super::financial`'s, shared with the five of that
+/// module that solve its equation (`specs/0070` ruling A 1).
 fn pmt<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
-    let mut read = [0.0; 5];
-    for (i, arg) in args.into_iter().enumerate() {
-        let v = scalar(arg, cells)?;
-        read[i] = match number(&v, at, cells)? {
-            Ok(n) => n,
-            Err(e) => return Ok(Value::Error(e)),
-        };
-    }
-    let [rate, periods, present, future, kind] = read;
-    if periods == 0.0 {
-        return Ok(Value::Error(ErrorValue::Num));
-    }
-    // A rate of -1 or below is #NUM! (specs/0066 ruling J 7).
-    if rate <= -1.0 {
-        return Ok(Value::Error(ErrorValue::Num));
-    }
-    let payment = if rate == 0.0 {
-        -(present + future) / periods
-    } else {
-        let kind = if kind == 0.0 { 0.0 } else { 1.0 };
-        // Numerator and denominator divided by the growth (1 +
-        // rate)^periods (specs/0066 ruling G 2). The shrink less 1,
-        // (1 + rate)^-periods - 1, is exp(-periods * ln(1 + rate)) - 1,
-        // worked out by ln_1p and exp_m1 so that neither the rounding of
-        // 1 + rate nor the subtraction of 1 costs digits (planning's ruling
-        // V 3 of specs/0065).
-        let shrink_less_one = (-periods * rate.ln_1p()).exp_m1();
-        let shrink = shrink_less_one + 1.0;
-        -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
+    let [rate, periods, present, future, kind] = match financial::read::<5, C>(args, at, cells)? {
+        Ok(read) => read,
+        Err(e) => return Ok(Value::Error(e)),
     };
-    Ok(Value::number(payment))
+    Ok(
+        match financial::payment(rate, periods, present, future, kind) {
+            Ok(payment) => Value::number(payment),
+            Err(e) => Value::Error(e),
+        },
+    )
 }
 
 /// One argument of `SLOPE` as an array: an area and where it came from, or

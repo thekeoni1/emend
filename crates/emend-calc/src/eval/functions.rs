@@ -19,6 +19,9 @@
 //! fourteen of text in `super::text`, and its "Date and time (P2)" the
 //! eleven of date and time in `super::dates`, and its "Lookup (P3)" the
 //! six of lookup in `super::lookup` (`INDIRECT` in `super`).
+//! `specs/0070-calc-functions-fifth-set.md`, "Financial (P1)", adds the
+//! eight financial functions in `super::financial`, which share `PMT`'s
+//! reader, type and shrink.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -115,7 +118,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 128] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 136] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -244,6 +247,14 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 128] = [
     ("ADDRESS", Function::Address, 2, 5),
     ("HYPERLINK", Function::Hyperlink, 1, 2),
     ("INDIRECT", Function::Indirect, 1, 2),
+    ("PV", Function::Pv, 3, 5),
+    ("FV", Function::Fv, 3, 5),
+    ("NPV", Function::Npv, 2, 255),
+    ("IRR", Function::Irr, 1, 2),
+    ("RATE", Function::Rate, 3, 6),
+    ("NPER", Function::Nper, 3, 5),
+    ("IPMT", Function::Ipmt, 4, 6),
+    ("PPMT", Function::Ppmt, 4, 6),
 ];
 
 /// A function the evaluator knows.
@@ -506,6 +517,22 @@ pub enum Function {
     Hyperlink,
     /// `INDIRECT`
     Indirect,
+    /// `PV`
+    Pv,
+    /// `FV`
+    Fv,
+    /// `NPV`
+    Npv,
+    /// `IRR`
+    Irr,
+    /// `RATE`
+    Rate,
+    /// `NPER`
+    Nper,
+    /// `IPMT`
+    Ipmt,
+    /// `PPMT`
+    Ppmt,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -695,6 +722,14 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Pmt | Function::Slope | Function::Intercept | Function::Correl => {
             super::numeric::apply(f, args.collect(), at, cells).map(Item::Value)
         }
+        Function::Pv
+        | Function::Fv
+        | Function::Npv
+        | Function::Irr
+        | Function::Rate
+        | Function::Nper
+        | Function::Ipmt
+        | Function::Ppmt => super::financial::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::If | Function::IfError | Function::Choose => {
             value(Value::Error(ErrorValue::Value))
         }

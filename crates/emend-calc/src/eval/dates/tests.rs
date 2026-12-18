@@ -531,8 +531,9 @@ fn the_new_classes_are_in_the_one_list() {
     // P2's class follows them (`specs/0064` ruling F 4), then part 5's
     // cycle (`specs/0065` ruling I 5), then part 6's name_area
     // (`specs/0066` ruling G 5), then code_page_not_read (`specs/0069`
-    // ruling A 2), then reference_style_not_read (its ruling G 4).
-    assert_eq!(Class::ALL.len(), 19);
+    // ruling A 2), then reference_style_not_read (its ruling G 4), then
+    // iteration_not_settled (`specs/0070` ruling A 5).
+    assert_eq!(Class::ALL.len(), 20);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
     assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }
