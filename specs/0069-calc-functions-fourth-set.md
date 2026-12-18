@@ -177,7 +177,7 @@ main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the carry; text (14) | not started |
+| P1 | the carry; text (14) | DONE 2026-12-18 (docs 953ca91, 616fbb5; carry 4fbb582; code 27da055; record 6b5edef, local; 111 functions; tests 283 on both targets; budget 456344; corpus counts unchanged, the new class `code_page_not_read` 0; `records/logs/m12p2-p1/`; rulings A to C) |
 | P2 | date and time (11) | not started |
 | P3 | lookup (6) | not started |
 | P4 | the reference run, the size | not started |
@@ -241,3 +241,96 @@ line in a cases file goes to this part's file at P4.
    the stop report. The report gives the function count (111
    expected), the tests on both targets, the core's budget, and
    the corpus counts.
+
+## Planning ruling B: P1's dry run and the word (2026-12-18)
+
+Read: the doc commit 616fbb5 (the spec 64685da2...), the code
+commit 27da055 (eight files under `crates/emend-calc/src`, read
+whole), the driver (sha256 ae52ceed..., its dry copy byte-equal)
+and dry run 1's log (1652 lines, sha256 7e252a8e...): 99 checks
+as expected, 0 not, 0 FINDING lines, exit 0, 0 home paths.
+
+1. The code is accepted as ruling A has it. `pattern` keeps its
+   signature and calls `pattern_by`; that meets A 3. The new
+   class is last in the list, after `name_area`; A 2's "after
+   `cycle`" meant the end, and no key moves.
+2. Dry run 1's figures: 111 functions; `emend-calc` 283 tests,
+   `calc-survey` 124 and `ref-survey` 31 on both targets; the
+   gate's nine steps PASS; the core's budget 456344, unchanged;
+   the counts over the 39 equal to the record's rows (written
+   by Excel 1640 1633 3 2 2 0, all 263528 263043 175 277 3 30);
+   118 new lines, each 0 or unproven; the rest equal to
+   `specs/0068` P3's logged output byte for byte; the new class
+   0 in each of its 6 lines.
+3. This is the word for ONE logged run: the same driver,
+   unchanged (sha256 ae52ceed...), at 27da055, in a new run
+   directory. A result other than 99, 0 and 0 is a stop with
+   no record commit.
+4. Then the independent check, given this ruling as a file, the
+   spec, the diff 4fbb582..27da055, the draft report and the
+   logs. Then the record commit, local, under
+   `records/logs/m12p2-p1/`: the logged run's log, dry run 1's
+   log, the driver, the design note, the check and a README.
+   Its message lists each file's sha256. Then STOP.
+
+## Planning verification: P1 (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The record commit 6b5edef holds six files under
+  `records/logs/m12p2-p1/`; each file's sha256 equals the
+  message's line. `run.log` (3e584350...) is byte-equal to the
+  run directory's. No file holds a home path. The design note
+  holds two lines with accented letters, its examples for
+  `PROPER`; the other five files are ASCII.
+- The logged run, 2026-12-18T13:03:49Z to 13:16:43Z at 27da055
+  with the driver ae52ceed...: 99 as expected, 0 not, 0 FINDING
+  lines, exit 0, 0 home paths.
+- The figures are ruling B 2's. The log shows 111 through the
+  test that asserts the table's length, not by a printed line.
+- The independent check answers PARTLY, YES, PARTLY. Its three
+  README points were corrected before the commit. Its points on
+  the code are ruled in C.
+- No code reads a class by its position in the declaration: the
+  counts take `Class::ALL` and each class's key.
+
+P1 is DONE.
+
+## Planning ruling C: P1's carried points and P2's brief (2026-12-18)
+
+1. `SEARCH`'s cost: accepted as it is. The cost is at most the
+   text's length times the pattern's, which `MATCH`'s wildcard
+   already has, and it is bounded by the 32767 units a text
+   holds. Ruling A 3's "length squared" was about one run a
+   start; that is gone. No linear search is asked for.
+2. `CODE` of a text beginning with U+0000 gives 0. The code
+   stays and the module's doc line is corrected to say U+0000
+   to U+007F.
+3. Tests added: `SUBSTITUTE` with a result of exactly 32767
+   units; an empty `find` with a start of -1E308 in `FIND` and
+   `SEARCH`.
+4. Items 2 and 3 are P2's first commit, a doc line and tests
+   alone.
+5. P2's brief: then the design note for the 11 date and time
+   functions, outside the tree, and a stop for planning's
+   reading. For each function it gives the rule, documented or
+   a named choice, each error, and the code it reuses. It must
+   state:
+   - how the caller gives `NOW` its date and time, the type and
+     the API beside `TODAY`'s, and what `TODAY` reads when both
+     are given;
+   - each place `NOW` is named today (the list of functions
+     that keep a formula, the survey tool) and what changes;
+   - the rounding of `HOUR`, `MINUTE` and `SECOND` at a
+     second's edge and at a serial just below a whole day;
+   - the time forms `TIMEVALUE` reads and the class for the
+     rest;
+   - `DAYS360`'s two methods at the ends of February;
+   - `WEEKNUM` 21 (the ISO week) and an unknown return type;
+   - `YEARFRAC` basis 1's formula;
+   - `DATEDIF` MD and YD, and whether `DATEDIF` is in the
+     standard's list as the tool has it;
+   - `WORKDAY` with 0 days, a negative count and a start on a
+     weekend;
+   - both date systems, and a serial below 0 or past the last
+     date.
