@@ -117,3 +117,22 @@ fn percentile_and_quartile_take_their_array_as_an_array() {
         assert_eq!(r.function.as_deref(), Some(name));
     }
 }
+
+#[test]
+fn mode_finds_a_repeat_only_when_numbers_that_print_alike_are_equal() {
+    // specs/0068 ruling J 1: 0.1+0.2 and 0.3 print alike and are two
+    // doubles. Compared exactly (the chosen rule), 1 is taken three times
+    // and each of the others twice, so 1 is the mode; compared as equal,
+    // the four would be one number taken four times. No tie either way.
+    assert_eq!(ev("MODE(0.1+0.2,0.1+0.2,0.3,0.3,1,1,1)"), "1");
+    // Read from cells the same.
+    let mut grid = Grid::default()
+        .with("", 1, 1, Value::Number(0.1 + 0.2))
+        .with("", 2, 1, Value::Number(0.1 + 0.2))
+        .with("", 3, 1, Value::Number(0.3))
+        .with("", 4, 1, Value::Number(0.3))
+        .with("", 5, 1, Value::Number(1.0))
+        .with("", 6, 1, Value::Number(1.0))
+        .with("", 7, 1, Value::Number(1.0));
+    assert_eq!(show(&eval_in(&mut grid, "MODE(A1:A7)").unwrap()), "1");
+}

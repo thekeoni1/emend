@@ -540,3 +540,44 @@ fn subtotal_2_and_102_skip_an_error_cell_as_count_does() {
     assert_eq!(run("SUBTOTAL(2,A1:A5,A6)"), "2");
     assert_eq!(run("SUBTOTAL(2,1)"), V);
 }
+
+#[test]
+fn subtotal_2_and_102_part_over_a_row_hidden_by_hand_and_skip_a_nested_one() {
+    // specs/0068 ruling J 1. A1:A4 = 1, 2, 3, 4.
+    let base = || {
+        (1..=4u32).fold(Grid::default(), |g, i| {
+            g.with("", i, 1, Value::Number(f64::from(i)))
+        })
+    };
+    let v = |grid: &mut Grid, t: &str| show(&eval_in(grid, t).unwrap());
+    // Row 2 hidden by hand: 2 reads it, 102 skips it.
+    let mut hidden = Grid {
+        rows: vec![(String::new(), 2, RowState::HiddenByHand)],
+        ..base()
+    };
+    assert_eq!(v(&mut hidden, "SUBTOTAL(2,A1:A4)"), "4");
+    assert_eq!(v(&mut hidden, "SUBTOTAL(102,A1:A4)"), "3");
+    // Row 2 filtered: both skip it.
+    let mut filtered = Grid {
+        rows: vec![(String::new(), 2, RowState::Filtered)],
+        ..base()
+    };
+    assert_eq!(v(&mut filtered, "SUBTOTAL(2,A1:A4)"), "3");
+    assert_eq!(v(&mut filtered, "SUBTOTAL(102,A1:A4)"), "3");
+    // A3 holds a SUBTOTAL, as the caller says: both skip it, and 102
+    // also skips row 2 hidden by hand.
+    let mut nested = Grid {
+        subtotals: vec![(String::new(), 3, 1)],
+        ..base()
+    };
+    assert_eq!(v(&mut nested, "SUBTOTAL(2,A1:A4)"), "3");
+    assert_eq!(v(&mut nested, "SUBTOTAL(102,A1:A4)"), "3");
+    assert_eq!(v(&mut nested, "COUNT(A1:A4)"), "4");
+    let mut both = Grid {
+        subtotals: vec![(String::new(), 3, 1)],
+        rows: vec![(String::new(), 2, RowState::HiddenByHand)],
+        ..base()
+    };
+    assert_eq!(v(&mut both, "SUBTOTAL(2,A1:A4)"), "3");
+    assert_eq!(v(&mut both, "SUBTOTAL(102,A1:A4)"), "2");
+}
