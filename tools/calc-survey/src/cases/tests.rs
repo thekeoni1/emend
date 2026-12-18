@@ -298,6 +298,20 @@ const THIRTY_ONE: [&str; 31] = [
 /// The committed case file of specs/0069.
 const FILE_0069: &str = include_str!("../../cases/0069.txt");
 
+/// The causes in LibreOffice that specs/0069 ruling K 3 names, read from
+/// the two values of P4's first dry run.
+const RULING_K_CAUSES: [&str; 9] = [
+    "LO-logical-text",
+    "LO-error-kind",
+    "LO-error-order",
+    "LO-char-zero",
+    "LO-code-empty",
+    "LO-negative-serial",
+    "LO-weeknum-type",
+    "LO-columns-scalar",
+    "LO-address-sheet",
+];
+
 /// Whether `$` or `@` followed by a digit stands inside a text literal.
 fn marker_in_literal(formula: &str) -> bool {
     let mut quoted = false;
@@ -336,8 +350,12 @@ fn the_file_of_specs_0069_reads_and_covers_the_31_and_each_tag() {
     assert_eq!(by_function.get("MODE"), Some(&1));
     for t in &file.tags {
         assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
-        // No tag names a cause in LibreOffice before a run shows it.
-        assert!(!t.starts_with(CAUSE_PREFIX), "{t}");
+        // A tag names a cause in LibreOffice only once a run has shown
+        // it: the nine of ruling K 3, after P4's first dry run.
+        assert!(
+            !t.starts_with(CAUSE_PREFIX) || RULING_K_CAUSES.contains(&t.as_str()),
+            "{t}"
+        );
     }
     for c in &file.cases {
         if c.function != CONTROL {

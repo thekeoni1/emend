@@ -10,11 +10,11 @@
 # ctl-2 are the controls of recalculation: they are written caching 999 and
 # must come back 6. NOW and TODAY cases give one value whatever the date
 # (ruling D 6); D11-now-no-date is computed with no date. The tags:
-# tags: A1-astral A2-code-page A3-search-wildcard A4-empty-find A5-length A6-exact-kinds A6-mode-equality A6-proper A6-replace A6-rept-empty A6-substitute A6-t-error D1-hms-round D2-time-text D3-negative-time D3-out-of-range D4-timevalue D5-days360-feb D7-workday D8-weeknum-1900 D9-yearfrac D10-datedif D11-now-no-date E5-weeknum-21-1900 F3-weeknum-empty G1-address-quote G1-hyperlink-empty G1-lookup-shape G1-lookup-short G3-indirect-ref G3-indirect-refused G4-r1c1 H2-indirect-self H3-indirect-a1-text H3-indirect-union
+# tags: A1-astral A2-code-page A3-search-wildcard A4-empty-find A5-length A6-exact-kinds A6-mode-equality A6-proper A6-replace A6-rept-empty A6-substitute A6-t-error D1-hms-round D2-time-text D3-negative-time D3-out-of-range D4-timevalue D5-days360-feb D7-workday D8-weeknum-1900 D9-yearfrac D10-datedif D11-now-no-date E5-weeknum-21-1900 F3-weeknum-empty G1-address-quote G1-hyperlink-empty G1-lookup-shape G1-lookup-short G3-indirect-ref G3-indirect-refused G4-r1c1 H2-indirect-self H3-indirect-a1-text H3-indirect-union LO-logical-text LO-error-kind LO-error-order LO-char-zero LO-code-empty LO-negative-serial LO-weeknum-type LO-columns-scalar LO-address-sheet K4-time-truncate
 ctl-1	control	$1*3	2	-
 ctl-2	control	SUM($1:$3)	1|2|3	-
 concatenate-1	CONCATENATE	CONCATENATE($1,$2)	"ab"|"cd"	-
-concatenate-2	CONCATENATE	CONCATENATE($1,$2,$3)	1.5|TRUE|"x"	-
+concatenate-2	CONCATENATE	CONCATENATE($1,$2,$3)	1.5|TRUE|"x"	LO-logical-text
 concatenate-3	CONCATENATE	CONCATENATE($1,"-",$2)	|"y"	-
 concatenate-4	CONCATENATE	CONCATENATE($1,$2)	"a"|#N/A	-
 concatenate-5	CONCATENATE	CONCATENATE("<",$1,">")	"q"	-
@@ -34,7 +34,7 @@ mid-3	MID	"<"&MID($1,10,2)&">"	"abc"	-
 mid-4	MID	MID($1,0,2)	"abc"	-
 mid-5	MID	MID($1,0.5,2)	"abc"	-
 mid-6	MID	MID($1,2,-1)	"abc"	-
-mid-7	MID	MID($1,2,2)	TRUE	-
+mid-7	MID	MID($1,2,2)	TRUE	LO-logical-text
 mid-8	MID	MID($1,1,2)	#N/A	-
 mid-9	MID	MID($1,2,1)	"\u{1F600}ab"	A1-astral
 find-1	FIND	FIND($1,$2)	"b"|"abcb"	-
@@ -42,7 +42,7 @@ find-2	FIND	FIND($1,$2,3)	"b"|"abcb"	-
 find-3	FIND	FIND($1,$2)	"B"|"abc"	-
 find-4	FIND	FIND($1,$2,0)	"a"|"abc"	-
 find-5	FIND	FIND($1,$2)	"*"|"a*b"	-
-find-6	FIND	FIND($1,$2)	#N/A|#DIV/0!	-
+find-6	FIND	FIND($1,$2)	#N/A|#DIV/0!	LO-error-order
 find-7	FIND	FIND("",$1)	"abc"	A4-empty-find
 find-8	FIND	FIND("",$1,4)	"abc"	A4-empty-find
 find-9	FIND	FIND("","")	-	A4-empty-find
@@ -103,14 +103,14 @@ proper-6	PROPER	PROPER($1)	12	-
 proper-7	PROPER	PROPER($1)	#VALUE!	-
 char-1	CHAR	CHAR(65)	-	-
 char-2	CHAR	CHAR(65.9)	-	-
-char-3	CHAR	CHAR(0)	-	-
+char-3	CHAR	CHAR(0)	-	LO-char-zero
 char-4	CHAR	CHAR(256)	-	-
 char-5	CHAR	CHAR(200)	-	A2-code-page
 char-6	CHAR	CHAR($1)	"66"	-
 char-7	CHAR	CHAR($1)	#N/A	-
 code-1	CODE	CODE($1)	"A"	-
 code-2	CODE	CODE($1)	"abc"	-
-code-3	CODE	CODE("")	-	-
+code-3	CODE	CODE("")	-	LO-code-empty
 code-4	CODE	CODE($1)	1	-
 code-5	CODE	CODE($1)	"\u{e9}"	A2-code-page
 code-6	CODE	CODE(CHAR(7))	-	-
@@ -137,7 +137,7 @@ now-6	NOW	NOW()	-	D11-now-no-date
 hour-1	HOUR	HOUR($1)	0.5	-
 hour-2	HOUR	HOUR($1)	1.75	-
 hour-3	HOUR	HOUR(TIME(10,30,0))	-	-
-hour-4	HOUR	HOUR($1)	-0.5	-
+hour-4	HOUR	HOUR($1)	-0.5	LO-negative-serial
 hour-5	HOUR	HOUR($1)	TRUE	-
 hour-6	HOUR	HOUR($1)	"10:30"	D2-time-text
 hour-7	HOUR	HOUR($1)	0.99999999	D1-hms-round
@@ -145,7 +145,7 @@ hour-8	HOUR	HOUR($1)	#N/A	-
 minute-1	MINUTE	MINUTE($1)	0.5104166666666666	-
 minute-2	MINUTE	MINUTE($1)	0.04166203703703704	D1-hms-round
 minute-3	MINUTE	MINUTE($1)	45000.25	-
-minute-4	MINUTE	MINUTE($1)	-1	-
+minute-4	MINUTE	MINUTE($1)	-1	LO-negative-serial
 minute-5	MINUTE	MINUTE($1)	"x"	-
 minute-6	MINUTE	MINUTE($1)	|1	-
 minute-7	MINUTE	MINUTE($1)	#DIV/0!	-
@@ -153,7 +153,7 @@ second-1	SECOND	SECOND(TIME(1,2,3))	-	-
 second-2	SECOND	SECOND($1)	0.000005787037037037037	D1-hms-round
 second-3	SECOND	SECOND($1)	0.000016203703703703703	-
 second-4	SECOND	SECOND($1)	0.99999999	D1-hms-round
-second-5	SECOND	SECOND($1)	-0.1	-
+second-5	SECOND	SECOND($1)	-0.1	LO-negative-serial
 second-6	SECOND	SECOND($1)	TRUE	-
 second-7	SECOND	SECOND($1)	#N/A	-
 second-8	SECOND	SECOND($1)	2958465.9999	-
@@ -162,8 +162,8 @@ time-2	TIME	TIME(25,0,0)	-	-
 time-3	TIME	TIME(0,90,0)	-	-
 time-4	TIME	TIME(-1,120,0)	-	D3-negative-time
 time-5	TIME	TIME(0,-1,3600)	-	D3-negative-time
-time-6	TIME	TIME(-1,0,0)	-	-
-time-7	TIME	TIME($1,$2,$3)	1.9|2.9|3.9	-
+time-6	TIME	TIME(-1,0,0)	-	LO-error-kind
+time-7	TIME	TIME($1,$2,$3)	1.9|2.9|3.9	K4-time-truncate
 time-8	TIME	TIME($1,0,0)	#N/A	-
 timevalue-1	TIMEVALUE	TIMEVALUE($1)	"10:30"	-
 timevalue-2	TIMEVALUE	TIMEVALUE($1)	"10:30:15"	-
@@ -191,7 +191,7 @@ workday-4	WORKDAY	WORKDAY(DATE(2027,3,9),-3)	-	D7-workday
 workday-5	WORKDAY	WORKDAY(DATE(2027,3,9),$1)	TRUE	D7-workday
 workday-6	WORKDAY	WORKDAY(DATE(2027,3,9),3,$1:$2)	46456|46457	-
 workday-7	WORKDAY	WORKDAY(DATE(2027,3,9),2.7)	-	-
-workday-8	WORKDAY	WORKDAY($1,1)	-1	-
+workday-8	WORKDAY	WORKDAY($1,1)	-1	LO-negative-serial
 workday-9	WORKDAY	WORKDAY($1,1)	"x"	-
 workday-10	WORKDAY	WORKDAY(DATE(2027,3,9),1,$1)	#N/A	-
 weeknum-1	WEEKNUM	WEEKNUM(DATE(2027,3,9))	-	-
@@ -199,13 +199,13 @@ weeknum-2	WEEKNUM	WEEKNUM(DATE(2027,3,9),2)	-	-
 weeknum-3	WEEKNUM	WEEKNUM(DATE(2027,1,1),11)	-	-
 weeknum-4	WEEKNUM	WEEKNUM(DATE(2027,1,1),17)	-	-
 weeknum-5	WEEKNUM	WEEKNUM(DATE(2027,1,1),21)	-	-
-weeknum-6	WEEKNUM	WEEKNUM(DATE(2027,3,9),3)	-	-
+weeknum-6	WEEKNUM	WEEKNUM(DATE(2027,3,9),3)	-	LO-error-kind
 weeknum-7	WEEKNUM	WEEKNUM($1,)	46455	F3-weeknum-empty
 weeknum-8	WEEKNUM	WEEKNUM(30)	-	D8-weeknum-1900
 weeknum-9	WEEKNUM	WEEKNUM(1,21)	-	E5-weeknum-21-1900
-weeknum-10	WEEKNUM	WEEKNUM($1)	-1	-
+weeknum-10	WEEKNUM	WEEKNUM($1)	-1	LO-negative-serial
 weeknum-11	WEEKNUM	WEEKNUM($1)	"x"	-
-weeknum-12	WEEKNUM	WEEKNUM(DATE(2027,12,31),15)	-	-
+weeknum-12	WEEKNUM	WEEKNUM(DATE(2027,12,31),15)	-	LO-weeknum-type
 yearfrac-1	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1))	-	-
 yearfrac-2	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1),1)	-	D9-yearfrac
 yearfrac-3	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1),2)	-	-
@@ -214,7 +214,7 @@ yearfrac-5	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1),4)	-	-
 yearfrac-6	YEARFRAC	YEARFRAC(DATE(2027,7,1),DATE(2027,1,1))	-	D9-yearfrac
 yearfrac-7	YEARFRAC	YEARFRAC(DATE(2027,2,28),DATE(2028,2,29))	-	D9-yearfrac
 yearfrac-8	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2029,6,15),1)	-	D9-yearfrac
-yearfrac-9	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1),5)	-	-
+yearfrac-9	YEARFRAC	YEARFRAC(DATE(2027,1,1),DATE(2027,7,1),5)	-	LO-error-kind
 yearfrac-10	YEARFRAC	YEARFRAC($1,46455)	-1	D3-out-of-range
 yearfrac-11	YEARFRAC	YEARFRAC($1,46455)	"x"	-
 yearfrac-12	YEARFRAC	YEARFRAC($1,46455)	#N/A	-
@@ -226,7 +226,7 @@ datedif-5	DATEDIF	DATEDIF(DATE(2020,5,17),DATE(2027,3,9),"YM")	-	-
 datedif-6	DATEDIF	DATEDIF(DATE(2024,2,29),DATE(2027,3,1),"YD")	-	D10-datedif
 datedif-7	DATEDIF	DATEDIF(DATE(2020,5,17),DATE(2027,3,9),"md")	-	D10-datedif
 datedif-8	DATEDIF	DATEDIF(DATE(2020,5,17),DATE(2027,3,9),"X")	-	D10-datedif
-datedif-9	DATEDIF	DATEDIF(DATE(2027,3,9),DATE(2020,5,17),"Y")	-	-
+datedif-9	DATEDIF	DATEDIF(DATE(2027,3,9),DATE(2020,5,17),"Y")	-	LO-error-kind
 datedif-10	DATEDIF	DATEDIF($1,46455,"D")	-1	D3-out-of-range
 datedif-11	DATEDIF	DATEDIF($1,46455,"D")	#N/A	-
 datedif-12	DATEDIF	DATEDIF(DATE(2027,1,15),DATE(2027,3,9),"MD")	-	-
@@ -236,7 +236,7 @@ hlookup-3	HLOOKUP	HLOOKUP(30,$1:@5,10001,FALSE)	10|20|30|40|50;"a"|"b"|"c"|"d"|"
 hlookup-4	HLOOKUP	HLOOKUP(35,$1:@5,10001,FALSE)	10|20|30|40|50;"a"|"b"|"c"|"d"|"e"	-
 hlookup-5	HLOOKUP	HLOOKUP(5,$1:$5,1)	10|20|30|40|50	-
 hlookup-6	HLOOKUP	HLOOKUP(30,$1:$5,0)	10|20|30|40|50	-
-hlookup-7	HLOOKUP	HLOOKUP(30,$1:$5,2)	10|20|30|40|50	-
+hlookup-7	HLOOKUP	HLOOKUP(30,$1:$5,2)	10|20|30|40|50	LO-error-kind
 hlookup-8	HLOOKUP	HLOOKUP("B",$1:@3,10001,FALSE)	"a"|"b"|"c";1|2|3	-
 hlookup-9	HLOOKUP	HLOOKUP($1,$2:$4,1)	#N/A|1|2|3	-
 lookup-1	LOOKUP	LOOKUP(35,$1:$3,$4:$6)	10|20|30|"a"|"b"|"c"	-
@@ -254,7 +254,7 @@ lookup-12	LOOKUP	LOOKUP(25,$1:$3)	10|20|30	G1-lookup-shape
 columns-1	COLUMNS	COLUMNS($1:$4)	1|2|3|4	-
 columns-2	COLUMNS	COLUMNS(C1:Z1)	-	-
 columns-3	COLUMNS	COLUMNS(1:1)	-	-
-columns-4	COLUMNS	COLUMNS(5)	-	-
+columns-4	COLUMNS	COLUMNS(5)	-	LO-columns-scalar
 columns-5	COLUMNS	COLUMNS($1:@3)	1|2|3;4|5|6	-
 columns-6	COLUMNS	COLUMNS(INDIRECT("C"&ROW()&":E"&ROW()))	1|2|3	-
 address-1	ADDRESS	ADDRESS(2,3)	-	-
@@ -264,7 +264,7 @@ address-4	ADDRESS	ADDRESS(2,3,1,FALSE)	-	-
 address-5	ADDRESS	ADDRESS(2,3,4,FALSE)	-	-
 address-6	ADDRESS	ADDRESS(1048576,16384)	-	-
 address-7	ADDRESS	ADDRESS(0,1)	-	-
-address-8	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"Data_2"	-
+address-8	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"Data_2"	LO-address-sheet
 address-9	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"My Sheet"	G1-address-quote
 address-10	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"a.b"	G1-address-quote
 address-11	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"A1"	G1-address-quote
