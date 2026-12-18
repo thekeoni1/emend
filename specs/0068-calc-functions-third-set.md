@@ -160,7 +160,7 @@ close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | logic, information, counting and statistics (29) | DONE 2026-12-18 (docs 4293234, 8cdfb85; code 9a21e67, d18fe25; record bd674f9, local; 81 functions; tests 253 on both targets; corpus counts unchanged; `records/logs/m12p1-p1/`; rulings A to C) |
-| P2 | math (16) | not started |
+| P2 | math (16) | DONE 2026-12-18 (docs be1e30b, d3ba6c0; carry ad0d005; code a59bf3b; record 4983987, local; 97 functions; tests 264 on both targets; corpus counts unchanged; `records/logs/m12p1-p2/`; rulings C to F) |
 | P3 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
 
@@ -333,3 +333,94 @@ home path), whole.
    the gate, the budget, the counts over the 39 against the
    record), a stop report, and planning's reading before the
    logged run. The driver names its one mode as it is.
+
+## Planning ruling E: P2's dry run and the word (2026-12-18)
+
+Read: the doc commit d3ba6c0 (the spec at 4a314545...), the code
+commit a59bf3b (five files under `crates/emend-calc/src`; the
+new module and the `ROUND` change read whole), the dry run's log
+(sha256 bc8533e9..., 1608 lines, 99 as expected, 0 not, 0
+FINDING lines, exit 0, no home path) and the driver.
+
+1. `ROUND`'s path through the shared function is the old one:
+   with the mode half away, a negative count of kept figures
+   still gives 0 and the carry reads the same figure. Its test
+   file changes in the table's count alone.
+2. The sign table is as the code computes it; planning worked
+   the four signed rows by hand from the quotient.
+3. The counts over the 39 and the budget 456344 equal the
+   records.
+4. The word: ONE logged run at the tip a59bf3b with a clean
+   tree, the driver at sha256
+   c5b92618a4248b11c7d6ff5f4a8bebe6657929b9d481f1d6de6aa27a202cd2f3,
+   its one mode `run`, in a fresh run directory. Then the
+   independent check, handed this ruling as a file, and one
+   record commit under `records/logs/m12p1-p2` (the logged
+   log, the dry log, the driver, the design note, the check, a
+   README) whose message lists each file's sha256. Then stop.
+   No push.
+
+## Planning verification: P2 (2026-12-18)
+
+Read from primaries at 4983987, tree clean, 11 commits ahead of
+the remote main, nothing pushed.
+
+- The record commit 4983987 adds six files under
+  `records/logs/m12p1-p2` and no other, and its message lists
+  each file's sha256; planning's own hashes equal them.
+  `run.log` (sha256 90753ded..., 1608 lines) is byte-equal to
+  the phase directory's log. No file holds a home path or a
+  byte outside ASCII.
+- The logged run: 99 checks and controls as expected, 0 not, 0
+  FINDING lines, exit 0. The budget is 456344. The counts over
+  the 39 are the record's: 1640, 1633, 3, 2, 2, 0 and 263528,
+  263043, 175, 277, 3, 30.
+- The independent check answers partly, yes, partly. Its README
+  points were corrected before the commit. Its code points are
+  test gaps, ruled in F below.
+
+P2 is DONE. `emend-calc` holds 97 functions. The commits stay
+local until the close-out.
+
+## Planning ruling F: P2's carried points and P3's brief (2026-12-18)
+
+1. P3's first commit is the carry, tests alone:
+   - one table-driven test that gives each of the 14 math
+     functions with a one-value first argument a number, a
+     boolean, an empty cell, a numeric text, another text and
+     an error, by reference and written;
+   - `#NUM!` past the largest double for `ROUNDUP`. `ROUNDDOWN`
+     and `TRUNC` cannot pass it, and a test states that at the
+     largest double;
+   - `SUMSQ`'s refusal over an unbounded area.
+2. A refusal in a later argument comes before an earlier
+   argument's error, as `MOD` and `ROUND` read. It stands.
+3. P3 starts with a design note, outside the tree, then a stop
+   for planning's reading before any code. It states:
+   - where the cases live. Planning expects one committed text
+     file of fictional cases, one case a line: an id, the
+     function, the formula, the cells it reads, and a tag for a
+     named choice. The workbook is generated from it at run
+     time by emend and is not committed;
+   - how the pinned LibreOffice image is made to recalculate on
+     load, and the control that proves it did (a case whose
+     stored value is wrong on purpose must come back right);
+   - how the two are compared: the agreement rule of
+     `docs/measurements.md` ("Calculation"), counts of agree,
+     differ and refused by function, and each differing case
+     listed by its id with both values. Every value is
+     fictional, so both may be printed;
+   - the controls of the spec's P3 section;
+   - the size probe used and the figure it is set beside.
+4. The cases: at least five a function for the 45, each
+   argument rule and each error of P1 and P2, and one tagged
+   case at least for every named choice of rulings A 6, D 4 and
+   D 5, for `AVERAGEIFS` with an empty criteria cell (A 2), and
+   for `SUBTOTAL` 2, 3, 102 and 103 over an area with an error
+   cell (A 3).
+5. A difference is a finding with a cause. The run does not
+   decide a named choice: where LibreOffice differs on one, the
+   case is listed for part 4's Excel set with both values. Where
+   it differs on a rule the spec states, the phase stops for
+   planning.
+6. No dry run before the note is read.
