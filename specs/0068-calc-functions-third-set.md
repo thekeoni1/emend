@@ -424,3 +424,46 @@ local until the close-out.
    it differs on a rule the spec states, the phase stops for
    planning.
 6. No dry run before the note is read.
+
+## Planning ruling G: P3's design note and the word to code (2026-12-18)
+
+Read: the doc commit 12db462 (both files at the brief's hashes),
+the carry commit f654383 (one test file, 124 lines added, no
+code) and the design note (sha256 51fca67f..., 175 lines, no
+home path), whole.
+
+1. The carry is accepted. Its message holds a body line that
+   starts with a word and a colon. Git reads one trailer, the
+   Co-Authored-By line, and planning's own parse agrees. The
+   commit stands as a recorded fault and is not amended. A
+   message check runs in its own command before the commit.
+2. The cases file's shape is accepted with the note's one
+   departure: a formula names its inputs by place, and a case
+   reads its own row alone. What that shape cannot express
+   stays with the unit tests.
+3. The recalculation route is that of `specs/0065` P4b, with
+   the note's two controls: no case cell still reads its stale
+   text, and the two control cases stored wrong come back
+   right.
+4. The reference is LibreOffice's value, so the spec's control
+   "a case with a wrong expected value" is the note's planted
+   copy: one case's reference value changed, the count of
+   differences up by exactly one, that id listed.
+5. A case `emend-calc` refuses is a finding unless its line is
+   tagged, as a difference is. The cases are ones it computes.
+6. The sign rows of `CEILING`, `FLOOR` and `MROUND` (ruling D 3)
+   may carry a tag of their own. A difference there is listed
+   with both values and goes to part 4's set; it does not
+   stop the run.
+7. An untagged difference or refusal prints a FINDING line and
+   the run goes on to its end. The stop report lists each with
+   its cause as far as it is known. Planning then rules: a fix
+   in its own commit, a case corrected, or a rule recorded for
+   part 4. The logged run follows that ruling.
+8. The size is read as the note has it, beside the figures of
+   `records/logs/m11p6-p4/README.md`, with the core's budget
+   456344.
+9. The word: code P3 as the note and this ruling have it, the
+   cases and the tool in one commit, `emend-calc` and the core
+   untouched. Then ONE dry run, a stop report, and planning's
+   reading before the logged run.
