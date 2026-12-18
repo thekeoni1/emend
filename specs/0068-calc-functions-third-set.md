@@ -2,6 +2,8 @@
 
 Status: APPROVED 2026-12-17 (the maintainer, in the planning
 session: the milestone, its three decisions and the list of 89).
+DONE and PUSHED 2026-12-18 (main 11d5812; ruling K and the
+close-out verification below).
 Follows `specs/0064-calc-functions-second-set.md`.
 
 Part 1 gives `emend-calc` 45 of the 89 functions Milestone 12
@@ -162,7 +164,7 @@ close-out pushes main with no tag.
 | P1 | logic, information, counting and statistics (29) | DONE 2026-12-18 (docs 4293234, 8cdfb85; code 9a21e67, d18fe25; record bd674f9, local; 81 functions; tests 253 on both targets; corpus counts unchanged; `records/logs/m12p1-p1/`; rulings A to C) |
 | P2 | math (16) | DONE 2026-12-18 (docs be1e30b, d3ba6c0; carry ad0d005; code a59bf3b; record 4983987, local; 97 functions; tests 264 on both targets; corpus counts unchanged; `records/logs/m12p1-p2/`; rulings C to F) |
 | P3 | the reference run, the size | DONE 2026-12-18 (docs 12db462, 5b978e9, 69c7dda; carry f654383; cases and tool 413d090, tags 3658172; fix c786015 (`SUBTOTAL` 2 and 102); record b0fd468, local; 387 cases: agree 317, differ 68 tagged, refused 0; size 273880 and 427424; `records/logs/m12p1-p3/`; rulings F to J) |
-| Close | the close-out push, no tag | not started |
+| Close | the close-out push, no tag | DONE 2026-12-18 ("push main" typed in the implementing session after ruling K; 9611f15..11d5812, 20 commits, 3852 blobs, 0 findings; `ci` 50296321844 and `msrv` 50296321794 success; no tag) |
 
 ## Out of scope
 
@@ -608,3 +610,57 @@ before part 4.
    implementing session. No gate run is added: the logged run's
    gate passed at c786015, and the commits since change records
    and planning's documents alone.
+
+## Planning ruling K: the word for the close-out push (2026-12-18)
+
+Read: the doc commit 11d5812 (the spec d8fba616... and ROADMAP
+b014fe99..., two files). The range 9611f15..11d5812 holds 20
+commits and changes 45 files. Its messages are ASCII with no
+session line, its one identity is the noreply address, and no
+added line holds a home path. The ten files changed since the
+logged run's tip c786015 are records and planning's documents.
+
+1. This is planning's word for one `git push origin main`, no
+   tag, carrying the 20 commits 9611f15..11d5812. It is not the
+   authorisation. The push runs only after the maintainer types
+   the authorisation in the implementing session.
+2. Preconditions, checked in the same script before the push:
+   the tip is 11d5812c130ee2615552a6288d013bf5bec87c2d, the tree
+   is clean, the remote main is
+   9611f1583d1561110723ee9bf412e0818b537be2, and the privacy
+   scan of `scripts/privacy.sh` over the range 9611f15..11d5812
+   (identities, messages, paths, blobs) prints 0 findings. Any
+   other result is a stop, with no push.
+3. After the push: read back the remote main (11d5812), the tag
+   `v0.3.0` still on abe0c19, and the `ci` and `msrv` runs for
+   11d5812 to their conclusion.
+4. No new commit. The pre and post output stays in a phase
+   directory outside the tree (`<scratch>/m12p1-close`); report
+   the files' sha256 and the run ids. No independent check is
+   needed: no product changes after P3's.
+
+## Planning verification: the close-out (2026-12-18)
+
+Read from primaries, not from the report.
+
+- The maintainer typed "push main" in the implementing session at
+  2026-12-18T12:29:28Z (its transcript, a typed line, not a
+  message). The push script's header is 12:29:30Z.
+- The push log (`<scratch>/m12p1-close/push.txt`, a9efab6f...)
+  shows ruling K 2's preconditions met in the same script: the
+  tip 11d5812, 0 status lines, the remote main 9611f15, 20
+  commits, and the privacy scan with 20 commits, 3852 blobs and
+  0 findings. The pre-push hook repeats the scan with the same
+  figures. The push prints `9611f15..11d5812  main -> main` and
+  exit 0.
+- Planning's own `git ls-remote` reads main at
+  11d5812c130ee2615552a6288d013bf5bec87c2d and the tag `v0.3.0`
+  at abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf. No tag is new.
+- Planning's own read of the runs for 11d5812: `ci` 50296321844
+  success, `msrv` 50296321794 success.
+- The four files' sha256 equal the report: the script 1d8e57ab...,
+  the check-mode run 899b630f..., the push log a9efab6f..., the
+  read back 340e6e3e.... The local tree is clean at 11d5812.
+
+Part 1 is DONE and PUSHED. Ruling J 1 goes to part 2's first
+commit and ruling J 2 to part 4.
