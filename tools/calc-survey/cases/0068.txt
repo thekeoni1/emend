@@ -4,9 +4,10 @@
 # name the case's input cells, written in its own row from column C),
 # inputs (- for none; else separated by |: a number, TRUE or FALSE, a text in double
 # quotes, an error, or nothing for an empty cell), tag (- or a named
-# choice). ctl-1 and ctl-2 are the controls of recalculation: they are
+# choice, or a cause LibreOffice is known to differ for, ruling H 4).
+# ctl-1 and ctl-2 are the controls of recalculation: they are
 # written caching 999 and must come back 6. The tags:
-# tags: A1-iseven-boolean A2-averageifs-empty A3-subtotal-error A6-count-missing A6-countblank-empty-text A6-isblank-function-empty A6-iseven-2p53 A6-mode-equality A6-n-area A6-percentile-error-order A6-product-missing A6-quartile-error-order D3-signs D4-int-trunc D5-floor-0-0 D5-log-empty-base D5-log-ways D5-mround-half D5-quotient D5-round-past
+# tags: A1-iseven-boolean A2-averageifs-empty A3-subtotal-error A6-count-missing A6-countblank-empty-text A6-isblank-function-empty A6-iseven-2p53 A6-mode-equality A6-n-area A6-percentile-error-order A6-product-missing A6-quartile-error-order D3-signs D4-int-trunc D5-floor-0-0 D5-log-empty-base D5-log-ways D5-mround-half D5-quotient D5-round-past H4-iseven-text-empty H4-mode-ties J7-small-k LO-boolean-cell LO-direct-argument LO-direct-text LO-empty-text-cell LO-error-kind LO-power-zero
 ctl-1	control	$1*3	2	-
 ctl-2	control	SUM($1:$3)	1|2|3	-
 or-1	OR	OR($1,$2)	0|1	-
@@ -21,7 +22,7 @@ isblank-1	ISBLANK	ISBLANK($1)	2.5	-
 isblank-2	ISBLANK	ISBLANK($1)	TRUE	-
 isblank-3	ISBLANK	ISBLANK($1)		-
 isblank-4	ISBLANK	ISBLANK($1)	"x"	-
-isblank-5	ISBLANK	ISBLANK($1)	""	-
+isblank-5	ISBLANK	ISBLANK($1)	""	LO-empty-text-cell
 isblank-6	ISBLANK	ISBLANK($1)	#N/A	-
 isblank-7	ISBLANK	ISBLANK($1)	#DIV/0!	-
 isblank-8	ISBLANK	ISBLANK(INDEX($1:$2,1))	|1	A6-isblank-function-empty
@@ -30,7 +31,7 @@ istext-1	ISTEXT	ISTEXT($1)	2.5	-
 istext-2	ISTEXT	ISTEXT($1)	TRUE	-
 istext-3	ISTEXT	ISTEXT($1)		-
 istext-4	ISTEXT	ISTEXT($1)	"x"	-
-istext-5	ISTEXT	ISTEXT($1)	""	-
+istext-5	ISTEXT	ISTEXT($1)	""	LO-empty-text-cell
 istext-6	ISTEXT	ISTEXT($1)	#N/A	-
 istext-7	ISTEXT	ISTEXT($1)	#DIV/0!	-
 istext-8	ISTEXT	ISTEXT("x")	-	-
@@ -38,7 +39,7 @@ isnontext-1	ISNONTEXT	ISNONTEXT($1)	2.5	-
 isnontext-2	ISNONTEXT	ISNONTEXT($1)	TRUE	-
 isnontext-3	ISNONTEXT	ISNONTEXT($1)		-
 isnontext-4	ISNONTEXT	ISNONTEXT($1)	"x"	-
-isnontext-5	ISNONTEXT	ISNONTEXT($1)	""	-
+isnontext-5	ISNONTEXT	ISNONTEXT($1)	""	LO-empty-text-cell
 isnontext-6	ISNONTEXT	ISNONTEXT($1)	#N/A	-
 isnontext-7	ISNONTEXT	ISNONTEXT($1)	#DIV/0!	-
 iserror-1	ISERROR	ISERROR($1)	2.5	-
@@ -76,8 +77,8 @@ iseven-2	ISEVEN	ISEVEN($1)	3	-
 iseven-3	ISEVEN	ISEVEN($1)	2.5	-
 iseven-4	ISEVEN	ISEVEN($1)	-3	-
 iseven-5	ISEVEN	ISEVEN($1)	0	-
-iseven-6	ISEVEN	ISEVEN($1)	"4"	-
-iseven-7	ISEVEN	ISEVEN($1)		-
+iseven-6	ISEVEN	ISEVEN($1)	"4"	H4-iseven-text-empty
+iseven-7	ISEVEN	ISEVEN($1)		H4-iseven-text-empty
 iseven-8	ISEVEN	ISEVEN($1)	"x"	-
 iseven-9	ISEVEN	ISEVEN($1)	#N/A	-
 iseven-10	ISEVEN	ISEVEN($1)	TRUE	A1-iseven-boolean
@@ -88,8 +89,8 @@ isodd-2	ISODD	ISODD($1)	3	-
 isodd-3	ISODD	ISODD($1)	2.5	-
 isodd-4	ISODD	ISODD($1)	-3	-
 isodd-5	ISODD	ISODD($1)	0	-
-isodd-6	ISODD	ISODD($1)	"4"	-
-isodd-7	ISODD	ISODD($1)		-
+isodd-6	ISODD	ISODD($1)	"4"	H4-iseven-text-empty
+isodd-7	ISODD	ISODD($1)		H4-iseven-text-empty
 isodd-8	ISODD	ISODD($1)	"x"	-
 isodd-9	ISODD	ISODD($1)	#N/A	-
 isodd-10	ISODD	ISODD($1)	TRUE	A1-iseven-boolean
@@ -104,9 +105,9 @@ n-6	N	N($1)	-2.5	-
 n-7	N	N($1)	"7"	-
 n-8	N	N($1:$2)	3|4	A6-n-area
 n-9	N	N(FALSE)	-	-
-count-1	COUNT	COUNT($1:$5)	1|"2"|TRUE||#N/A	-
+count-1	COUNT	COUNT($1:$5)	1|"2"|TRUE||#N/A	LO-boolean-cell
 count-2	COUNT	COUNT(1,"2",TRUE)	-	-
-count-3	COUNT	COUNT($1,$2,$3)	"2"|TRUE|3	-
+count-3	COUNT	COUNT($1,$2,$3)	"2"|TRUE|3	LO-boolean-cell
 count-4	COUNT	COUNT(1,,2)	-	A6-count-missing
 count-5	COUNT	COUNT(#N/A,1)	-	-
 count-6	COUNT	COUNT($1:$3)	#DIV/0!|4|5	-
@@ -127,63 +128,63 @@ averageifs-7	AVERAGEIFS	AVERAGEIFS($1:$3,$4:$6,$7)	10|"x"|30|1|1|1|1	-
 averageifs-8	AVERAGEIFS	AVERAGEIFS($1:$3,$4:$5,">1")	10|20|30|1|2	-
 averagea-1	AVERAGEA	AVERAGEA($1:$4)	1|"x"|TRUE|	-
 averagea-2	AVERAGEA	AVERAGEA($1:$3)	-1|FALSE|2	-
-averagea-3	AVERAGEA	AVERAGEA(1,"2",TRUE)	-	-
-averagea-4	AVERAGEA	AVERAGEA("x")	-	-
+averagea-3	AVERAGEA	AVERAGEA(1,"2",TRUE)	-	LO-direct-argument
+averagea-4	AVERAGEA	AVERAGEA("x")	-	LO-direct-text
 averagea-5	AVERAGEA	AVERAGEA($1:$3)	1|#N/A|2	-
 averagea-6	AVERAGEA	AVERAGEA($1:$2)	|	-
 maxa-1	MAXA	MAXA($1:$4)	1|"x"|TRUE|	-
 maxa-2	MAXA	MAXA($1:$3)	-1|FALSE|2	-
-maxa-3	MAXA	MAXA(1,"2",TRUE)	-	-
-maxa-4	MAXA	MAXA("x")	-	-
+maxa-3	MAXA	MAXA(1,"2",TRUE)	-	LO-direct-argument
+maxa-4	MAXA	MAXA("x")	-	LO-direct-text
 maxa-5	MAXA	MAXA($1:$3)	1|#N/A|2	-
 maxa-6	MAXA	MAXA($1:$2)	|	-
 mina-1	MINA	MINA($1:$4)	1|"x"|TRUE|	-
 mina-2	MINA	MINA($1:$3)	-1|FALSE|2	-
-mina-3	MINA	MINA(1,"2",TRUE)	-	-
-mina-4	MINA	MINA("x")	-	-
+mina-3	MINA	MINA(1,"2",TRUE)	-	LO-direct-argument
+mina-4	MINA	MINA("x")	-	LO-direct-text
 mina-5	MINA	MINA($1:$3)	1|#N/A|2	-
 mina-6	MINA	MINA($1:$2)	|	-
 median-1	MEDIAN	MEDIAN($1:$3)	3|1|2	-
 median-2	MEDIAN	MEDIAN($1:$4)	4|1|3|2	-
-median-3	MEDIAN	MEDIAN($1:$4)	1|"x"|TRUE|5	-
+median-3	MEDIAN	MEDIAN($1:$4)	1|"x"|TRUE|5	LO-boolean-cell
 median-4	MEDIAN	MEDIAN($1:$2)	1|#N/A	-
-median-5	MEDIAN	MEDIAN($1:$2)	|	-
-median-6	MEDIAN	MEDIAN(1,"3",TRUE)	-	-
+median-5	MEDIAN	MEDIAN($1:$2)	|	LO-error-kind
+median-6	MEDIAN	MEDIAN(1,"3",TRUE)	-	LO-direct-argument
 mode-1	MODE	MODE($1:$4)	1|2|2|3	-
-mode-2	MODE	MODE($1:$3)	1|2|3	-
-mode-3	MODE	MODE($1:$4)	3|1|1|3	-
+mode-2	MODE	MODE($1:$3)	1|2|3	LO-error-kind
+mode-3	MODE	MODE($1:$4)	3|1|1|3	H4-mode-ties
 mode-4	MODE	MODE(0.1+0.2,0.3,1)	-	A6-mode-equality
 mode-5	MODE	MODE($1:$3)	1|#N/A|1	-
 mode-6	MODE	MODE($1:$4)	"x"|2|"x"|2	-
 small-1	SMALL	SMALL($1:$4,1)	5|3|9|1	-
 small-2	SMALL	SMALL($1:$4,3)	5|3|9|1	-
-small-3	SMALL	SMALL($1:$4,5)	5|3|9|1	-
-small-4	SMALL	SMALL($1:$4,0)	5|3|9|1	-
-small-5	SMALL	SMALL($1:$4,2)	5|"x"|TRUE|1	-
-small-6	SMALL	SMALL($1:$3,1.9)	5|3|9	-
+small-3	SMALL	SMALL($1:$4,5)	5|3|9|1	LO-error-kind
+small-4	SMALL	SMALL($1:$4,0)	5|3|9|1	LO-error-kind
+small-5	SMALL	SMALL($1:$4,2)	5|"x"|TRUE|1	LO-boolean-cell
+small-6	SMALL	SMALL($1:$3,1.9)	5|3|9	J7-small-k
 small-7	SMALL	SMALL($1:$3,1)	5|#N/A|9	-
 stdev-1	STDEV	STDEV($1:$4)	2|4|4|5	-
 stdev-2	STDEV	STDEV($1)	3	-
-stdev-3	STDEV	STDEV($1:$4)	1|"x"|TRUE|3	-
-stdev-4	STDEV	STDEV(1,"2",TRUE)	-	-
+stdev-3	STDEV	STDEV($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
+stdev-4	STDEV	STDEV(1,"2",TRUE)	-	LO-direct-argument
 stdev-5	STDEV	STDEV($1:$3)	1|#N/A|2	-
 stdev-6	STDEV	STDEV($1:$2)	|	-
 stdevp-1	STDEVP	STDEVP($1:$4)	2|4|4|5	-
 stdevp-2	STDEVP	STDEVP($1)	3	-
-stdevp-3	STDEVP	STDEVP($1:$4)	1|"x"|TRUE|3	-
-stdevp-4	STDEVP	STDEVP(1,"2",TRUE)	-	-
+stdevp-3	STDEVP	STDEVP($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
+stdevp-4	STDEVP	STDEVP(1,"2",TRUE)	-	LO-direct-argument
 stdevp-5	STDEVP	STDEVP($1:$3)	1|#N/A|2	-
 stdevp-6	STDEVP	STDEVP($1:$2)	|	-
 var-1	VAR	VAR($1:$4)	2|4|4|5	-
 var-2	VAR	VAR($1)	3	-
-var-3	VAR	VAR($1:$4)	1|"x"|TRUE|3	-
-var-4	VAR	VAR(1,"2",TRUE)	-	-
+var-3	VAR	VAR($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
+var-4	VAR	VAR(1,"2",TRUE)	-	LO-direct-argument
 var-5	VAR	VAR($1:$3)	1|#N/A|2	-
 var-6	VAR	VAR($1:$2)	|	-
 varp-1	VARP	VARP($1:$4)	2|4|4|5	-
 varp-2	VARP	VARP($1)	3	-
-varp-3	VARP	VARP($1:$4)	1|"x"|TRUE|3	-
-varp-4	VARP	VARP(1,"2",TRUE)	-	-
+varp-3	VARP	VARP($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
+varp-4	VARP	VARP(1,"2",TRUE)	-	LO-direct-argument
 varp-5	VARP	VARP($1:$3)	1|#N/A|2	-
 varp-6	VARP	VARP($1:$2)	|	-
 product-1	PRODUCT	PRODUCT($1:$3)	2|3|4	-
@@ -191,16 +192,16 @@ product-2	PRODUCT	PRODUCT($1:$3)	2|"x"|TRUE	-
 product-3	PRODUCT	PRODUCT(2,,3)	-	A6-product-missing
 product-4	PRODUCT	PRODUCT($1:$2)	|	-
 product-5	PRODUCT	PRODUCT($1:$2)	2|#N/A	-
-product-6	PRODUCT	PRODUCT("2",TRUE)	-	-
+product-6	PRODUCT	PRODUCT("2",TRUE)	-	LO-direct-argument
 intercept-1	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|2|3|2|4|7	-
 intercept-2	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|"x"|3|2|4|7	-
-intercept-3	INTERCEPT	INTERCEPT($1:$3,$4:$5)	1|2|3|2|4	-
+intercept-3	INTERCEPT	INTERCEPT($1:$3,$4:$5)	1|2|3|2|4	LO-error-kind
 intercept-4	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|2|3|5|5|5	-
 intercept-5	INTERCEPT	INTERCEPT($1:$3,$4:$6)	5|5|5|1|2|3	-
 intercept-6	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|#N/A|3|2|4|7	-
 correl-1	CORREL	CORREL($1:$3,$4:$6)	1|2|3|2|4|7	-
 correl-2	CORREL	CORREL($1:$3,$4:$6)	1|"x"|3|2|4|7	-
-correl-3	CORREL	CORREL($1:$3,$4:$5)	1|2|3|2|4	-
+correl-3	CORREL	CORREL($1:$3,$4:$5)	1|2|3|2|4	LO-error-kind
 correl-4	CORREL	CORREL($1:$3,$4:$6)	1|2|3|5|5|5	-
 correl-5	CORREL	CORREL($1:$3,$4:$6)	5|5|5|1|2|3	-
 correl-6	CORREL	CORREL($1:$3,$4:$6)	1|#N/A|3|2|4|7	-
@@ -208,9 +209,9 @@ percentile-1	PERCENTILE	PERCENTILE($1:$4,0)	1|2|3|4	-
 percentile-2	PERCENTILE	PERCENTILE($1:$4,0.25)	1|2|3|4	-
 percentile-3	PERCENTILE	PERCENTILE($1:$4,0.5)	1|2|3|4	-
 percentile-4	PERCENTILE	PERCENTILE($1:$4,1)	1|2|3|4	-
-percentile-5	PERCENTILE	PERCENTILE($1:$4,1.5)	1|2|3|4	-
-percentile-6	PERCENTILE	PERCENTILE($1:$4,-0.1)	1|2|3|4	-
-percentile-7	PERCENTILE	PERCENTILE($1:$2,0.5)	|	-
+percentile-5	PERCENTILE	PERCENTILE($1:$4,1.5)	1|2|3|4	LO-error-kind
+percentile-6	PERCENTILE	PERCENTILE($1:$4,-0.1)	1|2|3|4	LO-error-kind
+percentile-7	PERCENTILE	PERCENTILE($1:$2,0.5)	|	LO-error-kind
 percentile-8	PERCENTILE	PERCENTILE($1:$3,2)	1|#N/A|3	A6-percentile-error-order
 percentile-9	PERCENTILE	PERCENTILE($1:$3,$4)	1|#N/A|3|"x"	A6-percentile-error-order
 quartile-1	QUARTILE	QUARTILE($1:$4,0)	1|2|3|4	-
@@ -219,9 +220,9 @@ quartile-3	QUARTILE	QUARTILE($1:$4,2)	1|2|3|4	-
 quartile-4	QUARTILE	QUARTILE($1:$4,3)	1|2|3|4	-
 quartile-5	QUARTILE	QUARTILE($1:$4,4)	1|2|3|4	-
 quartile-6	QUARTILE	QUARTILE($1:$4,1.7)	1|2|3|4	-
-quartile-7	QUARTILE	QUARTILE($1:$4,5)	1|2|3|4	-
+quartile-7	QUARTILE	QUARTILE($1:$4,5)	1|2|3|4	LO-error-kind
 quartile-8	QUARTILE	QUARTILE($1:$3,5)	1|#N/A|3	A6-quartile-error-order
-quartile-9	QUARTILE	QUARTILE($1:$2,1)	|	-
+quartile-9	QUARTILE	QUARTILE($1:$2,1)	|	LO-error-kind
 roundup-1	ROUNDUP	ROUNDUP($1,0)	2.5	-
 roundup-2	ROUNDUP	ROUNDUP($1,0)	TRUE	-
 roundup-3	ROUNDUP	ROUNDUP($1,0)		-
@@ -300,7 +301,7 @@ sqrt-4	SQRT	SQRT($1)	"4"	-
 sqrt-5	SQRT	SQRT($1)	"x"	-
 sqrt-6	SQRT	SQRT($1)	#N/A	-
 sqrt-7	SQRT	SQRT($1)	16	-
-sqrt-8	SQRT	SQRT($1)	-1	-
+sqrt-8	SQRT	SQRT($1)	-1	LO-error-kind
 sqrt-9	SQRT	SQRT(0)	-	-
 power-1	POWER	POWER($1,2)	2.5	-
 power-2	POWER	POWER($1,2)	TRUE	-
@@ -308,8 +309,8 @@ power-3	POWER	POWER($1,2)		-
 power-4	POWER	POWER($1,2)	"4"	-
 power-5	POWER	POWER($1,2)	"x"	-
 power-6	POWER	POWER($1,2)	#N/A	-
-power-7	POWER	POWER($1,$2)	0|0	-
-power-8	POWER	POWER($1,$2)	0|-1	-
+power-7	POWER	POWER($1,$2)	0|0	LO-power-zero
+power-8	POWER	POWER($1,$2)	0|-1	LO-power-zero
 power-9	POWER	POWER($1,$2)	-8|0.5	-
 power-10	POWER	POWER(-8,1/3)	-	-
 power-11	POWER	POWER(10,400)	-	-
@@ -324,16 +325,16 @@ exp-8	EXP	EXP(710)	-	-
 exp-9	EXP	EXP($1)	1	-
 ln-1	LN	LN($1)	2.5	-
 ln-2	LN	LN($1)	TRUE	-
-ln-3	LN	LN($1)		-
+ln-3	LN	LN($1)		LO-error-kind
 ln-4	LN	LN($1)	"4"	-
 ln-5	LN	LN($1)	"x"	-
 ln-6	LN	LN($1)	#N/A	-
-ln-7	LN	LN($1)	0	-
-ln-8	LN	LN($1)	-1	-
+ln-7	LN	LN($1)	0	LO-error-kind
+ln-8	LN	LN($1)	-1	LO-error-kind
 ln-9	LN	LN(1)	-	-
 log-1	LOG	LOG($1)	2.5	-
 log-2	LOG	LOG($1)	TRUE	-
-log-3	LOG	LOG($1)		-
+log-3	LOG	LOG($1)		LO-error-kind
 log-4	LOG	LOG($1)	"4"	-
 log-5	LOG	LOG($1)	"x"	-
 log-6	LOG	LOG($1)	#N/A	-
@@ -341,17 +342,17 @@ log-7	LOG	LOG(1000)	-	D5-log-ways
 log-8	LOG	LOG(8,2)	-	D5-log-ways
 log-9	LOG	LOG(125,5)	-	D5-log-ways
 log-10	LOG	LOG(1000,10)	-	D5-log-ways
-log-11	LOG	LOG($1,$2)	8|1	-
-log-12	LOG	LOG($1,$2)	8|0	-
+log-11	LOG	LOG($1,$2)	8|1	LO-error-kind
+log-12	LOG	LOG($1,$2)	8|0	LO-error-kind
 log-13	LOG	LOG(8,)	-	D5-log-empty-base
 log10-1	LOG10	LOG10($1)	2.5	-
 log10-2	LOG10	LOG10($1)	TRUE	-
-log10-3	LOG10	LOG10($1)		-
+log10-3	LOG10	LOG10($1)		LO-error-kind
 log10-4	LOG10	LOG10($1)	"4"	-
 log10-5	LOG10	LOG10($1)	"x"	-
 log10-6	LOG10	LOG10($1)	#N/A	-
 log10-7	LOG10	LOG10($1)	1000	-
-log10-8	LOG10	LOG10($1)	0	-
+log10-8	LOG10	LOG10($1)	0	LO-error-kind
 log10-9	LOG10	LOG10(0.001)	-	-
 sign-1	SIGN	SIGN($1)	2.5	-
 sign-2	SIGN	SIGN($1)	TRUE	-
@@ -384,9 +385,9 @@ pi-3	PI	ROUND(PI(),10)	-	-
 pi-4	PI	PI()/0	-	-
 pi-5	PI	INT(PI())	-	-
 sumsq-1	SUMSQ	SUMSQ(3,4)	-	-
-sumsq-2	SUMSQ	SUMSQ($1:$5)	2.5|TRUE||"4"|"x"	-
+sumsq-2	SUMSQ	SUMSQ($1:$5)	2.5|TRUE||"4"|"x"	LO-boolean-cell
 sumsq-3	SUMSQ	SUMSQ($1:$3)	1|#N/A|2	-
-sumsq-4	SUMSQ	SUMSQ(TRUE,"2")	-	-
+sumsq-4	SUMSQ	SUMSQ(TRUE,"2")	-	LO-direct-argument
 sumsq-5	SUMSQ	SUMSQ("x")	-	-
 sumsq-6	SUMSQ	SUMSQ(2,)	-	-
 sumsq-7	SUMSQ	SUMSQ(1E200,1E200)	-	-
