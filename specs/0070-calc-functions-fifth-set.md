@@ -216,3 +216,45 @@ sha256 dac064eb...).
    budget and the counts over the 39 against the record's rows
    and P3's logged output of `specs/0069`, the 8's lines and
    the new class's taken out first.
+
+## Planning ruling B: P1's dry run and one fix (2026-12-18)
+
+Read: the doc commit 5964442 (the spec b451f2d9...), the code
+commit 8a23e23 (the new module read whole, `RATE`'s derivative
+worked by hand), the driver (sha256 5f4fb27b...) and dry run
+1's log (1927 lines, sha256 211823bd...): 110 checks as
+expected, 0 not, 0 FINDING lines, exit 0, 0 home paths.
+
+1. Dry run 1's figures: 136 functions and 20 classes;
+   `emend-calc` 320 tests, `calc-survey` 130 and `ref-survey`
+   31 on both targets; the core's budget 456344; the counts
+   over the 39 equal to the record's rows; no workbook calls
+   one of the eight; 0 changed lines; the new class 0 in its 6
+   lines.
+2. The code follows ruling A. One point is changed by planning
+   after reading the report, and it is a fault of ruling A 5,
+   not of the code. A run cut by a step to -1 or below is
+   refused. Planning worked three made-up cash flows by hand:
+   -100 followed by three of 10, from the default guess, steps
+   to -1.6 at once and is refused, though its one root is
+   -0.424. A plain investment at a loss would be refused. The
+   report's `RATE` of 48 payments from a guess of 0.5 is the
+   same case.
+3. The fix: a step that would reach -1 or below is replaced by
+   a step half way from the rate to -1. It counts among the 20,
+   and the run settles as before, by the size of the step taken.
+   A run is still refused when it does not settle in 20, or
+   when a derivative is 0 or a value is not finite. With one
+   change of sign the root above -1 is the only one, so the
+   fix reaches no other root there.
+4. Tests for the fix: `IRR` of -100 and three of 10 from the
+   default guess gives the root near -0.424 and `NPV` there is
+   0; the report's `RATE` case settles on the rate its payment
+   came from; a run that still does not settle is refused.
+5. The tolerance asserts of the report's point 1 and the
+   refusals of its point 3 are accepted. The overflow table is
+   accepted: 38 arguments, each with both values.
+6. Next: the fix and its tests in one commit, named. The driver
+   changes only for the new commit, the test count and its one
+   corrected note line. Then a second dry run and the stop
+   report; no logged run before planning's word.
