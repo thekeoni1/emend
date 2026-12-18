@@ -710,6 +710,25 @@ fn now_is_the_callers_date_and_time_and_today_its_date() {
         Class::TodayNotGiven
     );
     assert_eq!(d("NOW(1)"), "refused argument_count");
+    // Ruling F 2: in the 1904 system NOW gives the caller's serial of
+    // that system as it is given.
+    let mut in_1904 = Grid {
+        epoch: Some(Epoch::Y1904),
+        ..at_now(44907.395833333336)
+    };
+    let v = |grid: &mut Grid, text: &str| show(&eval_in(grid, text).unwrap());
+    assert_eq!(v(&mut in_1904, "NOW()=44907.395833333336"), "TRUE");
+    assert_eq!(v(&mut in_1904, "INT(NOW())-TODAY()"), "0");
+    assert_eq!(v(&mut in_1904, "YEAR(NOW())"), "2026");
+    assert_eq!(v(&mut in_1904, "HOUR(NOW())"), "9");
+    let mut not_given = Grid {
+        epoch: Some(Epoch::Y1904),
+        ..Grid::default()
+    };
+    assert_eq!(
+        eval_in(&mut not_given, "NOW()").unwrap_err().class,
+        Class::TodayNotGiven
+    );
 }
 
 #[test]
@@ -733,6 +752,11 @@ fn hour_minute_and_second_round_to_the_nearest_second() {
     assert_eq!(d("HOUR(2958466)"), NUM);
     assert_eq!(d("MINUTE(1E308)"), NUM);
     assert_eq!(d("SECOND(-1E308)"), NUM);
+    // Ruling F 1: each of the three at both ends.
+    assert_eq!(d("HOUR(1E308)"), NUM);
+    assert_eq!(d("HOUR(-1E308)"), NUM);
+    assert_eq!(d("MINUTE(-1E308)"), NUM);
+    assert_eq!(d("SECOND(1E308)"), NUM);
     assert_eq!(d("HOUR(A6)"), "0");
     assert_eq!(d("HOUR(A5)"), D0);
     assert_eq!(d("HOUR(A2)"), V);
@@ -833,6 +857,9 @@ fn days360_at_the_ends_of_february_in_both_methods() {
     assert_eq!(d("DAYS360(-1,1)"), NUM);
     assert_eq!(d("DAYS360(1,1E308)"), NUM);
     assert_eq!(d("DAYS360(-1E308,1)"), NUM);
+    // Ruling F 1: the start and the end each at both ends.
+    assert_eq!(d("DAYS360(1E308,1)"), NUM);
+    assert_eq!(d("DAYS360(1,-1E308)"), NUM);
     assert_eq!(d("DAYS360(A5,#N/A)"), D0);
     assert_eq!(d4("DAYS360(DATE(2021,1,15),DATE(2021,2,28))"), "43");
     assert_eq!(d("DAYS360(1)"), "refused argument_count");
@@ -906,6 +933,10 @@ fn weeknum_by_its_return_types_and_the_iso_week() {
     for kind in ["0", "3", "10", "18", "20", "22", "1E308", "-1E308"] {
         assert_eq!(w("2020,1,1", &format!(",{kind}")), NUM, "{kind}");
     }
+    // Ruling F 3: an empty type, written or a cell's, is read as 0.
+    assert_eq!(w("2020,1,1", ","), NUM);
+    assert_eq!(d("WEEKNUM(DATE(2020,1,1),A7)"), NUM);
+    assert_eq!(d4("WEEKNUM(DATE(2020,1,1),)"), NUM);
     assert_eq!(d("WEEKNUM(-1)"), NUM);
     assert_eq!(d("WEEKNUM(1E308)"), NUM);
     assert_eq!(d("WEEKNUM(-1E308)"), NUM);
@@ -966,6 +997,9 @@ fn yearfrac_by_its_five_bases() {
     assert_eq!(d("YEARFRAC(-1,1)"), NUM);
     assert_eq!(d("YEARFRAC(1,1E308)"), NUM);
     assert_eq!(d("YEARFRAC(-1E308,1)"), NUM);
+    // Ruling F 1: the start and the end each at both ends.
+    assert_eq!(d("YEARFRAC(1E308,1)"), NUM);
+    assert_eq!(d("YEARFRAC(1,-1E308)"), NUM);
     assert_eq!(d("YEARFRAC(1,A5)"), D0);
     assert_eq!(d4("YEARFRAC(DATE(2020,1,1),DATE(2020,7,1))"), "0.5");
     assert_eq!(d("YEARFRAC(1)"), "refused argument_count");
