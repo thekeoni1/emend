@@ -334,3 +334,47 @@ P1 is DONE.
      weekend;
    - both date systems, and a serial below 0 or past the last
      date.
+
+## Planning ruling D: P2's design note and the word to code (2026-12-18)
+
+Read: the doc commit f7ff44d (two files, each hash equal to
+planning's), the carry c6c4eb1 (a doc line and 13 test lines,
+ruling C 2 and 3), and the design note whole (403 lines, sha256
+233cf9b6...).
+
+1. `NOW`'s API: accepted. `Cells` gains `now`, default `None`.
+   `recalculate` keeps its signature; its one date and time is
+   `NOW`'s serial and, floored, `TODAY`'s. Without it `NOW` is
+   refused under `today_not_given`. `NOW` leaves the list of
+   functions that keep a formula and joins the list `OFFSET`
+   and `TODAY` are in. The survey tool gives no time and its
+   three places that name `NOW` stay.
+2. `HOUR`, `MINUTE`, `SECOND`, `TIME`, `TIMEVALUE`, `DAYS360`,
+   `WORKDAY`, `WEEKNUM` and `DATEDIF`: accepted as the note has
+   them, each named choice tagged in P4. A time text in a
+   number argument stays refused; `number` does not change.
+3. `YEARFRAC`: accepted with one change. A serial out of range
+   is `#NUM!`, as the other date functions give, and not
+   `#VALUE!`. The documentation's sentence reads as about a
+   text that is no date, and that case is `#VALUE!` already by
+   the number reader. Planning's choice, tagged. Named choice 6
+   changes to match.
+4. `WORKDAY` and `DATEDIF` take a count or a result of any size
+   without a walk a day at a time. Tests give 1E308 and -1E308
+   in each number argument of the 11.
+5. The corpus counts: the dry run compares the fresh output
+   with P1's logged one. With `NOW` moved, a count may change
+   only in a workbook that calls `NOW`. The run prints each
+   changed line (a workbook's id, a key, the count before and
+   after) and shows that the workbook calls `NOW`. A changed
+   line elsewhere is a FINDING. The 11's own lines are taken
+   out first as P1's driver took the 14's.
+6. For P4: accepted that LibreOffice's clock is not set. The
+   `NOW` and `TODAY` cases are written so that each gives one
+   fixed value on both sides, such as `INT(NOW())-TODAY()`,
+   `NOW()>=TODAY()` and `NOW()-TODAY()<1`. No comparison by a
+   range is added to the tool.
+7. The word to code: the 11 functions in one or two commits,
+   then a driver made from P1's, ONE dry run, and the stop
+   report with the function count (122 expected), the tests on
+   both targets, the core's budget and item 5's result.
