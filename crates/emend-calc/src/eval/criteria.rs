@@ -268,22 +268,88 @@ fn cmp_f64(a: f64, b: f64) -> Ordering {
     a.partial_cmp(&b).unwrap_or(Ordering::Equal)
 }
 
-/// A text's wildcard pattern, lower-cased.
+/// A text's wildcard pattern, lower-cased by Unicode's full mapping.
 pub(crate) fn pattern(text: &str) -> Vec<Piece> {
+    pattern_by(text, Fold::Full)
+}
+
+/// How a pattern's characters are lower-cased.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fold {
+    /// Unicode's full mapping: one character may become two (`MATCH` and
+    /// the criteria).
+    Full,
+    /// One character for one: a character whose lower case is more than
+    /// one character is kept as written ([`fold_one`]; `SEARCH`, so a
+    /// position counts one per character, `specs/0069` ruling A 3).
+    One,
+}
+
+/// A character's lower case when that is one character, else itself.
+pub(crate) fn fold_one(c: char) -> char {
+    let mut lower = c.to_lowercase();
+    match (lower.next(), lower.next()) {
+        (Some(l), None) => l,
+        _ => c,
+    }
+}
+
+/// A text's wildcard pattern, lower-cased by `fold`.
+pub(crate) fn pattern_by(text: &str, fold: Fold) -> Vec<Piece> {
     let mut pieces = Vec::new();
+    let push = |pieces: &mut Vec<Piece>, c: char| match fold {
+        Fold::Full => pieces.extend(c.to_lowercase().map(Piece::Char)),
+        Fold::One => pieces.push(Piece::Char(fold_one(c))),
+    };
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
         match c {
             '*' => pieces.push(Piece::Any),
             '?' => pieces.push(Piece::One),
             '~' => match chars.next() {
-                Some(next) => pieces.extend(next.to_lowercase().map(Piece::Char)),
+                Some(next) => push(&mut pieces, next),
                 None => pieces.push(Piece::Char('~')),
             },
-            _ => pieces.extend(c.to_lowercase().map(Piece::Char)),
+            _ => push(&mut pieces, c),
         }
     }
     pieces
+}
+
+/// Whether the pieces match a prefix of `chars` (already lower-cased as
+/// the pieces were): the backtracking of [`wildcard`], ended as soon as
+/// the pieces are spent. A `*` returned to is moved on one character at a
+/// time, so the cost is at most the text's length times the pieces'.
+pub(crate) fn wildcard_prefix(pieces: &[Piece], chars: &[char]) -> bool {
+    let (mut p, mut t) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    loop {
+        let Some(piece) = pieces.get(p) else {
+            return true;
+        };
+        match piece {
+            Piece::Any => {
+                star = Some((p, t));
+                p += 1;
+            }
+            Piece::One if t < chars.len() => {
+                p += 1;
+                t += 1;
+            }
+            Piece::Char(c) if t < chars.len() && *c == chars[t] => {
+                p += 1;
+                t += 1;
+            }
+            _ => match star {
+                Some((sp, st)) if st < chars.len() => {
+                    p = sp + 1;
+                    t = st + 1;
+                    star = Some((sp, st + 1));
+                }
+                _ => return false,
+            },
+        }
+    }
 }
 
 /// Whether a text matches a pattern, case ignored; without recursion (the

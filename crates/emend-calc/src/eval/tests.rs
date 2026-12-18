@@ -736,10 +736,11 @@ fn each_refusal_class() {
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
-    assert_eq!(keys.len(), 17);
+    assert_eq!(keys.len(), 18);
     // One list: part 2's nine in order, then part 3's (ruling L 3), then
     // part 4's (specs/0064 ruling A 4), then part 5's (specs/0065 ruling
-    // I 5), then part 6's (specs/0066 ruling G 5).
+    // I 5), then part 6's (specs/0066 ruling G 5), then specs/0069's
+    // (ruling A 2).
     assert_eq!(
         keys,
         [
@@ -759,12 +760,13 @@ fn each_refusal_class() {
             "date_text_not_read",
             "format_code_not_read",
             "cycle",
-            "name_area"
+            "name_area",
+            "code_page_not_read"
         ]
     );
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 17);
+    assert_eq!(keys.len(), 18);
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

@@ -15,6 +15,8 @@
 //! `AVERAGEIFS` in `super::criteria`; `INTERCEPT` and `CORREL` in
 //! `super::numeric`. Its "Math (P2)" adds the sixteen of math in
 //! `super::math`, which share `ROUND`'s code (`decimal_round`).
+//! `specs/0069-calc-functions-fourth-set.md`, "Text (P1)", adds the
+//! fourteen of text in `super::text`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -111,7 +113,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 97] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 111] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -209,6 +211,20 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 97] = [
     ("PI", Function::Pi, 0, 0),
     ("MROUND", Function::MRound, 2, 2),
     ("SUMSQ", Function::SumSq, 1, 255),
+    ("CONCATENATE", Function::Concatenate, 1, 255),
+    ("RIGHT", Function::Right, 1, 2),
+    ("MID", Function::Mid, 3, 3),
+    ("FIND", Function::Find, 2, 3),
+    ("SEARCH", Function::Search, 2, 3),
+    ("SUBSTITUTE", Function::Substitute, 3, 4),
+    ("REPLACE", Function::Replace, 4, 4),
+    ("REPT", Function::Rept, 2, 2),
+    ("EXACT", Function::Exact, 2, 2),
+    ("PROPER", Function::Proper, 1, 1),
+    ("CHAR", Function::Char, 1, 1),
+    ("CODE", Function::Code, 1, 1),
+    ("CLEAN", Function::Clean, 1, 1),
+    ("T", Function::T, 1, 1),
 ];
 
 /// A function the evaluator knows.
@@ -409,6 +425,34 @@ pub enum Function {
     MRound,
     /// `SUMSQ`
     SumSq,
+    /// `CONCATENATE`
+    Concatenate,
+    /// `RIGHT`
+    Right,
+    /// `MID`
+    Mid,
+    /// `FIND`
+    Find,
+    /// `SEARCH`
+    Search,
+    /// `SUBSTITUTE`
+    Substitute,
+    /// `REPLACE`
+    Replace,
+    /// `REPT`
+    Rept,
+    /// `EXACT`
+    Exact,
+    /// `PROPER`
+    Proper,
+    /// `CHAR`
+    Char,
+    /// `CODE`
+    Code,
+    /// `CLEAN`
+    Clean,
+    /// `T`
+    T,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -544,7 +588,21 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Upper
         | Function::Trim
         | Function::Value
-        | Function::Text => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::Text
+        | Function::Concatenate
+        | Function::Right
+        | Function::Mid
+        | Function::Find
+        | Function::Search
+        | Function::Substitute
+        | Function::Replace
+        | Function::Rept
+        | Function::Exact
+        | Function::Proper
+        | Function::Char
+        | Function::Code
+        | Function::Clean
+        | Function::T => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::RoundUp
         | Function::RoundDown
         | Function::Int

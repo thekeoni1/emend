@@ -353,14 +353,19 @@ pub enum Class {
     /// ([`crate::graph`]; `specs/0065` ruling I 5). The evaluator does not
     /// give it; a caller that recalculates a workbook does.
     Cycle,
+    /// A call of `CHAR` with a code from 128 to 255, or of `CODE` whose
+    /// text begins with a character above U+007F: the character set those
+    /// codes name is the machine's (`specs/0069` ruling A 2).
+    CodePageNotRead,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
-    /// those of part 4, then part 5's `cycle`. One list, so a count prints
+    /// those of part 4, then part 5's `cycle`, part 6's `name_area`, and
+    /// `specs/0069`'s `code_page_not_read`. One list, so a count prints
     /// a key for each (planning's rulings E 5 and L 3, `specs/0064` ruling
     /// A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 17] = [
+    pub const ALL: [Class; 18] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -378,6 +383,7 @@ impl Class {
         Class::FormatCodeNotRead,
         Class::Cycle,
         Class::NameArea,
+        Class::CodePageNotRead,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -400,6 +406,7 @@ impl Class {
             Class::FormatCodeNotRead => "format_code_not_read",
             Class::Cycle => "cycle",
             Class::NameArea => "name_area",
+            Class::CodePageNotRead => "code_page_not_read",
         }
     }
 }
@@ -1396,7 +1403,7 @@ fn binary<C: Cells + ?Sized>(
 
 /// A text cut to the first [`MAX_TEXT`] UTF-16 code units a cell holds; a
 /// character the cut would split is dropped whole (ruling J 10).
-fn cut_to_cell(mut text: String) -> String {
+pub(crate) fn cut_to_cell(mut text: String) -> String {
     let mut units = 0;
     let mut end = text.len();
     for (i, c) in text.char_indices() {

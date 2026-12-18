@@ -300,3 +300,352 @@ fn text_refuses_more_than_15_significant_digits() {
         q("0.001000000000000")
     );
 }
+
+// specs/0069 P1: the fourteen of text and planning's ruling A.
+
+const D0: &str = "#DIV/0!";
+
+#[test]
+fn concatenate_joins_as_ampersand_does() {
+    assert_eq!(t("CONCATENATE(\"a\",1,TRUE,A7,\"b\")"), q("a1TRUEb"));
+    assert_eq!(t("CONCATENATE(A1)"), q("60"));
+    assert_eq!(t("CONCATENATE(1.5,FALSE)"), q("1.5FALSE"));
+    assert_eq!(t("CONCATENATE(A2,A6)"), q("xTRUE"));
+    assert_eq!(t("CONCATENATE(A5,\"x\")"), D0);
+    assert_eq!(t("CONCATENATE(\"x\",A5,#N/A)"), D0);
+    // Cut as & cuts (ruling A 5).
+    assert_eq!(t("LEN(CONCATENATE(REPT(\"a\",32767),\"b\"))"), "32767");
+    assert_eq!(t("LEN(CONCATENATE(REPT(\"a\",32766),\"b\"))"), "32767");
+    assert_eq!(
+        t("CONCATENATE(REPT(\"a\",32767),\"b\")=REPT(\"a\",32767)"),
+        "TRUE"
+    );
+}
+
+#[test]
+fn right_counts_characters_as_left_does() {
+    assert_eq!(t("RIGHT(\"abc\")"), q("c"));
+    assert_eq!(t("RIGHT(\"abc\",2)"), q("bc"));
+    assert_eq!(t("RIGHT(\"abc\",10)"), q("abc"));
+    assert_eq!(t("RIGHT(\"abc\",0)"), q(""));
+    assert_eq!(t("RIGHT(\"abc\",1.9)"), q("c"));
+    assert_eq!(t("RIGHT(\"abc\",-1)"), V);
+    assert_eq!(t("RIGHT(\"abc\",\"2\")"), q("bc"));
+    assert_eq!(t("RIGHT(\"abc\",\"x\")"), V);
+    assert_eq!(t("RIGHT(1234.5,2)"), q(".5"));
+    assert_eq!(t("RIGHT(TRUE,2)"), q("UE"));
+    assert_eq!(t("RIGHT(A7,2)"), q(""));
+    assert_eq!(t("RIGHT(A2)"), q("x"));
+    assert_eq!(t("RIGHT(\"abc\",1E308)"), q("abc"));
+    assert_eq!(t("RIGHT(\"abc\",-1E308)"), V);
+    // A character outside the basic plane is one (ruling A 1).
+    assert_eq!(t("RIGHT(\"x\u{1F600}\",1)"), q("\u{1F600}"));
+    assert_eq!(t("RIGHT(\"\u{1F600}x\",2)"), q("\u{1F600}x"));
+}
+
+#[test]
+fn mid_takes_a_start_and_a_count() {
+    assert_eq!(t("MID(\"abcde\",2,3)"), q("bcd"));
+    assert_eq!(t("MID(\"abcde\",1,0)"), q(""));
+    assert_eq!(t("MID(\"abcde\",5,1)"), q("e"));
+    assert_eq!(t("MID(\"abcde\",6,1)"), q(""));
+    assert_eq!(t("MID(\"abcde\",4,10)"), q("de"));
+    assert_eq!(t("MID(\"abcde\",1.9,1.9)"), q("a"));
+    assert_eq!(t("MID(\"abcde\",0,1)"), V);
+    assert_eq!(t("MID(\"abcde\",0.5,1)"), V);
+    assert_eq!(t("MID(\"abcde\",1,-1)"), V);
+    assert_eq!(t("MID(\"abcde\",1E308,1)"), q(""));
+    assert_eq!(t("MID(\"abcde\",-1E308,1)"), V);
+    assert_eq!(t("MID(\"abcde\",2,1E308)"), q("bcde"));
+    assert_eq!(t("MID(\"abcde\",2,-1E308)"), V);
+    assert_eq!(t("MID(12345,2,2)"), q("23"));
+    assert_eq!(t("MID(\"\u{1F600}xy\",2,1)"), q("x"));
+    assert_eq!(t("MID(\"a\u{1F600}b\",2,1)"), q("\u{1F600}"));
+}
+
+#[test]
+fn find_matches_case_and_takes_no_wildcard() {
+    assert_eq!(t("FIND(\"b\",\"abcb\")"), "2");
+    assert_eq!(t("FIND(\"b\",\"abcb\",3)"), "4");
+    assert_eq!(t("FIND(\"b\",\"abcb\",2.9)"), "2");
+    assert_eq!(t("FIND(\"B\",\"abc\")"), V);
+    assert_eq!(t("FIND(\"?\",\"a?c\")"), "2");
+    assert_eq!(t("FIND(\"*\",\"abc\")"), V);
+    assert_eq!(t("FIND(\"bc\",\"abc\")"), "2");
+    assert_eq!(t("FIND(\"z\",\"abc\")"), V);
+    assert_eq!(t("FIND(\"c\",\"abc\",3)"), "3");
+    assert_eq!(t("FIND(\"a\",\"abc\",0)"), V);
+    assert_eq!(t("FIND(\"a\",\"abc\",4)"), V);
+    assert_eq!(t("FIND(\"a\",\"abc\",1E308)"), V);
+    assert_eq!(t("FIND(\"a\",\"abc\",-1E308)"), V);
+    assert_eq!(t("FIND(1,\"a1\")"), "2");
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\")"), "2");
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\u{1F600}x\",3)"), "4");
+    // An empty find gives start up to the length plus 1 (ruling A 4).
+    assert_eq!(t("FIND(\"\",\"abc\")"), "1");
+    assert_eq!(t("FIND(\"\",\"abc\",3)"), "3");
+    assert_eq!(t("FIND(\"\",\"abc\",4)"), "4");
+    assert_eq!(t("FIND(\"\",\"abc\",5)"), V);
+    assert_eq!(t("FIND(\"\",\"abc\",0)"), V);
+    assert_eq!(t("FIND(\"\",\"\")"), "1");
+    assert_eq!(t("FIND(\"\",\"\",2)"), V);
+    assert_eq!(t("FIND(\"\",\"abc\",1E308)"), V);
+    // A long text found or not, by a linear search.
+    assert_eq!(t("FIND(REPT(\"a\",16000)&\"b\",REPT(\"a\",32767))"), V);
+    assert_eq!(t("FIND(\"b\",REPT(\"a\",32766)&\"b\")"), "32767");
+}
+
+#[test]
+fn search_ignores_case_and_takes_the_wildcards() {
+    assert_eq!(t("SEARCH(\"B\",\"abc\")"), "2");
+    assert_eq!(t("SEARCH(\"b\",\"ABC\")"), "2");
+    assert_eq!(t("SEARCH(\"c\",\"abcabc\",4)"), "6");
+    assert_eq!(t("SEARCH(\"b?\",\"abcb\")"), "2");
+    assert_eq!(t("SEARCH(\"b?\",\"ab\")"), V);
+    assert_eq!(t("SEARCH(\"?\",\"\")"), V);
+    assert_eq!(t("SEARCH(\"*c\",\"abc\")"), "1");
+    assert_eq!(t("SEARCH(\"*\",\"abc\",2)"), "2");
+    assert_eq!(t("SEARCH(\"a*c\",\"xabc\")"), "2");
+    assert_eq!(t("SEARCH(\"a*z\",\"abc\")"), V);
+    assert_eq!(t("SEARCH(\"b*b\",\"abcb\")"), "2");
+    assert_eq!(t("SEARCH(\"~*\",\"a*b\")"), "2");
+    assert_eq!(t("SEARCH(\"~?\",\"a?b\")"), "2");
+    assert_eq!(t("SEARCH(\"~~\",\"a~b\")"), "2");
+    // Chosen: ~ before another character takes it as written; at the end
+    // it is itself (as MATCH's pattern).
+    assert_eq!(t("SEARCH(\"~a\",\"xa\")"), "2");
+    assert_eq!(t("SEARCH(\"a~\",\"xa~\")"), "2");
+    assert_eq!(t("SEARCH(\"\",\"abc\",4)"), "4");
+    assert_eq!(t("SEARCH(\"\",\"\")"), "1");
+    assert_eq!(t("SEARCH(\"a\",\"abc\",0)"), V);
+    assert_eq!(t("SEARCH(\"a\",\"abc\",1E308)"), V);
+    assert_eq!(t("SEARCH(\"a\",\"abc\",-1E308)"), V);
+    assert_eq!(t("SEARCH(\"x\",\"\u{1F600}X\")"), "2");
+    // A character whose lower case is two is kept as written (ruling
+    // A 3): U+0130 matches itself alone.
+    assert_eq!(t("SEARCH(\"\u{130}\",\"x\u{130}\")"), "2");
+    assert_eq!(t("SEARCH(\"i\",\"\u{130}\")"), V);
+    // Several * that do not match, against 32767 characters: ended at
+    // the first start (ruling A 3).
+    assert_eq!(t("SEARCH(\"*a*b*c*\",REPT(\"a\",32767))"), V);
+    assert_eq!(t("SEARCH(\"a*a*a*b\",REPT(\"a\",32767))"), V);
+    assert_eq!(t("SEARCH(\"?*?*b\",REPT(\"a\",32767))"), V);
+    assert_eq!(t("SEARCH(\"a?a*b*\",REPT(\"a\",32767))"), V);
+    assert_eq!(t("SEARCH(\"b*\",REPT(\"a\",32766)&\"b\")"), "32767");
+}
+
+#[test]
+fn search_and_match_share_the_pattern_and_match_keeps_its_rule() {
+    use super::super::criteria::{Fold, pattern, pattern_by, wildcard, wildcard_prefix};
+    assert_eq!(pattern("a~*?B"), pattern_by("a~*?B", Fold::Full));
+    // The full mapping makes U+0130 two pieces; the one-for-one keeps it.
+    assert_eq!(pattern("\u{130}").len(), 2);
+    assert_eq!(pattern_by("\u{130}", Fold::One).len(), 1);
+    assert!(wildcard(&pattern("a*c"), "abc"));
+    assert!(!wildcard(&pattern("a*c"), "abcd"));
+    let chars: Vec<char> = "abcd".chars().collect();
+    assert!(wildcard_prefix(&pattern("a*c"), &chars));
+    assert!(wildcard_prefix(&pattern(""), &chars));
+    assert!(!wildcard_prefix(&pattern("a*z"), &chars));
+    assert!(!wildcard_prefix(&pattern("abcde"), &chars));
+}
+
+#[test]
+fn substitute_replaces_every_occurrence_or_the_one_named() {
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\")"), q("xbxb"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",2)"), q("abxb"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",1.9)"), q("xbab"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",3)"), q("abab"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",0)"), V);
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",0.9)"), V);
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",1E308)"), q("abab"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"x\",-1E308)"), V);
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"\",\"x\")"), q("abab"));
+    assert_eq!(t("SUBSTITUTE(\"aaa\",\"aa\",\"b\")"), q("ba"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"A\",\"x\")"), q("abab"));
+    assert_eq!(t("SUBSTITUTE(\"abab\",\"a\",\"\")"), q("bb"));
+    assert_eq!(t("SUBSTITUTE(1.5,\".\",\",\")"), q("1,5"));
+    assert_eq!(
+        t("SUBSTITUTE(\"a\u{1F600}a\",\"a\",\"b\",2)"),
+        q("a\u{1F600}b")
+    );
+    // Past 32767 is #VALUE!, checked before the text is built (ruling
+    // A 5).
+    assert_eq!(
+        t("SUBSTITUTE(REPT(\"a\",32767),\"a\",REPT(\"b\",32767))"),
+        V
+    );
+    assert_eq!(t("SUBSTITUTE(REPT(\"a\",16384),\"a\",\"bb\")"), V);
+    assert_eq!(
+        t("LEN(SUBSTITUTE(REPT(\"a\",16383),\"a\",\"bb\"))"),
+        "32766"
+    );
+    assert_eq!(t("LEN(SUBSTITUTE(REPT(\"a\",32767),\"a\",\"bb\",1))"), V);
+    assert_eq!(t("LEN(SUBSTITUTE(REPT(\"a\",32767),\"a\",\"\"))"), "0");
+}
+
+#[test]
+fn replace_works_by_position_and_count() {
+    assert_eq!(t("REPLACE(\"abcde\",2,3,\"X\")"), q("aXe"));
+    assert_eq!(t("REPLACE(\"abcde\",1,0,\"X\")"), q("Xabcde"));
+    assert_eq!(t("REPLACE(\"abcde\",6,0,\"X\")"), q("abcdeX"));
+    assert_eq!(t("REPLACE(\"abcde\",10,2,\"X\")"), q("abcdeX"));
+    assert_eq!(t("REPLACE(\"abcde\",4,10,\"X\")"), q("abcX"));
+    assert_eq!(t("REPLACE(\"abcde\",0,1,\"X\")"), V);
+    assert_eq!(t("REPLACE(\"abcde\",0.5,1,\"X\")"), V);
+    assert_eq!(t("REPLACE(\"abcde\",1,-1,\"X\")"), V);
+    assert_eq!(t("REPLACE(\"abcde\",1E308,1,\"X\")"), q("abcdeX"));
+    assert_eq!(t("REPLACE(\"abcde\",-1E308,1,\"X\")"), V);
+    assert_eq!(t("REPLACE(\"abcde\",2,1E308,\"X\")"), q("aX"));
+    assert_eq!(t("REPLACE(\"abcde\",2,-1E308,\"X\")"), V);
+    assert_eq!(t("REPLACE(12345,2,2,0)"), q("1045"));
+    assert_eq!(t("REPLACE(\"\u{1F600}bc\",2,1,\"X\")"), q("\u{1F600}Xc"));
+    assert_eq!(t("REPLACE(REPT(\"a\",32767),1,0,\"b\")"), V);
+    assert_eq!(t("LEN(REPLACE(REPT(\"a\",32767),1,1,\"b\"))"), "32767");
+}
+
+#[test]
+fn rept_repeats_up_to_the_cells_length() {
+    assert_eq!(t("REPT(\"ab\",3)"), q("ababab"));
+    assert_eq!(t("REPT(\"ab\",0)"), q(""));
+    assert_eq!(t("REPT(\"ab\",2.9)"), q("abab"));
+    assert_eq!(t("REPT(\"ab\",-1)"), V);
+    assert_eq!(t("REPT(\"ab\",-1E308)"), V);
+    assert_eq!(t("REPT(\"ab\",1E308)"), V);
+    assert_eq!(t("REPT(\"\",1E308)"), q(""));
+    assert_eq!(t("REPT(1,3)"), q("111"));
+    assert_eq!(t("LEN(REPT(\"a\",32767))"), "32767");
+    assert_eq!(t("REPT(\"a\",32768)"), V);
+    // Measured in UTF-16 units.
+    assert_eq!(t("LEN(REPT(\"\u{1F600}\",16383))"), "32766");
+    assert_eq!(t("REPT(\"\u{1F600}\",16384)"), V);
+}
+
+#[test]
+fn exact_compares_case_proper_clean_and_t() {
+    assert_eq!(t("EXACT(\"a\",\"a\")"), "TRUE");
+    assert_eq!(t("EXACT(\"a\",\"A\")"), "FALSE");
+    assert_eq!(t("EXACT(\"a \",\"a\")"), "FALSE");
+    assert_eq!(t("EXACT(1,\"1\")"), "TRUE");
+    assert_eq!(t("EXACT(TRUE,\"TRUE\")"), "TRUE");
+    assert_eq!(t("EXACT(A7,\"\")"), "TRUE");
+    assert_eq!(t("PROPER(\"hello WORLD\")"), q("Hello World"));
+    assert_eq!(t("PROPER(\"2-way it's\")"), q("2-Way It'S"));
+    assert_eq!(t("PROPER(\"76BudGet\")"), q("76Budget"));
+    assert_eq!(
+        t("PROPER(\"\u{e9}lan \u{c9}T\u{c9}\")"),
+        q("\u{c9}lan \u{c9}t\u{e9}")
+    );
+    assert_eq!(t("PROPER(TRUE)"), q("True"));
+    assert_eq!(t("PROPER(\"\")"), q(""));
+    assert_eq!(t("CLEAN(CHAR(1)&\"a\"&CHAR(31)&\"b\"&CHAR(32))"), q("ab "));
+    assert_eq!(
+        t("CLEAN(CHAR(127)&\"\u{81}\u{9d}\")"),
+        q("\u{7f}\u{81}\u{9d}")
+    );
+    assert_eq!(t("CLEAN(12)"), q("12"));
+    assert_eq!(t("T(\"a\")"), q("a"));
+    assert_eq!(t("T(A2)"), q("x"));
+    assert_eq!(t("T(1)"), q(""));
+    assert_eq!(t("T(A6)"), q(""));
+    assert_eq!(t("T(A7)"), q(""));
+    assert_eq!(t("T(A5)"), D0);
+    assert_eq!(t("T(1/0)"), D0);
+}
+
+#[test]
+fn char_and_code_read_ascii_and_refuse_above_127() {
+    assert_eq!(t("CHAR(65)"), q("A"));
+    assert_eq!(t("CHAR(65.9)"), q("A"));
+    assert_eq!(t("CHAR(\"65\")"), q("A"));
+    assert_eq!(t("CHAR(1)"), q("\u{1}"));
+    assert_eq!(t("CHAR(127)"), q("\u{7f}"));
+    assert_eq!(t("CHAR(0)"), V);
+    assert_eq!(t("CHAR(0.9)"), V);
+    assert_eq!(t("CHAR(256)"), V);
+    assert_eq!(t("CHAR(1E308)"), V);
+    assert_eq!(t("CHAR(-1E308)"), V);
+    assert_eq!(t("CHAR(\"x\")"), V);
+    // Above 127 the code page decides (ruling A 2).
+    assert_eq!(t("CHAR(128)"), "refused code_page_not_read at 0");
+    assert_eq!(t("CHAR(255.5)"), "refused code_page_not_read at 0");
+    assert_eq!(t("1+CHAR(200)"), "refused code_page_not_read at 2");
+    assert_eq!(t("CODE(\"A\")"), "65");
+    assert_eq!(t("CODE(\"Abc\")"), "65");
+    assert_eq!(t("CODE(1)"), "49");
+    assert_eq!(t("CODE(CHAR(127))"), "127");
+    assert_eq!(t("CODE(CHAR(1))"), "1");
+    assert_eq!(t("CODE(\"\")"), V);
+    assert_eq!(t("CODE(A7)"), V);
+    assert_eq!(t("CODE(\"\u{e9}\")"), "refused code_page_not_read at 0");
+    assert_eq!(t("CODE(\"\u{80}\")"), "refused code_page_not_read at 0");
+    assert_eq!(t("CODE(\"\u{1F600}\")"), "refused code_page_not_read at 0");
+    assert_eq!(Class::CodePageNotRead.key(), "code_page_not_read");
+}
+
+#[test]
+fn the_fourteen_return_an_error_argument_the_first_first() {
+    for (text, want) in [
+        ("RIGHT(A5,1/0)", D0),
+        ("RIGHT(\"a\",#N/A)", NA),
+        ("MID(#N/A,1/0,1)", NA),
+        ("FIND(#N/A,1/0)", NA),
+        ("SEARCH(\"a\",A5)", D0),
+        ("SUBSTITUTE(\"a\",1/0,#N/A)", D0),
+        ("REPLACE(\"a\",1,1,#N/A)", NA),
+        ("REPT(A5,#N/A)", D0),
+        ("EXACT(#N/A,A5)", NA),
+        ("PROPER(A5)", D0),
+        ("CHAR(#N/A)", NA),
+        ("CODE(A5)", D0),
+        ("CLEAN(#N/A)", NA),
+    ] {
+        assert_eq!(t(text), want, "{text}");
+    }
+}
+
+#[test]
+fn the_fourteens_argument_counts_at_each_side_of_their_limits() {
+    for text in [
+        "CONCATENATE()",
+        "RIGHT()",
+        "RIGHT(\"a\",1,1)",
+        "MID(\"a\",1)",
+        "MID(\"a\",1,1,1)",
+        "FIND(\"a\")",
+        "FIND(\"a\",\"a\",1,1)",
+        "SEARCH(\"a\")",
+        "SEARCH(\"a\",\"a\",1,1)",
+        "SUBSTITUTE(\"a\",\"b\")",
+        "SUBSTITUTE(\"a\",\"b\",\"c\",1,1)",
+        "REPLACE(\"a\",1,1)",
+        "REPLACE(\"a\",1,1,\"b\",1)",
+        "REPT(\"a\")",
+        "REPT(\"a\",1,1)",
+        "EXACT(\"a\")",
+        "EXACT(\"a\",\"a\",\"a\")",
+        "PROPER()",
+        "PROPER(\"a\",\"a\")",
+        "CHAR()",
+        "CHAR(65,1)",
+        "CODE()",
+        "CODE(\"a\",1)",
+        "CLEAN()",
+        "CLEAN(\"a\",1)",
+        "T()",
+        "T(1,2)",
+    ] {
+        assert_eq!(t(text), "refused argument_count at 0", "{text}");
+    }
+    let most = format!("CONCATENATE({})", vec!["\"a\""; 255].join(","));
+    assert_eq!(t(&format!("LEN({most})")), "255");
+    let over = format!("CONCATENATE({})", vec!["\"a\""; 256].join(","));
+    assert_eq!(t(&over), "refused argument_count at 0");
+    // One value per argument; a date text the region decides is refused
+    // as LEFT's count is.
+    assert_eq!(t("RIGHT(A1:A3)"), "refused area at 6");
+    assert_eq!(
+        t("MID(\"abc\",\"1/2/2020\",1)"),
+        "refused date_text_not_read at 0"
+    );
+}

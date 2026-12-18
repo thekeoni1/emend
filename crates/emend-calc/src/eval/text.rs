@@ -1,6 +1,9 @@
 //! The seven text functions (`specs/0064-calc-functions-second-set.md`,
 //! "Text and the rest (P2)", and planning's ruling F): `LEFT`, `LEN`,
-//! `LOWER`, `UPPER`, `TRIM`, `VALUE` and `TEXT`.
+//! `LOWER`, `UPPER`, `TRIM`, `VALUE` and `TEXT`; and the fourteen of
+//! `specs/0069-calc-functions-fourth-set.md`, "Text (P1)", and its ruling
+//! A: `CONCATENATE`, `RIGHT`, `MID`, `FIND`, `SEARCH`, `SUBSTITUTE`,
+//! `REPLACE`, `REPT`, `EXACT`, `PROPER`, `CHAR`, `CODE`, `CLEAN` and `T`.
 //!
 //! # Arguments
 //!
@@ -36,6 +39,69 @@
 //!   Excel's `TEXT` gives is refused as [`Class::FormatCodeNotRead`]
 //!   (the private function `text` lists them; ruling F 4).
 //!
+//! # The fourteen of `specs/0069`
+//!
+//! A count, a start, an instance and a code are read as `LEFT`'s count is
+//! and truncated toward 0; a count of 1E308 costs nothing. The rules
+//! Microsoft documents:
+//!
+//! - `CONCATENATE(text, ...)`: the texts joined, as `&` joins them.
+//! - `RIGHT(text, count)`: the last `count` characters (1 when not given);
+//!   below 0 is `#VALUE!`.
+//! - `MID(text, start, count)`: `count` characters from `start`; a start
+//!   past the length gives the empty text; a start below 1 or a count
+//!   below 0 is `#VALUE!`.
+//! - `FIND(find, within, start)`: the position of `find` at or after
+//!   `start` (1 when not given), case matched, no wildcard; not found, a
+//!   start below 1 or past the length is `#VALUE!`.
+//! - `SEARCH(find, within, start)`: as `FIND`, case ignored, with the
+//!   wildcards `?`, `*` and `~` of `MATCH`'s pattern.
+//! - `SUBSTITUTE(text, old, new, instance)`: every occurrence of `old`, or
+//!   the `instance`th, replaced, case matched, left to right without
+//!   overlap.
+//! - `REPLACE(old, start, count, new)`: `count` characters from `start`
+//!   replaced by `new`.
+//! - `REPT(text, count)`: the text `count` times; a count below 0, or a
+//!   result past 32767 UTF-16 units (checked before it is built), is
+//!   `#VALUE!`.
+//! - `EXACT(a, b)`: the two texts equal, case matched.
+//! - `PROPER(text)`: a letter after a character that is no letter, or
+//!   first, in upper case, every other letter in lower case.
+//! - `CHAR(code)`: from 1 to 127 the ASCII character; below 1 or above 255
+//!   `#VALUE!`. `CODE(text)`: the code of the first character, from
+//!   U+0001 to U+007F; the empty text is `#VALUE!`. Above those the code
+//!   names the machine's character set: refused as
+//!   [`Class::CodePageNotRead`] (ruling A 2).
+//! - `CLEAN(text)`: the characters U+0000 to U+001F removed.
+//! - `T(value)`: a text as it is, any other value the empty text.
+//!
+//! The named choices of ruling A, each stated by a test and given a tagged
+//! case in P4:
+//!
+//! 1. `RIGHT`, `MID`, `REPLACE` and the positions of `FIND` and `SEARCH`
+//!    count characters as `LEFT` does, one outside the basic plane as
+//!    one.
+//! 2. `CONCATENATE` past 32767 units is cut as `&` cuts.
+//! 3. `FIND` and `SEARCH` with an empty `find` give `start` while it is at
+//!    most the length plus 1, so two empty texts give 1.
+//! 4. `SEARCH`: `~` before a character that is no wildcard takes it as
+//!    written, a `~` at the end is itself (`MATCH`'s pattern); a character
+//!    whose lower case is two characters is kept as written, so a position
+//!    counts one per character. The pieces before the first `*` decide the
+//!    start: a rest that fails there fails at every later start.
+//! 5. `SUBSTITUTE`: an empty `old` or an instance past the last
+//!    occurrence gives the text; an instance below 1 and a result past
+//!    32767 units are `#VALUE!`.
+//! 6. `REPLACE`: a start past the length appends; a count past the end
+//!    replaces the rest; a start below 1, a count below 0 and a result
+//!    past 32767 units are `#VALUE!`.
+//! 7. `REPT` of the empty text is the empty text at any count.
+//! 8. `EXACT` compares the texts `&` writes, so `EXACT(1,"1")` is `TRUE`.
+//! 9. `PROPER`'s letter is Unicode's Alphabetic property: a digit or an
+//!    apostrophe is no letter.
+//! 10. `CHAR` and `CODE` above 127 are refused.
+//! 11. `T` of an error is the error.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
@@ -59,9 +125,10 @@
 
 use emend::dates::Epoch;
 
-use super::{Cells, Class, Item, Refusal, number, refuse, scalar};
+use super::criteria::{Fold, Piece, fold_one, pattern_by, wildcard_prefix};
+use super::{Cells, Class, Item, Refusal, cut_to_cell, number, refuse, scalar};
 use crate::eval::functions::Function;
-use crate::value::{ErrorValue, Value};
+use crate::value::{ErrorValue, MAX_TEXT, Value};
 
 /// A text function applied to its arguments, all read.
 pub(crate) fn apply<C: Cells + ?Sized>(
@@ -82,7 +149,127 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         return Ok(Value::Error(e));
     }
     let as_text = |v: Value| v.to_text().unwrap_or_default();
+    // The number argument `i`, truncated toward 0, or `default` when not
+    // given; an error it reads as is the result.
+    let whole =
+        |i: usize, default: f64, cells: &mut C| -> Result<Result<f64, ErrorValue>, Refusal> {
+            match values.get(i) {
+                None => Ok(Ok(default)),
+                Some(v) => Ok(number(v, at, cells)?.map(f64::trunc)),
+            }
+        };
+    macro_rules! whole {
+        ($i:expr, $default:expr) => {
+            match whole($i, $default, cells)? {
+                Ok(n) => n,
+                Err(e) => return Ok(Value::Error(e)),
+            }
+        };
+    }
     Ok(match f {
+        Function::Concatenate => Value::Text(cut_to_cell(
+            values.iter().map(|v| as_text(v.clone())).collect(),
+        )),
+        Function::Right => {
+            let count = whole!(1, 1.0);
+            if count < 0.0 {
+                Value::Error(ErrorValue::Value)
+            } else {
+                let chars: Vec<char> = as_text(arg(0)).chars().collect();
+                let from = chars.len() - take(count, chars.len());
+                Value::Text(chars[from..].iter().collect())
+            }
+        }
+        Function::Mid => {
+            let (start, count) = (whole!(1, 1.0), whole!(2, 0.0));
+            if start < 1.0 || count < 0.0 {
+                Value::Error(ErrorValue::Value)
+            } else {
+                let chars: Vec<char> = as_text(arg(0)).chars().collect();
+                let from = take(start - 1.0, chars.len());
+                let to = from + take(count, chars.len() - from);
+                Value::Text(chars[from..to].iter().collect())
+            }
+        }
+        Function::Find | Function::Search => {
+            let start = whole!(2, 1.0);
+            let (find, within) = (as_text(arg(0)), as_text(arg(1)));
+            match position(f == Function::Search, &find, &within, start) {
+                Some(n) => Value::Number(n as f64),
+                None => Value::Error(ErrorValue::Value),
+            }
+        }
+        Function::Substitute => {
+            let instance = if values.len() > 3 {
+                Some(whole!(3, 1.0))
+            } else {
+                None
+            };
+            let (text, old, new) = (as_text(arg(0)), as_text(arg(1)), as_text(arg(2)));
+            substitute(&text, &old, &new, instance)
+        }
+        Function::Replace => {
+            let (start, count) = (whole!(1, 1.0), whole!(2, 0.0));
+            if start < 1.0 || count < 0.0 {
+                Value::Error(ErrorValue::Value)
+            } else {
+                let chars: Vec<char> = as_text(arg(0)).chars().collect();
+                let new = as_text(arg(3));
+                let from = take(start - 1.0, chars.len());
+                let to = from + take(count, chars.len() - from);
+                let units =
+                    units(&chars[..from]) + new.encode_utf16().count() + units(&chars[to..]);
+                if units > MAX_TEXT {
+                    Value::Error(ErrorValue::Value)
+                } else {
+                    let mut out: String = chars[..from].iter().collect();
+                    out.push_str(&new);
+                    out.extend(&chars[to..]);
+                    Value::Text(out)
+                }
+            }
+        }
+        Function::Rept => {
+            let count = whole!(1, 0.0);
+            let text = as_text(arg(0));
+            let each = text.encode_utf16().count();
+            if count < 0.0 || (each > 0 && count * each as f64 > MAX_TEXT as f64) {
+                Value::Error(ErrorValue::Value)
+            } else if each == 0 {
+                Value::Text(String::new())
+            } else {
+                // At most MAX_TEXT here, so the cast is exact.
+                Value::Text(text.repeat(count as usize))
+            }
+        }
+        Function::Exact => Value::Boolean(as_text(arg(0)) == as_text(arg(1))),
+        Function::Proper => Value::Text(proper(&as_text(arg(0)))),
+        Function::Char => {
+            let code = whole!(0, 0.0);
+            if !(1.0..=255.0).contains(&code) {
+                Value::Error(ErrorValue::Value)
+            } else if code > 127.0 {
+                return Err(refuse(Class::CodePageNotRead, at));
+            } else {
+                // 1 to 127: ASCII.
+                Value::Text(char::from(code as u8).to_string())
+            }
+        }
+        Function::Code => match as_text(arg(0)).chars().next() {
+            None => Value::Error(ErrorValue::Value),
+            Some(c) if u32::from(c) > 0x7F => return Err(refuse(Class::CodePageNotRead, at)),
+            Some(c) => Value::Number(f64::from(u32::from(c))),
+        },
+        Function::Clean => Value::Text(
+            as_text(arg(0))
+                .chars()
+                .filter(|c| u32::from(*c) > 31)
+                .collect(),
+        ),
+        Function::T => match arg(0) {
+            Value::Text(t) => Value::Text(t),
+            _ => Value::Text(String::new()),
+        },
         Function::Left => {
             let count = match values.get(1) {
                 None => 1.0,
@@ -119,8 +306,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     })
 }
 
-/// The first `count` UTF-16 code units of `text`; a pair the count would
-/// split is left out (choice 1).
+/// The first `count` characters of `text`, a character outside the basic
+/// plane counted as one (`specs/0066` ruling J 7).
 fn left(text: &str, count: f64) -> String {
     let mut out = String::new();
     let mut taken = 0.0;
@@ -137,12 +324,150 @@ fn left(text: &str, count: f64) -> String {
 /// `UPPER`: each character's upper case, unless that is more than one
 /// character (ruling J 7).
 fn upper(text: &str) -> String {
+    text.chars().map(upper_one).collect()
+}
+
+/// A character's upper case when that is one character, else itself.
+fn upper_one(c: char) -> char {
+    let mut mapped = c.to_uppercase();
+    match (mapped.next(), mapped.next()) {
+        (Some(u), None) => u,
+        _ => c,
+    }
+}
+
+/// A count already truncated and not below 0, made at most `most`; a
+/// count of 1E308 costs nothing.
+fn take(count: f64, most: usize) -> usize {
+    if count >= most as f64 {
+        most
+    } else {
+        count as usize
+    }
+}
+
+/// Characters' UTF-16 code units.
+fn units(chars: &[char]) -> usize {
+    chars.iter().map(|c| c.len_utf16()).sum()
+}
+
+/// `FIND` (`search` false) and `SEARCH`: the position, from 1 and in
+/// characters, of `find` in `within` at or after `start` (already
+/// truncated); `None` is `#VALUE!`. An empty `find` gives `start` while it
+/// is at most the length plus 1 (`specs/0069` ruling A 4).
+fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize> {
+    let fold = |c: char| if search { fold_one(c) } else { c };
+    let chars: Vec<char> = within.chars().map(fold).collect();
+    let n = chars.len();
+    if find.is_empty() {
+        return (start >= 1.0 && start <= n as f64 + 1.0).then_some(start as usize);
+    }
+    if start < 1.0 || start > n as f64 {
+        return None;
+    }
+    let from = start as usize - 1;
+    // The first place, at or after character `from`, where `needle`
+    // occurs in `chars`, by the standard library's linear search.
+    let first = |chars: &[char], needle: &str| -> Option<usize> {
+        let hay: String = chars[from..].iter().collect();
+        hay.find(needle).map(|b| from + hay[..b].chars().count())
+    };
+    if !search {
+        return first(&chars, find).map(|s| s + 1);
+    }
+    let pieces = pattern_by(find, Fold::One);
+    // The pieces before the first `*` match a fixed number of characters;
+    // the rest, when there is a rest, begins with `*`.
+    let head = pieces
+        .iter()
+        .position(|p| *p == Piece::Any)
+        .unwrap_or(pieces.len());
+    let (fixed, rest) = pieces.split_at(head);
+    let found = if fixed.contains(&Piece::One) {
+        // A `?` among them: tried at each start, at most the text's length
+        // times the fixed pieces.
+        (from..n.saturating_sub(fixed.len() - 1)).find(|&s| {
+            fixed.iter().enumerate().all(|(i, p)| match p {
+                Piece::Char(c) => chars[s + i] == *c,
+                _ => true,
+            })
+        })
+    } else {
+        let needle: String = fixed
+            .iter()
+            .map(|p| match p {
+                Piece::Char(c) => *c,
+                _ => '*',
+            })
+            .collect();
+        first(&chars, &needle)
+    };
+    // The first start where the fixed pieces match decides: a rest that
+    // fails there fails at every later start, since its `*` could already
+    // take whatever a later start would skip (ruling A 3).
+    let s = found?;
+    (rest.is_empty() || wildcard_prefix(rest, &chars[s + fixed.len()..])).then_some(s + 1)
+}
+
+/// `SUBSTITUTE`: every occurrence of `old`, or the `instance`th (already
+/// truncated), replaced by `new`, found left to right without overlap; the
+/// length is checked before the text is built.
+fn substitute(text: &str, old: &str, new: &str, instance: Option<f64>) -> Value {
+    if instance.is_some_and(|i| i < 1.0) {
+        return Value::Error(ErrorValue::Value);
+    }
+    if old.is_empty() {
+        return Value::Text(text.to_string());
+    }
+    let found: Vec<usize> = match instance {
+        None => text.match_indices(old).map(|(i, _)| i).collect(),
+        Some(i) => {
+            let nth = if i > text.len() as f64 {
+                usize::MAX
+            } else {
+                i as usize - 1
+            };
+            text.match_indices(old)
+                .nth(nth)
+                .map(|(i, _)| i)
+                .into_iter()
+                .collect()
+        }
+    };
+    let (old_units, new_units) = (old.encode_utf16().count(), new.encode_utf16().count());
+    let total = (text.encode_utf16().count() - found.len() * old_units) as f64
+        + found.len() as f64 * new_units as f64;
+    if total > MAX_TEXT as f64 {
+        return Value::Error(ErrorValue::Value);
+    }
+    let mut out = String::new();
+    let mut last = 0;
+    for i in found {
+        out.push_str(&text[last..i]);
+        out.push_str(new);
+        last = i + old.len();
+    }
+    out.push_str(&text[last..]);
+    Value::Text(out)
+}
+
+/// `PROPER`: a letter after a character that is no letter, or first, in
+/// upper case (as `UPPER` maps one), every other letter in lower case (as
+/// `LOWER` maps); the letter test is Unicode's Alphabetic property.
+fn proper(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
+    let mut after_letter = false;
     for c in text.chars() {
-        let mut mapped = c.to_uppercase();
-        match (mapped.next(), mapped.next()) {
-            (Some(u), None) => out.push(u),
-            _ => out.push(c),
+        if c.is_alphabetic() {
+            if after_letter {
+                out.extend(c.to_lowercase());
+            } else {
+                out.push(upper_one(c));
+            }
+            after_letter = true;
+        } else {
+            out.push(c);
+            after_letter = false;
         }
     }
     out
