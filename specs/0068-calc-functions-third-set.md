@@ -467,3 +467,62 @@ home path), whole.
    cases and the tool in one commit, `emend-calc` and the core
    untouched. Then ONE dry run, a stop report, and planning's
    reading before the logged run.
+
+## Planning ruling H: P3's dry run and its 53 findings (2026-12-18)
+
+Read: the doc commit 5b978e9 (the spec at af8ff9e2...), the code
+commit 413d090 (five files under `tools/calc-survey`, no other),
+the dry run's log (sha256 5bd7cb07..., 2438 lines, 125 checks
+as expected, 0 not, 53 FINDING lines, exit 0, no home path) and
+the driver (sha256 287102d9...). Planning read the 53 lines
+with both values in the log.
+
+The run: 387 cases written and read, no stale cell, both
+controls back at 6, the planted copy one difference more.
+Agree 315, differ 70, refused 0. Of the 70, 17 carry a tag.
+
+1. The cases file is a plain text file with the ending the
+   repository does not ignore. Accepted, with `-` for no input.
+2. In none of the 53 does `emend-calc` leave a rule this spec
+   states. Each is LibreOffice's value against a rule taken
+   from Microsoft's documentation or from an earlier ruling.
+   The causes below are the implementing session's, as far as
+   known, and are recorded as such.
+3. Part 4's Excel set is the whole cases file. Excel's value
+   for each of the 387 is then the reference, so no difference
+   listed here is decided by this run and none is lost.
+4. The 53 get tags, a tag a cause, and stay in the file. A tag
+   means "LibreOffice is known to differ here, for this cause":
+   - a boolean cell counted as a number by LibreOffice (9);
+   - a numeric text or a boolean written as an argument (10);
+   - a text that is no number written to `AVERAGEA`, `MAXA` or
+     `MINA` (3);
+   - LibreOffice's `#VALUE!` where the documented error is
+     `#NUM!`, `#DIV/0!` or `#N/A` (20);
+   - `POWER` at 0 with a power of 0 or below (2);
+   - `MODE` with tied counts (1), a named choice from now on;
+   - `SMALL` with a k that is not whole (1), which follows
+     `LARGE`'s rule of `specs/0066` ruling J 7;
+   - `ISEVEN` and `ISODD` of a numeric text and of an empty
+     cell (4), a named choice from now on;
+   - the empty text written as a cell's own value, which
+     LibreOffice reads as an empty cell (3). The cases stay as
+     they are written; Excel's reading in part 4 decides them.
+5. `SUBTOTAL` 2 and 102 (ruling A 3). LibreOffice skips the
+   error cell and gives 2; Microsoft's documentation of `COUNT`
+   says an error is not counted. The fix is due: `SUBTOTAL` 2
+   and 102 take `COUNT`'s rule for a reference. It is its own
+   commit, with a test, and the driver compares the counts over
+   the 39 before and after. A changed corpus count is a finding
+   with its cells counted by class, not a reason to drop the
+   fix.
+6. The size is recorded: `emend-calc` without `recalculate`
+   273276 (was 249828, up 23448) and with it 426432 (was
+   403416, up 23016), for 45 functions. `emend-calc` has no
+   ceiling of its own; the core's budget is unchanged.
+7. Two commits follow: the tags (the cases file and its test's
+   tag list alone) and the fix of item 5. Then ONE second dry
+   run, whose named fixes are those two. Planning expects 0
+   FINDING lines, agree 317, differ 68, each tagged, refused 0.
+   Any other figure is reported as it is. Then a stop report
+   and planning's reading before the logged run.
