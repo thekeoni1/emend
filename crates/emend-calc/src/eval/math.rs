@@ -1,0 +1,196 @@
+//! The sixteen functions of math (`specs/0068-calc-functions-third-set.md`,
+//! "Math (P2)", and planning's ruling D): `ROUNDUP`, `ROUNDDOWN`, `TRUNC`,
+//! `INT`, `CEILING`, `FLOOR`, `MROUND`, `SQRT`, `POWER`, `EXP`, `LN`, `LOG`,
+//! `LOG10`, `SIGN`, `PI` and `SUMSQ`.
+//!
+//! Every argument but `SUMSQ`'s is one value (an area gives one cell by
+//! implicit intersection) read as arithmetic reads it (`super::number`): a
+//! number, a boolean 1 or 0, an empty cell or a missing argument 0, a text
+//! that reads as a number or a date; any other text is `#VALUE!`. The
+//! arguments are read left to right and the first one's error comes first.
+//! A result that is not finite is `#NUM!`.
+//!
+//! # The functions
+//!
+//! - `ROUNDUP(n, digits)`, `ROUNDDOWN(n, digits)` and `TRUNC(n, digits)`
+//!   (digits 0 when not given or written empty) work on the decimal `ROUND`
+//!   works on, by `ROUND`'s own code (`functions::decimal_round`):
+//!   the number's 15 significant digits, so `ROUNDDOWN(2.675,2)` is 2.67
+//!   and does not fall to the double below 2.675. `ROUNDUP` goes away from
+//!   0 when any figure it drops is not 0, `ROUNDDOWN` and `TRUNC` toward 0;
+//!   negative digits round to tens, hundreds and so on, and `ROUNDUP(5,-2)`
+//!   is 100.
+//! - `INT(n)`: toward negative infinity, on the double (`INT(-0.5)` is -1).
+//! - `CEILING(n, s)` and `FLOOR(n, s)`: n to a multiple of s. The quotient
+//!   n / s is taken as its 15-digit decimal, rounded up (`CEILING`) or down
+//!   (`FLOOR`), and multiplied by s; the product is given as its 15-digit
+//!   decimal. So for n and s both positive `CEILING` goes away from 0 and
+//!   `FLOOR` toward 0; both negative, `CEILING` away from 0 and `FLOOR`
+//!   toward 0; n negative and s positive, `CEILING` toward 0 and `FLOOR`
+//!   away from 0, as Microsoft documents Excel 2010 and later; n positive
+//!   and s negative is `#NUM!`. n 0 gives 0. A significance of 0 gives 0 to
+//!   `CEILING` and `#DIV/0!` to `FLOOR` (`specs/0068`).
+//! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, the
+//!   quotient and the product taken as `CEILING`'s are; `#NUM!` when n and m
+//!   differ in sign (`specs/0068`); 0 when either is 0.
+//! - `SQRT(n)`, `LN(n)`, `LOG10(n)`, `LOG(n, base)`: `#NUM!` outside their
+//!   domain (n below 0 for `SQRT`, n at or below 0 for the logarithms, a
+//!   base at or below 0); `LOG`'s base is 10 when not given and a base of 1
+//!   is `#DIV/0!`.
+//! - `POWER(n, p)`: the `^` operator, by its own code (`super::arithmetic`),
+//!   so its errors and choices are the operator's.
+//! - `EXP(n)`; `SIGN(n)` (-1, 0 or 1); `PI()`.
+//! - `SUMSQ(x, ...)`: the sum of the squares of the numbers it takes, taken
+//!   as `SUM` takes them (an area's numbers alone, a written value read as
+//!   arithmetic reads it, a missing argument 0); the first error in reading
+//!   order is the result; no number gives 0.
+//!
+//! # Choices where Excel's behaviour was not certain
+//!
+//! Each is a rule chosen here, named in the P2 design note and given a
+//! case in P3 (ruling D 4 and D 5).
+//!
+//! - `INT` works on the double and `TRUNC` on the 15-digit decimal, so on a
+//!   number just below a whole one they differ: `INT(3-2^-51)` is 2 and
+//!   `TRUNC(3-2^-51)` is 3 (ruling D 4).
+//! - `CEILING`, `FLOOR` and `MROUND` take the quotient's 15-digit decimal:
+//!   `CEILING(0.3,0.1)` is 0.3, though 0.3 / 0.1 is 2.9999999999999996 as a
+//!   double.
+//! - `MROUND` at a binary half: `MROUND(6.05,0.1)` is 6.1, the quotient
+//!   60.49999999999999 read as 60.5; Excel is reported to give 6.
+//! - `LOG` by `log10` for base 10, by `log2` for base 2, and by
+//!   `ln(n) / ln(base)` for any other base, which can miss a whole result
+//!   by one unit (`LOG(125,5)`).
+//! - `FLOOR(0,0)` is `#DIV/0!`, as every zero significance is to `FLOOR`.
+//! - `ROUNDUP` and `ROUNDDOWN` read the 15-digit decimal, so
+//!   `ROUNDUP(0.1+0.2,1)` is 0.3, not 0.4.
+//! - A base written empty (`LOG(8,)`) is 0, so `#NUM!`, as a missing
+//!   argument is 0 to arithmetic; whether Excel takes 10 there is unread.
+
+use super::aggregate::numbers;
+use super::functions::{Function, Mode, decimal_round};
+use super::{Cells, Item, Refusal, number, scalar};
+use crate::parser::Binary;
+use crate::value::{ErrorValue, Value};
+
+/// One of the sixteen applied to its arguments.
+pub(crate) fn apply<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    if f == Function::SumSq {
+        let mut sum = 0.0;
+        return Ok(match numbers(&args, at, cells, &mut |n| sum += n * n)? {
+            Some(e) => Value::Error(e),
+            None => Value::number(sum),
+        });
+    }
+    if f == Function::Pi {
+        return Ok(Value::Number(std::f64::consts::PI));
+    }
+    // Whether a second argument is given at all (LOG's base).
+    let given = args.len();
+    // Every argument read to a number, left to right, before any error is
+    // returned; the first argument's error first.
+    let mut read = Vec::with_capacity(given);
+    for arg in args {
+        let v = scalar(arg, cells)?;
+        read.push(number(&v, at, cells)?);
+    }
+    let mut ns = Vec::with_capacity(read.len());
+    for r in read {
+        match r {
+            Ok(n) => ns.push(n),
+            Err(e) => return Ok(Value::Error(e)),
+        }
+    }
+    let n = ns.first().copied().unwrap_or(0.0);
+    let second = ns.get(1).copied().unwrap_or(0.0);
+    Ok(match f {
+        Function::RoundUp => decimal_round(n, second, Mode::Up),
+        Function::RoundDown | Function::Trunc => decimal_round(n, second, Mode::Down),
+        Function::Int => Value::number(n.floor()),
+        Function::Ceiling => multiple(n, second, Function::Ceiling),
+        Function::Floor => multiple(n, second, Function::Floor),
+        Function::MRound => multiple(n, second, Function::MRound),
+        Function::Sqrt if n < 0.0 => Value::Error(ErrorValue::Num),
+        Function::Sqrt => Value::number(n.sqrt()),
+        Function::Power => super::arithmetic(Binary::Power, n, second),
+        Function::Exp => Value::number(n.exp()),
+        Function::Ln | Function::Log10 if n <= 0.0 => Value::Error(ErrorValue::Num),
+        Function::Ln => Value::number(n.ln()),
+        Function::Log10 => Value::number(n.log10()),
+        Function::Log => {
+            let base = if given < 2 { 10.0 } else { second };
+            log(n, base)
+        }
+        Function::Sign => Value::Number(if n > 0.0 {
+            1.0
+        } else if n < 0.0 {
+            -1.0
+        } else {
+            0.0
+        }),
+        _ => Value::Error(ErrorValue::Value),
+    })
+}
+
+/// A double as its 15-digit decimal, the figures `ROUND` reads.
+fn fifteen(x: f64) -> f64 {
+    format!("{x:.14e}").parse().unwrap_or(x)
+}
+
+/// `CEILING`, `FLOOR` or `MROUND` of n by s.
+fn multiple(n: f64, s: f64, f: Function) -> Value {
+    if s == 0.0 {
+        return if f == Function::Floor {
+            Value::Error(ErrorValue::Div0)
+        } else {
+            Value::Number(0.0)
+        };
+    }
+    if n == 0.0 {
+        return Value::Number(0.0);
+    }
+    let differ = (n < 0.0) != (s < 0.0);
+    if (n > 0.0 && s < 0.0) || (f == Function::MRound && differ) {
+        return Value::Error(ErrorValue::Num);
+    }
+    let q = fifteen(n / s);
+    if !q.is_finite() {
+        return Value::Error(ErrorValue::Num);
+    }
+    let whole = match f {
+        Function::Ceiling => q.ceil(),
+        Function::Floor => q.floor(),
+        // Half away from 0.
+        _ => q.round(),
+    };
+    let product = whole * s;
+    if product == 0.0 {
+        return Value::Number(0.0);
+    }
+    Value::number(fifteen(product))
+}
+
+/// `LOG(n, base)`.
+fn log(n: f64, base: f64) -> Value {
+    if n <= 0.0 || base <= 0.0 {
+        return Value::Error(ErrorValue::Num);
+    }
+    if base == 1.0 {
+        return Value::Error(ErrorValue::Div0);
+    }
+    Value::number(if base == 10.0 {
+        n.log10()
+    } else if base == 2.0 {
+        n.log2()
+    } else {
+        n.ln() / base.ln()
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -13,7 +13,8 @@
 //! `STDEVP`, `VAR`, `VARP` and `SMALL` in `super::aggregate`; `MEDIAN`,
 //! `MODE`, `PERCENTILE` and `QUARTILE` in `super::statistics`;
 //! `AVERAGEIFS` in `super::criteria`; `INTERCEPT` and `CORREL` in
-//! `super::numeric`.
+//! `super::numeric`. Its "Math (P2)" adds the sixteen of math in
+//! `super::math`, which share `ROUND`'s code (`decimal_round`).
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -110,7 +111,7 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 81] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 97] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -192,6 +193,22 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 81] = [
     ("CORREL", Function::Correl, 2, 2),
     ("PERCENTILE", Function::Percentile, 2, 2),
     ("QUARTILE", Function::Quartile, 2, 2),
+    ("ROUNDUP", Function::RoundUp, 2, 2),
+    ("ROUNDDOWN", Function::RoundDown, 2, 2),
+    ("INT", Function::Int, 1, 1),
+    ("TRUNC", Function::Trunc, 1, 2),
+    ("CEILING", Function::Ceiling, 2, 2),
+    ("FLOOR", Function::Floor, 2, 2),
+    ("SQRT", Function::Sqrt, 1, 1),
+    ("POWER", Function::Power, 2, 2),
+    ("EXP", Function::Exp, 1, 1),
+    ("LN", Function::Ln, 1, 1),
+    ("LOG", Function::Log, 1, 2),
+    ("LOG10", Function::Log10, 1, 1),
+    ("SIGN", Function::Sign, 1, 1),
+    ("PI", Function::Pi, 0, 0),
+    ("MROUND", Function::MRound, 2, 2),
+    ("SUMSQ", Function::SumSq, 1, 255),
 ];
 
 /// A function the evaluator knows.
@@ -360,6 +377,38 @@ pub enum Function {
     Percentile,
     /// `QUARTILE`
     Quartile,
+    /// `ROUNDUP`
+    RoundUp,
+    /// `ROUNDDOWN`
+    RoundDown,
+    /// `INT`
+    Int,
+    /// `TRUNC`
+    Trunc,
+    /// `CEILING`
+    Ceiling,
+    /// `FLOOR`
+    Floor,
+    /// `SQRT`
+    Sqrt,
+    /// `POWER`
+    Power,
+    /// `EXP`
+    Exp,
+    /// `LN`
+    Ln,
+    /// `LOG`
+    Log,
+    /// `LOG10`
+    Log10,
+    /// `SIGN`
+    Sign,
+    /// `PI`
+    Pi,
+    /// `MROUND`
+    MRound,
+    /// `SUMSQ`
+    SumSq,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -496,6 +545,22 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Trim
         | Function::Value
         | Function::Text => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::RoundUp
+        | Function::RoundDown
+        | Function::Int
+        | Function::Trunc
+        | Function::Ceiling
+        | Function::Floor
+        | Function::Sqrt
+        | Function::Power
+        | Function::Exp
+        | Function::Ln
+        | Function::Log
+        | Function::Log10
+        | Function::Sign
+        | Function::Pi
+        | Function::MRound
+        | Function::SumSq => super::math::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Median | Function::Mode | Function::Percentile | Function::Quartile => {
             super::statistics::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
@@ -595,8 +660,26 @@ fn modulo(n: f64, d: f64) -> Value {
     }
 }
 
+/// How [`decimal_round`] treats the figures it drops.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// Half away from 0: `ROUND`.
+    HalfAway,
+    /// Away from 0 when any dropped figure is not 0: `ROUNDUP`.
+    Up,
+    /// The dropped figures dropped: `ROUNDDOWN` and `TRUNC`.
+    Down,
+}
+
 /// `ROUND(n, digits)`: 15 significant digits, then half away from 0.
 fn round(n: f64, digits: f64) -> Value {
+    decimal_round(n, digits, Mode::HalfAway)
+}
+
+/// `n` to `digits` places of its 15-digit decimal, by `mode`: the code
+/// `ROUND` uses, shared with `ROUNDUP`, `ROUNDDOWN` and `TRUNC`
+/// (`specs/0068` ruling D 2).
+pub(crate) fn decimal_round(n: f64, digits: f64, mode: Mode) -> Value {
     if n == 0.0 {
         return Value::Number(0.0);
     }
@@ -626,18 +709,26 @@ fn round(n: f64, digits: f64) -> Value {
         let decimal: f64 = printed.parse().unwrap_or(f64::INFINITY);
         return Value::number(decimal.copysign(n));
     }
-    if keep < 0 {
-        return Value::Number(0.0);
-    }
-    let keep = keep as usize;
-    let mut kept = figures[..keep].iter().fold(0u64, |m, f| m * 10 + f);
-    if figures[keep] >= 5 {
+    // The figures kept (none when keep is 0 or below) and those dropped.
+    let kept_count = keep.max(0) as usize;
+    let dropped = &figures[kept_count..];
+    let mut kept = figures[..kept_count].iter().fold(0u64, |m, f| m * 10 + f);
+    let carry = match mode {
+        // Half away: the first figure dropped decides, and only when it is
+        // the figure right after the place (keep 0 or more).
+        Mode::HalfAway => keep >= 0 && dropped[0] >= 5,
+        Mode::Up => dropped.iter().any(|&f| f != 0),
+        Mode::Down => false,
+    };
+    if carry {
         kept += 1;
     }
     if kept == 0 {
         return Value::Number(0.0);
     }
-    let scale = exponent + 1 - keep as i64;
+    // The place of the last figure kept: 10^(exponent + 1 - keep) is
+    // 10^(-digits).
+    let scale = exponent + 1 - keep;
     let magnitude: f64 = format!("{kept}e{scale}").parse().unwrap_or(f64::INFINITY);
     Value::number(magnitude.copysign(n))
 }

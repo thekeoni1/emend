@@ -129,6 +129,7 @@ pub mod dates;
 pub mod functions;
 mod information;
 mod lookup;
+mod math;
 pub mod names;
 mod numeric;
 mod statistics;
@@ -1415,7 +1416,7 @@ fn odd_whole(x: f64) -> bool {
 }
 
 /// `+ - * / ^` on two numbers.
-fn arithmetic(kind: Binary, l: f64, r: f64) -> Value {
+pub(crate) fn arithmetic(kind: Binary, l: f64, r: f64) -> Value {
     match kind {
         Binary::Add => Value::number(l + r),
         Binary::Subtract => Value::number(l - r),
