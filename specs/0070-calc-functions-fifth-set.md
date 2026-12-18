@@ -151,7 +151,7 @@ main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the carry; financial (8) | DONE 2026-12-18 (code 8a23e23, fixes 2e580f1 and 3dad53b, record 78d127b local; 136 functions, 20 classes; rulings A to E) |
-| P2 | database (5) | not started |
+| P2 | database (5) | DONE 2026-12-18 (code 14ab172, record 6c760de local; 141 functions, 21 classes; rulings F to H) |
 | P3 | the reference run, the size | not started |
 | Close | the close-out push, no tag | not started |
 
@@ -438,3 +438,97 @@ bf773ad1...).
     core's budget, and the counts over the 39 against the
     record's rows and against P1's logged output, the five's
     lines and the new class's taken out first.
+
+## Planning ruling G: P2's dry run and the word (2026-12-18)
+
+Given by message before the logged run, from a draft outside the
+tree, and written here after it. The check was handed the
+message's text as a file (sha256 67f1209f...).
+
+1. Read from primaries at 14ab172 (parent 955d3b0, 13 ahead of
+   origin e17b4d4, tree clean): database.rs whole, its tests
+   whole (each value worked by hand from the grid), the diff of
+   the other eight files, and the dry run's log (sha256
+   f9f3a94b..., 1944 lines, 111 as expected, 0 not, 0 FINDING,
+   0 home paths). 141 functions, 21 classes, 342 + 130 + 31
+   tests on both targets, nine PASS, budget 456344. The --whole
+   output (02ff07cf..., 2036 lines) less the five's 40 lines and
+   `computed_criterion`'s 6 is byte-equal to P1's logged output
+   (1990 lines); the six class lines are 0.
+2. The word: ONE logged run with the dry run's driver, changed
+   only in its name and what a logged run must change. No code
+   change. Then the independent check, then the record commit
+   under records/logs/m12p3-p2, each file's sha256 in its
+   message, the privacy scan over the record's files before the
+   commit. Local only. Then stop and report.
+3. Carried to P3's code commit, not changed now: the criteria
+   rows are read in order, so a row with no condition (or an
+   area past its rows in use) takes every record before a later
+   row is read, while a computed criterion or an unread date
+   text in an EARLIER row is refused. No order gives a wrong
+   value; a refusal there is the stricter answer. State this in
+   the module doc and add one test of both orders. Mark [C].
+   (The clause on an area past its rows in use is wrong; see
+   ruling H 1.)
+4. Notes (a), (b) and (c) of the stop report are accepted as
+   written: a database of one cell is read as an area; a
+   defined name in an array place names its sheet; a criteria
+   area past its sheet's rows in use takes every record.
+5. P3's tagged cases gain: the empty text as a condition, the
+   logical and number headers, `DCOUNT` with no field over a
+   whole column, and item 3's two orders.
+
+## Planning verification: P2 (2026-12-18)
+
+Read from primaries at 6c760de (parent 14ab172, 14 ahead of
+origin e17b4d4, tree clean, nothing pushed).
+
+- The record holds 8 files under records/logs/m12p3-p2; each
+  file's sha256, computed by planning, is in the commit's
+  message. run.log is byte-equal to the run directory's and
+  design-note.md to the note planning read.
+- The logged run: sha256 6a475671..., 1944 lines, 111 as
+  expected, 0 not, 0 FINDING, exit 0, ended 22:53:58Z, 0 home
+  paths.
+- The record's files hold no home or scratch path and are
+  ASCII; the one address in them is the trailer's. The commit
+  message is ASCII with no session line. The stash list is
+  empty.
+- The independent check answers YES (three notes), YES and
+  PARTLY. Its note (c) is right and is ruling H 1. Its notes (a)
+  and (b) rest on the design note, which it was not given: the
+  array places are the note's item 11, accepted in ruling F 7,
+  and the plan of 20 is the 19 database tests and the graph
+  test. Its question 3 points were fixed in the README before
+  the commit or rest on files the record holds.
+
+## Planning ruling H: ruling G 3 corrected, and P3's start (2026-12-18)
+
+1. Planning's slip, found by the independent check: ruling G 3
+   says an area past its rows in use takes every record "before
+   a later row is read". The code decides that case before any
+   row is read, so an earlier row's computed criterion or
+   unread date text is not refused there. Planning had read the
+   lines and worded the item wrongly.
+2. The rule, replacing G 3, a code change in P3's code commit:
+   a criteria row with no condition takes every record wherever
+   it stands. The rows in use are all read; a refusal met in a
+   row (a computed criterion, a date text not read, today not
+   given) is kept and raised only when no row is without a
+   condition. An area past its rows in use stays as it is. So
+   no order of rows changes the answer. Worked on the tests'
+   grid: a header that is no field over a condition and then an
+   empty row gives 6 by `DCOUNT` with no field in either order
+   (one order is refused at 14ab172), and the same header and
+   condition with no empty row stays refused. Mark [C]; one
+   test of both orders and of the area past its rows in use.
+3. P3's code commit also carries ruling E 5's tagged case (a
+   text given to `IRR`) and ruling G 5's.
+4. P3 starts with a design note, read by planning before any
+   code: the cases file's plan (six cases at least a function,
+   a tagged case for every named choice of rulings A, E 5, F
+   and G 5, `IRR` and `RATE` at 120 and 240 periods, a second
+   root), the several-row form for the cases tool (the P2
+   note's section 11), what an iterated value's last digits may
+   do under the comparison of 15 digits, and the size figures'
+   commands. No code before planning's word.
