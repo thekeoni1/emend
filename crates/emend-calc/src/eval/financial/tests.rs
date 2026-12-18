@@ -294,6 +294,24 @@ fn a_step_to_minus_1_or_below_goes_half_way_and_the_run_settles() {
 }
 
 #[test]
+fn a_run_that_settles_where_there_is_no_root_is_refused() {
+    // From a guess a hair above -1 the sum and its slope are both huge;
+    // one step smaller than 1e-7 stops the run at about -0.99999987,
+    // where the sum is about 4e21 beside terms of the same size. Before
+    // ruling C 3 that rate was the result.
+    assert_eq!(n("IRR(I1:I4,-0.9999999)"), NOT_SETTLED);
+    assert_eq!(n("IRR(C1:C3,-0.9999999)"), NOT_SETTLED);
+    // RATE from a guess a hair above -1: refused, the run settling at
+    // about -0.99999987 with no root there.
+    assert_eq!(n("RATE(3,-100,250,0,0,-0.9999999)"), NOT_SETTLED);
+    assert_eq!(n("RATE(48,-200,8000,0,0,-0.9999999)"), NOT_SETTLED);
+    // A root found is not refused: at it the value is near 1e-16 of the
+    // terms.
+    close("IRR(I1:I4)", -0.424_417_443_831_630_8, 1e-14);
+    assert_eq!(n("RATE(3,PMT(0.1,3,100),100)"), "0.1");
+}
+
+#[test]
 fn rate_recovers_pmts_rate_and_settles() {
     // 0.007701472488202043815969130; h cancels 8000 against 8000.
     close("RATE(48,-200,8000)", 0.007_701_472_488_202_044, 1e-15);

@@ -91,6 +91,14 @@
 //! of the step taken (ruling B 3). A polishing step that would reach -1 or
 //! below is not taken.
 //!
+//! A settled run gives its rate only where the function's value there is
+//! at most 1e-8 times the sum of the absolute values of its terms (for
+//! `IRR` each value times its discount; for `RATE` the three terms of the
+//! equation divided by the growth), and is refused otherwise (ruling C
+//! 3): near -1 a step can be small because the value and its slope are
+//! both huge, with no root there. Where every term is 0 the run is
+//! refused.
+//!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as
 //! [`Class::IterationNotSettled`] (ruling A 5): Excel's method is not
@@ -108,6 +116,9 @@ const STEPS: usize = 20;
 const SETTLED: f64 = 1e-7;
 /// The steps taken after settling, at most (ruling A 4).
 const MORE: usize = 3;
+/// The value at a settled rate, at most this times the sum of the
+/// absolute values of the terms, or the run is refused (ruling C 3).
+const ROOT: f64 = 1e-8;
 /// The guess when none is given `[D]`.
 const GUESS: f64 = 0.1;
 
@@ -352,14 +363,15 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     }
     let result = settle(guess, |r| {
         let log_growth = r.ln_1p();
-        let (mut f, mut slope) = (0.0, 0.0);
+        let (mut f, mut slope, mut size) = (0.0, 0.0, 0.0);
         for (i, v) in values.iter().enumerate() {
             let i = i as f64;
             let term = v * (-i * log_growth).exp();
             f += term;
             slope -= i * term;
+            size += term.abs();
         }
-        (f, slope / (1.0 + r))
+        (f, slope / (1.0 + r), size)
     });
     Ok(match result {
         Some(r) => Value::number(r),
@@ -386,18 +398,21 @@ fn rate(
         if r == 0.0 {
             let h = present + payment * n + future;
             let slope = payment * (t * n - n * (n + 1.0) / 2.0) - n * future;
-            return (h, slope);
+            let size = present.abs() + (payment * n).abs() + future.abs();
+            return (h, slope, size);
         }
         let shrink_less_one = shrink_less_one(r, n);
         let shrink = shrink_less_one + 1.0;
         let one_less_shrink = -shrink_less_one;
         let k = 1.0 + r * t;
-        let h = present + payment * k * one_less_shrink / r + future * shrink;
+        let paid = payment * k * one_less_shrink / r;
+        let h = present + paid + future * shrink;
         // d s / d r = -n s / (1 + r).
         let ds = -n * shrink / (1.0 + r);
         let slope = payment * (t * one_less_shrink / r + k * (-ds / r - one_less_shrink / (r * r)))
             + future * ds;
-        (h, slope)
+        let size = present.abs() + paid.abs() + (future * shrink).abs();
+        (h, slope, size)
     });
     match result {
         Some(r) => Ok(Value::number(r)),
@@ -408,8 +423,11 @@ fn rate(
 /// Newton's method from `guess` on a function giving its value and its
 /// derivative: the rate it settles at, or none for a run that does not
 /// settle or is cut (ruling A 5). A step that would reach -1 or below goes
-/// half way from the rate to -1 instead (ruling B 3).
-fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
+/// half way from the rate to -1 instead (ruling B 3). `f` gives the
+/// function's value, its derivative and the sum of the absolute values
+/// of its terms; a settled run gives its rate only where the value is at
+/// most `ROOT` times that sum (ruling C 3).
+fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64, f64)) -> Option<f64> {
     let mut r = guess;
     let mut last = None;
     for _ in 0..STEPS {
@@ -437,14 +455,21 @@ fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
             _ => break,
         }
     }
-    Some(r)
+    // A step can be small where the value and its slope are both huge,
+    // near -1, with no root there (ruling C 2). Where every term is 0
+    // there is nothing to measure the value against, and the run is
+    // refused too: for IRR, a first value of 0 with the later terms lost
+    // to underflow at a huge rate, not a root; for RATE, pv, pmt and fv
+    // all 0, which the slope of 0 has refused already.
+    let (value, _, size) = f(r);
+    (size > 0.0 && value.abs() <= ROOT * size).then_some(r)
 }
 
 /// One Newton step's change at `r`, or none where the derivative is 0 or
 /// a value is not finite. The caller decides what a step to -1 or below
 /// does.
-fn step(r: f64, f: &mut impl FnMut(f64) -> (f64, f64)) -> Option<f64> {
-    let (value, slope) = f(r);
+fn step(r: f64, f: &mut impl FnMut(f64) -> (f64, f64, f64)) -> Option<f64> {
+    let (value, slope, _) = f(r);
     if slope == 0.0 || !value.is_finite() || !slope.is_finite() {
         return None;
     }
