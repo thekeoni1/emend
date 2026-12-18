@@ -297,3 +297,39 @@ P1 is DONE. The commits stay local until the close-out.
    Excel differ.
 6. The driver's expected figures come from the latest record,
    each cited by its path in a comment.
+
+## Planning ruling D: P2's design note and the word to code (2026-12-18)
+
+Read: the doc commit be1e30b (both files at the brief's hashes),
+the carry commit ad0d005 (one test file, 11 lines added, no
+code) and the design note (sha256 ff560ff7..., 186 lines, no
+home path), whole.
+
+1. The carry is accepted. `CORREL`'s two cases were tested
+   already, so none is added.
+2. `ROUND`'s code becomes one function with a mode, as the note
+   has it. `ROUND`'s results and tests do not change; a changed
+   `ROUND` test is a stop.
+3. The sign table for `CEILING`, `FLOOR` and `MROUND` is
+   accepted as the note has it, the rows of Excel 2010 and
+   later for a negative number with a positive significance
+   among them.
+4. `INT` works on the double and `TRUNC` on the 15-digit
+   decimal, so the two differ on a number just below a whole
+   one. That is a named choice. A test states both results on
+   one such number, P3 holds the case for both functions, and
+   part 4's set holds it.
+5. The other choices of the note's section 3 stand as named
+   choices, each with a P3 case: the quotient's 15-digit decimal
+   in `CEILING`, `FLOOR` and `MROUND`; `MROUND` at a binary
+   half; `LOG`'s three ways to its result; `FLOOR(0,0)`;
+   `ROUNDUP` and `ROUNDDOWN` past the 15-digit decimal; a base
+   written empty in `LOG`.
+6. `POWER` calls the `^` operator's own code. The placement,
+   the unchanged graph and the survey's 128 new lines are as
+   the note has them.
+7. The word: code P2 as the note and this ruling have it. Then
+   ONE dry run of the phase driver (the tests on both targets,
+   the gate, the budget, the counts over the 39 against the
+   record), a stop report, and planning's reading before the
+   logged run. The driver names its one mode as it is.
