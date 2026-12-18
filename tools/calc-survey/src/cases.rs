@@ -26,6 +26,16 @@
 //!   written from column C of row r + [`SECOND_ROW`], and `@1` to `@9` in
 //!   the formula name those cells as `$1` to `$9` name row r's.
 //!
+//! One form specs/0070 ruling I 3 added, in neither file before it, so both
+//! read as before: the inputs may end with `^` and a block, rows separated
+//! by `;` and cells by `|`, at most [`BLOCK_ROWS`] rows of nine cells. The
+//! k-th case with a block, in file order, has its own columns, from
+//! [`BLOCK_FIRST`] + [`BLOCK_WIDTH`] (k - 1), row 1 down: no case's row
+//! inputs reach them, so a whole column of a block holds that block alone.
+//! In the formula, `#a:b.h` names the block's columns a to b, rows 1 to h;
+//! `#a.r` its cell at column a, row r; `#a:b` its whole columns a to b
+//! (a, b from 1 to 9). A quoted input text may not hold `^`, `;` or `|`.
+//!
 //! # `--cases-write <cases> <out.xlsx>`
 //!
 //! The workbook, built by emend's own calls ([`write()`]): one worksheet,
@@ -96,6 +106,16 @@ pub const CONTROL: &str = "control";
 /// How far below its case's row a second input row is written.
 pub const SECOND_ROW: u32 = 10_000;
 
+/// The most rows a block holds (specs/0070 ruling I 3).
+pub const BLOCK_ROWS: usize = 300;
+/// The first block's first column, AA.
+pub const BLOCK_FIRST: u32 = 27;
+/// The columns each block is given: nine and a gap.
+pub const BLOCK_WIDTH: u32 = 10;
+/// The most blocks a file holds, so that each fits in the sheet's 16384
+/// columns.
+pub const BLOCKS: u32 = 1600;
+
 /// The tag whose cases are computed with no date (specs/0069 ruling J 3).
 pub const NO_DATE_TAG: &str = "D11-now-no-date";
 
@@ -142,6 +162,10 @@ pub struct Case {
     pub inputs: Vec<Input>,
     /// The second row's inputs, from column C of row r + [`SECOND_ROW`].
     pub second: Vec<Input>,
+    /// The block's rows, from row 1 (specs/0070 ruling I 3).
+    pub block: Vec<Vec<Input>>,
+    /// The block's first column, or 0 for a case with no block.
+    pub block_col: u32,
     /// `-` or a named choice.
     pub tag: String,
 }
@@ -257,6 +281,20 @@ pub fn parse(text: &str) -> Result<File, String> {
         if formula.is_empty() || formula.starts_with('=') {
             return Err(format!("line {n}: a formula"));
         }
+        let (inputs, block) = match inputs.split_once('^') {
+            Some((head, block)) => {
+                let rows = block
+                    .split(';')
+                    .map(inputs_of)
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|e| format!("line {n}: {e}"))?;
+                if rows.len() > BLOCK_ROWS || rows.iter().any(|r| r.len() > 9) {
+                    return Err(format!("line {n}: a block past its bounds"));
+                }
+                (head, rows)
+            }
+            None => (inputs, Vec::new()),
+        };
         let (inputs, second) = if inputs == "-" {
             (Vec::new(), Vec::new())
         } else {
@@ -283,6 +321,20 @@ pub fn parse(text: &str) -> Result<File, String> {
                 return Err(format!("line {n}: @{k} names no input"));
             }
         }
+        // Each block marker reads and names the case's block.
+        let markers = block_markers(formula).map_err(|e| format!("line {n}: {e}"))?;
+        if !markers.is_empty() && block.is_empty() {
+            return Err(format!("line {n}: a block marker and no block"));
+        }
+        let block_col = if block.is_empty() {
+            0
+        } else {
+            let k = cases.iter().filter(|c: &&Case| c.block_col != 0).count() as u32;
+            if k >= BLOCKS {
+                return Err(format!("line {n}: more than {BLOCKS} blocks"));
+            }
+            BLOCK_FIRST + BLOCK_WIDTH * k
+        };
         let listed = tags
             .as_ref()
             .ok_or(format!("line {n}: a case before the tags"))?;
@@ -295,6 +347,8 @@ pub fn parse(text: &str) -> Result<File, String> {
             formula: formula.to_string(),
             inputs,
             second,
+            block,
+            block_col,
             tag: tag.to_string(),
         });
     }
@@ -325,11 +379,107 @@ fn input_col(k: u32) -> u32 {
 }
 
 /// The formula with `$1` to `$9` made the cells of row `row`, and `@1` to
-/// `@9` those of row `row` + [`SECOND_ROW`].
+/// `@9` those of row `row` + [`SECOND_ROW`]; the tests' form, with no
+/// block.
+#[cfg(test)]
 pub fn expand(formula: &str, row: u32) -> String {
+    expand_in(formula, row, 0)
+}
+
+/// One block marker: its first and last column, and its row (`#a.r`) or
+/// last row (`#a:b.h`), or none for whole columns (`#a:b`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Marker {
+    /// The first column, from 1.
+    pub first: u32,
+    /// The last column, or none for one cell.
+    pub last: Option<u32>,
+    /// The row of a cell, the last row of an area, or none.
+    pub rows: Option<u32>,
+}
+
+/// The marker that starts at `#`, read from `chars`, which stand after it.
+fn marker(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<Marker> {
+    let digit = |chars: &mut std::iter::Peekable<std::str::Chars<'_>>| {
+        let d = chars
+            .peek()
+            .and_then(|d| d.to_digit(10))
+            .filter(|d| *d >= 1)?;
+        chars.next();
+        Some(d)
+    };
+    let first = digit(chars)?;
+    let mut last = None;
+    if chars.peek() == Some(&':') {
+        chars.next();
+        last = Some(digit(chars).unwrap_or(0));
+    }
+    let mut rows = None;
+    if chars.peek() == Some(&'.') {
+        chars.next();
+        let mut r = String::new();
+        while let Some(d) = chars.peek().copied().filter(char::is_ascii_digit) {
+            r.push(d);
+            chars.next();
+        }
+        rows = Some(r.parse().unwrap_or(0));
+    }
+    Some(Marker { first, last, rows })
+}
+
+/// The block markers of a formula, `#` followed by a digit: each must be
+/// `#a.r`, `#a:b.h` or `#a:b`, with a <= b from 1 to 9 and a row from 1 to
+/// 1048576.
+///
+/// # Errors
+///
+/// A marker of another form.
+pub fn block_markers(formula: &str) -> Result<Vec<Marker>, String> {
+    let mut out = Vec::new();
+    let mut chars = formula.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '#' || !chars.peek().is_some_and(|d| matches!(d, '1'..='9')) {
+            continue;
+        }
+        let m = marker(&mut chars).ok_or("a block marker")?;
+        let ok = match (m.last, m.rows) {
+            (None, Some(r)) => (1..=1_048_576).contains(&r),
+            (Some(b), Some(h)) => (m.first..=9).contains(&b) && (1..=1_048_576).contains(&h),
+            (Some(b), None) => (m.first..=9).contains(&b),
+            (None, None) => false,
+        };
+        if !ok {
+            return Err(format!("a block marker that does not read: {formula}"));
+        }
+        out.push(m);
+    }
+    Ok(out)
+}
+
+/// The formula with `$1` to `$9` made the cells of row `row`, `@1` to `@9`
+/// those of row `row` + [`SECOND_ROW`], and each block marker the cells of
+/// the block whose first column is `block_col` (0: none, markers left as
+/// written).
+pub fn expand_in(formula: &str, row: u32, block_col: u32) -> String {
     let mut out = String::new();
     let mut chars = formula.chars().peekable();
     while let Some(c) = chars.next() {
+        if c == '#'
+            && block_col != 0
+            && chars.peek().is_some_and(|d| matches!(d, '1'..='9'))
+            && let Some(m) = marker(&mut chars)
+        {
+            let col = |k: u32| letters(block_col + k - 1);
+            match (m.last, m.rows) {
+                (None, Some(r)) => out.push_str(&format!("{}{r}", col(m.first))),
+                (Some(b), Some(h)) => {
+                    out.push_str(&format!("{}1:{}{h}", col(m.first), col(b)));
+                }
+                (Some(b), None) => out.push_str(&format!("{}:{}", col(m.first), col(b))),
+                (None, None) => {}
+            }
+            continue;
+        }
         if (c == '$' || c == '@')
             && let Some(d) = chars
                 .peek()
@@ -359,10 +509,22 @@ fn row_of(index: usize) -> u32 {
     u32::try_from(index + 1).unwrap_or(u32::MAX)
 }
 
+impl Case {
+    /// The formula as written into row `row`, its markers expanded.
+    pub fn expanded(&self, row: u32) -> String {
+        expand_in(&self.formula, row, self.block_col)
+    }
+}
+
 /// The cells of one row's inputs, from column C of row `r`.
 fn input_cells(rows: &mut String, inputs: &[Input], r: u32) {
+    cells_from(rows, inputs, r, input_col(1));
+}
+
+/// The cells of `inputs` in row `r`, from column `first`.
+fn cells_from(rows: &mut String, inputs: &[Input], r: u32, first: u32) {
     for (k, value) in inputs.iter().enumerate() {
-        let at = format!("{}{r}", letters(input_col(k as u32 + 1)));
+        let at = format!("{}{r}", letters(first + k as u32));
         match value {
             Input::Empty => {}
             Input::Number(n) => rows.push_str(&format!("<c r=\"{at}\"><v>{n}</v></c>")),
@@ -390,13 +552,21 @@ pub fn write(file: &File) -> Result<Vec<u8>, emend::Error> {
     let mut rows = String::new();
     // The second rows, after every case's row, in order.
     let mut seconds = String::new();
+    // The blocks' cells by row, in block order, so by column.
+    let mut blocks: BTreeMap<u32, String> = BTreeMap::new();
+    for case in file.cases.iter().filter(|c| c.block_col != 0) {
+        for (j, inputs) in case.block.iter().enumerate() {
+            let r = row_of(j);
+            cells_from(blocks.entry(r).or_default(), inputs, r, case.block_col);
+        }
+    }
     for (i, case) in file.cases.iter().enumerate() {
         let r = row_of(i);
         rows.push_str(&format!(
             "<row r=\"{r}\"><c r=\"A{r}\" t=\"inlineStr\"><is><t>{}</t></is></c>",
             xml(&case.id)
         ));
-        let f = xml(&expand(&case.formula, r));
+        let f = xml(&case.expanded(r));
         if case.function == CONTROL {
             rows.push_str(&format!(
                 "<c r=\"B{r}\"><f>{f}</f><v>{CONTROL_CACHED}</v></c>"
@@ -407,6 +577,9 @@ pub fn write(file: &File) -> Result<Vec<u8>, emend::Error> {
             ));
         }
         input_cells(&mut rows, &case.inputs, r);
+        if let Some(cells) = blocks.remove(&r) {
+            rows.push_str(&cells);
+        }
         rows.push_str("</row>");
         if !case.second.is_empty() {
             let r2 = r + SECOND_ROW;
@@ -414,6 +587,10 @@ pub fn write(file: &File) -> Result<Vec<u8>, emend::Error> {
             input_cells(&mut seconds, &case.second, r2);
             seconds.push_str("</row>");
         }
+    }
+    // A block's rows past the last case's.
+    for (r, cells) in blocks {
+        rows.push_str(&format!("<row r=\"{r}\">{cells}</row>"));
     }
     rows.push_str(&seconds);
     let sheet = format!(
@@ -474,7 +651,7 @@ pub fn plant(file: &File, copy: &[u8], id: &str) -> Result<Vec<u8>, String> {
     let mut package =
         Package::open(Cursor::new(copy.to_vec())).map_err(|_| "the copy does not read")?;
     let (part, _) = first_sheet(&mut package).map_err(|()| "the copy has no worksheet")?;
-    let formula = expand(&file.cases[index].formula, row);
+    let formula = file.cases[index].expanded(row);
     package.set_formula_with_value(&part, CellRef { row, col: 2 }, formula, new);
     let mut out = Vec::new();
     package
@@ -529,7 +706,7 @@ fn recalculated(
             Edit {
                 sheet: sheet.clone(),
                 cell: CellRef { row, col: 2 },
-                to: To::Formula(expand(&c.formula, row)),
+                to: To::Formula(c.expanded(row)),
             }
         })
         .collect();

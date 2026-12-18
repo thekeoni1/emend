@@ -1,0 +1,151 @@
+# specs/0070 P3: the reference cases (planning's rulings H and I).
+# Every text, name and number is fictional, written for this file. One case a
+# line, five fields separated by tabs: id, function, formula (no leading =;
+# $1 to $9 name the case's input cells, written in its own row from column C;
+# #a:b.h names columns a to b, rows 1 to h, of the case's block, #a.r one of
+# its cells and #a:b its whole columns), inputs (- for none; else separated
+# by |; then, after ^, the case's block: rows separated by ;, cells by |; a
+# number, TRUE or FALSE, a text in double quotes, an error, or nothing for an
+# empty cell), tag (- or a named choice; no tag names a cause in LibreOffice
+# before a run has shown it). ctl-1 and ctl-2 are the controls of
+# recalculation: they are written caching 999 and must come back 6. The
+# cases whose formula is ROUND(...,12) are the twins of ruling I 4. The
+# blocks of irr-8 to irr-13 hold -100 then 240 or 120 of 1 (ruling D 3).
+# The tags:
+# tags: A2-ipmt-type1 A2-nper-div0 A2-nper-negative A2-nper-zero A2-per-fraction A2-rate-below-1 A3-irr-error A3-npv-area-error A3-npv-none A3-npv-rate-1 A3-npv-text A5-not-settled A6-guess-below-1 A6-guess-empty A6-rate-nper A7-other-root B3-half-way C3-false-root D3-long-flow E5-irr-text F3-computed F4-bare-prefix F4-eq-exact F5-header-alone F6-dcount-error F7-fraction F7-header-kinds F7-logical-field F7-max-none F7-number-text F7-past-extent F7-written-value G5-empty-text G5-headers G5-whole-column H2-row-order
+ctl-1	control	$1*3	2	-
+ctl-2	control	SUM($1:$3)	1|2|3	-
+pv-1	PV	PV(0.05,10,-100)	-	-
+pv-2	PV	PV($1,$2,$3,$4,$5)	0.05|10|-100|500|1	-
+pv-3	PV	PV(0,10,-100,50)	-	-
+pv-4	PV	PV($1,$2,$3)	"0.05"|10|-100	-
+pv-5	PV	PV($1,3,-100)	TRUE	-
+pv-6	PV	PV($1,$2,$3)	0.05|#DIV/0!|#N/A	-
+pv-7	PV	PV(-2,3,-100)	-	A2-rate-below-1
+pv-8	PV	PV(0.05,0,-100,50)	-	A2-nper-zero
+fv-1	FV	FV(0.005,120,-200)	-	-
+fv-2	FV	FV(0.05,10,-100,-500,1)	-	-
+fv-3	FV	FV(0,10,-100,-50)	-	-
+fv-4	FV	FV($1,$2,$3,$4)	0.05|10||-1000	-
+fv-5	FV	FV($1,10,-100)	"abc"	-
+fv-6	FV	FV(-1,5,-100)	-	A2-rate-below-1
+fv-7	FV	FV(0.05,-2,-100)	-	A2-nper-zero
+fv-8	FV	FV(0.05,2.5,-100,-1000)	-	A2-nper-zero
+npv-1	NPV	NPV(0.1,-1000,300,400,500)	-	-
+npv-2	NPV	NPV(0.1,$1:$4)	-1000|300|400|500	-
+npv-3	NPV	NPV(0.1,$1:$5)	100|"x"|TRUE||200	-
+npv-4	NPV	NPV(0.1,$1:$3)	100|#N/A|200	A3-npv-area-error
+npv-5	NPV	NPV(0.1,100,"abc")	-	A3-npv-text
+npv-6	NPV	NPV(-1,100,200)	-	A3-npv-rate-1
+npv-7	NPV	NPV(0.1,$1:$2)	"a"|"b"	A3-npv-none
+npv-8	NPV	NPV(0.1,TRUE,"200")	-	-
+npv-9	NPV	NPV(0,100,200)	-	-
+npv-10	NPV	NPV($1,1)	#N/A	-
+npv-11	NPV	ROUND(NPV(IRR($1:$4),$2:$4)+$1,9)	-1000|300|400|500	-
+irr-1	IRR	IRR($1:$4)	-1000|300|400|500	-
+irr-2	IRR	ROUND(IRR($1:$4),12)	-1000|300|400|500	-
+irr-3	IRR	IRR($1:$3,0.05)	-100|230|-132	A7-other-root
+irr-4	IRR	ROUND(IRR($1:$3,0.05),12)	-100|230|-132	-
+irr-5	IRR	IRR($1:$3,0.15)	-100|230|-132	A7-other-root
+irr-6	IRR	IRR($1:$3,0.3)	-100|230|-132	A7-other-root
+irr-7	IRR	ROUND(IRR($1:$3,0.3),12)	-100|230|-132	-
+irr-8	IRR	IRR(#1:1.241)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	D3-long-flow
+irr-9	IRR	IRR(#1:1.241,0.01)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	D3-long-flow
+irr-10	IRR	ROUND(IRR(#1:1.241,0.01),12)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	-
+irr-11	IRR	IRR(#1:1.121)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	D3-long-flow
+irr-12	IRR	IRR(#1:1.121,0.01)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	D3-long-flow
+irr-13	IRR	ROUND(IRR(#1:1.121,0.01),12)	-^-100;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1;1	-
+irr-14	IRR	IRR($1:$3)	-100|#N/A|60	A3-irr-error
+irr-15	IRR	IRR($1:$3)	-100|300|-300	A5-not-settled
+irr-16	IRR	IRR($1:$3,-1)	-100|60|60	A6-guess-below-1
+irr-17	IRR	IRR("x")	-	E5-irr-text
+rate-1	RATE	RATE(48,-200,8000,0,1)	-	-
+rate-2	RATE	ROUND(RATE(48,-200,8000,0,1),12)	-	-
+rate-3	RATE	RATE(48,-200,8000,0,0,0.5)	-	B3-half-way
+rate-4	RATE	ROUND(RATE(48,-200,8000,0,0,0.5),12)	-	-
+rate-5	RATE	RATE(2,230,-100,-362,0,0.05)	-	A7-other-root
+rate-6	RATE	ROUND(RATE(2,230,-100,-362,0,0.05),12)	-	-
+rate-7	RATE	RATE(2,230,-100,-362,0,0.3)	-	A7-other-root
+rate-8	RATE	RATE(240,1,-100)	-	D3-long-flow
+rate-9	RATE	RATE(240,1,-100,0,0,0.01)	-	D3-long-flow
+rate-10	RATE	ROUND(RATE(240,1,-100,0,0,0.01),12)	-	-
+rate-11	RATE	RATE(120,1,-100)	-	D3-long-flow
+rate-12	RATE	RATE(120,1,-100,0,0,0.01)	-	D3-long-flow
+rate-13	RATE	ROUND(RATE(120,1,-100,0,0,0.01),12)	-	-
+rate-14	RATE	RATE(3,100,100)	-	A5-not-settled
+rate-15	RATE	RATE(48,-200,8000,0,0,)	-	A6-guess-empty
+rate-16	RATE	RATE(0,-200,8000)	-	A6-rate-nper
+rate-17	RATE	RATE(48,-200,8000,0,0,-0.9999999)	-	C3-false-root
+nper-1	NPER	NPER(0.01,-100,1000)	-	-
+nper-2	NPER	NPER(0.01,-100,1000,-200,1)	-	-
+nper-3	NPER	NPER(0,-100,1000)	-	-
+nper-4	NPER	NPER(0,0,100)	-	A2-nper-div0
+nper-5	NPER	NPER(0.1,-10,1000)	-	-
+nper-6	NPER	NPER(0.05,100,1000)	-	A2-nper-negative
+nper-7	NPER	NPER(-1.5,-100,1000)	-	A2-rate-below-1
+nper-8	NPER	NPER($1,$2,$3)	0.01|"x"|1000	-
+nper-9	NPER	NPER(0.01,-100,1000,0,$1)	TRUE	-
+ipmt-1	IPMT	IPMT(0.01,1,36,8000)	-	-
+ipmt-2	IPMT	IPMT(0.1,3,3,8000)	-	-
+ipmt-3	IPMT	IPMT(0.1,0,3,8000)	-	-
+ipmt-4	IPMT	IPMT(0,1,3,8000)	-	-
+ipmt-5	IPMT	IPMT(0.1,1,3,8000,0,1)	-	A2-ipmt-type1
+ipmt-6	IPMT	IPMT(0.1,2,3,8000,0,1)	-	A2-ipmt-type1
+ipmt-7	IPMT	IPMT(0.1,1.5,3,8000)	-	A2-per-fraction
+ipmt-8	IPMT	IPMT(-1,1,3,8000)	-	A2-rate-below-1
+ppmt-1	PPMT	PPMT(0.01,1,24,2000)	-	-
+ppmt-2	PPMT	PPMT(0.1,2,2,2000,0,1)	-	-
+ppmt-3	PPMT	PPMT(0,1,4,1000)	-	-
+ppmt-4	PPMT	PPMT(0.1,5,4,1000)	-	-
+ppmt-5	PPMT	ROUND(PPMT(0.1,2,3,8000)+IPMT(0.1,2,3,8000)-PMT(0.1,3,8000),9)	-	-
+ppmt-6	PPMT	PPMT(0.1,2.5,3,8000)	-	A2-per-fraction
+ppmt-7	PPMT	PPMT(-2,1,3,8000)	-	A2-rate-below-1
+ppmt-8	PPMT	PPMT($1,$2,$3,$4)	"0.1"|1|3|	-
+dsum-1	DSUM	DSUM(#1:5.7,"Qty",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-2	DSUM	DSUM(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-3	DSUM	DSUM(#1:5.7,5,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-4	DSUM	DSUM(#1:5.7,"qTY",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"KIND";"Apple"|"Fruit"|10|1.5|45000||"fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-5	DSUM	DSUM(#1:5.7,"Qty",#7:8.3)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind"|"Qty";"Apple"|"Fruit"|10|1.5|45000||"Fruit"|">15";"Apricot"|"Fruit"|20|2.5|45010||"Veg"|"<45";"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-6	DSUM	DSUM(#1:5.7,0,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-7	DSUM	DSUM(#1:5.7,"nope",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dsum-8	DSUM	DSUM(#1:5.7,3.9,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-fraction
+dsum-9	DSUM	DSUM(#1:5.7,TRUE,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-logical-field
+dsum-10	DSUM	DSUM(#1:5.7,,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-logical-field
+dsum-11	DSUM	DSUM(5,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-written-value
+dsum-12	DSUM	DSUM(#1:5.7,"Price",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Veg";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+daverage-1	DAVERAGE	DAVERAGE(#1:5.7,"Qty",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+daverage-2	DAVERAGE	DAVERAGE(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Nothing";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+daverage-3	DAVERAGE	DAVERAGE(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Name";"Apple"|"Fruit"|10|1.5|45000||">B";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+daverage-4	DAVERAGE	DAVERAGE(#1:5.7,3,#7:8.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Qty"|"Qty";"Apple"|"Fruit"|10|1.5|45000||">=30"|"<=50";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+daverage-5	DAVERAGE	DAVERAGE(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Name";"Apple"|"Fruit"|10|1.5|45000||"Ap";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F4-bare-prefix
+daverage-6	DAVERAGE	DAVERAGE(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Name";"Apple"|"Fruit"|10|1.5|45000||"=Ap";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F4-eq-exact
+daverage-7	DAVERAGE	DAVERAGE(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Name";"Apple"|"Fruit"|10|1.5|45000||"=apple";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F4-eq-exact
+daverage-8	DAVERAGE	DAVERAGE(#1:5.7,3,#7:8.1)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind"|"Qty";"Apple"|"Fruit"|10|1.5|45000;"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F5-header-alone
+dcount-1	DCOUNT	DCOUNT(#1:5.7,,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dcount-2	DCOUNT	DCOUNT(#1:5.7,#9.1,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dcount-3	DCOUNT	DCOUNT(#1:5.7,"Price",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000;"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F6-dcount-error
+dcount-4	DCOUNT	DCOUNT(#1:5.7,3,#7.1)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000;"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F5-header-alone
+dcount-5	DCOUNT	DCOUNT(#1:5.7,,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Nope";"Apple"|"Fruit"|10|1.5|45000||">1";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F3-computed
+dcount-6	DCOUNT	DCOUNT(#1:5.7,,#7:8.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"|||"Kind";"Apple"|"Fruit"|10|1.5|45000||">1"|"Veg";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F3-computed
+dcount-7	DCOUNT	DCOUNT(#1:5.7,,#7:8.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Nope"|"Kind";"Apple"|"Fruit"|10|1.5|45000|||"Veg";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F3-computed
+dcount-8	DCOUNT	DCOUNT(#1:5.7,,#7:8.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind"|"Qty";"Apple"|"Fruit"|10|1.5|45000||""|">35";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	G5-empty-text
+dcount-9	DCOUNT	DCOUNT(#1:5,,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"<>Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	G5-whole-column
+dcount-10	DCOUNT	DCOUNT(#1:5.1000,,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"<>Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-past-extent
+dcount-11	DCOUNT	DCOUNT(#1:5.7,,#7:7.3)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Nope";"Apple"|"Fruit"|10|1.5|45000||">1";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	H2-row-order
+dcount-12	DCOUNT	DCOUNT(#1:5.7,,#7:7.3)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Nope";"Apple"|"Fruit"|10|1.5|45000;"Apricot"|"Fruit"|20|2.5|45010||">1";"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	H2-row-order
+dcount-13	DCOUNT	DCOUNT(#1:5.7,,#7:7.1000)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Nope";"Apple"|"Fruit"|10|1.5|45000||">1";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	H2-row-order
+dcount-14	DCOUNT	DCOUNT(#1:5.7,,#7:7.3)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Date";"Apple"|"Fruit"|10|1.5|45000||"1/2/2020";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	H2-row-order
+dmax-1	DMAX	DMAX(#1:5.7,"Qty",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dmax-2	DMAX	DMAX(#1:5.7,"Date",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Date";"Apple"|"Fruit"|10|1.5|45000||">=2023-04-01";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dmax-3	DMAX	DMAX(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Nothing";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-max-none
+dmax-4	DMAX	DMAX(#1:6.3,"true",#8:8.2)	-^3|TRUE||#N/A|"Q"|"q"||"Q";1|2|3|4|5|6;10|20|30|40|50|60	F7-header-kinds
+dmax-5	DMAX	DMAX(#1:6.3,"q",#8:8.2)	-^3|TRUE||#N/A|"Q"|"q"||"Q";1|2|3|4|5|6;10|20|30|40|50|60	F7-header-kinds
+dmax-6	DMAX	DMAX(#1:6.3,"3",#8:8.2)	-^3|TRUE||#N/A|"Q"|"q"||"Q";1|2|3|4|5|6;10|20|30|40|50|60	F7-number-text
+dmax-7	DMAX	DMAX(#1:5.7,3,"Fruit")	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-written-value
+dmin-1	DMIN	DMIN(#1:5.7,"Qty",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dmin-2	DMIN	DMIN(#1:5.7,"Price",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000;"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dmin-3	DMIN	DMIN(#1:5.7,"Price",#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Name";"Apple"|"Fruit"|10|1.5|45000||"<>Cabbage";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+dmin-4	DMIN	DMIN(#1:6.3,"2",#8:8.2)	-^3|TRUE||#N/A|"Q"|"q"||"Q";1|2|3|4|5|6;10|20|30|40|50|60	F7-number-text
+dmin-5	DMIN	DMIN(#1:6.3,"q",#8:9.2)	-^3|TRUE||#N/A|"Q"|"q"||TRUE|3;1|2|3|4|5|6||">1"|">5";10|20|30|40|50|60	G5-headers
+dmin-6	DMIN	DMIN(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Nothing";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-max-none
+dmin-7	DMIN	DMIN(#1:5.7,-1,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-

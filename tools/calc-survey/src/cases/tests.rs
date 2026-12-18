@@ -473,3 +473,164 @@ fn a_tagged_case_that_agrees_is_counted_by_its_tag() {
     assert!(text.contains("tagged_agree\tt\t1\n"), "{text}");
     assert!(text.contains("tagged_agree\tLO-x\t1\n"), "{text}");
 }
+
+#[test]
+fn the_file_of_specs_0069_reads_as_before() {
+    // specs/0070 ruling I 3 b. The digest was taken at bf48dee, before the
+    // block: of the generated workbook's bytes, which hold every case's
+    // id, expanded formula and inputs. The driver also compares the
+    // workbook's sha256 with the one specs/0069 P4's logged run printed.
+    let file = parse(FILE_0069).expect("reads");
+    assert_eq!(file.cases.len(), 281);
+    for c in &file.cases {
+        assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
+    }
+    assert_eq!(fnv(&write(&file).expect("written")), 0x3435_a25e_f16f_65c1);
+    let file = parse(FILE).expect("reads");
+    for c in &file.cases {
+        assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
+    }
+}
+
+#[test]
+fn a_block_is_written_in_its_own_columns_and_named_by_its_markers() {
+    // specs/0070 ruling I 3.
+    let head = "# tags: t\n";
+    let text = format!(
+        "{head}a-1\tF\tSUM(#1:2.2)+#2.1\t-^1|2;3|4\t-\n\
+         a-2\tF\tF($1)\t5\t-\n\
+         a-3\tF\tCOUNT(#1:1)+#1:1.4\t7^8;9;10;11\t-\n"
+    );
+    let file = parse(&text).expect("reads");
+    assert_eq!(
+        (
+            file.cases[0].block_col,
+            file.cases[1].block_col,
+            file.cases[2].block_col
+        ),
+        (BLOCK_FIRST, 0, BLOCK_FIRST + BLOCK_WIDTH)
+    );
+    assert_eq!(file.cases[2].inputs.len(), 1);
+    assert_eq!(file.cases[0].expanded(1), "SUM(AA1:AB2)+AB1");
+    assert_eq!(file.cases[2].expanded(3), "COUNT(AK:AK)+AK1:AK4");
+    for bad in [
+        "a\tF\tF(#1:2.2)\t1\t-\n",
+        "a\tF\tF(#1)\t-^1\t-\n",
+        "a\tF\tF(#2:1.3)\t-^1\t-\n",
+        "a\tF\tF(#1.0)\t-^1\t-\n",
+        "a\tF\tF(#1:2.2)\t-^1|2|3|4|5|6|7|8|9|10\t-\n",
+    ] {
+        assert!(parse(&format!("{head}{bad}")).is_err(), "{bad:?}");
+    }
+    let tall = format!("{head}a\tF\tF(#1:1.2)\t-^{}\t-\n", ["1"; 301].join(";"));
+    assert!(parse(&tall).is_err());
+    // The blocks' cells, beside the cases' rows and past the last.
+    let generated = write(&file).expect("written");
+    let mut package = Package::open(Cursor::new(generated)).expect("opens");
+    let part = package.workbook().expect("workbook").sheets[0].part.clone();
+    let wanted = [(1, 27), (2, 28), (1, 37), (4, 37), (3, 3)]
+        .into_iter()
+        .collect();
+    let got = harness::values_at(&mut package, &part, &wanted).expect("reads");
+    assert_eq!(got[&(1, 27)], Ok(Value::Number(1.0)));
+    assert_eq!(got[&(2, 28)], Ok(Value::Number(4.0)));
+    assert_eq!(got[&(1, 37)], Ok(Value::Number(8.0)));
+    assert_eq!(got[&(4, 37)], Ok(Value::Number(11.0)));
+    assert_eq!(got[&(3, 3)], Ok(Value::Number(7.0)));
+}
+
+/// The 13 functions of specs/0070.
+const THIRTEEN: [&str; 13] = [
+    "PV", "FV", "NPV", "IRR", "RATE", "NPER", "IPMT", "PPMT", "DAVERAGE", "DSUM", "DCOUNT", "DMAX",
+    "DMIN",
+];
+
+/// The committed case file of specs/0070.
+const FILE_0070: &str = include_str!("../../cases/0070.txt");
+
+/// The cases that mean an area past the sheet's rows in use (ruling I 3 a).
+const PAST_ROWS_IN_USE: [&str; 2] = ["dcount-10", "dcount-13"];
+
+/// Whether a block marker, `#` and a digit, stands inside a text literal.
+fn block_marker_in_literal(formula: &str) -> bool {
+    let mut quoted = false;
+    let mut chars = formula.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if quoted && c == '#' && chars.peek().is_some_and(char::is_ascii_digit) {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
+    // specs/0070 rulings H 4 and I 2 to I 4.
+    let file = parse(FILE_0070).expect("the case file reads");
+    assert_eq!(file.cases.len(), 136);
+    let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &file.cases {
+        *by_function.entry(c.function.as_str()).or_default() += 1;
+    }
+    for f in THIRTEEN {
+        assert!(by_function.get(f).copied().unwrap_or(0) >= 6, "{f}");
+    }
+    for f in by_function.keys() {
+        assert!(THIRTEEN.contains(f) || *f == CONTROL, "{f}");
+    }
+    assert_eq!(by_function.get(CONTROL), Some(&2));
+    for t in &file.tags {
+        assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
+        // No tag names a cause in LibreOffice before a run has shown it.
+        assert!(!t.starts_with(CAUSE_PREFIX), "{t}");
+    }
+    for c in &file.cases {
+        if c.function != CONTROL {
+            assert!(c.formula.contains(&format!("{}(", c.function)), "{}", c.id);
+        }
+        assert!(!marker_in_literal(&c.formula), "{}", c.id);
+        assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
+    }
+    // The ten ROUND twins of ruling I 4, five IRR and five RATE, untagged.
+    let twins: Vec<&Case> = file
+        .cases
+        .iter()
+        .filter(|c| c.formula.starts_with("ROUND(") && c.formula.ends_with(",12)"))
+        .collect();
+    assert_eq!(twins.len(), 10);
+    for f in ["IRR", "RATE"] {
+        assert_eq!(twins.iter().filter(|c| c.function == f).count(), 5, "{f}");
+    }
+    assert!(twins.iter().all(|c| c.tag == "-"));
+    // Ruling I 3 a: a case that means an area past the sheet's rows in use
+    // names rows past the greatest row any case's row, second row or block
+    // writes.
+    let greatest = file
+        .cases
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let r = row_of(i);
+            let second = if c.second.is_empty() {
+                0
+            } else {
+                r + SECOND_ROW
+            };
+            r.max(second).max(c.block.len() as u32)
+        })
+        .max()
+        .unwrap_or(0);
+    for id in PAST_ROWS_IN_USE {
+        let c = file.cases.iter().find(|c| c.id == id).expect(id);
+        let markers = block_markers(&c.formula).expect("reads");
+        assert!(
+            markers
+                .iter()
+                .any(|m| m.last.is_some() && m.rows.is_some_and(|h| h > greatest)),
+            "{id}: no area past row {greatest}"
+        );
+    }
+    assert!(FILE_0070.is_ascii());
+}
