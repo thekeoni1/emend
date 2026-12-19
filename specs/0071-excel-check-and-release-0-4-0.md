@@ -433,3 +433,39 @@ drafted while the Excel run is awaited.
 7. Then stop and report the note's sha256 and line count. P4
    itself starts only after P3, by a later ruling; planning
    reads the note before then and P3's results may change it.
+
+## Planning ruling E: P4's note read (2026-12-19)
+
+Read whole at 7f0ab24 (parent 72d8797, 8 ahead of origin
+6f23cdd, tree clean): the doc commit holds the spec alone with
+planning's hash; the note is 511 lines, sha256 2aeb8a9e..., with
+no home or scratch path. Planning's counts over it: 141 rows in
+ten groups, 52 marked 0.3.0 (24 by the corpus) and 89 marked
+0.4.0. The four sizes it gives are the ones the measurements page
+and the record of `specs/0070` P3 print.
+
+1. Ruling D 3 (a) and the section on P4 say "the two new"
+   classes. That is wrong: 0.3.0 had 17 classes and the code has
+   21, so four are new, as the note states them. The note's
+   reading stands.
+2. The note's text for the formulas every edit feeds is
+   accepted. `NOW` and `INDIRECT` are in the code's list beside
+   `OFFSET` and `TODAY`, and tests of the recalculation assert
+   both. The page cites for it the record of `specs/0069` P4,
+   whose gate ran those tests.
+3. The comparison script's sentence changes in P4, before the
+   rerun: 141 functions, 52 of them the ones the test corpus
+   uses. The crate manifest's description changes to 141.
+4. The survey's function `calls` reads the crate's list, which
+   holds 141. Its comment and the three test comments that say
+   "the 52" for that list are stale; P4 changes those four
+   comments to name the crate's list. The survey's other uses
+   of 52 name the corpus's set and stay.
+5. The install lines that read 0.3 change to 0.4 in P4, in
+   every file the note lists.
+6. The parameter keeps its name `today` on the page. The
+   present "Unreleased" section of the changelog moves under
+   0.4.0. The grouping of the tables is accepted.
+7. No independent check for the draft. P4's own run has one.
+8. Nothing more now. The note waits for P3; its OPEN marks are
+   filled from the Excel record and the release's run.
