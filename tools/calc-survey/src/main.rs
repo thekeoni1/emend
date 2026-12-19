@@ -129,6 +129,14 @@
 //! size (P3)"; [`cases`]): the reference cases' workbook, a copy with one
 //! case's value changed, and the comparison of emend-calc's values with a
 //! LibreOffice copy's. No corpus is read.
+//!
+//! With `--cases-manifest <case file> <workbook name>`, `--cases-excel
+//! <case file> <generated.xlsx> <workbook name> <results file>` and
+//! `--cases-results <case file> <generated.xlsx> <workbook name> [<id>]`
+//! (`specs/0071`, "The tool and the set (P1)", ruling A 2): the manifest
+//! lines the Excel opener reads, the comparison of emend-calc's values
+//! with Excel's results, and, for the dry run alone, results made from
+//! emend-calc's own values with one case's value changed.
 
 #[path = "../../ref-survey/src/functions.rs"]
 #[allow(dead_code)]
@@ -151,7 +159,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory> | --cases-write <case file> <out.xlsx> | --cases-plant <case file> <copy.xlsx> <id> <out.xlsx> | --cases-compare <case file> <generated.xlsx> <copy.xlsx>";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory> | --cases-write <case file> <out.xlsx> | --cases-plant <case file> <copy.xlsx> <id> <out.xlsx> | --cases-compare <case file> <generated.xlsx> <copy.xlsx> | --cases-manifest <case file> <workbook name> | --cases-excel <case file> <generated.xlsx> <workbook name> <results file> | --cases-results <case file> <generated.xlsx> <workbook name> [<id>]";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -1362,6 +1370,55 @@ fn cases_mode(args: &[std::ffi::OsString], out: &mut impl Write) -> Option<ExitC
                     Err(e) => fail(1, &e),
                 },
                 (Err(e), _, _) => fail(2, &e),
+                _ => fail(2, "a workbook does not read"),
+            }
+        }
+        // specs/0071 ruling A 2: the manifest, Excel's comparison and the
+        // dry run's results.
+        [flag, file, name] if flag == "--cases-manifest" => match read_file(file) {
+            Err(e) => fail(2, &e),
+            Ok(f) => {
+                for l in cases::manifest(&f, &name.to_string_lossy()) {
+                    let _ = writeln!(out, "{l}");
+                }
+                ExitCode::SUCCESS
+            }
+        },
+        [flag, file, generated, name, results] if flag == "--cases-excel" => {
+            match (
+                read_file(file),
+                fs::read(generated),
+                fs::read_to_string(results),
+            ) {
+                (Ok(f), Ok(g), Ok(r)) => {
+                    match cases::compare_excel(&f, &g, &name.to_string_lossy(), &r, out) {
+                        Ok(true) => ExitCode::SUCCESS,
+                        Ok(false) => ExitCode::from(1),
+                        Err(e) => fail(1, &e),
+                    }
+                }
+                (Err(e), _, _) => fail(2, &e),
+                (_, Err(_), _) => fail(2, "a workbook does not read"),
+                _ => fail(2, "the results file does not read"),
+            }
+        }
+        [flag, file, generated, name, rest @ ..]
+            if flag == "--cases-results" && rest.len() <= 1 =>
+        {
+            match (read_file(file), fs::read(generated)) {
+                (Ok(f), Ok(g)) => {
+                    let id = rest.first().map(|i| i.to_string_lossy().into_owned());
+                    match cases::results(&f, &g, &name.to_string_lossy(), id.as_deref()) {
+                        Ok(lines) => {
+                            for l in lines {
+                                let _ = writeln!(out, "{l}");
+                            }
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => fail(1, &e),
+                    }
+                }
+                (Err(e), _) => fail(2, &e),
                 _ => fail(2, "a workbook does not read"),
             }
         }

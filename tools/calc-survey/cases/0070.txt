@@ -60,6 +60,7 @@ irr-14	IRR	IRR($1:$3)	-100|#N/A|60	A3-irr-error
 irr-15	IRR	IRR($1:$3)	-100|300|-300	A5-not-settled
 irr-16	IRR	IRR($1:$3,-1)	-100|60|60	A6-guess-below-1
 irr-17	IRR	IRR("x")	-	E5-irr-text
+irr-18	IRR	IRR(TRUE)	-	E5-irr-text
 rate-1	RATE	RATE(48,-200,8000,0,1)	-	LO-precision
 rate-2	RATE	ROUND(RATE(48,-200,8000,0,1),12)	-	-
 rate-3	RATE	RATE(48,-200,8000,0,0,0.5)	-	B3-half-way

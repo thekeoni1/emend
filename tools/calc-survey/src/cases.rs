@@ -60,7 +60,8 @@
 //! [`NOW`] (specs/0069 ruling J 3); the value it writes, or the class it
 //! keeps the cell for. A case tagged [`NO_DATE_TAG`] takes its value from a
 //! second recalculation given no date. LibreOffice's side: the copy's
-//! cached value at the same cell. They are compared by
+//! cached value at column B of the row whose A holds the case's id. They
+//! are compared by
 //! `harness::agreement_lo`, the rule of `docs/measurements.md`
 //! ("Calculation") with LibreOffice's two-step rounding (specs/0065 ruling
 //! W 4). It prints:
@@ -78,6 +79,29 @@
 //! - `differ` lines: id, function, tag, emend-calc's value and the copy's;
 //! - `refused` lines: id, function, tag, the class and the copy's value.
 //!
+//! Both sides are keyed by case id (specs/0068 ruling J 2): LibreOffice's
+//! by column A of the copy's rows, emend-calc's through the row each case
+//! was written to. Beside those lines: `stale` (a copy cell still
+//! `stale`, counted apart from agree, differ and refused), `not_read`,
+//! `mismatched` (an id at two rows, or a row holding another case's id)
+//! and `not_reported` (a case emend-calc neither writes nor keeps, apart
+//! from a refusal), each with its summary count.
+//!
+//! # The Excel check (specs/0071, "The tool and the set (P1)")
+//!
+//! - `--cases-manifest <cases> <name>`: the lines `case`, `file`, `row`
+//!   the opener's mode `cases12` reads ([`manifest`]).
+//! - `--cases-excel <cases> <generated.xlsx> <name> <results>`: the
+//!   comparison with the opener's `results-cases12.txt`, its lines for the
+//!   workbook `name` keyed by case, the row and the id read at A checked
+//!   ([`compare_excel`]). The rule is `harness::agreement`, without
+//!   LibreOffice's two-step rounding (ruling A 2); a difference that rule
+//!   would pass is listed `two_step`, as are `implicit` (Formula2 holds an
+//!   `@` the formula does not) and `array`, gating nothing.
+//! - `--cases-results <cases> <generated.xlsx> <name> [<id>]`: results
+//!   lines made from emend-calc's own values, one case changed, for the
+//!   dry run alone ([`results`]).
+//!
 //! Every value printed is a case's, and fictional. No corpus is read.
 
 use std::collections::{BTreeMap, HashSet};
@@ -87,7 +111,7 @@ use emend::cache::Cached as Written;
 use emend::cells::CellRef;
 use emend::package::Package;
 use emend_calc::recalc::{self, Edit, To};
-use emend_calc::value::Value;
+use emend_calc::value::{ErrorValue, Value};
 
 use crate::compare::Cached;
 use crate::harness;
@@ -459,11 +483,20 @@ pub fn block_markers(formula: &str) -> Result<Vec<Marker>, String> {
 /// The formula with `$1` to `$9` made the cells of row `row`, `@1` to `@9`
 /// those of row `row` + [`SECOND_ROW`], and each block marker the cells of
 /// the block whose first column is `block_col` (0: none, markers left as
-/// written).
+/// written). Inside a text literal nothing is expanded (specs/0068 ruling
+/// J 2); a doubled `""` there flips the flag twice, so it stays inside.
 pub fn expand_in(formula: &str, row: u32, block_col: u32) -> String {
     let mut out = String::new();
     let mut chars = formula.chars().peekable();
+    let mut quoted = false;
     while let Some(c) = chars.next() {
+        if c == '"' {
+            quoted = !quoted;
+        }
+        if quoted || c == '"' {
+            out.push(c);
+            continue;
+        }
         if c == '#'
             && block_col != 0
             && chars.peek().is_some_and(|d| matches!(d, '1'..='9'))
@@ -722,6 +755,293 @@ fn recalculated(
     Ok(out)
 }
 
+/// emend-calc's side keyed by case id, through the row each case was
+/// written to.
+fn ours_by_id(
+    file: &File,
+    mut by_row: BTreeMap<u32, Result<Cached, String>>,
+) -> BTreeMap<String, Result<Cached, String>> {
+    let mut out = BTreeMap::new();
+    for (i, case) in file.cases.iter().enumerate() {
+        if let Some(v) = by_row.remove(&row_of(i)) {
+            out.insert(case.id.clone(), v);
+        }
+    }
+    out
+}
+
+/// The other side of one case: its value, or why there is none
+/// (specs/0068 ruling J 2, specs/0071 ruling A 1).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Theirs {
+    /// A value read.
+    Value(Cached),
+    /// An error the tool does not know, by its text: it equals no value.
+    Unknown(String),
+    /// The text [`STALE`]: the cell was not calculated.
+    Stale,
+    /// No value could be read, and why.
+    NotRead(String),
+    /// The side's row or id is not the case's, and how.
+    Mismatched(String),
+}
+
+/// A value read, or [`Theirs::Stale`] for the text [`STALE`].
+fn of_cached(v: Cached) -> Theirs {
+    if matches!(&v, Ok(Value::Text(t)) if t == STALE) {
+        Theirs::Stale
+    } else {
+        Theirs::Value(v)
+    }
+}
+
+/// LibreOffice's side by case id: column B of the row whose column A
+/// holds the id. An id at two rows, or a case's own row holding another
+/// id where its id is at none, is [`Theirs::Mismatched`]; a case whose id
+/// is at no row and whose row holds none is left out (missing).
+fn copy_by_id(file: &File, copy: &[u8]) -> Result<BTreeMap<String, Theirs>, ()> {
+    let rows = row_of(file.cases.len().saturating_sub(1));
+    let mut package = Package::open(Cursor::new(copy.to_vec())).map_err(|_| ())?;
+    let (part, _) = first_sheet(&mut package)?;
+    let wanted: HashSet<(u32, u32)> = (1..=rows).flat_map(|r| [(r, 1), (r, 2)]).collect();
+    let cells = harness::values_at(&mut package, &part, &wanted)?;
+    let mut rows_of_id: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for (&(r, c), v) in &cells {
+        if let (1, Ok(Value::Text(t))) = (c, v) {
+            rows_of_id.entry(t.clone()).or_default().push(r);
+        }
+    }
+    let mut out = BTreeMap::new();
+    for (i, case) in file.cases.iter().enumerate() {
+        let own = row_of(i);
+        let theirs = match rows_of_id.get(&case.id).map(Vec::as_slice) {
+            Some([r]) => match cells.get(&(*r, 2)) {
+                Some(v) => of_cached(v.clone()),
+                None => continue,
+            },
+            Some(rs) => {
+                let mut rs = rs.to_vec();
+                rs.sort_unstable();
+                Theirs::Mismatched(format!("the id at rows {rs:?}"))
+            }
+            None => match cells.get(&(own, 1)) {
+                Some(Ok(Value::Text(t))) => Theirs::Mismatched(format!("row {own} holds {t}")),
+                _ => continue,
+            },
+        };
+        out.insert(case.id.clone(), theirs);
+    }
+    Ok(out)
+}
+
+/// The columns of the opener's `results-cases12.txt` (specs/0071, change 3
+/// of `scripts/excel-check-open.ps1`).
+pub const RESULTS_COLUMNS: [&str; 11] = [
+    "case", "file", "row", "id_read", "kind", "value", "formula", "formula2", "hasarray",
+    "hasspill", "message",
+];
+
+/// A text escaped as the opener escapes it: `\\` for a backslash and
+/// `\uXXXX` for each UTF-16 unit outside printable ASCII.
+pub fn escape_opener(text: &str) -> String {
+    let mut out = String::new();
+    for u in text.encode_utf16() {
+        match u {
+            92 => out.push_str("\\\\"),
+            32..=126 => out.push(char::from(u as u8)),
+            _ => out.push_str(&format!("\\u{u:04X}")),
+        }
+    }
+    out
+}
+
+/// A text the opener escaped, read back: a surrogate pair is joined; a
+/// lone surrogate or a backslash that is no escape does not read.
+///
+/// # Errors
+///
+/// Such a text.
+pub fn unescape_opener(text: &str) -> Result<String, String> {
+    let mut units: Vec<u16> = Vec::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            let mut buf = [0u16; 2];
+            units.extend_from_slice(c.encode_utf16(&mut buf));
+            continue;
+        }
+        match chars.next() {
+            Some('\\') => units.push(92),
+            Some('u') => {
+                let hex: String = chars.by_ref().take(4).collect();
+                let u = (hex.len() == 4)
+                    .then(|| u16::from_str_radix(&hex, 16).ok())
+                    .flatten()
+                    .ok_or(format!("an escape does not read: {text}"))?;
+                units.push(u);
+            }
+            _ => return Err(format!("a backslash that is no escape: {text}")),
+        }
+    }
+    String::from_utf16(&units).map_err(|_| format!("a lone surrogate: {text}"))
+}
+
+/// What the Excel results hold beside the values: each case's Formula2
+/// and whether Excel took it as an array, and the lines whose case is no
+/// case of the file.
+#[derive(Default)]
+pub struct Beside {
+    /// By case id: Formula2, read back, and HasArray or HasSpill.
+    pub formula2: BTreeMap<String, (String, bool)>,
+    /// The ids of lines that name no case of the file.
+    pub unknown: Vec<String>,
+}
+
+/// Excel's side by case id, from the lines of `results` whose file is
+/// `name` (specs/0071 ruling A 2). The header line is skipped. A line's
+/// row and the id the opener read at A must be the case's; a second line
+/// for a case is [`Theirs::Mismatched`].
+///
+/// # Errors
+///
+/// A line that is not the opener's eleven columns.
+pub fn results_by_id(
+    file: &File,
+    name: &str,
+    results: &str,
+) -> Result<(BTreeMap<String, Theirs>, Beside), String> {
+    let index: BTreeMap<&str, usize> = file
+        .cases
+        .iter()
+        .enumerate()
+        .map(|(i, c)| (c.id.as_str(), i))
+        .collect();
+    let mut out = BTreeMap::new();
+    let mut beside = Beside::default();
+    for (n, line) in results.lines().enumerate() {
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() != RESULTS_COLUMNS.len() {
+            return Err(format!("results line {}: not eleven columns", n + 1));
+        }
+        if f[..] == RESULTS_COLUMNS[..] || f[1] != name {
+            continue;
+        }
+        let Some(&i) = index.get(f[0]) else {
+            beside.unknown.push(f[0].to_string());
+            continue;
+        };
+        let id = f[0].to_string();
+        if let Some(slot) = out.get_mut(&id) {
+            *slot = Theirs::Mismatched("two lines".into());
+            continue;
+        }
+        let row_ok = f[2].parse::<u32>().ok() == Some(row_of(i));
+        let id_ok = unescape_opener(f[3]).is_ok_and(|t| t == f[0]);
+        let theirs = if !row_ok || !id_ok {
+            Theirs::Mismatched(format!("row {} id {}", f[2], f[3]))
+        } else {
+            match (f[4], f[5]) {
+                ("n", v) => match v.parse::<f64>() {
+                    Ok(x) if x.is_finite() => Theirs::Value(Ok(Value::Number(x))),
+                    _ => Theirs::NotRead(format!("a number that does not read: {v}")),
+                },
+                ("s", v) => match unescape_opener(v) {
+                    Ok(t) => of_cached(Ok(Value::Text(t))),
+                    Err(e) => Theirs::NotRead(e),
+                },
+                ("b", "TRUE") => Theirs::Value(Ok(Value::Boolean(true))),
+                ("b", "FALSE") => Theirs::Value(Ok(Value::Boolean(false))),
+                ("e", v) => match ErrorValue::from_text(v) {
+                    Some(e) => Theirs::Value(Ok(Value::Error(e))),
+                    None => Theirs::Unknown(v.to_string()),
+                },
+                ("empty", _) => Theirs::Value(Ok(Value::Empty)),
+                (k @ ("read-error" | "open-error"), _) => {
+                    Theirs::NotRead(format!("{k}: {}", f[10]))
+                }
+                (k, v) => Theirs::NotRead(format!("kind {k} value {v}")),
+            }
+        };
+        let formula2 = unescape_opener(f[7]).unwrap_or_else(|_| f[7].to_string());
+        let array = f[8] == "True" || f[9] == "True";
+        beside.formula2.insert(id.clone(), (formula2, array));
+        out.insert(id, theirs);
+    }
+    Ok((out, beside))
+}
+
+/// The manifest's lines for one workbook: case, file, row, in file order.
+pub fn manifest(file: &File, name: &str) -> Vec<String> {
+    file.cases
+        .iter()
+        .enumerate()
+        .map(|(i, c)| format!("{}\t{name}\t{}", c.id, row_of(i)))
+        .collect()
+}
+
+/// A value as the opener writes it: its kind and its text.
+fn opener_value(v: &Cached) -> (&'static str, String) {
+    match v {
+        Ok(Value::Number(n)) => ("n", format!("{n:?}")),
+        Ok(Value::Text(t)) => ("s", escape_opener(t)),
+        Ok(Value::Boolean(b)) => ("b", if *b { "TRUE" } else { "FALSE" }.to_string()),
+        Ok(Value::Error(e)) => ("e", e.text().to_string()),
+        Ok(Value::Empty) => ("empty", String::new()),
+        _ => ("s", "(other)".to_string()),
+    }
+}
+
+/// The results lines the opener would write for one workbook, made from
+/// emend-calc's own values, for the dry run alone (specs/0071, "The tool
+/// and the set (P1)"). A case emend-calc refuses is written as the number
+/// 0 with the message `dry: refused by emend-calc`; it is counted refused
+/// from emend-calc's side and its value never compared. With `plant`, that
+/// case's value is changed as [`plant`] changes it.
+///
+/// # Errors
+///
+/// A workbook that does not read, a refused call, or no such case to plant.
+pub fn results(
+    file: &File,
+    generated: &[u8],
+    name: &str,
+    plant: Option<&str>,
+) -> Result<Vec<String>, String> {
+    if let Some(id) = plant
+        && !file.cases.iter().any(|c| c.id == id)
+    {
+        return Err("no such case".into());
+    }
+    let ours = ours_by_id(file, computed(file, generated)?);
+    let mut out = Vec::new();
+    for (i, case) in file.cases.iter().enumerate() {
+        let row = row_of(i);
+        let Some(v) = ours.get(&case.id) else {
+            continue;
+        };
+        let (mut kind, mut value, message) = match v {
+            Ok(v) => {
+                let (k, t) = opener_value(v);
+                (k, t, "")
+            }
+            Err(_) => ("n", "0".to_string(), "dry: refused by emend-calc"),
+        };
+        if plant == Some(case.id.as_str()) {
+            (kind, value) = match v {
+                Ok(Ok(Value::Number(n))) => ("n", format!("{:?}", n + 1.0)),
+                _ => ("n", "12345.0".to_string()),
+            };
+        }
+        let formula = escape_opener(&format!("={}", case.expanded(row)));
+        out.push(format!(
+            "{}\t{name}\t{row}\t{}\t{kind}\t{value}\t{formula}\t{formula}\tFalse\tFalse\t{message}",
+            case.id,
+            escape_opener(&case.id)
+        ));
+    }
+    Ok(out)
+}
+
 /// A value as the output prints it: fictional, so whole.
 pub fn show(v: &Cached) -> String {
     match v {
@@ -744,8 +1064,18 @@ struct Tally {
     refused: u64,
 }
 
-/// The comparison; whether it is whole: every case read, none stale, both
-/// controls right, and every case given a value or a class by emend-calc.
+/// Which side emend-calc is compared with.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Source {
+    /// The pinned LibreOffice image's copy: `harness::agreement_lo`.
+    LibreOffice,
+    /// Excel's results file: `harness::agreement`, the rule of 15 digits of
+    /// the Excel check of 0.3.0 (specs/0071 ruling A 2).
+    Excel,
+}
+
+/// The comparison of a copy LibreOffice calculated; whether it is whole
+/// (see [`compare_core`]).
 ///
 /// # Errors
 ///
@@ -756,91 +1086,172 @@ pub fn compare(
     copy: &[u8],
     out: &mut impl Write,
 ) -> Result<bool, String> {
-    let rows = row_of(file.cases.len().saturating_sub(1));
-    let theirs = copy_values(copy, rows).map_err(|()| "the copy does not read")?;
-    let ours = computed(file, generated)?;
+    let theirs = copy_by_id(file, copy).map_err(|()| "the copy does not read")?;
+    let ours = ours_by_id(file, computed(file, generated)?);
+    compare_core(file, &ours, &theirs, Source::LibreOffice, out)
+}
+
+/// The comparison with Excel's results for the workbook `name`; whether it
+/// is whole: as [`compare_core`] has it, and no results line naming a case
+/// the file does not hold. Beside the core's lines it prints the cases
+/// whose Formula2 holds an `@` the formula does not (`implicit`) and those
+/// Excel took as an array (`array`), each gating nothing.
+///
+/// # Errors
+///
+/// A workbook or a results line that does not read, or a refused call.
+pub fn compare_excel(
+    file: &File,
+    generated: &[u8],
+    name: &str,
+    results: &str,
+    out: &mut impl Write,
+) -> Result<bool, String> {
+    let (theirs, beside) = results_by_id(file, name, results)?;
+    let ours = ours_by_id(file, computed(file, generated)?);
+    writeln!(out, "summary\tsource\texcel").map_err(|_| "write")?;
+    let whole = compare_core(file, &ours, &theirs, Source::Excel, out)?;
+    let mut lines = Vec::new();
+    let (mut implicit, mut array) = (0u64, 0u64);
+    for (i, case) in file.cases.iter().enumerate() {
+        let Some((formula2, is_array)) = beside.formula2.get(&case.id) else {
+            continue;
+        };
+        let expanded = case.expanded(row_of(i));
+        if formula2.contains('@') && !expanded.contains('@') {
+            implicit += 1;
+            lines.push(format!(
+                "implicit\t{}\t{}\t{}",
+                case.id, case.function, formula2
+            ));
+        }
+        if *is_array {
+            array += 1;
+            lines.push(format!(
+                "array\t{}\t{}\t{}",
+                case.id, case.function, formula2
+            ));
+        }
+    }
+    let w = |out: &mut dyn Write, l: String| writeln!(out, "{l}").map_err(|_| "write".to_string());
+    w(out, format!("summary\timplicit\t{implicit}"))?;
+    w(out, format!("summary\tarray\t{array}"))?;
+    w(
+        out,
+        format!("summary\tunknown_lines\t{}", beside.unknown.len()),
+    )?;
+    for id in &beside.unknown {
+        w(out, format!("unknown_line\t{id}"))?;
+    }
+    for l in lines {
+        w(out, l)?;
+    }
+    Ok(whole && beside.unknown.is_empty())
+}
+
+/// The core both routes share, keyed by case id (specs/0068 ruling J 2,
+/// specs/0071 ruling A 1); whether it is whole: every case read, and none
+/// stale, not read, mismatched, not reported or missing, and both controls
+/// right. A stale case is counted apart from agree, differ and refused; a
+/// case emend-calc does not report apart from a refusal.
+///
+/// # Errors
+///
+/// A write that fails.
+pub fn compare_core(
+    file: &File,
+    ours: &BTreeMap<String, Result<Cached, String>>,
+    theirs: &BTreeMap<String, Theirs>,
+    source: Source,
+    out: &mut impl Write,
+) -> Result<bool, String> {
     let mut by_function: BTreeMap<&str, Tally> = BTreeMap::new();
     let mut agree: BTreeMap<&str, u64> = BTreeMap::new();
     let mut tagged_agree: BTreeMap<&str, u64> = BTreeMap::new();
     let mut lines = Vec::new();
     let (mut read, mut stale, mut missing) = (0u64, 0u64, 0u64);
+    let (mut not_read, mut mismatched, mut not_reported) = (0u64, 0u64, 0u64);
     let (mut agreed, mut differ, mut refused) = (0u64, 0u64, 0u64);
     let (mut untagged_differ, mut untagged_refused) = (0u64, 0u64);
+    let mut two_step = 0u64;
     let mut controls_right = 0u64;
-    for (i, case) in file.cases.iter().enumerate() {
-        let row = row_of(i);
-        let lo = match theirs.get(&row) {
-            Some(Ok(Value::Empty)) | None => {
+    for case in &file.cases {
+        let head = format!("{}\t{}\t{}", case.id, case.function, case.tag);
+        let (value, shown): (Option<&Cached>, String) = match theirs.get(&case.id) {
+            None | Some(Theirs::Value(Ok(Value::Empty))) => {
                 missing += 1;
                 continue;
             }
-            Some(v) => v,
+            Some(Theirs::NotRead(why)) => {
+                not_read += 1;
+                lines.push(format!("not_read\t{head}\t{why}"));
+                continue;
+            }
+            Some(Theirs::Mismatched(why)) => {
+                mismatched += 1;
+                lines.push(format!("mismatched\t{head}\t{why}"));
+                continue;
+            }
+            Some(Theirs::Stale) => {
+                read += 1;
+                stale += 1;
+                lines.push(format!("stale\t{head}"));
+                continue;
+            }
+            Some(Theirs::Value(v)) => (Some(v), show(v)),
+            Some(Theirs::Unknown(t)) => (None, t.clone()),
         };
         read += 1;
-        if matches!(lo, Ok(Value::Text(t)) if t == STALE) {
-            stale += 1;
-        }
         if case.function == CONTROL {
-            let right = matches!(lo, Ok(Value::Number(n)) if *n == CONTROL_RIGHT);
+            let right = matches!(value, Some(Ok(Value::Number(n))) if *n == CONTROL_RIGHT);
             controls_right += u64::from(right);
             lines.push(format!(
-                "control\t{}\t{}\t{}",
+                "control\t{}\t{shown}\t{}",
                 case.id,
-                show(lo),
                 if right { "yes" } else { "no" }
             ));
             continue;
         }
         let tally = by_function.entry(case.function.as_str()).or_default();
         tally.read += 1;
-        match ours.get(&row) {
-            Some(Ok(value)) => match harness::agreement_lo(value, lo) {
-                Some(kind) => {
-                    tally.agree += 1;
-                    agreed += 1;
-                    *agree.entry(kind).or_default() += 1;
-                    if case.tag != "-" {
-                        *tagged_agree.entry(case.tag.as_str()).or_default() += 1;
+        match ours.get(&case.id) {
+            Some(Ok(mine)) => {
+                let kind = value.and_then(|v| match source {
+                    Source::LibreOffice => harness::agreement_lo(mine, v),
+                    Source::Excel => harness::agreement(mine, v),
+                });
+                match kind {
+                    Some(kind) => {
+                        tally.agree += 1;
+                        agreed += 1;
+                        *agree.entry(kind).or_default() += 1;
+                        if case.tag != "-" {
+                            *tagged_agree.entry(case.tag.as_str()).or_default() += 1;
+                        }
+                    }
+                    None => {
+                        tally.differ += 1;
+                        differ += 1;
+                        untagged_differ += u64::from(case.tag == "-");
+                        lines.push(format!("differ\t{head}\t{}\t{shown}", show(mine)));
+                        if source == Source::Excel
+                            && value.is_some_and(|v| harness::agreement_lo(mine, v).is_some())
+                        {
+                            two_step += 1;
+                            lines.push(format!("two_step\t{head}"));
+                        }
                     }
                 }
-                None => {
-                    tally.differ += 1;
-                    differ += 1;
-                    untagged_differ += u64::from(case.tag == "-");
-                    lines.push(format!(
-                        "differ\t{}\t{}\t{}\t{}\t{}",
-                        case.id,
-                        case.function,
-                        case.tag,
-                        show(value),
-                        show(lo)
-                    ));
-                }
-            },
+            }
             Some(Err(class)) => {
                 tally.refused += 1;
                 refused += 1;
                 untagged_refused += u64::from(case.tag == "-");
-                lines.push(format!(
-                    "refused\t{}\t{}\t{}\t{}\t{}",
-                    case.id,
-                    case.function,
-                    case.tag,
-                    class,
-                    show(lo)
-                ));
+                lines.push(format!("refused\t{head}\t{class}\t{shown}"));
             }
             None => {
-                tally.refused += 1;
-                refused += 1;
-                untagged_refused += u64::from(case.tag == "-");
-                lines.push(format!(
-                    "refused\t{}\t{}\t{}\tnot_reported\t{}",
-                    case.id,
-                    case.function,
-                    case.tag,
-                    show(lo)
-                ));
+                not_reported += 1;
+                lines.push(format!("not_reported\t{head}\t{shown}"));
             }
         }
     }
@@ -877,6 +1288,12 @@ pub fn compare(
         .sum();
     w(out, format!("summary\ttagged_agree\t{tagged}"))?;
     w(out, format!("summary\tcause_tagged_agree\t{cause}"))?;
+    w(out, format!("summary\tnot_read\t{not_read}"))?;
+    w(out, format!("summary\tmismatched\t{mismatched}"))?;
+    w(out, format!("summary\tnot_reported\t{not_reported}"))?;
+    if source == Source::Excel {
+        w(out, format!("summary\ttwo_step\t{two_step}"))?;
+    }
     for (f, t) in &by_function {
         w(
             out,
@@ -895,7 +1312,13 @@ pub fn compare(
     for l in lines {
         w(out, l)?;
     }
-    Ok(missing == 0 && stale == 0 && controls_right == controls && read == written as u64)
+    Ok(missing == 0
+        && stale == 0
+        && not_read == 0
+        && mismatched == 0
+        && not_reported == 0
+        && controls_right == controls
+        && read == written as u64)
 }
 
 #[cfg(test)]

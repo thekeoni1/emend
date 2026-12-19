@@ -88,7 +88,7 @@ fn the_committed_file_reads_and_covers_the_45_and_each_tag() {
     // Every function the cases are counted under is called by them.
     for c in &file.cases {
         if c.function != CONTROL {
-            assert!(c.formula.contains(&format!("{}(", c.function)), "{}", c.id);
+            assert!(calls(&c.formula, &c.function), "{}", c.id);
         }
     }
     assert!(FILE.is_ascii());
@@ -359,7 +359,7 @@ fn the_file_of_specs_0069_reads_and_covers_the_31_and_each_tag() {
     }
     for c in &file.cases {
         if c.function != CONTROL {
-            assert!(c.formula.contains(&format!("{}(", c.function)), "{}", c.id);
+            assert!(calls(&c.formula, &c.function), "{}", c.id);
         }
         // specs/0068 ruling J 2 will leave a marker in a literal alone.
         assert!(!marker_in_literal(&c.formula), "{}", c.id);
@@ -579,7 +579,8 @@ fn block_marker_in_literal(formula: &str) -> bool {
 fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     // specs/0070 rulings H 4 and I 2 to I 4.
     let file = parse(FILE_0070).expect("the case file reads");
-    assert_eq!(file.cases.len(), 136);
+    // 136, and irr-18 of specs/0071 ruling A 6.
+    assert_eq!(file.cases.len(), 137);
     let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &file.cases {
         *by_function.entry(c.function.as_str()).or_default() += 1;
@@ -602,7 +603,7 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     }
     for c in &file.cases {
         if c.function != CONTROL {
-            assert!(c.formula.contains(&format!("{}(", c.function)), "{}", c.id);
+            assert!(calls(&c.formula, &c.function), "{}", c.id);
         }
         assert!(!marker_in_literal(&c.formula), "{}", c.id);
         assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
@@ -647,4 +648,461 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
         );
     }
     assert!(FILE_0070.is_ascii());
+}
+
+/// Whether `formula` calls `name`: `name(` at the start or after a
+/// character that is no letter, digit, `.` or `_`, outside a text literal
+/// (specs/0068 ruling J 2: the name read whole).
+fn calls(formula: &str, name: &str) -> bool {
+    let call = format!("{name}(");
+    let mut quoted = false;
+    let mut before: Option<char> = None;
+    for (i, c) in formula.char_indices() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if !quoted
+            && formula[i..].starts_with(&call)
+            && !before.is_some_and(|b| b.is_ascii_alphanumeric() || b == '.' || b == '_')
+        {
+            return true;
+        }
+        before = Some(c);
+    }
+    false
+}
+
+#[test]
+fn the_function_check_reads_the_name_whole() {
+    assert!(!calls("MIN(1)", "N"));
+    assert!(!calls("LN(2)", "N"));
+    assert!(!calls("DSUM(x)", "SUM"));
+    assert!(!calls("\"N(\"", "N"));
+    assert!(!calls("STDEV.S(1)", "S"));
+    assert!(calls("N(1)", "N"));
+    assert!(calls("1+N(2)", "N"));
+    assert!(calls("SUM(N(1))", "N"));
+    assert!(calls("\"x\"&N(1)", "N"));
+}
+
+#[test]
+fn a_marker_inside_a_text_literal_is_left_alone() {
+    assert_eq!(expand("\"$1@1\"&$1&@1", 3), "\"$1@1\"&C3&C10003");
+    assert_eq!(expand("\"a\"\"$1\"&$1", 2), "\"a\"\"$1\"&C2");
+    assert_eq!(expand_in("\"#1.2\"&#1.2", 5, 27), "\"#1.2\"&AA2");
+    assert_eq!(expand_in("SUM(#1:2.3)", 5, 27), "SUM(AA1:AB3)");
+}
+
+#[test]
+fn a_stale_copy_cell_is_counted_apart_and_not_compared() {
+    let file = small();
+    let copy = copy_with(
+        &file,
+        &[
+            Written::Number(6.0),
+            Written::Text(STALE.into()),
+            Written::Boolean(false),
+        ],
+    );
+    let (whole, text) = run(&file, &copy);
+    assert!(!whole, "{text}");
+    assert!(text.contains("summary\tstale\t1\n"), "{text}");
+    assert!(text.contains("summary\tcases_read\t3\n"), "{text}");
+    assert!(text.contains("summary\tagree\t1\n"), "{text}");
+    assert!(text.contains("summary\tdiffer\t0\n"), "{text}");
+    assert!(text.contains("summary\trefused\t0\n"), "{text}");
+    assert!(text.contains("stale\ta-1\tINT\t-\n"), "{text}");
+    // The stale case is in no function's tally.
+    assert!(!text.contains("function\tINT"), "{text}");
+}
+
+#[test]
+fn the_sides_are_matched_by_case_id() {
+    let file = small();
+    // The copy's rows of a-1 and b-1 swapped, ids and values together.
+    let swapped = parse(
+        "# tags: t\n\
+         ctl-1\tcontrol\t$1*3\t2\t-\n\
+         b-1\tISBLANK\tISBLANK($1)\t\"x\"\tt\n\
+         a-1\tINT\tINT($1)\t2.5\t-\n",
+    )
+    .expect("reads");
+    let copy = copy_with(
+        &swapped,
+        &[
+            Written::Number(6.0),
+            Written::Boolean(false),
+            Written::Number(2.0),
+        ],
+    );
+    let (whole, text) = run(&file, &copy);
+    assert!(whole, "{text}");
+    assert!(text.contains("summary\tagree\t2\n"), "{text}");
+    assert!(text.contains("summary\tmismatched\t0\n"), "{text}");
+    // A row that holds another id, where the case's id is at no row.
+    let other = parse(
+        "# tags: t\n\
+         ctl-1\tcontrol\t$1*3\t2\t-\n\
+         z-1\tINT\tINT($1)\t2.5\t-\n\
+         b-1\tISBLANK\tISBLANK($1)\t\"x\"\tt\n",
+    )
+    .expect("reads");
+    let copy = copy_with(
+        &other,
+        &[
+            Written::Number(6.0),
+            Written::Number(2.0),
+            Written::Boolean(false),
+        ],
+    );
+    let (whole, text) = run(&file, &copy);
+    assert!(!whole, "{text}");
+    assert!(text.contains("summary\tmismatched\t1\n"), "{text}");
+    assert!(
+        text.contains("mismatched\ta-1\tINT\t-\trow 2 holds z-1\n"),
+        "{text}"
+    );
+    assert!(text.contains("summary\tagree\t1\n"), "{text}");
+    // An id at two rows.
+    let right = [
+        Written::Number(6.0),
+        Written::Number(2.0),
+        Written::Boolean(false),
+    ];
+    let copy = copy_with(&file, &right);
+    let mut package = Package::open(Cursor::new(copy)).expect("opens");
+    let part = package.workbook().expect("workbook").sheets[0].part.clone();
+    package.set_cell(
+        &part,
+        CellRef { row: 3, col: 1 },
+        emend::cells::Value::Text("a-1".into()),
+    );
+    let mut twice = Vec::new();
+    package.write_to(&mut twice).expect("written");
+    let (whole, text) = run(&file, &twice);
+    assert!(!whole, "{text}");
+    assert!(
+        text.contains("mismatched\ta-1\tINT\t-\tthe id at rows [2, 3]\n"),
+        "{text}"
+    );
+    // b-1's id is at no row and its row holds a-1: mismatched too.
+    assert!(
+        text.contains("mismatched\tb-1\tISBLANK\tt\trow 3 holds a-1\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_case_emend_calc_does_not_report_is_counted_apart_from_a_refusal() {
+    let file = small();
+    let mut ours = BTreeMap::new();
+    ours.insert("ctl-1".to_string(), Ok(Ok(Value::Number(6.0))));
+    ours.insert("b-1".to_string(), Ok(Ok(Value::Boolean(false))));
+    let mut theirs = BTreeMap::new();
+    theirs.insert("ctl-1".to_string(), Theirs::Value(Ok(Value::Number(6.0))));
+    theirs.insert("a-1".to_string(), Theirs::Value(Ok(Value::Number(2.0))));
+    theirs.insert("b-1".to_string(), Theirs::Value(Ok(Value::Boolean(false))));
+    let mut out = Vec::new();
+    let whole = compare_core(&file, &ours, &theirs, Source::LibreOffice, &mut out).expect("runs");
+    let text = String::from_utf8(out).expect("utf-8");
+    assert!(!whole, "{text}");
+    assert!(text.contains("summary\tnot_reported\t1\n"), "{text}");
+    assert!(text.contains("summary\trefused\t0\n"), "{text}");
+    assert!(text.contains("summary\tuntagged_refused\t0\n"), "{text}");
+    assert!(text.contains("not_reported\ta-1\tINT\t-\t2.0\n"), "{text}");
+    // A side not read is counted apart too, and is not whole.
+    theirs.insert("a-1".to_string(), Theirs::NotRead("read-error: x".into()));
+    ours.insert("a-1".to_string(), Ok(Ok(Value::Number(2.0))));
+    let mut out = Vec::new();
+    let whole = compare_core(&file, &ours, &theirs, Source::LibreOffice, &mut out).expect("runs");
+    let text = String::from_utf8(out).expect("utf-8");
+    assert!(!whole, "{text}");
+    assert!(text.contains("summary\tnot_read\t1\n"), "{text}");
+    assert!(
+        text.contains("not_read\ta-1\tINT\t-\tread-error: x\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_opener_escape_reads_back_and_a_g17_number_is_the_same_double() {
+    for t in ["abc", "a\\b", "x\u{1F600}y", "\u{E9}\t\n", ""] {
+        assert_eq!(
+            unescape_opener(&escape_opener(t)).as_deref(),
+            Ok(t),
+            "{t:?}"
+        );
+    }
+    assert_eq!(escape_opener("\u{1F600}"), "\\uD83D\\uDE00");
+    assert_eq!(escape_opener("a\\"), "a\\\\");
+    assert!(unescape_opener("\\uD83D").is_err());
+    assert!(unescape_opener("\\x").is_err());
+    assert!(unescape_opener("\\u12").is_err());
+    // .NET's ToString("G17") forms, read as Rust reads them.
+    for (g17, x) in [
+        ("0.10000000000000001", 0.1),
+        ("1.0000000000000001E-05", 1e-5),
+        ("-1E+300", -1e300),
+        ("6", 6.0),
+        ("1E+16", 1e16),
+    ] {
+        assert_eq!(g17.parse::<f64>().ok(), Some(x), "{g17}");
+    }
+}
+
+/// The results of the small file from emend-calc's own values, with the
+/// header line the opener writes.
+fn small_results(plant: Option<&str>) -> (File, Vec<u8>, String) {
+    let file = small();
+    let generated = write(&file).expect("written");
+    let mut text = RESULTS_COLUMNS.join("\t");
+    text.push('\n');
+    for l in results(&file, &generated, "small.xlsx", plant).expect("results") {
+        text.push_str(&l);
+        text.push('\n');
+    }
+    (file, generated, text)
+}
+
+fn run_excel(file: &File, generated: &[u8], results: &str) -> (bool, String) {
+    let mut out = Vec::new();
+    let whole = compare_excel(file, generated, "small.xlsx", results, &mut out).expect("compares");
+    (whole, String::from_utf8(out).expect("utf-8"))
+}
+
+#[test]
+fn excel_results_made_from_emend_calc_agree_and_one_planted_value_differs() {
+    let (file, generated, text) = small_results(None);
+    assert!(
+        text.contains("a-1\tsmall.xlsx\t2\ta-1\tn\t2.0\t=INT(C2)\t=INT(C2)\tFalse\tFalse\t\n"),
+        "{text}"
+    );
+    let (whole, out) = run_excel(&file, &generated, &text);
+    assert!(whole, "{out}");
+    assert!(out.starts_with("summary\tsource\texcel\n"), "{out}");
+    assert!(out.contains("summary\tagree\t2\n"), "{out}");
+    assert!(out.contains("summary\ttwo_step\t0\n"), "{out}");
+    assert!(out.contains("control\tctl-1\t6.0\tyes\n"), "{out}");
+    let (_, _, planted) = small_results(Some("a-1"));
+    let (whole, out) = run_excel(&file, &generated, &planted);
+    assert!(whole, "{out}");
+    assert!(out.contains("summary\tdiffer\t1\n"), "{out}");
+    assert!(out.contains("differ\ta-1\tINT\t-\t2.0\t3.0\n"), "{out}");
+    // Another workbook's lines are not this one's.
+    let (whole, out) = run_excel(&file, &generated, &text.replace("small.xlsx", "other.xlsx"));
+    assert!(!whole, "{out}");
+    assert!(out.contains("summary\tcases_missing\t3\n"), "{out}");
+    let mut ids = manifest(&file, "small.xlsx");
+    assert_eq!(ids.remove(0), "ctl-1\tsmall.xlsx\t1");
+    assert_eq!(ids, ["a-1\tsmall.xlsx\t2", "b-1\tsmall.xlsx\t3"]);
+}
+
+#[test]
+fn an_excel_line_is_matched_by_row_and_id_and_read_by_its_kind() {
+    let (file, generated, text) = small_results(None);
+    let line_of = |id: &str| {
+        text.lines()
+            .find(|l| l.starts_with(&format!("{id}\t")))
+            .expect("a line")
+            .to_string()
+    };
+    let a = line_of("a-1");
+    let with = |new: &str| text.replace(&a, new);
+    let cols: Vec<&str> = a.split('\t').collect();
+    let set = |k: usize, v: &str| {
+        let mut c = cols.clone();
+        c[k] = v;
+        c.join("\t")
+    };
+    // A row or an id read at A that is not the case's.
+    for bad in [set(2, "3"), set(3, "b-1")] {
+        let (whole, out) = run_excel(&file, &generated, &with(&bad));
+        assert!(!whole, "{out}");
+        assert!(out.contains("summary\tmismatched\t1\n"), "{out}");
+    }
+    // A second line for a case.
+    let (whole, out) = run_excel(&file, &generated, &format!("{text}{a}\n"));
+    assert!(!whole, "{out}");
+    assert!(
+        out.contains("mismatched\ta-1\tINT\t-\ttwo lines\n"),
+        "{out}"
+    );
+    // A read that failed, and the text stale.
+    let (whole, out) = run_excel(
+        &file,
+        &generated,
+        &with(&set(10, "boom").replace("\tn\t2.0\t", "\tread-error\t\t")),
+    );
+    assert!(!whole, "{out}");
+    assert!(
+        out.contains("not_read\ta-1\tINT\t-\tread-error: boom\n"),
+        "{out}"
+    );
+    let (whole, out) = run_excel(
+        &file,
+        &generated,
+        &with(&set(4, "s").replace("\t2.0\t", "\tstale\t")),
+    );
+    assert!(!whole, "{out}");
+    assert!(out.contains("summary\tstale\t1\n"), "{out}");
+    assert!(out.contains("summary\tdiffer\t0\n"), "{out}");
+    // An error the tool does not know differs; a line of no case is not
+    // whole.
+    let unknown = set(4, "e").replace("\t2.0\t", "\t#SPILL!\t");
+    let (_, out) = run_excel(&file, &generated, &with(&unknown));
+    assert!(out.contains("differ\ta-1\tINT\t-\t2.0\t#SPILL!\n"), "{out}");
+    let stray = a.replacen("a-1", "q-9", 1);
+    let (whole, out) = run_excel(&file, &generated, &format!("{text}{stray}\n"));
+    assert!(!whole, "{out}");
+    assert!(
+        out.contains("summary\tunknown_lines\t1\nunknown_line\tq-9\n"),
+        "{out}"
+    );
+    // Formula2 with an @ the formula has not, and an array: listed, not
+    // gating.
+    let at = set(7, "=@INT(C2)");
+    let (whole, out) = run_excel(&file, &generated, &with(&at));
+    assert!(whole, "{out}");
+    assert!(out.contains("implicit\ta-1\tINT\t=@INT(C2)\n"), "{out}");
+    let arr = set(9, "True");
+    let (whole, out) = run_excel(&file, &generated, &with(&arr));
+    assert!(whole, "{out}");
+    assert!(out.contains("summary\tarray\t1\n"), "{out}");
+    // A line that is not eleven columns does not read.
+    let mut sink = Vec::new();
+    assert!(compare_excel(&file, &generated, "small.xlsx", "a\tb\n", &mut sink).is_err());
+}
+
+#[test]
+fn excel_is_compared_without_the_two_step_rounding_and_lists_it() {
+    // A value whose 15 digits differ but whose two-step rounding agrees:
+    // 1.0000000000000049 is 1.000000000000005 to 16 digits, so
+    // 1.00000000000001 two-step, and 1.00000000000000 to 15 directly.
+    let file = parse("# tags: t\na-1\tINT\tINT($1)\t2.5\t-\n").expect("reads");
+    let (mine, x) = (1.000_000_000_000_004_9_f64, 1.000_000_000_000_01_f64);
+    let (m, t) = (Ok(Value::Number(mine)), Ok(Value::Number(x)));
+    assert!(harness::agreement(&m, &t).is_none());
+    assert_eq!(harness::agreement_lo(&m, &t), Some("digits_15_two_step"));
+    let mut ours = BTreeMap::new();
+    ours.insert("a-1".to_string(), Ok(m));
+    let mut theirs = BTreeMap::new();
+    theirs.insert("a-1".to_string(), Theirs::Value(Ok(Value::Number(x))));
+    let mut out = Vec::new();
+    compare_core(&file, &ours, &theirs, Source::Excel, &mut out).expect("runs");
+    let text = String::from_utf8(out).expect("utf-8");
+    assert!(text.contains("summary\tdiffer\t1\n"), "{text}");
+    assert!(text.contains("summary\ttwo_step\t1\n"), "{text}");
+    assert!(text.contains("two_step\ta-1\tINT\t-\n"), "{text}");
+}
+
+/// One checklist layout of specs/0071 ruling A 5, built by emend's own
+/// calls: `values` set, `extra` run on the package (a table, a name), then
+/// `formulas` given to `recalculate` as edits. emend-calc's value or class
+/// at each formula cell, by its reference.
+fn checklist_layout(
+    values: &[(&str, emend::cells::Value)],
+    extra: impl FnOnce(&mut Package<Cursor<Vec<u8>>>, &[u8]),
+    formulas: &[(&str, &str)],
+) -> BTreeMap<String, String> {
+    let mut package = Package::new().expect("template");
+    let (part, sheet) = first_sheet(&mut package).expect("a sheet");
+    for (at, v) in values {
+        let cell = CellRef::parse(at.as_bytes()).expect("a reference");
+        package.set_cell(&part, cell, v.clone());
+    }
+    extra(&mut package, &part);
+    let mut bytes = Vec::new();
+    package.write_to(&mut bytes).expect("written");
+    let mut package = Package::open(Cursor::new(bytes)).expect("opens");
+    let edits: Vec<Edit> = formulas
+        .iter()
+        .map(|(at, f)| Edit {
+            sheet: sheet.clone(),
+            cell: CellRef::parse(at.as_bytes()).expect("a reference"),
+            to: To::Formula((*f).to_string()),
+        })
+        .collect();
+    let report = recalc::recalculate(&mut package, &edits, Some(NOW)).expect("recalculates");
+    let name = |c: CellRef| format!("{}{}", letters(c.col), c.row);
+    let mut out = BTreeMap::new();
+    for (at, w) in &report.written {
+        out.insert(name(at.cell), show(&harness::of_written(w)));
+    }
+    for (at, class) in &report.kept {
+        out.insert(name(at.cell), harness::class_key(class));
+    }
+    out
+}
+
+#[test]
+fn the_checklist_line_h2_a_cycle_of_two_cells_through_indirect() {
+    // specs/0069 ruling H 2: neither cell is given a value.
+    let got = checklist_layout(
+        &[],
+        |_, _| {},
+        &[("A1", "INDIRECT(\"B1\")"), ("B1", "A1+1")],
+    );
+    // A1 is kept for the order, B1 stale.
+    assert_eq!(
+        got.get("A1").map(String::as_str),
+        Some("refused.cell_refused"),
+        "{got:?}"
+    );
+    assert_eq!(got.get("B1").map(String::as_str), Some("stale"), "{got:?}");
+}
+
+#[test]
+fn the_checklist_line_h3_a_tables_bare_name_through_indirect() {
+    // specs/0069 ruling H 3: the table's data, 1 + 2 + 3 + 4. The name is
+    // Tbl: T1 reads as a cell reference and no table may take it.
+    use emend::cells::Value as V;
+    let got = checklist_layout(
+        &[
+            ("A1", V::Text("p".into())),
+            ("B1", V::Text("q".into())),
+            ("A2", V::Number(1.0)),
+            ("B2", V::Number(2.0)),
+            ("A3", V::Number(3.0)),
+            ("B3", V::Number(4.0)),
+        ],
+        |package, part| {
+            let area = emend::cells::Area::parse(b"A1:B3").expect("an area");
+            let table = emend::Table {
+                name: "Tbl",
+                columns: &["p", "q"],
+                style: None,
+            };
+            package.add_table(part, area, table).expect("a table");
+        },
+        &[("D1", "SUM(INDIRECT(\"Tbl\"))")],
+    );
+    assert_eq!(got.get("D1").map(String::as_str), Some("10.0"), "{got:?}");
+}
+
+#[test]
+fn the_checklist_line_i2_a_defined_name_in_a_database_functions_array_place() {
+    // specs/0070 ruling G 4 (b): the name names its sheet's area; the
+    // records whose k begins with "a" (the prefix rule) are 1 and 3.
+    use emend::cells::Value as V;
+    let got = checklist_layout(
+        &[
+            ("A1", V::Text("k".into())),
+            ("B1", V::Text("v".into())),
+            ("A2", V::Text("a".into())),
+            ("B2", V::Number(1.0)),
+            ("A3", V::Text("b".into())),
+            ("B3", V::Number(2.0)),
+            ("A4", V::Text("a".into())),
+            ("B4", V::Number(3.0)),
+            ("D1", V::Text("k".into())),
+            ("D2", V::Text("a".into())),
+        ],
+        |package, _| {
+            let sheet = package.workbook().expect("workbook").sheets[0].name.clone();
+            package
+                .add_defined_name("DB", &format!("{sheet}!$A$1:$B$4"), None)
+                .expect("a name");
+        },
+        &[("F1", "DSUM(DB,\"v\",D1:D2)")],
+    );
+    assert_eq!(got.get("F1").map(String::as_str), Some("4.0"), "{got:?}");
 }
