@@ -396,3 +396,40 @@ origin 6f23cdd, tree clean, nothing pushed).
 
 Planning then briefs the implementing session: the comparison,
 the record, and what Excel decides (P3).
+
+## Planning ruling D: two counts, and P4's note begun early (2026-12-19)
+
+The maintainer asked on 2026-12-19 for the documents of P4 to be
+drafted while the Excel run is awaited.
+
+1. Two counts above are wrong by one. Ruling C 1 says 58b7fcf is
+   6 ahead of origin 6f23cdd: `git rev-list --count` gives 5. The
+   verification of P1 says 1bcc254 is 7 ahead: it gives 6. The
+   tip 72d8797 is 7 ahead. Nothing else in either text changes.
+2. The implementing session writes P4's design note now, outside
+   the tree, under the build cache's directory for P4. It is a
+   note only: no file of the repository changes, no cargo and no
+   container runs, and nothing under the Excel stage is read.
+3. The note holds, as text ready to place:
+   (a) `docs/calculation.md`: the section on the functions with
+       the 141 by group, the 21 refusal classes with the two new
+       ones, and `NOW` by the caller's date and time;
+   (b) the sentences of `README.md`, of the crate's README and
+       of `lib.rs` that say 52, each with its replacement;
+   (c) the rows of `docs/measurements.md` for the two sizes;
+   (d) the 0.4.0 section of `CHANGELOG.md`, its date left open.
+4. Each sentence of the note about what is computed or about
+   size names the committed record it rests on, by path. A
+   figure with no record yet is written as OPEN, with what will
+   supply it. OPEN at least: the proof of the 89 by the Excel
+   record, each limit P3 leaves, the release's sizes if P3
+   changes code, the figures of the `ironcalc` rerun, and the
+   date.
+5. The note lists every other place in the repository that
+   states the count of functions or of refusal classes, found
+   by search, so that P4 changes them all.
+6. The prose follows the documents' present style: plain, no
+   U+2014, no sentence of praise.
+7. Then stop and report the note's sha256 and line count. P4
+   itself starts only after P3, by a later ruling; planning
+   reads the note before then and P3's results may change it.
