@@ -204,8 +204,8 @@ items in a message are the spec's, sentence for sentence.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the tool's carried points; the set, the opener, the stage | not started |
-| P2 | the maintainer's check; the record | not started |
+| P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
+| P2 | the maintainer's check; the record | the steps given 2026-12-19; awaiting the maintainer |
 | P3 | what Excel decides; fixes; the second round | not started |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
@@ -310,3 +310,89 @@ README, checklist and manifest.
 6. After dry run 2: the stop report with its figures, the
    staged files' sha256 and the zip's. No logged run before
    planning's word.
+
+## Planning ruling C: P1's dry run 2 and the word (2026-12-19)
+
+Given by message before the logged run, from a draft outside the
+tree, and written here after it.
+
+1. Read from primaries at 58b7fcf (parent 41b23f4, 6 ahead of origin
+   6f23cdd, tree clean): the doc commit (the spec alone, hash equal
+   to planning's), the driver (sha256 5392049e...) with its
+   difference from dry run 1's read whole, and dry run 2's log
+   (sha256 ee25ff57..., 3834 lines, 187 as expected, 0 not, 0
+   FINDING, exit 0, 0 home paths). The staged files are byte-equal
+   to dry run 1's.
+2. The driver's two changes beyond ruling B 2, the chain gaining the
+   doc commit and the parser stated as not run: accepted.
+3. The parser stays not run. Ruling B 4's limit of no file written
+   on the Windows side stands, and the implementing session was
+   right not to start PowerShell to see. The README's request for
+   the script's messages stands.
+4. The word: ONE logged run with dry run 2's driver, a byte copy
+   under the logged run's name, in mode run, the stage and its zip
+   made under the corpus's work directory. No code change. Then the
+   independent check (given this word as a file, the spec, the diff
+   7c9b5fd..58b7fcf less the doc commits, the draft README and the
+   logs), then the record commit under records/logs/m12p4-p1, each
+   file's sha256 in its message, the privacy scan over the record's
+   files before the commit. The record holds the staged README,
+   checklist and manifest and the sha256 of each staged file and of
+   the zip, with its byte count; it does not hold the three
+   workbooks or the zip. Local only. Then stop and report the zip's
+   path as `<corpus>`-relative, its bytes and its sha256.
+5. The zip does not go to the maintainer from the implementing
+   session. Planning gives the maintainer the steps after reading
+   the record.
+
+## Planning verification: P1 (2026-12-19)
+
+Read from primaries at 1bcc254 (parent 58b7fcf, 7 ahead of
+origin 6f23cdd, tree clean, nothing pushed).
+
+- The record holds 12 files under records/logs/m12p4-p1; each
+  file's sha256, computed by planning, is in the commit's
+  message. run.log is byte-equal to the run directory's.
+- The logged run: sha256 74ccd57f..., 3834 lines, 187 as
+  expected, 0 not, 0 FINDING, exit 0, ended 04:00:09Z, 0 home
+  paths. Its figures are dry run 2's.
+- The record's files hold no home, scratch or mount path, and
+  their one address is the trailer's. One line of each run log
+  and of the check is outside ASCII, a fictional character
+  LibreOffice gave for a case; the README states it. The
+  commit message is ASCII with no session line. The stash list
+  is empty.
+- The zip under the corpus's work directory: 50010 bytes,
+  sha256 892627b2..., computed by planning. It lists the
+  README, the checklist, the opener, the manifest and the three
+  workbooks, and each staged file's sha256 is the record's.
+  The record holds no workbook and no zip. The manifest is in
+  the record under a text name, since the repository ignores
+  its own extension; the bytes are equal.
+- The independent check answers YES, YES and PARTLY. Its points
+  on the README were fixed before the commit. It notes that the
+  checklist cites `specs/0070` ruling G 4 for the defined name
+  where this spec cites I 2: G 4 (b) is the rule and I 2 the
+  limit, and both stand.
+
+## P2: the maintainer's steps (planning, 2026-12-19)
+
+1. Copy the zip beside the stage to the Excel machine and
+   unpack it. Close Excel.
+2. In the unpacked folder run the opener in the mode
+   `cases12`, as the folder's README shows. Excel opens the
+   three workbooks in turn, calculates each and closes it
+   without saving.
+3. If the script prints a message before Excel starts, copy it
+   whole into the checklist. The script could not be parsed
+   before it left the development machine.
+4. Answer any prompt, and note it on the checklist with the
+   file's name. Fill each line of the checklist, the three
+   by-hand cases included, and save it under the name the
+   README gives.
+5. Bring back, into the stage's folder: the results file, the
+   machine file and the filled checklist. Nothing else leaves
+   the Excel machine, and nothing is saved there.
+
+Planning then briefs the implementing session: the comparison,
+the record, and what Excel decides (P3).
