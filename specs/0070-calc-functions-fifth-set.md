@@ -577,3 +577,74 @@ planning's) and P3's design note whole (355 lines, sha256
    two sizes beside 312200 and 460964; the budget; the tests on
    both targets; the counts over the 39. No logged run before
    planning's word.
+
+## Planning ruling J: P3's dry run, the tags by cause, one case fixed (2026-12-19)
+
+Read: the doc commit ac9a1e6 (hash equal to planning's), bf48dee
+(ruling H 2's change, read whole), 38cb7ce (the cases file,
+sha256 18c29cf8..., 134 cases and two controls), the driver
+(sha256 7c3c2458...) and dry run 1's log (2701 lines, sha256
+02b92c28...): 142 checks as expected, 0 not, 15 FINDING lines,
+exit 0, 0 home paths. Each of the 15 is a difference with no
+tag; ruling I 5 expected such lines.
+
+1. Dry run 1's figures: agree 78, differ 47 (32 tagged, 15 not),
+   refused 9 (all tagged, the nine the file is written to
+   reach); tests 343, 133 and 31 on both targets; the core's
+   budget 456344; the output over the 39 equal to P2's byte for
+   byte; the sizes 329936 without `recalculate` and 478428 with
+   it, beside 312200 and 460964. The workbooks written from the
+   first two files have the sha256 their own logged runs
+   printed.
+2. Planning read each of the 47 differences and the 9 refusals
+   with both values. In none does `emend-calc` leave the rule
+   its design note or a ruling states. No code changes.
+3. Eight of the 15 are values that part in the 12th to 15th
+   digit. Planning worked each formula at 50 digits:
+
+   | Case | The value at 50 digits, cut |
+   |---|---|
+   | pv-1, pv-4 | 772.17349291848125 |
+   | fv-1 | 32775.869361292529 |
+   | npv-1, npv-2 | -19.124376750221979 |
+   | ipmt-2 | -292.44712990936556 |
+   | irr-1 | 0.088963394693349935 |
+   | rate-1 | 0.0080529819239060342 |
+
+   `emend-calc`'s value is the nearer in each, right to 15
+   digits or more; LibreOffice's leaves it between the 12th
+   digit and the 15th. The cause is LibreOffice's arithmetic.
+4. The 15 by cause, one tag a case:
+
+   | Tag | Cases | LibreOffice's side |
+   |---|---|---|
+   | `LO-precision` | pv-1, pv-4, fv-1, npv-1, npv-2, ipmt-2, irr-1, rate-1 | a value that parts between the 12th digit and the 15th |
+   | `LO-error-order` | pv-6 | a later argument's error first |
+   | `LO-error-kind` | ipmt-3, ppmt-4 | another error value for the same condition |
+   | `LO-boolean-cell` | npv-3, dmin-3 | a logical in a cell taken as a number |
+   | `LO-direct-argument` | npv-8 | an error for a written logical and number text |
+
+   The fifteenth, dcount-2, is a planting error: its field
+   names an empty cell of the block. It is changed to name the
+   header cell it meant, and is expected to agree.
+5. The eight direct cases of `IRR` and `RATE` that carry a
+   choice tag and differ while their twins agree (irr-3, 6, 9,
+   12 and rate-3, 5, 9, 12) keep their choice tags; the record
+   lists them as differences of the last digits.
+6. Carried to part 4, not changed now: at the roots 0.1 and 0.2
+   of the two-root flows `emend-calc`'s value is off in the
+   15th or 14th digit (irr-3 0.1000000000000013, rate-5
+   0.1000000000000067). Excel's values there decide whether the
+   last steps of the method change.
+7. The tagged differences of the database cases stand as
+   named choices for part 4. Of note for it: `DCOUNT` with no
+   field over whole columns (1048572 beside LibreOffice's 3)
+   and past the rows in use (996 beside 3), and the criteria
+   header that is no field (6 or refused beside `#VALUE!`).
+8. The fix, named: one commit to the cases file alone, the
+   five cause tags added to its header and to the 14 cases of
+   item 4, and dcount-2's field. Then ONE more dry run with the
+   same driver, changed only where the file's hash and counts
+   need it. Expected: agree 79, differ 46 and refused 9, each
+   all tagged; 0 FINDING lines. Then the stop report. No logged
+   run before planning's word.
