@@ -548,6 +548,16 @@ const THIRTEEN: [&str; 13] = [
 /// The committed case file of specs/0070.
 const FILE_0070: &str = include_str!("../../cases/0070.txt");
 
+/// The causes in LibreOffice that specs/0070 ruling J 4 names, read from
+/// the two values of P3's first dry run.
+const RULING_J_CAUSES: [&str; 5] = [
+    "LO-precision",
+    "LO-error-order",
+    "LO-error-kind",
+    "LO-boolean-cell",
+    "LO-direct-argument",
+];
+
 /// The cases that mean an area past the sheet's rows in use (ruling I 3 a).
 const PAST_ROWS_IN_USE: [&str; 2] = ["dcount-10", "dcount-13"];
 
@@ -583,8 +593,12 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     assert_eq!(by_function.get(CONTROL), Some(&2));
     for t in &file.tags {
         assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
-        // No tag names a cause in LibreOffice before a run has shown it.
-        assert!(!t.starts_with(CAUSE_PREFIX), "{t}");
+        // A tag names a cause in LibreOffice only once a run has shown
+        // it: the five of ruling J 4, after P3's first dry run.
+        assert!(
+            !t.starts_with(CAUSE_PREFIX) || RULING_J_CAUSES.contains(&t.as_str()),
+            "{t}"
+        );
     }
     for c in &file.cases {
         if c.function != CONTROL {
