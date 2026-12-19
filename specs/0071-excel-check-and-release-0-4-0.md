@@ -216,3 +216,54 @@ items in a message are the spec's, sentence for sentence.
 - A function outside the 141.
 - A change to the core, or to its budget.
 - The announcement, which is the maintainer's.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-19)
+
+Read: the doc commit 7c9b5fd (three files, each hash equal to
+planning's) and P1's design note whole (380 lines, sha256
+797ac343...).
+
+1. The five carried points as the note's section 1 has them,
+   each with its test, and the shared core keyed by case id:
+   accepted. The comparison is whole only when stale, not read,
+   mismatched, not reported and missing are all 0.
+2. The three tool modes of section 2: accepted. The rule for
+   Excel is the rule of 15 digits that the Excel check of 0.3.0
+   used, without LibreOffice's two-step rounding; a difference
+   the two-step rule would pass is listed and gates nothing.
+   The implicit and array listings: accepted, gating nothing.
+3. The opener's change 3 is accepted with one point added. The
+   five modes it has must not change. The functions lifted for
+   the new mode keep their text, and the driver shows it: each
+   lifted function's body at the code commit is equal to its
+   body at 7c9b5fd. The script cannot be parsed here, so the
+   stage's README asks the maintainer to send back any message
+   the script prints before Excel starts.
+4. Section 3: accepted. The first five `NOW` cases hold on any
+   day; a run that crosses midnight is shown by the two times
+   the machine file gains. The sixth stays refused, and Excel's
+   number on its line is the one value that depends on the day.
+   A difference in a case that reads a text as a date or a
+   time, on a machine whose culture is not en-US, is reported
+   with the culture for planning to rule on.
+5. Section 4: accepted. The text that begins with U+0000 stays
+   a named limit. The other three go on the checklist with the
+   note's steps. Planning worked two of the three values from
+   the steps: the table's data sum to 10, and the database
+   case gives 4 under the prefix rule. Each value is fixed by a
+   test before the stage is made.
+6. Section 5: accepted. The case of a logical given to `IRR`
+   joins the third file under the tag `E5-irr-text`. Planning
+   read the names the three files call against `emend-calc`'s
+   list: each is a function Excel has had since before 2010,
+   so no formula needs a prefix.
+7. A risk named, not a condition: the three workbooks have been
+   opened by LibreOffice alone. If Excel shows a repair prompt
+   for one, the opener's retry records it and the round is a
+   finding about the cases writer, fixed before a second round.
+8. Section 6, the dry run, and section 7, the two commits:
+   accepted. The word to code: the two commits, the driver,
+   ONE dry run and the stop report with the dry run's figures,
+   the staged files' sha256 and the zip's bytes and sha256. No
+   logged run before planning's word. The zip does not go to
+   the maintainer before the logged run and its record.
