@@ -1,0 +1,18 @@
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+FAIL doc: 'env RUSTDOCFLAGS=-D warnings cargo doc --workspace --no-deps' exited non-zero
+     Documenting calc-survey v0.1.0 (<home>/emend/tools/calc-survey)
+    error: unresolved link to `expand`
+       --> tools/calc-survey/src/cases.rs:459:7
+        |
+    459 | /// [`expand`], and each block marker made the cells of the block whose
+        |       ^^^^^^ no item named `expand` in scope
+        |
+        = help: to escape `[` and `]` characters, add '\' before them like `\[` or `\]`
+        = note: `-D rustdoc::broken-intra-doc-links` implied by `-D warnings`
+        = help: to override `-D warnings` add `#[allow(rustdoc::broken_intra_doc_links)]`
+    
+    error: could not document `calc-survey`
+exit 1
