@@ -267,3 +267,46 @@ planning's) and P1's design note whole (380 lines, sha256
    the staged files' sha256 and the zip's bytes and sha256. No
    logged run before planning's word. The zip does not go to
    the maintainer before the logged run and its record.
+
+## Planning ruling B: P1's dry run, two driver fixes, the parser (2026-12-19)
+
+Read: the doc commit 39e8464 (hash equal to planning's), the
+cases tool's commit 6a11143 (the cases module's changes read
+whole), the opener's commit 41b23f4 (every added line read),
+the driver (sha256 74f60690...) and dry run 1's log (3814
+lines, sha256 9274a876...): 182 checks as expected, 3 not, 0
+FINDING, exit 1, 0 home paths. Planning also read the staged
+README, checklist and manifest.
+
+1. The three checks not as expected are the driver's: the
+   cases module's test count written as 24 where the module
+   has 27, on both targets, and the third file's figures check,
+   which read a positional parameter that its inner shell does
+   not have. The figures themselves are in the log and are as
+   expected. No code is at fault.
+2. The fix, named: the driver alone, the count 27 and the
+   third file's four figures passed as named variables. Then
+   ONE more dry run at 41b23f4.
+3. The table's name in the checklist is `Tbl`, since a name
+   that reads as a cell reference is refused by the core and
+   by Excel: accepted. The zip made by Python's standard
+   library, listed back: accepted.
+4. The parser. Ruling A 3 said the opener cannot be parsed
+   here; the Windows PowerShell of the host is reachable. The
+   driver may parse the opener with it, under these limits:
+   the parser alone (the language's own parse of the script's
+   text, given on standard input), no profile, not
+   interactive, nothing of the script executed, Excel not
+   started, no file written on the Windows side. The check
+   prints the count of parse errors and each error's line and
+   message. Its output is masked like every other line before
+   it reaches a log, and no Windows path or account name goes
+   into a committed file. A parse error is a stop with a named
+   fix. If the parser cannot be run this way, the driver says
+   so, the check is recorded as not run, and the README's
+   request for the script's messages stands.
+5. The staged README and checklist read as they should; they
+   keep the request of ruling A 3 either way.
+6. After dry run 2: the stop report with its figures, the
+   staged files' sha256 and the zip's. No logged run before
+   planning's word.
