@@ -1,0 +1,10 @@
+PASS host
+PASS i686
+PASS fmt
+PASS clippy
+PASS doc
+PASS native (allowlisted -sys: none)
+PASS licences
+PASS hygiene
+PASS privacy
+exit 0

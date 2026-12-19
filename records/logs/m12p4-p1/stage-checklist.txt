@@ -1,0 +1,13 @@
+Fill the ____ on each line; send this file back as checklist-filled.txt.
+
+start: the local time when the script was started (date and time): ____
+messages: any message the script printed before Excel started (quote it all): ____
+every file: did a workbook open with a repair prompt or a message (name the file, quote it)? ____
+questions: did Excel ask anything during the run (quote it)? ____
+machine: does machine-cases12.txt say iteration False? ____
+
+H2 cycle: in a new blank workbook type A1 =INDIRECT("B1") and B1 =A1+1. Did Excel warn of a circular reference (quote it)? What do A1 and B1 show? (emend-calc gives neither cell a value: A1 kept for the order, B1 stale; specs/0069 ruling H 2) ____
+H3 table: in a new blank workbook type A1 p, B1 q, A2 1, B2 2, A3 3, B3 4; select A1:B3, Insert > Table, "My table has headers" ticked; Table Design > Table Name: Tbl; then D1 =SUM(INDIRECT("Tbl")). What does D1 show? (emend-calc: 10; specs/0069 ruling H 3) ____
+I2 name: in a new blank workbook type A1 k, B1 v, A2 a, B2 1, A3 b, B3 2, A4 a, B4 3, D1 k, D2 a; Formulas > Define Name: name DB, refers to =Sheet1!$A$1:$B$4 (the sheet's own name if it is not Sheet1); then F1 =DSUM(DB,"v",D1:D2). What does F1 show? (emend-calc: 4; specs/0070 ruling G 4) ____
+
+Close each blank workbook without saving.
