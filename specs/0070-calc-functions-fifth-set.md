@@ -152,7 +152,7 @@ main with no tag.
 |---|---|---|
 | P1 | the carry; financial (8) | DONE 2026-12-18 (code 8a23e23, fixes 2e580f1 and 3dad53b, record 78d127b local; 136 functions, 20 classes; rulings A to E) |
 | P2 | database (5) | DONE 2026-12-18 (code 14ab172, record 6c760de local; 141 functions, 21 classes; rulings F to H) |
-| P3 | the reference run, the size | not started |
+| P3 | the reference run, the size | DONE 2026-12-19 (code bf48dee, cases 38cb7ce and 17b35c5, record 6fd15ef local; 134 cases, agree 79, differ 46, refused 9, all tagged; sizes 329936 and 478428; rulings H to K) |
 | Close | the close-out push, no tag | not started |
 
 ## Out of scope
@@ -648,3 +648,67 @@ tag; ruling I 5 expected such lines.
    need it. Expected: agree 79, differ 46 and refused 9, each
    all tagged; 0 FINDING lines. Then the stop report. No logged
    run before planning's word.
+
+## Planning ruling K: P3's dry run 2 and the word (2026-12-19)
+
+Given by message before the logged run, from a draft outside the
+tree, and written here after it.
+
+1. Read from primaries at 17b35c5 (parent 1479a59, 20 ahead of
+   origin e17b4d4, tree clean): the doc commit 1479a59 (hash
+   equal to planning's), the tags commit (14 case lines changed
+   in the tag alone, each from - to ruling J 4's; dcount-2's
+   field alone; 21 comment lines; the file's test in 0069's
+   form with the five causes) and dry run 2's log (sha256
+   7682a088..., 2835 lines, 151 as expected, 0 not, 0 FINDING,
+   exit 0, 0 home paths). Agree 79, differ 46 and refused 9,
+   each all tagged; tests 343, 133 and 31 on both targets;
+   budget 456344; the output over the 39 P2's byte for byte;
+   sizes 329936 and 478428.
+2. A slip of planning's: the message giving ruling J carried a
+   sentence the spec's J 8 lacks, that the file's test may take
+   the form of 0069's if it forbids a cause tag. The tags
+   commit's second file rests on that sentence; it is accepted
+   here.
+3. The word: ONE logged run with dry run 2's driver, a byte
+   copy under the logged run's name. No code change. Then the
+   independent check, then the record commit under
+   records/logs/m12p3-p3, each file's sha256 in its message,
+   the privacy scan over the record's files before the commit.
+   Local only. Then stop and report.
+4. The record's README names: the table by function; the 46
+   differences and 9 refusals by tag; the ten twins; the two
+   sizes with their commit; the limit with no case (a defined
+   name in an array place); and what is carried to part 4
+   (rulings J 6 and J 7).
+
+## Planning verification: P3 (2026-12-19)
+
+Read from primaries at 6fd15ef (parent 17b35c5, 21 ahead of
+origin e17b4d4, tree clean, nothing pushed).
+
+- The record holds 10 files under records/logs/m12p3-p3; each
+  file's sha256, computed by planning, is in the commit's
+  message. run.log is byte-equal to the run directory's.
+- The logged run: sha256 f50a6c3e..., 2835 lines, 151 as
+  expected, 0 not, 0 FINDING, exit 0, ended 00:50:10Z, 0 home
+  paths. Its figures are dry run 2's.
+- The record's files hold no home, scratch or mount path, are
+  ASCII, and their one address is the trailer's. The check
+  found the repository's absolute path on one line of the
+  failed gate's log; the record's copy has `<home>` there and
+  the README states the substitution. The commit message is
+  ASCII with no session line. The stash list is empty.
+- The independent check answers YES, YES and PARTLY. Its points
+  on the README were fixed before the commit or name sources
+  outside the record. Two of its notes are for planning: the
+  file has 134 cases where the note planned 131, which ruling
+  J read and accepts; and `E5-irr-text` is planted with a text
+  alone, the logical staying with its unit test.
+- The range e17b4d4..6fd15ef: 21 commits, 50 files, one
+  identity (the noreply address), messages ASCII with no
+  session line, no added line with a home, scratch or mount
+  path.
+
+Carried to part 4: rulings J 6 and J 7, the Excel check of the
+three cases files, and a case for a logical given to `IRR`.
