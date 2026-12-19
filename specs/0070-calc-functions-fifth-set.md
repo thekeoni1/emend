@@ -153,7 +153,7 @@ main with no tag.
 | P1 | the carry; financial (8) | DONE 2026-12-18 (code 8a23e23, fixes 2e580f1 and 3dad53b, record 78d127b local; 136 functions, 20 classes; rulings A to E) |
 | P2 | database (5) | DONE 2026-12-18 (code 14ab172, record 6c760de local; 141 functions, 21 classes; rulings F to H) |
 | P3 | the reference run, the size | DONE 2026-12-19 (code bf48dee, cases 38cb7ce and 17b35c5, record 6fd15ef local; 134 cases, agree 79, differ 46, refused 9, all tagged; sizes 329936 and 478428; rulings H to K) |
-| Close | the close-out push, no tag | not started |
+| Close | the close-out push, no tag | DONE and PUSHED 2026-12-19 (main 6f23cdd; ruling L) |
 
 ## Out of scope
 
@@ -712,3 +712,57 @@ origin e17b4d4, tree clean, nothing pushed).
 
 Carried to part 4: rulings J 6 and J 7, the Excel check of the
 three cases files, and a case for a logical given to `IRR`.
+
+## Planning ruling L: the word for the close-out push (2026-12-19)
+
+Given by message from a draft outside the tree, and written
+here after the push.
+
+Read: the doc commit 6f23cdd (the spec 8fe95271... and ROADMAP
+466b1f44..., two files). The range e17b4d4..6f23cdd holds 22
+commits, no merge, and changes 50 files. Its messages are ASCII
+with no session line, its one identity is the noreply address, and
+no added line holds a home, scratch or mount path.
+
+1. This is planning's word for one `git push origin main`, no tag,
+   carrying the 22 commits e17b4d4..6f23cdd. It is not the
+   authorisation. The push runs only after the maintainer types the
+   authorisation in the implementing session.
+2. Preconditions, checked in the same script before the push: the
+   tip is 6f23cdd5033b986a6c17baca896d732e1b6a1f19, the tree is
+   clean, the remote main is
+   e17b4d4ea6f24f90c300b1842121f57168280181, and the privacy scan
+   of `scripts/privacy.sh` over the range e17b4d4..6f23cdd
+   (identities, messages, paths, blobs) prints 0 findings. Any
+   other result is a stop, with no push.
+3. After the push: read back the remote main (6f23cdd), the tag
+   v0.3.0 still on abe0c19, and the ci and msrv runs for 6f23cdd
+   to their conclusion.
+4. No new commit. The pre and post output stays in a phase
+   directory outside the tree (<scratch>/m12p3-close); report the
+   files' sha256 and the run ids. No independent check is needed:
+   no product changes after P3's.
+
+## Planning verification: the close-out (2026-12-19)
+
+Read from primaries, not from the report.
+
+- The maintainer typed "Push main" in the implementing session
+  at 2026-12-19T02:38:57Z (its transcript, a typed line, not a
+  message). The push script's header is 02:39:00Z.
+- The push log (`<scratch>/m12p3-close/close.log`, 9590138e...)
+  shows ruling L 2's preconditions met in the same script: the
+  tip 6f23cdd, the remote main e17b4d4, and the privacy scan
+  with 22 commits, 3923 blobs and 0 findings, repeated by the
+  pre-push hook. The push prints `e17b4d4..6f23cdd  main ->
+  main` and exit 0. The log holds no home path.
+- Planning's own `git ls-remote` reads main at
+  6f23cdd5033b986a6c17baca896d732e1b6a1f19 and the tag `v0.3.0`
+  at abe0c19cbfa3519fc7c9745fdfba6959b3cd0caf. No tag is new.
+- Planning's own read of the runs for 6f23cdd: `ci` 50433395145
+  success, `msrv` 50433395150 success.
+- The script's sha256 is 92b0caba..., as reported. The local
+  tree was clean at 6f23cdd.
+
+Part 3 is DONE and PUSHED. Rulings J 6 and J 7 and the case for
+a logical given to `IRR` go to part 4.
