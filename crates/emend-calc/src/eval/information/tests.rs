@@ -134,6 +134,26 @@ fn n_of_an_area_is_n_of_its_first_cell() {
 }
 
 #[test]
+fn n_of_a_name_that_is_an_area_and_a_name_that_is_n_of_an_area() {
+    // specs/0071 ruling I 1: the name's area is read as the area is; the
+    // area in the name's own text is refused.
+    for own in [None, Some((3, 3)), Some((9, 3))] {
+        let mut names = grid(own)
+            .with("Data", 1, 1, Value::Number(1.0))
+            .with("Data", 2, 1, Value::Number(2.0))
+            .with("Data", 3, 1, Value::Number(3.0))
+            .name("", "Whole", "Data!$A$1:$A$3")
+            .name("", "Inside", "N(Data!$A$1:$A$3)");
+        let v = eval_in(&mut names, "N(Whole)").expect("read");
+        assert_eq!(show(&v), "1", "{own:?}");
+        for text in ["Inside", "N(Inside)"] {
+            let refused = eval_in(&mut names, text).expect_err("refused");
+            assert_eq!(refused.class, Class::NameArea, "{text} {own:?}");
+        }
+    }
+}
+
+#[test]
 fn iseven_and_isodd_truncate_their_number() {
     assert_eq!(ev("ISEVEN(2)"), "TRUE");
     assert_eq!(ev("ISEVEN(2.9)"), "TRUE");

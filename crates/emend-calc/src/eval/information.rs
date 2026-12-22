@@ -36,9 +36,10 @@
 //!   for anything else, a text that reads as a number or a date and an
 //!   empty cell included. An area gives `N` of its first cell, wherever the
 //!   formula stands, as Excel gave `N` of two cells holding 3 and 4
-//!   (`specs/0071` ruling G 1, n-8). An area of more than one cell that a
-//!   defined name gives is refused as [`super::Class::NameArea`], as in
-//!   every one-value place.
+//!   (`specs/0071` ruling G 1, n-8). A defined name that is an area is read
+//!   as that area is. In a name's own text an area of more than one cell is
+//!   refused as [`super::Class::NameArea`], as in every one-value place
+//!   there (`specs/0071` ruling I 1).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
