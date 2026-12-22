@@ -633,3 +633,52 @@ eleven steps under 3 read as 3 at 15 digits and twelve do not.
    report. The report gives the counts of cases the note could
    not know: the lines of each file, the stage's total, and
    LibreOffice's value for each new line.
+
+## Planning ruling I: round 2's dry run and the word (2026-12-22)
+
+Read from primaries at efebb7f (21 ahead of origin 6f23cdd,
+tree clean): the doc commit 11b343b holds the spec with
+planning's hash, and nine commits follow it, each message ASCII
+with the trailer alone. The stop report is 184 lines, sha256
+911203b7...; the dry run's log is 3660 lines, sha256 3e288b1c...,
+with 210 as expected, 0 not, 0 FINDING, exit 0 and no home path.
+Planning read the code's changed lines and every changed case
+line.
+
+- Tests on both targets: `emend-calc` 345, the survey 147, the
+  reference survey 31. The core's budget is 456344, unchanged.
+  The two sizes are 331064 and 480020.
+- LibreOffice: 339, 77 and 0 for `0068.txt`; 226, 46 and 11 for
+  `0069.txt`; 79, 47 and 9 for `0070.txt`; no line untagged.
+- Round 1's results read by the new tool: 385 agree and 0
+  differ of the 387; the 281 and the 137 are `not_read`, none
+  mismatched.
+- The dry stage holds 462 cases: 41, 285 and 136.
+
+1. The statement about `N` is wrong, as the check found: `N`
+   of a defined name that is an area gave no `name_area`
+   before and gives the first cell now. The behaviour is G 1's
+   and stays. One more commit corrects the comment and tests
+   both forms: a name that is an area, and a name whose own
+   text is `N` of an area. Its message says what the earlier
+   message got wrong.
+2. The second new tag, for H 5's nine lines, is accepted. So
+   is the README's step that asks for a refused workbook to be
+   opened by hand.
+3. The driver prints LibreOffice's own value for each of the
+   35 new lines in the logged run.
+4. No second dry run. Item 1 changes a comment and a test, and
+   item 3 one printed column; the logged run's gate and tests
+   cover both. The count of `emend-calc`'s tests the driver
+   expects is raised by the number of tests item 1 adds, and
+   the report says so. A logged run that fails is a finding.
+5. This is the word for the one logged run, after the doc
+   commit and item 1's commit. The stage is made under the
+   corpus's work directory with its zip beside it. Then the
+   independent check, the record commit under
+   `records/logs/m12p4-p2-r2`, local, and STOP. The report
+   gives the zip's byte count and sha256 and each staged
+   file's sha256.
+6. Planning then checks the staged formulas against what Excel
+   stores, reads the record, and gives the maintainer the
+   steps for round 2.
