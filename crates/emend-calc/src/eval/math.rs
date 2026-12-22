@@ -6,7 +6,8 @@
 //! Every argument but `SUMSQ`'s is one value (an area gives one cell by
 //! implicit intersection) read as arithmetic reads it (`super::number`): a
 //! number, a boolean 1 or 0, an empty cell or a missing argument 0, a text
-//! that reads as a number or a date; any other text is `#VALUE!`. The
+//! that reads as a number or a date; any other text is `#VALUE!`. To
+//! `MROUND` alone a boolean in a cell is `#VALUE!`. The
 //! arguments are read left to right and the first one's error comes first.
 //! A result that is not finite is `#NUM!`.
 //!
@@ -35,7 +36,8 @@
 //!   (`specs/0068`).
 //! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, the
 //!   quotient and the product taken as `CEILING`'s are; `#NUM!` when n and m
-//!   differ in sign (`specs/0068`); 0 when either is 0.
+//!   differ in sign (`specs/0068`); 0 when either is 0; `#VALUE!` when
+//!   either is a cell holding a boolean.
 //! - `SQRT(n)`, `LN(n)`, `LOG10(n)`, `LOG(n, base)`: `#NUM!` outside their
 //!   domain (n below 0 for `SQRT`, n at or below 0 for the logarithms, a
 //!   base at or below 0); `LOG`'s base is 10 when not given and a base of 1
@@ -63,6 +65,9 @@
 //!   double.
 //! - `MROUND` at a binary half: `MROUND(6.05,0.1)` is 6.1, the quotient
 //!   60.49999999999999 read as 60.5; Excel is reported to give 6.
+//! - `MROUND` of a cell holding a boolean is `#VALUE!`, as Excel gave it for
+//!   the number (`specs/0071` ruling G 6, mround-2); the multiple is unread.
+//!   A boolean written in the formula is 1 or 0, unread too (ruling H 4).
 //! - `LOG` by `log10` for base 10, by `log2` for base 2, and by
 //!   `ln(n) / ln(base)` for any other base, which can miss a whole result
 //!   by one unit (`LOG(125,5)`).
@@ -102,8 +107,17 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     // returned; the first argument's error first.
     let mut read = Vec::with_capacity(given);
     for arg in args {
+        let a_cell = matches!(arg, Item::Area(..));
         let v = scalar(arg, cells)?;
-        read.push(number(&v, at, cells)?);
+        // A boolean in a cell is no number to MROUND (specs/0071 ruling
+        // G 6).
+        read.push(
+            if f == Function::MRound && a_cell && matches!(v, Value::Boolean(_)) {
+                Err(ErrorValue::Value)
+            } else {
+                number(&v, at, cells)?
+            },
+        );
     }
     let mut ns = Vec::with_capacity(read.len());
     for r in read {
