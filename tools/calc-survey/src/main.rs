@@ -123,7 +123,7 @@
 //! read and the classes add up to the cells read; 1 when not; 2 on a usage
 //! or directory error.
 //!
-//! With `--cases-write <case file> <out.xlsx>`, `--cases-plant <case file>
+//! With `--cases-write <case file> <out.xlsx> [excel]`, `--cases-plant <case file>
 //! <copy.xlsx> <id> <out.xlsx>` and `--cases-compare <case file>
 //! <generated.xlsx> <copy.xlsx>` (`specs/0068`, "The reference run and the
 //! size (P3)"; [`cases`]): the reference cases' workbook, a copy with one
@@ -159,7 +159,7 @@ use std::process::ExitCode;
 
 use analyse::Counts;
 
-const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory> | --cases-write <case file> <out.xlsx> | --cases-plant <case file> <copy.xlsx> <id> <out.xlsx> | --cases-compare <case file> <generated.xlsx> <copy.xlsx> | --cases-manifest <case file> <workbook name> | --cases-excel <case file> <generated.xlsx> <workbook name> <results file> | --cases-results <case file> <generated.xlsx> <workbook name> [<id>]";
+const USAGE: &str = "usage: calc-survey <corpus directory> | --rules | --proof <corpus directory> | --compare <corpus directory> | --functions <corpus directory> | --criteria <corpus directory> | --graph <corpus directory> | --whole <corpus directory> | --values <corpus directory> <values directory> | --recalc-harness <corpus directory> <scratch directory> | --recalc-compare <scratch directory> | --recalc-controls <directory> | --cases-write <case file> <out.xlsx> [excel] | --cases-plant <case file> <copy.xlsx> <id> <out.xlsx> | --cases-compare <case file> <generated.xlsx> <copy.xlsx> | --cases-manifest <case file> <workbook name> | --cases-excel <case file> <generated.xlsx> <workbook name> <results file> | --cases-results <case file> <generated.xlsx> <workbook name> [<id>]";
 
 /// The counting rules, printed first so the output states them.
 pub const RULES: &[&str] = &[
@@ -1338,16 +1338,22 @@ fn cases_mode(args: &[std::ffi::OsString], out: &mut impl Write) -> Option<ExitC
         ExitCode::from(code)
     };
     Some(match args {
-        [flag, file, target] if flag == "--cases-write" => match read_file(file) {
-            Err(e) => fail(2, &e),
-            Ok(f) => match cases::write(&f) {
-                Ok(bytes) if fs::write(target, &bytes).is_ok() => {
-                    let _ = writeln!(out, "cases\twritten\t{}", f.cases.len());
-                    ExitCode::SUCCESS
-                }
-                _ => fail(1, "the workbook was not written"),
-            },
-        },
+        // With `excel`, the workbook Excel is sent (specs/0071 ruling F 4).
+        [flag, file, target, rest @ ..]
+            if flag == "--cases-write"
+                && (rest.is_empty() || (rest.len() == 1 && rest[0] == "excel")) =>
+        {
+            match read_file(file).map(|f| if rest.is_empty() { f } else { f.for_excel().0 }) {
+                Err(e) => fail(2, &e),
+                Ok(f) => match cases::write(&f) {
+                    Ok(bytes) if fs::write(target, &bytes).is_ok() => {
+                        let _ = writeln!(out, "cases\twritten\t{}", f.cases.len());
+                        ExitCode::SUCCESS
+                    }
+                    _ => fail(1, "the workbook was not written"),
+                },
+            }
+        }
         [flag, file, copy, id, target] if flag == "--cases-plant" => {
             match (read_file(file), fs::read(copy)) {
                 (Ok(f), Ok(bytes)) => match cases::plant(&f, &bytes, &id.to_string_lossy()) {

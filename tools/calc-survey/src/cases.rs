@@ -17,6 +17,11 @@
 //! is a comment. The two cases whose function is `control` are the controls
 //! of recalculation.
 //!
+//! A header line `# not-sent: <id> ...` names the cases Excel is not sent,
+//! since Excel holds no such formula (specs/0071 ruling F 4). They stay in
+//! the file and in LibreOffice's run; the Excel check's modes leave them
+//! out ([`File::for_excel`]) and its comparison counts them apart.
+//!
 //! Two forms specs/0069 ruling J 3 added, neither in `0068.txt`, so that
 //! file reads as before:
 //! - inside a quoted input text, `\u{XXXX}` (one to six hex digits) is
@@ -36,7 +41,7 @@
 //! `#a.r` its cell at column a, row r; `#a:b` its whole columns a to b
 //! (a, b from 1 to 9). A quoted input text may not hold `^`, `;` or `|`.
 //!
-//! # `--cases-write <cases> <out.xlsx>`
+//! # `--cases-write <cases> <out.xlsx> [excel]`
 //!
 //! The workbook, built by emend's own calls ([`write()`]): one worksheet,
 //! line n's case in row n (comments not counted), its id as text at A,
@@ -44,7 +49,8 @@
 //! row n + [`SECOND_ROW`]). Each case's formula cell caches
 //! the text `stale`, which no case gives, and each control's the number
 //! 999, where 6 is right. The workbook asks for no full calculation on
-//! load.
+//! load. With `excel`, it is the workbook Excel is sent: the cases of
+//! `# not-sent:` are not in it, and each later case stands a row higher.
 //!
 //! # `--cases-plant <cases> <copy.xlsx> <id> <out.xlsx>`
 //!
@@ -97,7 +103,11 @@
 //!   ([`compare_excel`]). The rule is `harness::agreement`, without
 //!   LibreOffice's two-step rounding (ruling A 2); a difference that rule
 //!   would pass is listed `two_step`, as are `implicit` (Formula2 holds an
-//!   `@` the formula does not) and `array`, gating nothing.
+//!   `@` the formula does not) and `array`, gating nothing. A line the
+//!   opener wrote for a workbook it could not open, or a cell it could not
+//!   read, holds no id and is `not_read` with its message (ruling G 10).
+//!   The cases not sent are counted and listed `not_sent`, and are in no
+//!   other count.
 //! - `--cases-results <cases> <generated.xlsx> <name> [<id>]`: results
 //!   lines made from emend-calc's own values, one case changed, for the
 //!   dry run alone ([`results`]).
@@ -199,8 +209,28 @@ pub struct Case {
 pub struct File {
     /// The tags of the header line.
     pub tags: Vec<String>,
+    /// The ids of the header line `# not-sent:`, none if there is none.
+    pub not_sent: Vec<String>,
     /// The cases.
     pub cases: Vec<Case>,
+}
+
+impl File {
+    /// The file as Excel is sent it, without the cases of `# not-sent:`,
+    /// and those cases (specs/0071 ruling F 4). A block keeps its columns.
+    pub fn for_excel(&self) -> (File, Vec<Case>) {
+        let (left, cases) = self
+            .cases
+            .iter()
+            .cloned()
+            .partition(|c| self.not_sent.contains(&c.id));
+        let file = File {
+            tags: self.tags.clone(),
+            not_sent: Vec::new(),
+            cases,
+        };
+        (file, left)
+    }
 }
 
 /// The errors an input may be.
@@ -275,15 +305,20 @@ fn input(field: &str) -> Result<Input, String> {
 /// # Errors
 ///
 /// A line that does not read, an id that is not unique, a tag the header
-/// does not list, or no header.
+/// does not list, no header, or a `# not-sent:` id that is no case.
 pub fn parse(text: &str) -> Result<File, String> {
     let mut tags = None;
+    let mut not_sent: Vec<String> = Vec::new();
     let mut cases = Vec::new();
     let mut ids = HashSet::new();
     for (n, line) in text.lines().enumerate() {
         let n = n + 1;
         if let Some(rest) = line.strip_prefix("# tags: ") {
             tags = Some(rest.split(' ').map(str::to_string).collect::<Vec<_>>());
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("# not-sent: ") {
+            not_sent.extend(rest.split(' ').map(str::to_string));
             continue;
         }
         if line.starts_with('#') {
@@ -379,8 +414,12 @@ pub fn parse(text: &str) -> Result<File, String> {
     if cases.len() >= SECOND_ROW as usize {
         return Err(format!("{SECOND_ROW} cases or more"));
     }
+    if let Some(id) = not_sent.iter().find(|id| !ids.contains(*id)) {
+        return Err(format!("not sent, and no case: {id}"));
+    }
     Ok(File {
         tags: tags.ok_or("no tags line")?,
+        not_sent,
         cases,
     })
 }
@@ -900,7 +939,9 @@ pub struct Beside {
 /// Excel's side by case id, from the lines of `results` whose file is
 /// `name` (specs/0071 ruling A 2). The header line is skipped. A line's
 /// row and the id the opener read at A must be the case's; a second line
-/// for a case is [`Theirs::Mismatched`].
+/// for a case is [`Theirs::Mismatched`]. An `open-error` or `read-error`
+/// line holds no id: its row alone is checked, and it is
+/// [`Theirs::NotRead`] with its message (ruling G 10).
 ///
 /// # Errors
 ///
@@ -937,7 +978,8 @@ pub fn results_by_id(
         }
         let row_ok = f[2].parse::<u32>().ok() == Some(row_of(i));
         let id_ok = unescape_opener(f[3]).is_ok_and(|t| t == f[0]);
-        let theirs = if !row_ok || !id_ok {
+        let failed = matches!(f[4], "open-error" | "read-error");
+        let theirs = if !row_ok || !(id_ok || failed) {
             Theirs::Mismatched(format!("row {} id {}", f[2], f[3]))
         } else {
             match (f[4], f[5]) {
@@ -970,8 +1012,10 @@ pub fn results_by_id(
     Ok((out, beside))
 }
 
-/// The manifest's lines for one workbook: case, file, row, in file order.
+/// The manifest's lines for one workbook: case, file, row, in file order,
+/// the cases not sent left out.
 pub fn manifest(file: &File, name: &str) -> Vec<String> {
+    let (file, _) = file.for_excel();
     file.cases
         .iter()
         .enumerate()
@@ -996,7 +1040,8 @@ fn opener_value(v: &Cached) -> (&'static str, String) {
 /// and the set (P1)"). A case emend-calc refuses is written as the number
 /// 0 with the message `dry: refused by emend-calc`; it is counted refused
 /// from emend-calc's side and its value never compared. With `plant`, that
-/// case's value is changed as [`plant`] changes it.
+/// case's value is changed as [`plant`] changes it. `generated` is the
+/// workbook Excel is sent, and the cases not sent have no line.
 ///
 /// # Errors
 ///
@@ -1007,6 +1052,7 @@ pub fn results(
     name: &str,
     plant: Option<&str>,
 ) -> Result<Vec<String>, String> {
+    let (file, _) = &file.for_excel();
     if let Some(id) = plant
         && !file.cases.iter().any(|c| c.id == id)
     {
@@ -1095,7 +1141,9 @@ pub fn compare(
 /// is whole: as [`compare_core`] has it, and no results line naming a case
 /// the file does not hold. Beside the core's lines it prints the cases
 /// whose Formula2 holds an `@` the formula does not (`implicit`) and those
-/// Excel took as an array (`array`), each gating nothing.
+/// Excel took as an array (`array`), each gating nothing; and the cases
+/// not sent (`not_sent`), which are in no other count. `generated` is the
+/// workbook Excel was sent.
 ///
 /// # Errors
 ///
@@ -1107,6 +1155,7 @@ pub fn compare_excel(
     results: &str,
     out: &mut impl Write,
 ) -> Result<bool, String> {
+    let (file, left) = &file.for_excel();
     let (theirs, beside) = results_by_id(file, name, results)?;
     let ours = ours_by_id(file, computed(file, generated)?);
     writeln!(out, "summary\tsource\texcel").map_err(|_| "write")?;
@@ -1142,6 +1191,13 @@ pub fn compare_excel(
     )?;
     for id in &beside.unknown {
         w(out, format!("unknown_line\t{id}"))?;
+    }
+    w(out, format!("summary\tnot_sent\t{}", left.len()))?;
+    for c in left {
+        w(
+            out,
+            format!("not_sent\t{}\t{}\t{}", c.id, c.function, c.tag),
+        )?;
     }
     for l in lines {
         w(out, l)?;

@@ -973,6 +973,98 @@ fn an_excel_line_is_matched_by_row_and_id_and_read_by_its_kind() {
 }
 
 #[test]
+fn a_line_the_opener_could_not_read_holds_no_id_and_is_not_read() {
+    // specs/0071 ruling G 10: the opener's own form of the two lines, the
+    // id empty and the message last.
+    let (file, generated, text) = small_results(None);
+    let a = text
+        .lines()
+        .find(|l| l.starts_with("a-1\t"))
+        .expect("a line");
+    for kind in ["open-error", "read-error"] {
+        let line = format!("a-1\tsmall.xlsx\t2\t\t{kind}\t\t\t\t\t\tno; repair: no");
+        let (whole, out) = run_excel(&file, &generated, &text.replace(a, &line));
+        assert!(!whole, "{out}");
+        assert!(out.contains("summary\tnot_read\t1\n"), "{out}");
+        assert!(out.contains("summary\tmismatched\t0\n"), "{out}");
+        assert!(
+            out.contains(&format!("not_read\ta-1\tINT\t-\t{kind}: no; repair: no\n")),
+            "{out}"
+        );
+        // Its row is still checked.
+        let (_, out) = run_excel(
+            &file,
+            &generated,
+            &text.replace(a, &line.replace("\t2\t\t", "\t3\t\t")),
+        );
+        assert!(out.contains("summary\tmismatched\t1\n"), "{out}");
+    }
+    // A line that was read and holds no id is still mismatched.
+    let bare = a.replace("\t2\ta-1\t", "\t2\t\t");
+    assert_ne!(bare, a);
+    let (whole, out) = run_excel(&file, &generated, &text.replace(a, &bare));
+    assert!(!whole, "{out}");
+    assert!(out.contains("summary\tmismatched\t1\n"), "{out}");
+    assert!(out.contains("summary\tnot_read\t0\n"), "{out}");
+}
+
+#[test]
+fn a_case_not_sent_is_left_out_of_excels_side_and_counted_apart() {
+    // specs/0071 ruling F 4.
+    let lines = "ctl-1\tcontrol\t$1*3\t2\t-\n\
+                 a-1\tSUM\tSUM(#1:1.2)\t-^1;2\tt\n\
+                 b-1\tSUM\tSUM(#1:1.2)\t-^3;4\t-\n";
+    let plain = parse(&format!("# tags: t\n{lines}")).expect("reads");
+    let file = parse(&format!("# tags: t\n# not-sent: a-1\n{lines}")).expect("reads");
+    assert!(plain.not_sent.is_empty());
+    assert_eq!(file.not_sent, ["a-1"]);
+    assert!(parse(&format!("# tags: t\n# not-sent: q-1\n{lines}")).is_err());
+    // LibreOffice's workbook holds every case, byte for byte as without
+    // the header line.
+    assert_eq!(
+        write(&file).expect("written"),
+        write(&plain).expect("written")
+    );
+    // Excel's side: the case gone, the next a row higher, its block where
+    // it was.
+    let (sent, left) = file.for_excel();
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].id, "a-1");
+    assert_eq!(sent.cases[1].expanded(2), file.cases[2].expanded(3));
+    assert_eq!(
+        manifest(&file, "x.xlsx"),
+        ["ctl-1\tx.xlsx\t1", "b-1\tx.xlsx\t2"]
+    );
+    let generated = write(&sent).expect("written");
+    let made = results(&file, &generated, "x.xlsx", None).expect("results");
+    assert_eq!(made.len(), 2);
+    assert!(
+        made[1].starts_with("b-1\tx.xlsx\t2\tb-1\tn\t7.0\t"),
+        "{made:?}"
+    );
+    assert!(results(&file, &generated, "x.xlsx", Some("a-1")).is_err());
+    let excel = |text: &str| {
+        let mut out = Vec::new();
+        let whole = compare_excel(&file, &generated, "x.xlsx", text, &mut out).expect("compares");
+        (whole, String::from_utf8(out).expect("utf-8"))
+    };
+    let (whole, out) = excel(&made.join("\n"));
+    assert!(whole, "{out}");
+    assert!(out.contains("summary\tcases_written\t2\n"), "{out}");
+    assert!(out.contains("summary\tcases_missing\t0\n"), "{out}");
+    assert!(out.contains("summary\tagree\t1\n"), "{out}");
+    assert!(
+        out.contains("summary\tnot_sent\t1\nnot_sent\ta-1\tSUM\tt\n"),
+        "{out}"
+    );
+    // A results line for it is a line of no case.
+    let stray = made[1].replacen("b-1", "a-1", 1);
+    let (whole, out) = excel(&format!("{}\n{stray}\n", made.join("\n")));
+    assert!(!whole, "{out}");
+    assert!(out.contains("unknown_line\ta-1\n"), "{out}");
+}
+
+#[test]
 fn excel_is_compared_without_the_two_step_rounding_and_lists_it() {
     // A value whose 15 digits differ but whose two-step rounding agrees:
     // 1.0000000000000049 is 1.000000000000005 to 16 digits, so
