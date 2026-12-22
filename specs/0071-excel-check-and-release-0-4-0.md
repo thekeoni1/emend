@@ -205,7 +205,7 @@ items in a message are the spec's, sentence for sentence.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
-| P2 | the maintainer's check; the record | the steps given 2026-12-19; awaiting the maintainer |
+| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 to stage |
 | P3 | what Excel decides; fixes; the second round | not started |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
@@ -469,3 +469,61 @@ and the record of `specs/0070` P3 print.
 7. No independent check for the draft. P4's own run has one.
 8. Nothing more now. The note waits for P3; its OPEN marks are
    filled from the Excel record and the release's run.
+
+## Planning ruling F: round 1 back, two formulas Excel refuses (2026-12-22)
+
+The maintainer ran the opener on 2026-12-22 and brought three
+files back under the stage. Planning read them whole.
+
+| File | Bytes | sha256 |
+|---|---|---|
+| results-cases12.txt | 104708 | 79c6f4fe22649490d2fc5749e3666d774b87141b697ccd1bb8e7ba79a515b5df |
+| machine-cases12.txt | 271 | b9a885fc31600b3687645c5e2cdb24175e15d7a0431462d4b658b2f937b82d69 |
+| checklist-filled.txt | 1344 | c2ea12c1c627e46810e9337762e36f5bc75fb6af77a912fa40df1b03351bbdf4 |
+
+The machine file: Excel 16.0 build 17932, culture en-US,
+iteration False, started 17:57:15Z, ended 17:57:27Z. The
+checklist: no message before Excel started, no prompt, no
+question.
+
+1. The results file holds 805 lines. The 387 of the workbook of
+   `0068.txt` were read, each with its id and no message. The
+   281 of `0069.txt` and the 137 of `0070.txt` carry
+   `open-error`: the workbook did not open, and the retry with
+   repair did not either.
+2. The maintainer then opened both by hand. Excel repaired
+   each with "Removed Records: Formula from
+   /xl/worksheets/sheet1.xml part". One cell lost its formula
+   in each: `rept-7` in the first, `dsum-11` in the second.
+3. `rept-7` holds the constant `1E308`. Excel holds no constant
+   in a formula above 9.99999999999999E+307. The case's
+   constant becomes `9E307` in `0069.txt`. The case asks the
+   same thing as before.
+4. `dsum-11` gives `DSUM` a number where the database goes.
+   Excel holds no such formula, so Excel has no answer for the
+   case. The case stays in the cases file and in the reference
+   run, and is left out of the workbook written for Excel. The
+   comparison counts it apart, as not sent. The design note
+   says how, with the least code.
+5. Neither is a finding against `emend-calc`: it computes a
+   formula Excel would not store. The opener's failure is none
+   either. Its repair retry did not open what Excel repaired by
+   hand; the design note says why if the script shows it, and
+   proposes a change only if one is plain.
+6. First, with no code change: the comparison is run once over
+   the round's results file, outside the tree. It prints agree,
+   differ and refused by tag for the 387, and the 418 apart.
+   Planning rules on the 387 from that output (P3).
+7. Then the second stage: the corrected workbooks of
+   `0069.txt` and `0070.txt` whole, as
+   `<corpus>/work/excel-check-m12-<utc-date>-r2/` with its zip.
+   The phase runs as every phase: note, code, ONE dry run, stop
+   report, word, logged run, check, record. The changed cases
+   file has its LibreOffice reference run in the logged run.
+8. Cases of `0068.txt` that P3 changes go to Excel in a later
+   round with the changed cases of the other two files.
+9. By hand: the defined name gave 4, as `emend-calc` (I 2). The
+   cycle gave 99 and 100 with no warning, which is what Excel
+   shows with iteration on, and the table gave 12 where its
+   four numbers sum to 10. The maintainer rechecks both;
+   neither is ruled on yet.
