@@ -485,7 +485,7 @@ fn averagea_maxa_mina_take_texts_and_booleans_from_an_area() {
 }
 
 #[test]
-fn small_reads_as_large_does() {
+fn small_reads_as_large_does_but_drops_the_fraction_of_k() {
     // C1:C4 = 5, 3, 5, 1.
     assert_eq!(g("SMALL(C1:C4,1)"), "1");
     assert_eq!(g("SMALL(C1:C4,2)"), "3");
@@ -493,8 +493,15 @@ fn small_reads_as_large_does() {
     assert_eq!(g("SMALL(C1:C4,4)"), "5");
     assert_eq!(g("SMALL(C1:C4,5)"), "#NUM!");
     assert_eq!(g("SMALL(C1:C4,0.5)"), "#NUM!");
-    // k from 1 is rounded up.
-    assert_eq!(g("SMALL(C1:C4,1.2)"), "3");
+    // k from 1 loses its fraction (specs/0071 ruling G 2), where LARGE's is
+    // rounded up.
+    assert_eq!(g("SMALL(C1:C4,1.2)"), "1");
+    assert_eq!(g("SMALL(C1:C4,1.9)"), "1");
+    assert_eq!(g("SMALL(C1:C4,2.5)"), "3");
+    assert_eq!(g("SMALL(C1:C4,0.9)"), "#NUM!");
+    assert_eq!(g("SMALL(C1:C4,4.5)"), "5");
+    assert_eq!(g("LARGE(C1:C4,2.1)"), "3");
+    assert_eq!(g("LARGE(C1:C4,4.01)"), "#NUM!");
     assert_eq!(g("SMALL(A1:A6,1)"), "1");
     assert_eq!(ev("SMALL(4,1)"), "4");
     // k's error before the array's.

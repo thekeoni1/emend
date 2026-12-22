@@ -78,7 +78,8 @@
 //!   is read as `SUM` reads it. `AVERAGEA` of nothing is `#DIV/0!`; `MAXA`
 //!   and `MINA` of nothing are 0.
 //! - `SMALL(array, k)`: the k-th smallest number of the array, read as
-//!   `LARGE` reads its arguments.
+//!   `LARGE` reads its arguments but for the fraction of `k`, which `SMALL`
+//!   drops and `LARGE` rounds up.
 //!
 //! # Limits stated
 //!
@@ -136,7 +137,10 @@
 //! - A missing argument and an empty value a function gives are the number
 //!   0, as to `SUM`: `COUNT(1,)` is 2 and `PRODUCT(2,)` is 0; to `AVERAGEA`,
 //!   `MAXA` and `MINA` they are 0 too.
-//! - `SMALL`'s `k` is read and rounded as `LARGE`'s, its error first.
+//! - `SMALL`'s `k` is read as `LARGE`'s, its error first, and below 1 it is
+//!   `#NUM!`; from 1 its fraction is dropped, as Excel gave the smallest of
+//!   three numbers for a `k` of 1.9 (`specs/0071` ruling G 2, small-6). So a
+//!   `k` of 3.5 over three numbers is the third, which is unread.
 //! - `COUNTBLANK` counts a cell holding the empty text as blank, as Excel's
 //!   documentation states; whether LibreOffice does is unread.
 
@@ -466,11 +470,13 @@ fn large<C: Cells + ?Sized>(
         Ok(list) => list,
         Err(e) => return Ok(Value::Error(e)),
     };
-    // Below 1 before rounding up (ruling J 7).
+    // Below 1 before rounding (ruling J 7).
     if k < 1.0 {
         return Ok(Value::Error(ErrorValue::Num));
     }
-    let k = k.ceil();
+    // LARGE rounds k up (F11t009); SMALL drops its fraction (specs/0071
+    // ruling G 2).
+    let k = if largest { k.ceil() } else { k.trunc() };
     if k > list.len() as f64 {
         return Ok(Value::Error(ErrorValue::Num));
     }
