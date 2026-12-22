@@ -240,9 +240,12 @@ fn the_file_of_specs_0068_reads_as_before() {
     // specs/0069 ruling J 3. The two digests were taken at f889914, before
     // the escape, the second row and the date: of each case's id,
     // function, formula, expanded formula, inputs and tag, and of the
-    // generated workbook's bytes.
+    // generated workbook's bytes. They held through c14569d (specs/0071
+    // ruling F 4's header line) and were taken again when specs/0071
+    // rulings G 9, H 2 and H 5 added 31 lines and a tag to mround-2.
     let file = parse(FILE).expect("reads");
-    assert_eq!(file.cases.len(), 387);
+    assert_eq!(file.cases.len(), 418);
+    assert!(file.not_sent.is_empty());
     let mut text = String::new();
     for (i, c) in file.cases.iter().enumerate() {
         assert!(c.second.is_empty(), "{}", c.id);
@@ -256,8 +259,8 @@ fn the_file_of_specs_0068_reads_as_before() {
             c.tag
         ));
     }
-    assert_eq!(fnv(text.as_bytes()), 0x464a_e4fe_a986_ec36);
-    assert_eq!(fnv(&write(&file).expect("written")), 0x2267_2fea_746c_a61a);
+    assert_eq!(fnv(text.as_bytes()), 0xe23a_928b_44e8_7f0f);
+    assert_eq!(fnv(&write(&file).expect("written")), 0xc00d_784c_ed5e_5769);
 }
 
 /// The 31 functions of specs/0069.
@@ -331,7 +334,8 @@ fn marker_in_literal(formula: &str) -> bool {
 fn the_file_of_specs_0069_reads_and_covers_the_31_and_each_tag() {
     // specs/0069 rulings I 6 and 7, J 2 and J 4.
     let file = parse(FILE_0069).expect("the case file reads");
-    assert_eq!(file.cases.len(), 281);
+    // 281, and the four of specs/0071 ruling H 3.
+    assert_eq!(file.cases.len(), 285);
     let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &file.cases {
         *by_function.entry(c.function.as_str()).or_default() += 1;
@@ -480,12 +484,15 @@ fn the_file_of_specs_0069_reads_as_before() {
     // block: of the generated workbook's bytes, which hold every case's
     // id, expanded formula and inputs. The driver also compares the
     // workbook's sha256 with the one specs/0069 P4's logged run printed.
+    // It held through c14569d and was taken again when specs/0071 rulings
+    // F 3 and H 3 changed rept-7 and added four lines.
     let file = parse(FILE_0069).expect("reads");
-    assert_eq!(file.cases.len(), 281);
+    assert_eq!(file.cases.len(), 285);
+    assert!(file.not_sent.is_empty());
     for c in &file.cases {
         assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
     }
-    assert_eq!(fnv(&write(&file).expect("written")), 0x3435_a25e_f16f_65c1);
+    assert_eq!(fnv(&write(&file).expect("written")), 0xa95e_2afb_e2f9_51f2);
     let file = parse(FILE).expect("reads");
     for c in &file.cases {
         assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
@@ -581,6 +588,9 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     let file = parse(FILE_0070).expect("the case file reads");
     // 136, and irr-18 of specs/0071 ruling A 6.
     assert_eq!(file.cases.len(), 137);
+    // specs/0071 ruling F 4: dsum-11 alone is not sent to Excel.
+    assert_eq!(file.not_sent, ["dsum-11"]);
+    assert_eq!(file.for_excel().0.cases.len(), 136);
     let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &file.cases {
         *by_function.entry(c.function.as_str()).or_default() += 1;

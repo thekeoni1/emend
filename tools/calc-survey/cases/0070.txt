@@ -14,6 +14,9 @@
 # (ruling D 3).
 # The tags:
 # tags: A2-ipmt-type1 A2-nper-div0 A2-nper-negative A2-nper-zero A2-per-fraction A2-rate-below-1 A3-irr-error A3-npv-area-error A3-npv-none A3-npv-rate-1 A3-npv-text A5-not-settled A6-guess-below-1 A6-guess-empty A6-rate-nper A7-other-root B3-half-way C3-false-root D3-long-flow E5-irr-text F3-computed F4-bare-prefix F4-eq-exact F5-header-alone F6-dcount-error F7-fraction F7-header-kinds F7-logical-field F7-max-none F7-number-text F7-past-extent F7-written-value G5-empty-text G5-headers G5-whole-column H2-row-order LO-boolean-cell LO-direct-argument LO-error-kind LO-error-order LO-precision
+# DSUM of a number where the database goes: Excel holds no such formula
+# (specs/0071 ruling F 4).
+# not-sent: dsum-11
 ctl-1	control	$1*3	2	-
 ctl-2	control	SUM($1:$3)	1|2|3	-
 pv-1	PV	PV(0.05,10,-100)	-	LO-precision

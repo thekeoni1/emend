@@ -6,8 +6,11 @@
 # quotes, an error, or nothing for an empty cell), tag (- or a named
 # choice, or a cause LibreOffice is known to differ for, ruling H 4).
 # ctl-1 and ctl-2 are the controls of recalculation: they are
-# written caching 999 and must come back 6. The tags:
-# tags: A1-iseven-boolean A2-averageifs-empty A3-subtotal-error A6-count-missing A6-countblank-empty-text A6-isblank-function-empty A6-iseven-2p53 A6-mode-equality A6-n-area A6-percentile-error-order A6-product-missing A6-quartile-error-order D3-signs D4-int-trunc D5-floor-0-0 D5-log-empty-base D5-log-ways D5-mround-half D5-quotient D5-round-past H4-iseven-text-empty H4-mode-ties J7-small-k LO-boolean-cell LO-direct-argument LO-direct-text LO-empty-text-cell LO-error-kind LO-power-zero
+# written caching 999 and must come back 6. The lines specs/0071 added for
+# round 2 of the Excel check (rulings G 9, H 2 and H 5): int-10 to 19,
+# small-8 to 11, n-10, product-7, floor-15, mround-17 to 21, and stdev,
+# stdevp, var, varp, median, mode, averagea, maxa and mina-7. The tags:
+# tags: A1-iseven-boolean A2-averageifs-empty A3-subtotal-error A6-count-missing A6-countblank-empty-text A6-isblank-function-empty A6-iseven-2p53 A6-mode-equality A6-n-area A6-percentile-error-order A6-product-missing A6-quartile-error-order D3-signs D4-int-trunc D5-floor-0-0 D5-log-empty-base D5-log-ways D5-mround-half D5-quotient D5-round-past G6-mround-logical H4-iseven-text-empty H4-mode-ties H5-missing J7-small-k LO-boolean-cell LO-direct-argument LO-direct-text LO-empty-text-cell LO-error-kind LO-power-zero
 ctl-1	control	$1*3	2	-
 ctl-2	control	SUM($1:$3)	1|2|3	-
 or-1	OR	OR($1,$2)	0|1	-
@@ -105,6 +108,7 @@ n-6	N	N($1)	-2.5	-
 n-7	N	N($1)	"7"	-
 n-8	N	N($1:$2)	3|4	A6-n-area
 n-9	N	N(FALSE)	-	-
+n-10	N	N($1:$2)	"x"|4	A6-n-area
 count-1	COUNT	COUNT($1:$5)	1|"2"|TRUE||#N/A	LO-boolean-cell
 count-2	COUNT	COUNT(1,"2",TRUE)	-	-
 count-3	COUNT	COUNT($1,$2,$3)	"2"|TRUE|3	LO-boolean-cell
@@ -132,30 +136,35 @@ averagea-3	AVERAGEA	AVERAGEA(1,"2",TRUE)	-	LO-direct-argument
 averagea-4	AVERAGEA	AVERAGEA("x")	-	LO-direct-text
 averagea-5	AVERAGEA	AVERAGEA($1:$3)	1|#N/A|2	-
 averagea-6	AVERAGEA	AVERAGEA($1:$2)	|	-
+averagea-7	AVERAGEA	AVERAGEA(2,,4)	-	H5-missing
 maxa-1	MAXA	MAXA($1:$4)	1|"x"|TRUE|	-
 maxa-2	MAXA	MAXA($1:$3)	-1|FALSE|2	-
 maxa-3	MAXA	MAXA(1,"2",TRUE)	-	LO-direct-argument
 maxa-4	MAXA	MAXA("x")	-	LO-direct-text
 maxa-5	MAXA	MAXA($1:$3)	1|#N/A|2	-
 maxa-6	MAXA	MAXA($1:$2)	|	-
+maxa-7	MAXA	MAXA(-1,,-3)	-	H5-missing
 mina-1	MINA	MINA($1:$4)	1|"x"|TRUE|	-
 mina-2	MINA	MINA($1:$3)	-1|FALSE|2	-
 mina-3	MINA	MINA(1,"2",TRUE)	-	LO-direct-argument
 mina-4	MINA	MINA("x")	-	LO-direct-text
 mina-5	MINA	MINA($1:$3)	1|#N/A|2	-
 mina-6	MINA	MINA($1:$2)	|	-
+mina-7	MINA	MINA(2,,4)	-	H5-missing
 median-1	MEDIAN	MEDIAN($1:$3)	3|1|2	-
 median-2	MEDIAN	MEDIAN($1:$4)	4|1|3|2	-
 median-3	MEDIAN	MEDIAN($1:$4)	1|"x"|TRUE|5	LO-boolean-cell
 median-4	MEDIAN	MEDIAN($1:$2)	1|#N/A	-
 median-5	MEDIAN	MEDIAN($1:$2)	|	LO-error-kind
 median-6	MEDIAN	MEDIAN(1,"3",TRUE)	-	LO-direct-argument
+median-7	MEDIAN	MEDIAN(2,,4)	-	H5-missing
 mode-1	MODE	MODE($1:$4)	1|2|2|3	-
 mode-2	MODE	MODE($1:$3)	1|2|3	LO-error-kind
 mode-3	MODE	MODE($1:$4)	3|1|1|3	H4-mode-ties
 mode-4	MODE	MODE(0.1+0.2,0.3,1)	-	A6-mode-equality
 mode-5	MODE	MODE($1:$3)	1|#N/A|1	-
 mode-6	MODE	MODE($1:$4)	"x"|2|"x"|2	-
+mode-7	MODE	MODE(0,,1)	-	H5-missing
 small-1	SMALL	SMALL($1:$4,1)	5|3|9|1	-
 small-2	SMALL	SMALL($1:$4,3)	5|3|9|1	-
 small-3	SMALL	SMALL($1:$4,5)	5|3|9|1	LO-error-kind
@@ -163,36 +172,45 @@ small-4	SMALL	SMALL($1:$4,0)	5|3|9|1	LO-error-kind
 small-5	SMALL	SMALL($1:$4,2)	5|"x"|TRUE|1	LO-boolean-cell
 small-6	SMALL	SMALL($1:$3,1.9)	5|3|9	J7-small-k
 small-7	SMALL	SMALL($1:$3,1)	5|#N/A|9	-
+small-8	SMALL	SMALL($1:$3,1.1)	5|3|9	J7-small-k
+small-9	SMALL	SMALL($1:$3,2.5)	5|3|9	J7-small-k
+small-10	SMALL	SMALL($1:$3,0.9)	5|3|9	J7-small-k
+small-11	SMALL	SMALL($1:$3,3.5)	5|3|9	J7-small-k
 stdev-1	STDEV	STDEV($1:$4)	2|4|4|5	-
 stdev-2	STDEV	STDEV($1)	3	-
 stdev-3	STDEV	STDEV($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
 stdev-4	STDEV	STDEV(1,"2",TRUE)	-	LO-direct-argument
 stdev-5	STDEV	STDEV($1:$3)	1|#N/A|2	-
 stdev-6	STDEV	STDEV($1:$2)	|	-
+stdev-7	STDEV	STDEV(2,,4)	-	H5-missing
 stdevp-1	STDEVP	STDEVP($1:$4)	2|4|4|5	-
 stdevp-2	STDEVP	STDEVP($1)	3	-
 stdevp-3	STDEVP	STDEVP($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
 stdevp-4	STDEVP	STDEVP(1,"2",TRUE)	-	LO-direct-argument
 stdevp-5	STDEVP	STDEVP($1:$3)	1|#N/A|2	-
 stdevp-6	STDEVP	STDEVP($1:$2)	|	-
+stdevp-7	STDEVP	STDEVP(2,,4)	-	H5-missing
 var-1	VAR	VAR($1:$4)	2|4|4|5	-
 var-2	VAR	VAR($1)	3	-
 var-3	VAR	VAR($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
 var-4	VAR	VAR(1,"2",TRUE)	-	LO-direct-argument
 var-5	VAR	VAR($1:$3)	1|#N/A|2	-
 var-6	VAR	VAR($1:$2)	|	-
+var-7	VAR	VAR(2,,4)	-	H5-missing
 varp-1	VARP	VARP($1:$4)	2|4|4|5	-
 varp-2	VARP	VARP($1)	3	-
 varp-3	VARP	VARP($1:$4)	1|"x"|TRUE|3	LO-boolean-cell
 varp-4	VARP	VARP(1,"2",TRUE)	-	LO-direct-argument
 varp-5	VARP	VARP($1:$3)	1|#N/A|2	-
 varp-6	VARP	VARP($1:$2)	|	-
+varp-7	VARP	VARP(2,,4)	-	H5-missing
 product-1	PRODUCT	PRODUCT($1:$3)	2|3|4	-
 product-2	PRODUCT	PRODUCT($1:$3)	2|"x"|TRUE	-
 product-3	PRODUCT	PRODUCT(2,,3)	-	A6-product-missing
 product-4	PRODUCT	PRODUCT($1:$2)	|	-
 product-5	PRODUCT	PRODUCT($1:$2)	2|#N/A	-
 product-6	PRODUCT	PRODUCT("2",TRUE)	-	LO-direct-argument
+product-7	PRODUCT	PRODUCT(2,)	-	A6-product-missing
 intercept-1	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|2|3|2|4|7	-
 intercept-2	INTERCEPT	INTERCEPT($1:$3,$4:$6)	1|"x"|3|2|4|7	-
 intercept-3	INTERCEPT	INTERCEPT($1:$3,$4:$5)	1|2|3|2|4	LO-error-kind
@@ -254,6 +272,16 @@ int-6	INT	INT($1)	#N/A	-
 int-7	INT	INT($1)	-0.5	-
 int-8	INT	INT(3-2^-51)	-	D4-int-trunc
 int-9	INT	INT($1)	2.9999999999999996	D4-int-trunc
+int-10	INT	INT(3-2^-50)	-	D4-int-trunc
+int-11	INT	INT(3-2^-49)	-	D4-int-trunc
+int-12	INT	INT(3-2^-48)	-	D4-int-trunc
+int-13	INT	INT(3-2^-47)	-	D4-int-trunc
+int-14	INT	INT(3+2^-51)	-	D4-int-trunc
+int-15	INT	INT(-3-2^-51)	-	D4-int-trunc
+int-16	INT	INT(100-2^-46)	-	D4-int-trunc
+int-17	INT	INT(100-2^-44)	-	D4-int-trunc
+int-18	INT	INT(2^53-1)	-	D4-int-trunc
+int-19	INT	INT(123456789012345+0.5)	-	D4-int-trunc
 trunc-1	TRUNC	TRUNC($1)	2.5	-
 trunc-2	TRUNC	TRUNC($1)	TRUE	-
 trunc-3	TRUNC	TRUNC($1)		-
@@ -294,6 +322,7 @@ floor-11	FLOOR	FLOOR($1,$2)	0|5	D3-signs
 floor-12	FLOOR	FLOOR($1,$2)	5|0	D3-signs
 floor-13	FLOOR	FLOOR(0,0)	-	D5-floor-0-0
 floor-14	FLOOR	FLOOR(0.7,0.1)	-	D5-quotient
+floor-15	FLOOR	FLOOR(5,0)	-	D5-floor-0-0
 sqrt-1	SQRT	SQRT($1)	2.5	-
 sqrt-2	SQRT	SQRT($1)	TRUE	-
 sqrt-3	SQRT	SQRT($1)		-
@@ -364,7 +393,7 @@ sign-7	SIGN	SIGN($1)	-0.001	-
 sign-8	SIGN	SIGN(-0)	-	-
 sign-9	SIGN	SIGN($1)	-7	-
 mround-1	MROUND	MROUND($1,2)	2.5	-
-mround-2	MROUND	MROUND($1,2)	TRUE	-
+mround-2	MROUND	MROUND($1,2)	TRUE	G6-mround-logical
 mround-3	MROUND	MROUND($1,2)		-
 mround-4	MROUND	MROUND($1,2)	"4"	-
 mround-5	MROUND	MROUND($1,2)	"x"	-
@@ -379,6 +408,11 @@ mround-13	MROUND	MROUND($1,$2)	10|3	-
 mround-14	MROUND	MROUND($1,$2)	11|3	-
 mround-15	MROUND	MROUND(6.05,0.1)	-	D5-mround-half
 mround-16	MROUND	MROUND(7.05,0.1)	-	D5-mround-half
+mround-17	MROUND	MROUND(TRUE,2)	-	G6-mround-logical
+mround-18	MROUND	MROUND($1,$2)	5|TRUE	G6-mround-logical
+mround-19	MROUND	MROUND(1.15,0.1)	-	D5-mround-half
+mround-20	MROUND	MROUND(4.35,0.1)	-	D5-mround-half
+mround-21	MROUND	MROUND(-6.05,-0.1)	-	D5-mround-half
 pi-1	PI	PI()	-	-
 pi-2	PI	PI()*2	-	-
 pi-3	PI	ROUND(PI(),10)	-	-
