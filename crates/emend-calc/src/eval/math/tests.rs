@@ -181,11 +181,12 @@ fn ceiling_floor_and_mround_for_each_pair_of_signs() {
     assert_eq!(ev("FLOOR(0,5)"), "0");
     assert_eq!(ev("MROUND(0,5)"), "0");
     assert_eq!(ev("MROUND(0,-5)"), "0");
-    // s 0; chosen: FLOOR(0,0) is #DIV/0! too.
+    // s 0; FLOOR(0,0) is 0 (specs/0071 ruling G 5).
     assert_eq!(ev("CEILING(5,0)"), "0");
     assert_eq!(ev("CEILING(0,0)"), "0");
     assert_eq!(ev("FLOOR(5,0)"), DIV0);
-    assert_eq!(ev("FLOOR(0,0)"), DIV0);
+    assert_eq!(ev("FLOOR(-5,0)"), DIV0);
+    assert_eq!(ev("FLOOR(0,0)"), "0");
     assert_eq!(ev("MROUND(5,0)"), "0");
     // Whole multiples and the nearest.
     assert_eq!(ev("CEILING(6,3)"), "6");

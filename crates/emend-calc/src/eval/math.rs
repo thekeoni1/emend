@@ -30,8 +30,9 @@
 //!   `FLOOR` toward 0; both negative, `CEILING` away from 0 and `FLOOR`
 //!   toward 0; n negative and s positive, `CEILING` toward 0 and `FLOOR`
 //!   away from 0, as Microsoft documents Excel 2010 and later; n positive
-//!   and s negative is `#NUM!`. n 0 gives 0. A significance of 0 gives 0 to
-//!   `CEILING` and `#DIV/0!` to `FLOOR` (`specs/0068`).
+//!   and s negative is `#NUM!`. n 0 gives 0, whatever s. For any other n a
+//!   significance of 0 is 0 to `CEILING` and `#DIV/0!` to `FLOOR`
+//!   (`specs/0068`).
 //! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, the
 //!   quotient and the product taken as `CEILING`'s are; `#NUM!` when n and m
 //!   differ in sign (`specs/0068`); 0 when either is 0.
@@ -65,7 +66,8 @@
 //! - `LOG` by `log10` for base 10, by `log2` for base 2, and by
 //!   `ln(n) / ln(base)` for any other base, which can miss a whole result
 //!   by one unit (`LOG(125,5)`).
-//! - `FLOOR(0,0)` is `#DIV/0!`, as every zero significance is to `FLOOR`.
+//! - `FLOOR(0,0)` is 0, as Excel gave it (`specs/0071` ruling G 5,
+//!   floor-13), and `FLOOR(5,0)` `#DIV/0!`.
 //! - `ROUNDUP` and `ROUNDDOWN` read the 15-digit decimal, so
 //!   `ROUNDUP(0.1+0.2,1)` is 0.3, not 0.4.
 //! - A base written empty (`LOG(8,)`) is 0, so `#NUM!`, as a missing
@@ -155,15 +157,16 @@ fn int(n: f64) -> f64 {
 
 /// `CEILING`, `FLOOR` or `MROUND` of n by s.
 fn multiple(n: f64, s: f64, f: Function) -> Value {
+    // n 0 before s 0: FLOOR(0,0) is 0 (specs/0071 ruling G 5).
+    if n == 0.0 {
+        return Value::Number(0.0);
+    }
     if s == 0.0 {
         return if f == Function::Floor {
             Value::Error(ErrorValue::Div0)
         } else {
             Value::Number(0.0)
         };
-    }
-    if n == 0.0 {
-        return Value::Number(0.0);
     }
     let differ = (n < 0.0) != (s < 0.0);
     if (n > 0.0 && s < 0.0) || (f == Function::MRound && differ) {
