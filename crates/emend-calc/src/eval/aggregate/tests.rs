@@ -403,8 +403,12 @@ fn product_stdev_stdevp_var_varp_take_numbers_as_sum_does() {
     assert_eq!(ev("PRODUCT(2,TRUE,\"3\")"), "6");
     assert_eq!(ev("PRODUCT(2,\"x\")"), V);
     assert_eq!(g("PRODUCT(B1:B3)"), NA);
-    // Chosen: a missing argument is the number 0.
-    assert_eq!(ev("PRODUCT(2,)"), "0");
+    // A missing argument is passed over (specs/0071 ruling G 3); an empty
+    // value a function gives is 0.
+    assert_eq!(ev("PRODUCT(2,,3)"), "6");
+    assert_eq!(ev("PRODUCT(2,)"), "2");
+    assert_eq!(ev("PRODUCT(,)"), "0");
+    assert_eq!(g("PRODUCT(IFERROR(A4,0),4)"), "0");
     assert_eq!(ev("STDEV(2,4,6)"), "2");
     assert_eq!(ev("VAR(2,4,6)"), "4");
     assert_eq!(ev("STDEVP(1,3)"), "1");

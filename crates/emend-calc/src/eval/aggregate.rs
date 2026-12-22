@@ -135,8 +135,10 @@
 //! and given a case in P3 (ruling A 6):
 //!
 //! - A missing argument and an empty value a function gives are the number
-//!   0, as to `SUM`: `COUNT(1,)` is 2 and `PRODUCT(2,)` is 0; to `AVERAGEA`,
-//!   `MAXA` and `MINA` they are 0 too.
+//!   0, as to `SUM`: `COUNT(1,)` is 2; to `AVERAGEA`, `MAXA` and `MINA` they
+//!   are 0 too. `PRODUCT` alone passes over a missing argument, as Excel
+//!   gave 6 for `PRODUCT(2,,3)` (`specs/0071` ruling G 3, product-3), so
+//!   `PRODUCT(2,)` is 2; an empty value a function gives is still 0 to it.
 //! - `SMALL`'s `k` is read as `LARGE`'s, its error first, and below 1 it is
 //!   `#NUM!`; from 1 its fraction is dropped, as Excel gave the smallest of
 //!   three numbers for a `k` of 1.9 (`specs/0071` ruling G 2, small-6). So a
@@ -165,7 +167,15 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Rank => rank(args, at, cells)?,
         Function::Subtotal => subtotal(args, at, cells)?,
         Function::SumProduct => sumproduct(args, cells)?,
-        Function::Product => over(args, at, cells, Kind::Product)?,
+        Function::Product => {
+            // A missing argument is passed over (specs/0071 ruling G 3).
+            let given: Vec<Item> = args
+                .iter()
+                .filter(|a| !matches!(a, Item::Missing))
+                .cloned()
+                .collect();
+            over(&given, at, cells, Kind::Product)?
+        }
         Function::Stdev => over(args, at, cells, Kind::Stdev)?,
         Function::StdevP => over(args, at, cells, Kind::StdevP)?,
         Function::Var => over(args, at, cells, Kind::Var)?,
