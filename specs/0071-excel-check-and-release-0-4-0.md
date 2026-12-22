@@ -527,3 +527,71 @@ question.
    shows with iteration on, and the table gave 12 where its
    four numbers sum to 10. The maintainer rechecks both;
    neither is ruled on yet.
+
+## Planning ruling G: the 387 of round 1, eight differences (2026-12-22)
+
+Read at 698839a (parent a4ae8e5, 10 ahead of origin 6f23cdd,
+tree clean): the doc commit holds the spec and the roadmap with
+planning's hashes. The comparison's output is 579 lines, sha256
+f62dd7d9..., with no home path. Over the workbook of `0068.txt`:
+387 written, 387 read, controls 2 of 2, agree 377, differ 8,
+refused 0, stale 0. Planning read the eight case lines and
+Excel's eight values in the results file.
+
+| Case | Formula | emend-calc | Excel |
+|---|---|---|---|
+| n-8 | `N` of an area holding 3 and 4 | #VALUE! | 3 |
+| small-6 | `SMALL` of 5, 3, 9 with k 1.9 | 5 | 3 |
+| product-3 | `PRODUCT(2,,3)` | 0 | 6 |
+| int-8 | `INT(3-2^-51)` | 2 | 3 |
+| int-9 | `INT` of a cell holding 2.9999999999999996 | 2 | 3 |
+| floor-13 | `FLOOR(0,0)` | #DIV/0! | 0 |
+| mround-2 | `MROUND` of a cell holding TRUE, by 2 | 2 | #VALUE! |
+| mround-15 | `MROUND(6.05,0.1)` | 6.1 | 6 |
+
+Each is changed to follow Excel, under decision 2. None is put
+to the maintainer: no limit is proposed and no fix lies outside
+`emend-calc`.
+
+1. `N` of an area gives `N` of its first cell.
+2. `SMALL` drops the fraction of k. The note says whether
+   `LARGE` shares the code and what it does today; `LARGE` is
+   not changed without a case Excel has answered.
+3. `PRODUCT` passes over a missing argument.
+4. `INT` reads its number as `CEILING` and `FLOOR` read their
+   quotient, by its decimal of 15 digits, so a number one step
+   under 3 gives 3. `TRUNC` keeps its rule: its case of the same
+   tag agrees with Excel. This is fixed to the two cases; round
+   2 asks where the boundary is.
+5. `FLOOR(0,0)` gives 0. A number other than 0 by 0 keeps its
+   error.
+6. `MROUND` gives #VALUE! for a logical in a cell. The note
+   lists which other functions of the 89 have a case with a
+   logical and how each agreed.
+7. `MROUND` rounds the plain quotient of the two doubles, half
+   away from 0, with no decimal of 15 digits: 6.05 by 0.1 is
+   60.49999999999999 and gives 6, and 7.05 by 0.1 is 70.5 and
+   gives 7.1, as Excel showed for both cases of the tag.
+8. Each change has a test and the comment that states the old
+   rule is rewritten. The 377 that agree are not ruled on one
+   by one: each tagged choice among them is confirmed by Excel,
+   and P3's record lists the tags.
+9. Round 2 asks Excel more, as new cases in `0068.txt`: `INT`
+   at one, two, four and eight steps under an integer, one
+   step over, a negative, and a second size of number; `SMALL`
+   with k 1.1, 2.5 and 0.9; `N` of an area whose first cell is
+   a text; `PRODUCT(2,)`; `FLOOR(5,0)`; `MROUND` with a literal
+   logical and with a logical as the multiple; three more
+   binary halves for `MROUND`, one negative. The note gives each
+   line with `emend-calc`'s value after the change.
+10. The finding of the round: the comparison counts a line
+    with `open-error` as mismatched and prints no message,
+    since the id is checked before the kind. It is fixed in
+    round 2's code, with a test: such a line is `not_read` and
+    its message is printed.
+11. Ruling F 7 and 8 change: round 2 is one stage. It holds
+    the workbooks of `0069.txt` and `0070.txt` whole and one
+    workbook of the changed and new cases of `0068.txt`, the
+    eight above included. Its logged run repeats the LibreOffice
+    reference run of each changed cases file, the gate, the
+    tests on both targets and the counts over the 39.
