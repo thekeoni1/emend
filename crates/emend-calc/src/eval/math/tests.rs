@@ -126,10 +126,33 @@ fn round_is_unchanged_by_the_shared_code() {
 }
 
 #[test]
-fn int_on_the_double_and_trunc_on_the_decimal_differ_below_a_whole_number() {
-    // Ruling D 4: 3 - 2^-51 is the double just below 3.
+fn int_and_trunc_just_below_a_whole_number_read_the_15_digit_decimal() {
+    // specs/0071 rulings G 4 and H 1: 3 - 2^-51 is the double just below 3.
     assert_eq!(double("3-2^-51"), 3.0 - 2f64.powi(-51));
-    assert_eq!(ev("INT(3-2^-51)"), "2");
+    assert_eq!(ev("INT(3-2^-51)"), "3");
+    // Eleven steps below 3 read as 3 at 15 digits and twelve do not.
+    for (steps, want) in [
+        (2, 3.0),
+        (4, 3.0),
+        (8, 3.0),
+        (11, 3.0),
+        (12, 2.0),
+        (16, 2.0),
+    ] {
+        assert_eq!(double(&format!("INT(3-{steps}*2^-51)")), want, "{steps}");
+    }
+    assert_eq!(double("INT(3+2^-51)"), 3.0);
+    // Below 0: one step under -3, and one over it.
+    assert_eq!(double("INT(-3-2^-51)"), -3.0);
+    assert_eq!(double("INT(-3+2^-51)"), -3.0);
+    assert_eq!(double("INT(-3-16*2^-51)"), -4.0);
+    // Under 100 the boundary lies between three and four steps.
+    assert_eq!(double("INT(100-2^-46)"), 100.0);
+    assert_eq!(double("INT(100-2^-44)"), 99.0);
+    // Past 15 digits a whole number is kept, and a half at 15 goes up.
+    assert_eq!(double("INT(2^53-1)"), 9_007_199_254_740_991.0);
+    assert_eq!(double("INT(123456789012345+0.5)"), 123_456_789_012_346.0);
+    assert_eq!(double("INT(1234567890123456+0.5)"), 1_234_567_890_123_456.0);
     assert_eq!(ev("TRUNC(3-2^-51)"), "3");
     assert_eq!(ev("INT(-0.5)"), "-1");
     assert_eq!(ev("TRUNC(-0.5)"), "0");

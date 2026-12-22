@@ -20,7 +20,9 @@
 //!   0 when any figure it drops is not 0, `ROUNDDOWN` and `TRUNC` toward 0;
 //!   negative digits round to tens, hundreds and so on, and `ROUNDUP(5,-2)`
 //!   is 100.
-//! - `INT(n)`: toward negative infinity, on the double (`INT(-0.5)` is -1).
+//! - `INT(n)`: toward negative infinity (`INT(-0.5)` is -1), but a number
+//!   whose 15-digit decimal is the next whole number up gives that whole
+//!   number: `INT(3-2^-51)` is 3.
 //! - `CEILING(n, s)` and `FLOOR(n, s)`: n to a multiple of s. The quotient
 //!   n / s is taken as its 15-digit decimal, rounded up (`CEILING`) or down
 //!   (`FLOOR`), and multiplied by s; the product is given as its 15-digit
@@ -50,9 +52,11 @@
 //! Each is a rule chosen here, named in the P2 design note and given a
 //! case in P3 (ruling D 4 and D 5).
 //!
-//! - `INT` works on the double and `TRUNC` on the 15-digit decimal, so on a
-//!   number just below a whole one they differ: `INT(3-2^-51)` is 2 and
-//!   `TRUNC(3-2^-51)` is 3 (ruling D 4).
+//! - `INT` of a number just below a whole one, by its 15-digit decimal:
+//!   Excel gave 3 for the double one step below 3, written and in a cell
+//!   (`specs/0071` rulings G 4 and H 1, int-8 and int-9), as `TRUNC` does.
+//!   Where Excel's boundary lies, and that it is the same at other sizes
+//!   and below 0, is unread. A whole number past 15 digits is kept as it is.
 //! - `CEILING`, `FLOOR` and `MROUND` take the quotient's 15-digit decimal:
 //!   `CEILING(0.3,0.1)` is 0.3, though 0.3 / 0.1 is 2.9999999999999996 as a
 //!   double.
@@ -111,7 +115,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     Ok(match f {
         Function::RoundUp => decimal_round(n, second, Mode::Up),
         Function::RoundDown | Function::Trunc => decimal_round(n, second, Mode::Down),
-        Function::Int => Value::number(n.floor()),
+        Function::Int => Value::number(int(n)),
         Function::Ceiling => multiple(n, second, Function::Ceiling),
         Function::Floor => multiple(n, second, Function::Floor),
         Function::MRound => multiple(n, second, Function::MRound),
@@ -140,6 +144,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 /// A double as its 15-digit decimal, the figures `ROUND` reads.
 fn fifteen(x: f64) -> f64 {
     format!("{x:.14e}").parse().unwrap_or(x)
+}
+
+/// `INT` of n: the next whole number up when that is n's 15-digit decimal,
+/// else the floor of the double (`specs/0071` ruling H 1).
+fn int(n: f64) -> f64 {
+    let up = n.ceil();
+    if fifteen(n) == up { up } else { n.floor() }
 }
 
 /// `CEILING`, `FLOOR` or `MROUND` of n by s.
