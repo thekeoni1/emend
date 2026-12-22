@@ -212,16 +212,23 @@ fn mround_refuses_a_boolean_in_a_cell_and_reads_one_written() {
 }
 
 #[test]
-fn the_quotient_and_the_product_are_taken_as_15_digit_decimals() {
+fn ceiling_and_floor_take_the_quotients_15_digits_and_mround_the_double() {
     // Chosen (ruling D 5): 0.3/0.1 is 2.9999999999999996 as a double.
     assert_eq!(double("0.3/0.1"), 0.3 / 0.1);
     assert_eq!(double("CEILING(0.3,0.1)"), 0.3);
     assert_eq!(double("FLOOR(0.7,0.1)"), 0.7);
     assert_eq!(double("CEILING(1.1,0.1)"), 1.1);
     assert_eq!(double("CEILING(4.42,0.05)"), 4.45);
-    // MROUND at a binary half: 6.05/0.1 is 60.49999999999999.
-    assert_eq!(double("MROUND(6.05,0.1)"), 6.1);
+    // MROUND at a binary half (specs/0071 ruling G 7): 6.05/0.1 is
+    // 60.49999999999999 and 7.05/0.1 is 70.5.
+    assert_eq!(double("MROUND(6.05,0.1)"), 6.0);
     assert_eq!(double("MROUND(7.05,0.1)"), 7.1);
+    assert_eq!(double("MROUND(1.15,0.1)"), 1.1);
+    assert_eq!(double("MROUND(4.35,0.1)"), 4.3);
+    assert_eq!(double("MROUND(-6.05,-0.1)"), -6.0);
+    // The product is still its 15-digit decimal: 71 * 0.1 as a double is
+    // 7.1000000000000005.
+    assert_eq!(71.0 * 0.1, 7.1000000000000005);
 }
 
 #[test]

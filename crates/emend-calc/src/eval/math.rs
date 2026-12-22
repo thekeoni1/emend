@@ -34,8 +34,9 @@
 //!   and s negative is `#NUM!`. n 0 gives 0, whatever s. For any other n a
 //!   significance of 0 is 0 to `CEILING` and `#DIV/0!` to `FLOOR`
 //!   (`specs/0068`).
-//! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, the
-//!   quotient and the product taken as `CEILING`'s are; `#NUM!` when n and m
+//! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, by
+//!   the quotient of the two doubles as it is; the product is given as
+//!   `CEILING`'s is; `#NUM!` when n and m
 //!   differ in sign (`specs/0068`); 0 when either is 0; `#VALUE!` when
 //!   either is a cell holding a boolean.
 //! - `SQRT(n)`, `LN(n)`, `LOG10(n)`, `LOG(n, base)`: `#NUM!` outside their
@@ -60,11 +61,13 @@
 //!   (`specs/0071` rulings G 4 and H 1, int-8 and int-9), as `TRUNC` does.
 //!   Where Excel's boundary lies, and that it is the same at other sizes
 //!   and below 0, is unread. A whole number past 15 digits is kept as it is.
-//! - `CEILING`, `FLOOR` and `MROUND` take the quotient's 15-digit decimal:
+//! - `CEILING` and `FLOOR` take the quotient's 15-digit decimal:
 //!   `CEILING(0.3,0.1)` is 0.3, though 0.3 / 0.1 is 2.9999999999999996 as a
 //!   double.
-//! - `MROUND` at a binary half: `MROUND(6.05,0.1)` is 6.1, the quotient
-//!   60.49999999999999 read as 60.5; Excel is reported to give 6.
+//! - `MROUND` takes the quotient as the double it is: `MROUND(6.05,0.1)` is
+//!   6, the quotient 60.49999999999999, and `MROUND(7.05,0.1)` is 7.1, the
+//!   quotient 70.5, as Excel gave both (`specs/0071` ruling G 7, mround-15
+//!   and mround-16).
 //! - `MROUND` of a cell holding a boolean is `#VALUE!`, as Excel gave it for
 //!   the number (`specs/0071` ruling G 6, mround-2); the multiple is unread.
 //!   A boolean written in the formula is 1 or 0, unread too (ruling H 4).
@@ -186,7 +189,12 @@ fn multiple(n: f64, s: f64, f: Function) -> Value {
     if (n > 0.0 && s < 0.0) || (f == Function::MRound && differ) {
         return Value::Error(ErrorValue::Num);
     }
-    let q = fifteen(n / s);
+    // MROUND reads the plain quotient (specs/0071 ruling G 7).
+    let q = if f == Function::MRound {
+        n / s
+    } else {
+        fifteen(n / s)
+    };
     if !q.is_finite() {
         return Value::Error(ErrorValue::Num);
     }
