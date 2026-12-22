@@ -100,8 +100,6 @@ fn one_value_by_implicit_intersection() {
     assert_eq!(on(Some((9, 3)), "ISERROR(A1:A7)"), "TRUE");
     assert_eq!(on(Some((9, 3)), "ISBLANK(A1:A7)"), "FALSE");
     assert_eq!(on(Some((9, 3)), "ISEVEN(A1:A7)"), V);
-    // Chosen: N of an area takes one cell by implicit intersection.
-    assert_eq!(on(Some((3, 3)), "N(A1:A7)"), "1");
     for f in [
         "ISBLANK",
         "ISTEXT",
@@ -112,7 +110,6 @@ fn one_value_by_implicit_intersection() {
         "ISLOGICAL",
         "ISEVEN",
         "ISODD",
-        "N",
     ] {
         let text = format!("{f}(A1:A7)");
         assert_eq!(
@@ -120,6 +117,19 @@ fn one_value_by_implicit_intersection() {
             Class::Area,
             "{text}"
         );
+    }
+}
+
+#[test]
+fn n_of_an_area_is_n_of_its_first_cell() {
+    // specs/0071 ruling G 1 (n-8). A1:A7 starts with 1; A3 is TRUE and A2
+    // a text, which implicit intersection would give in rows 3 and 2.
+    for own in [None, Some((2, 3)), Some((3, 3)), Some((9, 3))] {
+        assert_eq!(on(own, "N(A1:A7)"), "1", "{own:?}");
+        // The first cell a text, then an error, then a boolean.
+        assert_eq!(on(own, "N(A2:A3)"), "0", "{own:?}");
+        assert_eq!(on(own, "N(A5:A6)"), "#DIV/0!", "{own:?}");
+        assert_eq!(on(own, "N(A3:B3)"), "1", "{own:?}");
     }
 }
 

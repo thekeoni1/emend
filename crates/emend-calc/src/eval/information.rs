@@ -5,7 +5,8 @@
 //! `N`.
 //!
 //! Each takes one argument, one value: an area gives one cell by implicit
-//! intersection, as every one-value place does (`super::scalar`). With no
+//! intersection, as every one-value place does (`super::scalar`), to all
+//! but `N`, which takes the area's first cell. With no
 //! own cell known, an area of more than one cell is refused as
 //! [`super::Class::Area`]; where the intersection finds no cell the value
 //! is `#VALUE!`.
@@ -33,7 +34,11 @@
 //!   gives `#VALUE!` for an argument that is not numeric (ruling A 1).
 //! - `N(x)`: a number as it is, a boolean 1 or 0, an error as it is, and 0
 //!   for anything else, a text that reads as a number or a date and an
-//!   empty cell included.
+//!   empty cell included. An area gives `N` of its first cell, wherever the
+//!   formula stands, as Excel gave `N` of two cells holding 3 and 4
+//!   (`specs/0071` ruling G 1, n-8). An area of more than one cell that a
+//!   defined name gives is refused as [`super::Class::NameArea`], as in
+//!   every one-value place.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -48,11 +53,8 @@
 //! - `ISEVEN` and `ISODD` at or above 2^53 in magnitude, where every double
 //!   is whole and even, test the double as it is; a limit of Excel's there,
 //!   if it has one, is unread.
-//! - `N` of an area of more than one cell takes one cell by implicit
-//!   intersection, as every one-value place does; whether Excel takes the
-//!   area's first cell instead is unread.
 
-use super::{Cells, Item, Refusal, number, scalar};
+use super::{Cells, Item, Refusal, number, refuse_cell, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
 
@@ -67,7 +69,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     // Whether the argument is a cell (an area), before it is made one
     // value.
     let a_cell = matches!(arg, Item::Area(..));
-    let v = scalar(arg, cells)?;
+    let v = match arg {
+        // N of an area is N of its first cell (specs/0071 ruling G 1).
+        Item::Area(area, at) if f == Function::N && !area.in_name() => {
+            area.value(1, 1, cells).map_err(|_| refuse_cell(at))?
+        }
+        arg => scalar(arg, cells)?,
+    };
     let test = |b: bool| Ok(Value::Boolean(b));
     match f {
         Function::IsBlank => test(a_cell && v == Value::Empty),
