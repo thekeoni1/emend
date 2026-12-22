@@ -595,3 +595,41 @@ to the maintainer: no limit is proposed and no fix lies outside
     eight above included. Its logged run repeats the LibreOffice
     reference run of each changed cases file, the gate, the
     tests on both targets and the counts over the 39.
+
+## Planning ruling H: round 2's design note and the word to code (2026-12-22)
+
+Read whole at 8d2a1fc (parent 698839a, 11 ahead of origin
+6f23cdd, tree clean): the doc commit holds the spec alone with
+planning's hash; the note is 403 lines, sha256 f55a8966..., ASCII,
+with no home path. Planning worked the boundary under 3 itself:
+eleven steps under 3 read as 3 at 15 digits and twelve do not.
+
+1. ASK 1, `INT`: the note's rule stands in place of G 4's
+   words. When the decimal of 15 digits of the number is the
+   next whole number up, `INT` gives that whole number;
+   otherwise it gives the floor of the double, as before.
+2. ASK 2: the four lines beyond G 9 are accepted (sixteen steps
+   under 3, 2^53 - 1, the true half, k 3.5 of three numbers),
+   and so is the new tag for mround-2.
+3. ASK 3: the four lines for `WEEKNUM` and `YEARFRAC` with a
+   logical in a cell are accepted in `0069.txt`, under the
+   note's new tag. No code changes for them in this round.
+4. ASK 4: a logical written in the formula keeps today's value
+   for `MROUND` until Excel has answered the case that asks.
+5. One addition. `STDEV`, `STDEVP`, `VAR`, `VARP`, `MEDIAN`,
+   `MODE`, `AVERAGEA`, `MAXA` and `MINA` take a missing argument
+   as 0 and no case asks Excel. `0068.txt` gains one line for
+   each, chosen so that the two readings give different values,
+   and each goes in round 2's workbook. No code changes for
+   them in this round. The stop report gives the nine lines
+   with both values.
+6. The rest of the note is accepted as written: the seven
+   changes with their tests and comments, `LARGE` left as
+   Excel confirmed it in Milestone 11, the header line that
+   names the case not sent, the fix for lines with no id, the
+   opener unchanged, the stage, the checklist with the two
+   rechecks, the driver's nine steps and the nine commits.
+7. This is the word to code. Then ONE dry run and the stop
+   report. The report gives the counts of cases the note could
+   not know: the lines of each file, the stage's total, and
+   LibreOffice's value for each new line.
