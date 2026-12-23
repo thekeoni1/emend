@@ -33,8 +33,10 @@
 //!   array's, as `LARGE` does (`specs/0066` ruling J 7, read for `LARGE`
 //!   alone); a `k` out of range is found after the array is read, so the
 //!   array's error comes before it.
-//! - A missing argument and an empty value a function gives are the number
-//!   0 to `MEDIAN` and `MODE`, as to `SUM`.
+//! - A missing argument is the number 0 to `MEDIAN`, as to `SUM`, and
+//!   `#VALUE!` to `MODE`, at its place in reading order: Excel gave both
+//!   (`specs/0071` ruling K 1, median-7 and mode-7). An empty value a
+//!   function gives is the number 0 to both, which is unread.
 
 use std::collections::HashMap;
 
@@ -52,9 +54,18 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 ) -> Result<Value, Refusal> {
     match f {
         Function::Median | Function::Mode => {
+            // MODE stops at a missing argument (specs/0071 ruling K 1).
+            let missing = match f {
+                Function::Mode => args.iter().position(|a| matches!(a, Item::Missing)),
+                _ => None,
+            };
+            let read = &args[..missing.unwrap_or(args.len())];
             let mut list = Vec::new();
-            if let Some(e) = numbers(args, at, cells, &mut |n| list.push(n))? {
+            if let Some(e) = numbers(read, at, cells, &mut |n| list.push(n))? {
                 return Ok(Value::Error(e));
+            }
+            if missing.is_some() {
+                return Ok(Value::Error(ErrorValue::Value));
             }
             Ok(if f == Function::Median {
                 median(list)

@@ -72,6 +72,20 @@ fn mode_gives_the_first_most_frequent() {
 }
 
 #[test]
+fn mode_refuses_a_missing_argument_where_median_takes_0() {
+    // specs/0071 ruling K 1.
+    assert_eq!(ev("MODE(0,,1)"), V);
+    assert_eq!(ev("MODE(1,,1)"), V);
+    assert_eq!(ev("MODE(1,1,)"), V);
+    // The first in reading order: an error before it, then one after it.
+    assert_eq!(ev("MODE(1/0,)"), DIV0);
+    assert_eq!(ev("MODE(,1/0)"), V);
+    assert_eq!(ev("MEDIAN(2,,4)"), "2");
+    // An empty value a function gives is still 0 (A5 is empty).
+    assert_eq!(g("MODE(IFERROR(A5,1),0)"), "0");
+}
+
+#[test]
 fn percentile_interpolates_as_excels_inclusive_form() {
     assert_eq!(g("PERCENTILE(D1:D4,0)"), "1");
     assert_eq!(g("PERCENTILE(D1:D4,1)"), "4");
