@@ -12,15 +12,16 @@
 # come back 6. The cases whose formula is ROUND(...,12) are the twins of
 # ruling I 4. The blocks of irr-8 to irr-13 hold -100 then 240 or 120 of 1
 # (ruling D 3).
+# XL-last-digits: Excel's last digits, a stated limit (specs/0071 ruling K).
 # The tags:
-# tags: A2-ipmt-type1 A2-nper-div0 A2-nper-negative A2-nper-zero A2-per-fraction A2-rate-below-1 A3-irr-error A3-npv-area-error A3-npv-none A3-npv-rate-1 A3-npv-text A5-not-settled A6-guess-below-1 A6-guess-empty A6-rate-nper A7-other-root B3-half-way C3-false-root D3-long-flow E5-irr-text F3-computed F4-bare-prefix F4-eq-exact F5-header-alone F6-dcount-error F7-fraction F7-header-kinds F7-logical-field F7-max-none F7-number-text F7-past-extent F7-written-value G5-empty-text G5-headers G5-whole-column H2-row-order LO-boolean-cell LO-direct-argument LO-error-kind LO-error-order LO-precision
+# tags: A2-ipmt-type1 A2-nper-div0 A2-nper-negative A2-nper-zero A2-per-fraction A2-rate-below-1 A3-irr-error A3-npv-area-error A3-npv-none A3-npv-rate-1 A3-npv-text A5-not-settled A6-guess-below-1 A6-guess-empty A6-rate-nper A7-other-root B3-half-way C3-false-root D3-long-flow E5-irr-text F3-computed F4-bare-prefix F4-eq-exact F5-header-alone F6-dcount-error F7-fraction F7-header-kinds F7-logical-field F7-max-none F7-number-text F7-past-extent F7-written-value G5-empty-text G5-headers G5-whole-column H2-row-order LO-boolean-cell LO-direct-argument LO-error-kind LO-error-order LO-precision XL-last-digits
 # DSUM of a number where the database goes: Excel holds no such formula
 # (specs/0071 ruling F 4).
 # not-sent: dsum-11
 ctl-1	control	$1*3	2	-
 ctl-2	control	SUM($1:$3)	1|2|3	-
 pv-1	PV	PV(0.05,10,-100)	-	LO-precision
-pv-2	PV	PV($1,$2,$3,$4,$5)	0.05|10|-100|500|1	-
+pv-2	PV	PV($1,$2,$3,$4,$5)	0.05|10|-100|500|1	XL-last-digits
 pv-3	PV	PV(0,10,-100,50)	-	-
 pv-4	PV	PV($1,$2,$3)	"0.05"|10|-100	LO-precision
 pv-5	PV	PV($1,3,-100)	TRUE	-
@@ -69,7 +70,7 @@ rate-2	RATE	ROUND(RATE(48,-200,8000,0,1),12)	-	-
 rate-3	RATE	RATE(48,-200,8000,0,0,0.5)	-	B3-half-way
 rate-4	RATE	ROUND(RATE(48,-200,8000,0,0,0.5),12)	-	-
 rate-5	RATE	RATE(2,230,-100,-362,0,0.05)	-	A7-other-root
-rate-6	RATE	ROUND(RATE(2,230,-100,-362,0,0.05),12)	-	-
+rate-6	RATE	ROUND(RATE(2,230,-100,-362,0,0.05),12)	-	A7-other-root
 rate-7	RATE	RATE(2,230,-100,-362,0,0.3)	-	A7-other-root
 rate-8	RATE	RATE(240,1,-100)	-	D3-long-flow
 rate-9	RATE	RATE(240,1,-100,0,0,0.01)	-	D3-long-flow
@@ -82,7 +83,7 @@ rate-15	RATE	RATE(48,-200,8000,0,0,)	-	A6-guess-empty
 rate-16	RATE	RATE(0,-200,8000)	-	A6-rate-nper
 rate-17	RATE	RATE(48,-200,8000,0,0,-0.9999999)	-	C3-false-root
 nper-1	NPER	NPER(0.01,-100,1000)	-	-
-nper-2	NPER	NPER(0.01,-100,1000,-200,1)	-	-
+nper-2	NPER	NPER(0.01,-100,1000,-200,1)	-	XL-last-digits
 nper-3	NPER	NPER(0,-100,1000)	-	-
 nper-4	NPER	NPER(0,0,100)	-	A2-nper-div0
 nper-5	NPER	NPER(0.1,-10,1000)	-	-
@@ -99,7 +100,7 @@ ipmt-6	IPMT	IPMT(0.1,2,3,8000,0,1)	-	A2-ipmt-type1
 ipmt-7	IPMT	IPMT(0.1,1.5,3,8000)	-	A2-per-fraction
 ipmt-8	IPMT	IPMT(-1,1,3,8000)	-	A2-rate-below-1
 ppmt-1	PPMT	PPMT(0.01,1,24,2000)	-	-
-ppmt-2	PPMT	PPMT(0.1,2,2,2000,0,1)	-	-
+ppmt-2	PPMT	PPMT(0.1,2,2,2000,0,1)	-	XL-last-digits
 ppmt-3	PPMT	PPMT(0,1,4,1000)	-	-
 ppmt-4	PPMT	PPMT(0.1,5,4,1000)	-	LO-error-kind
 ppmt-5	PPMT	ROUND(PPMT(0.1,2,3,8000)+IPMT(0.1,2,3,8000)-PMT(0.1,3,8000),9)	-	-
@@ -154,3 +155,12 @@ dmin-4	DMIN	DMIN(#1:6.3,"2",#8:8.2)	-^3|TRUE||#N/A|"Q"|"q"||"Q";1|2|3|4|5|6;10|2
 dmin-5	DMIN	DMIN(#1:6.3,"q",#8:9.2)	-^3|TRUE||#N/A|"Q"|"q"||TRUE|3;1|2|3|4|5|6||">1"|">5";10|20|30|40|50|60	G5-headers
 dmin-6	DMIN	DMIN(#1:5.7,3,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Nothing";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-max-none
 dmin-7	DMIN	DMIN(#1:5.7,-1,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	-
+pv-9	PV	PV(-1,3,-100)	-	A2-rate-below-1
+pv-10	PV	PV(-2,2.5,-100)	-	A2-rate-below-1
+fv-9	FV	FV(-2,3,-100)	-	A2-rate-below-1
+irr-19	IRR	IRR($1:$3)	-100|#DIV/0!|60	A3-irr-error
+irr-20	IRR	IRR($1:$3,-2)	-100|60|60	A6-guess-below-1
+irr-21	IRR	IRR($1:$3,-0.99)	-100|60|60	A6-guess-below-1
+rate-18	RATE	RATE(48,-200,8000,0,0,-1)	-	A6-guess-below-1
+dsum-13	DSUM	DSUM(#1:5.7,FALSE,#7:7.2)	-^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-logical-field
+dsum-14	DSUM	DSUM(#1:5.7,$1,#7:7.2)	TRUE^"Name"|"Kind"|"Qty"|"Price"|"Date"||"Kind";"Apple"|"Fruit"|10|1.5|45000||"Fruit";"Apricot"|"Fruit"|20|2.5|45010;"Banana"|"Fruit"|30|"n/a"|45020;"Carrot"|"Veg"|40|TRUE;"Cabbage"|"Veg"|50|#DIV/0!|45040;"Ab"|"Veg"|60|"7"|45050	F7-logical-field

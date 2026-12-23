@@ -242,9 +242,10 @@ fn the_file_of_specs_0068_reads_as_before() {
     // function, formula, expanded formula, inputs and tag, and of the
     // generated workbook's bytes. They held through c14569d (specs/0071
     // ruling F 4's header line) and were taken again when specs/0071
-    // rulings G 9, H 2 and H 5 added 31 lines and a tag to mround-2.
+    // rulings G 9, H 2 and H 5 added 31 lines and a tag to mround-2, and
+    // once more when its rulings K 1, K 3 and K 15 added 14 lines.
     let file = parse(FILE).expect("reads");
-    assert_eq!(file.cases.len(), 418);
+    assert_eq!(file.cases.len(), 432);
     assert!(file.not_sent.is_empty());
     let mut text = String::new();
     for (i, c) in file.cases.iter().enumerate() {
@@ -259,8 +260,8 @@ fn the_file_of_specs_0068_reads_as_before() {
             c.tag
         ));
     }
-    assert_eq!(fnv(text.as_bytes()), 0xe23a_928b_44e8_7f0f);
-    assert_eq!(fnv(&write(&file).expect("written")), 0xc00d_784c_ed5e_5769);
+    assert_eq!(fnv(text.as_bytes()), 0xccbd_1fa1_5728_a499);
+    assert_eq!(fnv(&write(&file).expect("written")), 0xcd16_1345_2c71_9a7c);
 }
 
 /// The 31 functions of specs/0069.
@@ -334,8 +335,9 @@ fn marker_in_literal(formula: &str) -> bool {
 fn the_file_of_specs_0069_reads_and_covers_the_31_and_each_tag() {
     // specs/0069 rulings I 6 and 7, J 2 and J 4.
     let file = parse(FILE_0069).expect("the case file reads");
-    // 281, and the four of specs/0071 ruling H 3.
-    assert_eq!(file.cases.len(), 285);
+    // 281, the four of specs/0071 ruling H 3 and the 16 of its rulings K
+    // and L.
+    assert_eq!(file.cases.len(), 301);
     let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &file.cases {
         *by_function.entry(c.function.as_str()).or_default() += 1;
@@ -485,14 +487,15 @@ fn the_file_of_specs_0069_reads_as_before() {
     // id, expanded formula and inputs. The driver also compares the
     // workbook's sha256 with the one specs/0069 P4's logged run printed.
     // It held through c14569d and was taken again when specs/0071 rulings
-    // F 3 and H 3 changed rept-7 and added four lines.
+    // F 3 and H 3 changed rept-7 and added four lines, and once more when
+    // its rulings K and L added 16.
     let file = parse(FILE_0069).expect("reads");
-    assert_eq!(file.cases.len(), 285);
+    assert_eq!(file.cases.len(), 301);
     assert!(file.not_sent.is_empty());
     for c in &file.cases {
         assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
     }
-    assert_eq!(fnv(&write(&file).expect("written")), 0xa95e_2afb_e2f9_51f2);
+    assert_eq!(fnv(&write(&file).expect("written")), 0xff47_36d0_ed92_75e4);
     let file = parse(FILE).expect("reads");
     for c in &file.cases {
         assert!(c.block.is_empty() && c.block_col == 0, "{}", c.id);
@@ -586,11 +589,12 @@ fn block_marker_in_literal(formula: &str) -> bool {
 fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     // specs/0070 rulings H 4 and I 2 to I 4.
     let file = parse(FILE_0070).expect("the case file reads");
-    // 136, and irr-18 of specs/0071 ruling A 6.
-    assert_eq!(file.cases.len(), 137);
+    // 136, irr-18 of specs/0071 ruling A 6 and the nine of its rulings K
+    // and L.
+    assert_eq!(file.cases.len(), 146);
     // specs/0071 ruling F 4: dsum-11 alone is not sent to Excel.
     assert_eq!(file.not_sent, ["dsum-11"]);
-    assert_eq!(file.for_excel().0.cases.len(), 136);
+    assert_eq!(file.for_excel().0.cases.len(), 145);
     let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
     for c in &file.cases {
         *by_function.entry(c.function.as_str()).or_default() += 1;
@@ -618,7 +622,8 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
         assert!(!marker_in_literal(&c.formula), "{}", c.id);
         assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
     }
-    // The ten ROUND twins of ruling I 4, five IRR and five RATE, untagged.
+    // The ten ROUND twins of ruling I 4, five IRR and five RATE, untagged
+    // but for rate-6, whose other root Excel gave (specs/0071 ruling K).
     let twins: Vec<&Case> = file
         .cases
         .iter()
@@ -628,7 +633,14 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     for f in ["IRR", "RATE"] {
         assert_eq!(twins.iter().filter(|c| c.function == f).count(), 5, "{f}");
     }
-    assert!(twins.iter().all(|c| c.tag == "-"));
+    for c in &twins {
+        let tag = if c.id == "rate-6" {
+            "A7-other-root"
+        } else {
+            "-"
+        };
+        assert_eq!(c.tag, tag, "{}", c.id);
+    }
     // Ruling I 3 a: a case that means an area past the sheet's rows in use
     // names rows past the greatest row any case's row, second row or block
     // writes.
