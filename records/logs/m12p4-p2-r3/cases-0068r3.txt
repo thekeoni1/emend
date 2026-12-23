@@ -1,0 +1,34 @@
+# specs/0068 P3: the reference cases (planning's rulings F 3, F 4 and G).
+# Every value is fictional, typed for this file. One case a line, five
+# fields separated by tabs: id, function, formula (no leading =; $1 to $9
+# name the case's input cells, written in its own row from column C),
+# inputs (- for none; else separated by |: a number, TRUE or FALSE, a text in double
+# quotes, an error, or nothing for an empty cell), tag (- or a named
+# choice, or a cause LibreOffice is known to differ for, ruling H 4).
+# ctl-1 and ctl-2 are the controls of recalculation: they are
+# written caching 999 and must come back 6. The lines specs/0071 added for
+# round 2 of the Excel check (rulings G 9, H 2 and H 5): int-10 to 19,
+# small-8 to 11, n-10, product-7, floor-15, mround-17 to 21, and stdev,
+# stdevp, var, varp, median, mode, averagea, maxa and mina-7; for round 3
+# (rulings K 1, K 3 and K 15): mround-22 to 34 and mode-8. The tags:
+# tags: A1-iseven-boolean A2-averageifs-empty A3-subtotal-error A6-count-missing A6-countblank-empty-text A6-isblank-function-empty A6-iseven-2p53 A6-mode-equality A6-n-area A6-percentile-error-order A6-product-missing A6-quartile-error-order D3-signs D4-int-trunc D5-floor-0-0 D5-log-empty-base D5-log-ways D5-mround-half D5-quotient D5-round-past G6-mround-logical H4-iseven-text-empty H4-mode-ties H5-missing J7-small-k LO-boolean-cell LO-direct-argument LO-direct-text LO-empty-text-cell LO-error-kind LO-power-zero
+ctl-1	control	$1*3	2	-
+ctl-2	control	SUM($1:$3)	1|2|3	-
+mode-7	MODE	MODE(0,,1)	-	H5-missing
+small-11	SMALL	SMALL($1:$3,3.5)	5|3|9	J7-small-k
+mround-17	MROUND	MROUND(TRUE,2)	-	G6-mround-logical
+mround-19	MROUND	MROUND(1.15,0.1)	-	D5-mround-half
+mround-22	MROUND	MROUND(0.15,0.1)	-	D5-mround-half
+mround-23	MROUND	MROUND(0.35,0.1)	-	D5-mround-half
+mround-24	MROUND	MROUND(0.95,0.1)	-	D5-mround-half
+mround-25	MROUND	MROUND(1.45,0.1)	-	D5-mround-half
+mround-26	MROUND	MROUND(1.65,0.1)	-	D5-mround-half
+mround-27	MROUND	MROUND(2.05,0.1)	-	D5-mround-half
+mround-28	MROUND	MROUND(3.15,0.1)	-	D5-mround-half
+mround-29	MROUND	MROUND(3.55,0.1)	-	D5-mround-half
+mround-30	MROUND	MROUND(5.05,0.1)	-	D5-mround-half
+mround-31	MROUND	MROUND(6.85,0.1)	-	D5-mround-half
+mround-32	MROUND	MROUND(9.35,0.1)	-	D5-mround-half
+mround-33	MROUND	MROUND(12.95,0.1)	-	D5-mround-half
+mround-34	MROUND	MROUND(5,TRUE)	-	G6-mround-logical
+mode-8	MODE	MODE(1,,1)	-	H5-missing

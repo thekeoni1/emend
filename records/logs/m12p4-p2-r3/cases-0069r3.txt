@@ -1,0 +1,47 @@
+# specs/0069 P4: the reference cases (planning's rulings I 6 and 7 and J).
+# Every text, name and number is fictional, written for this file. One case a
+# line, five fields separated by tabs: id, function, formula (no leading =;
+# $1 to $9 name the case's input cells, written in its own row from column C;
+# @1 to @9 those of its second row, 10000 rows below), inputs (- for none;
+# else separated by |, a ; before a second row: a number, TRUE or FALSE, a
+# text in double quotes with \u{XXXX} for a character outside ASCII, an
+# error, or nothing for an empty cell), tag (- or a named choice; no tag names
+# a cause in LibreOffice before a run has shown it, ruling J 4). ctl-1 and
+# ctl-2 are the controls of recalculation: they are written caching 999 and
+# must come back 6. NOW and TODAY cases give one value whatever the date
+# (ruling D 6); D11-now-no-date is computed with no date. The tag
+# G6-logical-cell is of specs/0071 ruling H 3, and holds written logicals
+# too since its rulings K 8 and L; rept-7 holds 9E307, since
+# Excel stores no larger constant than 9.99999999999999E+307 (its ruling
+# F 3). The tags:
+# tags: A1-astral A2-code-page A3-search-wildcard A4-empty-find A5-length A6-exact-kinds A6-mode-equality A6-proper A6-replace A6-rept-empty A6-substitute A6-t-error D1-hms-round D2-time-text D3-negative-time D3-out-of-range D4-timevalue D5-days360-feb D7-workday D8-weeknum-1900 D9-yearfrac D10-datedif D11-now-no-date E5-weeknum-21-1900 F3-weeknum-empty G1-address-quote G1-hyperlink-empty G1-lookup-shape G1-lookup-short G3-indirect-ref G3-indirect-refused G4-r1c1 G6-logical-cell H2-indirect-self H3-indirect-a1-text H3-indirect-union LO-logical-text LO-error-kind LO-error-order LO-char-zero LO-code-empty LO-negative-serial LO-weeknum-type LO-columns-scalar LO-address-sheet K4-time-truncate
+ctl-1	control	$1*3	2	-
+ctl-2	control	SUM($1:$3)	1|2|3	-
+mid-9	MID	MID($1,2,1)	"\u{1F600}ab"	A1-astral
+find-10	FIND	FIND($1,$2)	"b"|"\u{1F600}b"	A1-astral
+search-10	SEARCH	SEARCH("",$1,4)	"abc"	A4-empty-find
+search-12	SEARCH	SEARCH($1,$2)	"b"|"\u{1F600}b"	A1-astral
+replace-10	REPLACE	REPLACE($1,2,1,"x")	"\u{1F600}ab"	A1-astral
+timevalue-6	TIMEVALUE	TIMEVALUE($1)	"10:60"	D4-timevalue
+weeknum-7	WEEKNUM	WEEKNUM($1,)	46455	F3-weeknum-empty
+weeknum-13	WEEKNUM	WEEKNUM($1)	TRUE	G6-logical-cell
+weeknum-14	WEEKNUM	WEEKNUM(45000,$1)	TRUE	G6-logical-cell
+yearfrac-13	YEARFRAC	YEARFRAC($1,$2)	TRUE|400	G6-logical-cell
+yearfrac-14	YEARFRAC	YEARFRAC(1,400,$1)	TRUE	G6-logical-cell
+address-10	ADDRESS	ADDRESS(2,3,1,TRUE,$1)	"a.b"	G1-address-quote
+rept-9	REPT	"<"&REPT("",32767)&">"	-	A6-rept-empty
+rept-10	REPT	"<"&REPT("",32768)&">"	-	A6-rept-empty
+rept-11	REPT	"<"&REPT("",2147483647)&">"	-	A6-rept-empty
+rept-12	REPT	"<"&REPT("",2147483648)&">"	-	A6-rept-empty
+weeknum-15	WEEKNUM	WEEKNUM(TRUE)	-	G6-logical-cell
+weeknum-16	WEEKNUM	WEEKNUM(45000,TRUE)	-	G6-logical-cell
+weeknum-17	WEEKNUM	WEEKNUM($1,$2)	46455|	F3-weeknum-empty
+yearfrac-15	YEARFRAC	YEARFRAC(TRUE,400)	-	G6-logical-cell
+yearfrac-16	YEARFRAC	YEARFRAC(1,400,TRUE)	-	G6-logical-cell
+workday-11	WORKDAY	WORKDAY($1,1)	TRUE	D7-workday
+workday-12	WORKDAY	WORKDAY(TRUE,1)	-	D7-workday
+workday-13	WORKDAY	WORKDAY(DATE(2027,3,9),TRUE)	-	D7-workday
+find-11	FIND	FIND($1,$2,3)	"b"|"\u{1F600}b"	A1-astral
+search-13	SEARCH	SEARCH("","")	-	A4-empty-find
+search-14	SEARCH	SEARCH("?b",$1)	"\u{1F600}b"	A1-astral
+address-15	ADDRESS	ADDRESS(2,3,1,TRUE,".a")	-	G1-address-quote
