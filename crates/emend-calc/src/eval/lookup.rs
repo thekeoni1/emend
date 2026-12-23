@@ -131,9 +131,9 @@
 //!   first not numeric, and it reads as no A1 or R1C1 reference and as
 //!   neither `TRUE` nor `FALSE`; the repairer quotes a name with `.`, and
 //!   Excel's `ADDRESS` gave `a.b` bare (`specs/0071` ruling K 9,
-//!   address-10; a name that begins with `.` is unread); else between apostrophes, each
-//!   apostrophe doubled. A sheet value that is not a text takes its text
-//!   as `&` gives it. An empty text gives `!` and the reference. A text
+//!   address-10; a name that begins with `.` is unread); else between
+//!   apostrophes, each apostrophe doubled. A sheet value that is not a
+//!   text takes its text as `&` gives it. An empty text gives `!` and the reference. A text
 //!   that starts with a workbook part `[...]` keeps it as written; the
 //!   whole text is quoted when the name after it is not bare.
 //! - `HYPERLINK`: an empty friendly name gives 0; the first error in

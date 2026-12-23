@@ -1018,3 +1018,20 @@ fn indirect_reading_a_later_component_is_refused_as_order() {
     assert_eq!(written(&report)["N5"], Written::Number(12.0));
     assert_eq!(kept(&report)["M5"], Class::Refused(Refused::CellRefused));
 }
+
+#[test]
+fn a_cell_with_a_style_alone_keeps_its_row_in_use_for_a_database() {
+    // specs/0071 rulings K 13, L 9 and M 1. The records of F1:G1000 end at
+    // the sheet's last row in use, 5 without A9 and 9 with it, a cell with
+    // a style and no value; T1:T2 is empty, so every record passes.
+    for (styled, records) in [("", 4.0), ("<row r=\"9\"><c r=\"A9\" s=\"0\"/></row>", 8.0)] {
+        let input = fixture(
+            &format!(
+                "<row r=\"5\"><c r=\"J5\"><f>DCOUNT(F1:G1000,,T1:T2)+A1*0</f><v>0</v></c></row>{styled}"
+            ),
+            false,
+        );
+        let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+        assert_eq!(written(&report)["J5"], Written::Number(records), "{styled}");
+    }
+}

@@ -53,8 +53,8 @@
 //!   Excel gave for each, and for `PMT` `[P]`. `PV` and `FV` work their
 //!   formula there with the growth as the power it is, as Excel gave -100
 //!   for `PV(-2,3,-100)` and 100 for `FV(-1,5,-100)` (`specs/0071` ruling
-//!   K 10, pv-7 and fv-6): a power that is no real number, or a division
-//!   by 0, is `#NUM!`.
+//!   K 10, pv-7 and fv-6). A power that is no real number is `#NUM!`, and
+//!   so is a division by 0, as `PV` at -1: both are unread.
 //! - `NPV(rate, value1, ...)`: the sum of `value_i / (1 + rate)^i`, `i`
 //!   from 1 in the order the values are taken `[D]`. The values are read as
 //!   `SUM` reads its arguments (`super::aggregate::numbers`): in an area a
@@ -71,7 +71,8 @@
 //!   name or a table reference; `specs/0063` ruling I); its numbers are
 //!   taken as `NPV` takes an area's `[D]`, an error among them is
 //!   `#VALUE!`, as Excel gave for `#N/A` (`specs/0071` ruling K 11,
-//!   irr-14), one written in its place is the result `[C]`, and without one positive and one negative number the result is `#NUM!`
+//!   irr-14), one written in its place is the result `[C]`, and without
+//!   one positive and one negative number the result is `#NUM!`
 //!   `[D]`.
 //! - `RATE(nper, pmt, pv, fv, type, guess)`: the rate solving the equation
 //!   divided by the growth, `h(r) = pv + pmt * k * (1 - s) / r + fv * s`,
@@ -83,9 +84,10 @@
 //! # IRR's and RATE's method [C; D for the 20 steps and the tolerance]
 //!
 //! Newton's method from `guess`: 0.1 when not given `[D]`, 0 when written
-//! empty `[C]`, and at -1 or below `#VALUE!` in `IRR`, as Excel gave
-//! (`specs/0071` ruling K 11, irr-16), and `#NUM!` in `RATE` `[C]`. The run settles at the
-//! first step whose change is at most 1e-7 in absolute value, within 20
+//! empty `[C]`. At -1 it is `#VALUE!` in `IRR`, as Excel gave
+//! (`specs/0071` ruling K 11, irr-16), and below -1 alike, which is
+//! unread; at -1 or below it is `#NUM!` in `RATE` `[C]`. The run settles
+//! at the first step whose change is at most 1e-7 in absolute value, within 20
 //! steps [D: Microsoft's "0.00001 percent" and "20 tries"]; it then takes
 //! up to three steps more, each taken only while its change is smaller than
 //! the one before and not 0, so the rate carries its last digits (ruling A

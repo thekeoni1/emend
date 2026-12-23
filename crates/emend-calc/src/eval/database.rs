@@ -28,8 +28,9 @@
 //!   the empty text and a name found in no header are `#VALUE!` `[S]`;
 //! - a logical written is its number, so `TRUE` is the first column, as
 //!   Excel gave (`specs/0071` ruling K 12, dsum-9), and `FALSE` is
-//!   `#VALUE!` `[C]`; one a function gives is read alike, and one in a
-//!   cell is `#VALUE!` `[C]` (ruling L 6); an error is the result;
+//!   `#VALUE!` `[C]`; one a function gives is read alike, which is
+//!   unread, and one in a cell is `#VALUE!` `[C]` (ruling L 6); an error
+//!   is the result;
 //! - written empty, left out, or a reference to an empty cell: `DCOUNT`
 //!   counts the records that pass `[D]`, and the other four are `#VALUE!`
 //!   `[C]`.

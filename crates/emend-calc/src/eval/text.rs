@@ -21,7 +21,9 @@
 //!   given and truncated toward 0; below 0 is `#VALUE!`. `LEN(text)`: the
 //!   text's UTF-16 code units, so such a character counts two. Excel gave
 //!   both so (`specs/0066` ruling J 7, round 2's F23t012, F23t013, R51a,
-//!   F24t005); other text functions over such characters are unread.
+//!   F24t005). `FIND`, `SEARCH`, `MID` and `REPLACE` count such a
+//!   character as two units (`specs/0071` rulings K 4 and K 5, below);
+//!   `RIGHT` counts it as one, as `LEFT` does (`specs/0069` ruling A 1).
 //! - `LOWER(text)`: Rust's Unicode case mapping (`str::to_lowercase`).
 //!   `UPPER(text)`: each character's upper case by Rust's mapping, but a
 //!   character whose upper case is more than one character is kept as
