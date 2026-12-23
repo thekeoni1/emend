@@ -10,8 +10,14 @@
 //! # The database and the field
 //!
 //! The database is an area whose first row holds the field names, each
-//! row below it a record `[D]`. Records are read to the area's rows in use
-//! ([`super::area`]); a record past them is an empty row.
+//! row below it a record `[D]`. The records end at the last row in use of
+//! the database's sheet ([`super::area`]), whatever column holds it: Excel
+//! counted 237 records for whole columns and for 1000 rows alike, on a
+//! sheet whose last row in use is 241 (`specs/0071` ruling K 13, dcount-9
+//! and dcount-10). A row is in use when the sheet holds a cell in it, one
+//! with a style alone included (ruling L 9); what Excel counts for a row
+//! with no cell is unread. When the caller does not give the rows in use,
+//! the records run to the area's end, a stated limit.
 //!
 //! The field is a name or a position `[D]`:
 //!
@@ -72,10 +78,6 @@
 //! A record that does not pass is not read past its conditions. With no
 //! number taken, `DAVERAGE` is `#DIV/0!` `[S]` and `DSUM`, `DCOUNT`, `DMAX`
 //! and `DMIN` are 0 `[C]` for the last two, as `MAX` and `MIN`.
-//!
-//! `DCOUNT` with no field counts the records past the database's rows in
-//! use by arithmetic when an empty record passes, as `COUNTIF` counts the
-//! cells past its extent `[C]`.
 //!
 //! The database and the criteria are array places (`specs/0063` ruling I):
 //! an expression that holds a reference is refused as
@@ -174,7 +176,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         Ok(false)
     };
-    let last = rows_used.min(database.rows());
+    // The records end at the sheet's last row in use (specs/0071 ruling
+    // K 13). Right of its last column in use they are empty records, which
+    // only DCOUNT with no field can count.
+    let last = match column {
+        None => database.rows_in_use(cells).unwrap_or(rows_used),
+        Some(_) => rows_used.min(database.rows()),
+    };
     let (mut count, mut total, mut numbers) = (0u64, 0.0, 0u64);
     let (mut max, mut min) = (f64::NEG_INFINITY, f64::INFINITY);
     for row in 2..=last {
@@ -197,14 +205,6 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             }
             Value::Error(e) if f != Function::DCount => return Ok(Value::Error(e)),
             _ => {}
-        }
-    }
-    // DCOUNT with no field: the records past the rows in use are empty
-    // rows, counted when an empty record passes.
-    if column.is_none() {
-        let past = u64::from(database.rows().saturating_sub(last.max(1)));
-        if past > 0 && conditions.take_empty(epoch) {
-            count += past;
         }
     }
     Ok(match f {
@@ -268,19 +268,6 @@ fn find<C: Cells + ?Sized>(
 enum Conditions {
     All,
     Rows(Vec<Vec<(u32, Criterion)>>),
-}
-
-impl Conditions {
-    /// Whether an empty record passes.
-    fn take_empty(&self, epoch: super::Epoch) -> bool {
-        match self {
-            Conditions::All => true,
-            Conditions::Rows(rows) => rows.iter().any(|row| {
-                row.iter()
-                    .all(|(_, c)| c.matches(&Value::Empty, epoch, None) == Ok(true))
-            }),
-        }
-    }
 }
 
 /// The criteria area read: its headers matched to fields, its conditions

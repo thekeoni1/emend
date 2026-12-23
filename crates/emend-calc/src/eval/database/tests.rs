@@ -481,16 +481,31 @@ fn whole_columns_are_read_to_their_extent() {
     );
     // G:G runs past its rows in use, so takes every record.
     assert_eq!(shown(&mut g, "DSUM(A:E,\"Qty\",G:G)"), "210");
-    // DCOUNT with no field: the 1048569 empty rows past row 7 are
-    // counted when an empty record passes.
+    // DCOUNT with no field: the records end at the last row in use, 7
+    // (specs/0071 ruling K 13).
     assert_eq!(shown(&mut g, "DCOUNT(A:E,,G1:G2)"), "3");
-    assert_eq!(shown(&mut g, "DCOUNT(A:E,,G:G)"), "1048575");
+    assert_eq!(shown(&mut g, "DCOUNT(A:E,,G:G)"), "6");
     let mut g = one("Kind", text("<>Fruit"));
-    assert_eq!(shown(&mut g, "DCOUNT(A:E,,G1:G2)"), "1048572");
+    assert_eq!(shown(&mut g, "DCOUNT(A:E,,G1:G2)"), "3");
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E1000,,G1:G2)"), "3");
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E5,,G1:G2)"), "1");
+    // The sheet's last row in use, in a column of neither area; its rows
+    // 8 to 10 are empty records of the database.
+    let mut g = one("Kind", text("<>Fruit")).with("", 10, 20, Value::Number(1.0));
+    assert_eq!(shown(&mut g, "DCOUNT(A:E,,G1:G2)"), "6");
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E1000,,G1:G2)"), "6");
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E7,,G1:G2)"), "3");
+    assert_eq!(shown(&mut g, "DSUM(A:E,3,G1:G2)"), "150");
+    // A database right of the last column in use, and one below the last
+    // row: G5:G6 is empty, so takes every record.
+    assert_eq!(shown(&mut g, "DCOUNT(Z:AA,,G5:G6)"), "9");
+    assert_eq!(shown(&mut g, "DCOUNT(A11:E1000,,G5:G6)"), "0");
     // An area whose cells in use are not given is refused.
     let mut g = one("Kind", text("Fruit"));
     g.unbounded = true;
     assert_eq!(shown(&mut g, "DSUM(A:E,3,G1:G2)"), "refused unbounded_area");
+    // A small one is read to its end.
+    assert_eq!(shown(&mut g, "DCOUNT(A1:E20,,G5:G6)"), "19");
 }
 
 #[test]

@@ -260,6 +260,15 @@ impl Area {
         }
     }
 
+    /// The area's rows down to the last row in use of its sheet, whatever
+    /// column that row's cells are in; `None` when the caller does not give
+    /// it, or for an array in memory.
+    pub(crate) fn rows_in_use<C: Cells + ?Sized>(&self, cells: &mut C) -> Option<u32> {
+        let (sheet, top, _, bottom, _) = self.corners()?;
+        let (last_row, _) = cells.used(sheet)?;
+        Some((last_row.min(bottom) + 1).saturating_sub(top))
+    }
+
     /// Implicit intersection: where in the area is the one cell it gives
     /// where one value is needed, for a formula at `own` (row, column) or
     /// at no known cell.
