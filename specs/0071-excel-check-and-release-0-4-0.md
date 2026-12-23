@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note awaited |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -911,3 +911,51 @@ The tool and the round:
     in the logged run. Planning reads every staged formula
     against Excel's limits before the zip leaves.
 22. No code before planning's word on the design note.
+
+## Planning ruling L: round 3's design note and the word (2026-12-23)
+
+Doc commit ea7f9b4 holds ruling K and the ROADMAP row with
+planning's hashes (27 ahead of origin 6f23cdd, tree clean).
+The design note, 445 lines, sha256 9d1550b7..., was read
+whole.
+
+1. ASK 1: accepted. The class `split_character` is the 22nd,
+   appended last; no existing key moves. The documents name it
+   in P4.
+2. ASK 2: accepted. `MID` with a count of 0 gives the empty
+   text; `REPLACE` with a count of 0 inside a pair is refused.
+3. ASK 3: accepted, with `search-14`.
+4. ASK 4: accepted: `find-11`, `search-13`, `address-15`.
+5. ASK 5: accepted. An error written as the first argument of
+   `IRR` is the result; `#VALUE!` is for an error in the area.
+6. ASK 6: accepted. A logical in a cell as the field stays
+   `#VALUE!`. No case has asked Excel that, so one probe is
+   added: `DSUM` with its field a reference to a cell holding
+   `TRUE`, tag `F7-logical-field`.
+7. ASK 7: accepted, three new `WORKDAY` lines; `workday-5`
+   answered the fourth (`#VALUE!`, read by planning).
+8. ASK 8: accepted, `mround-19` goes again.
+9. K 13 is changed in one point, and the note's change to
+   `recalc/book.rs` is not made. A row is in use when the
+   sheet holds a cell in it, a cell with a style alone
+   included: that is what `used` gives today, and it stands
+   nearer Excel's own used range than planning's wording did.
+   The survey's caller takes the same rule. What Excel counts
+   in use for a row with no cell is unread, and is the limit
+   the documents state. The note's correction for an area
+   right of the last column in use is accepted.
+10. One more probe: `WEEKNUM` with its type a reference to an
+    empty cell (the note's K 7 keeps `#NUM!` there, unread),
+    tag `F3-weeknum-empty`.
+11. `MROUND`'s product is left as it is: Excel's
+    7.1000000000000005 and `emend-calc`'s 7.1 agree at 15
+    digits. A logical a function gives is refused by K 3 and
+    K 8 as a written one is; unread, and stated in the
+    comment.
+12. The stage is then 72 cases with the two probes of items 6
+    and 10. The rest of the note is accepted as written: the
+    16 commits, the tool's two arms, the driver, and the
+    expected figures, which the dry run prints against.
+13. This is the word to code. Then ONE dry run and the stop
+    report with the independent check. No logged run before
+    planning's word on the dry run.
