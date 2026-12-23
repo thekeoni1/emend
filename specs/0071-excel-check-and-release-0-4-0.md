@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L) |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -959,3 +959,47 @@ whole.
 13. This is the word to code. Then ONE dry run and the stop
     report with the independent check. No logged run before
     planning's word on the dry run.
+
+## Planning ruling M: round 3's dry run and the word (2026-12-23)
+
+Read from primaries at a9c0158 (44 ahead of origin 6f23cdd,
+tree clean, the stash list empty, nothing pushed).
+
+- 0fcdbeb holds the spec alone with planning's hash. The
+  sixteen commits after it are K 1 to K 14 in order, the cases
+  tool and the case lines; each message is ASCII with the
+  trailer alone.
+- Planning read the whole diff of `emend-calc` and of the
+  cases tool. Each change is its item's; `recalc/book.rs` is
+  not touched (L 9); the class `split_character` is the 22nd
+  and last.
+- The dry run's log: 3895 lines, sha256 62d4ae19..., 242 as
+  expected, 0 not, 0 FINDING, exit 0, ended 21:48:58Z, 0 home
+  paths. Tests on both targets 350, 149 and 31. The core's
+  budget 456344. `emend-calc` 330900 and 479628, 164 and 392
+  under round 2's.
+- Planning read the 72 formulas of the dry stage's three
+  workbooks: none holds a constant above Excel's limit or a
+  value where Excel wants a range. The stage's third sheet
+  ends at row 22, so its two `DCOUNT` cases give 18 there.
+
+1. The gaps of the stop report's point 5 and its point 4 are
+   closed by one commit before the logged run: the sentence
+   under `LEN`; a test through `recalculate` of a cell with a
+   style alone under the data, with the count L 9 gives; the
+   comments of `financial.rs` and `database.rs` marked unread
+   where Excel has not answered (a guess under -1, `PV` at -1,
+   a power that is no real number, a logical a function gives
+   as the field); the three long comment lines wrapped. No
+   value changes. The tests of `emend-calc` go to 351.
+2. No second dry run: the commit changes comments and adds one
+   test, and the logged run runs the gate and the tests.
+3. The driver's trial that read one row off (point 1) passed
+   its own checks. The record's README states it, and that a
+   check on a named case's value caught nothing then.
+4. This is the word for the ONE logged run, at item 1's
+   commit. Then the independent check, the record under
+   `records/logs/m12p4-p2-r3`, and the stage with its zip
+   under the corpus's work directory. Planning reads the
+   staged formulas again before the zip goes to the
+   maintainer.
