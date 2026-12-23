@@ -20,7 +20,10 @@
 //! - a text is a name, matched with a header case ignored, with no
 //!   wildcard `[S]`; a text that reads as a number is still a name `[C]`;
 //!   the empty text and a name found in no header are `#VALUE!` `[S]`;
-//! - a logical is `#VALUE!` `[C]`; an error is the result;
+//! - a logical written is its number, so `TRUE` is the first column, as
+//!   Excel gave (`specs/0071` ruling K 12, dsum-9), and `FALSE` is
+//!   `#VALUE!` `[C]`; one a function gives is read alike, and one in a
+//!   cell is `#VALUE!` `[C]` (ruling L 6); an error is the result;
 //! - written empty, left out, or a reference to an empty cell: `DCOUNT`
 //!   counts the records that pass `[D]`, and the other four are `#VALUE!`
 //!   `[C]`.
@@ -106,6 +109,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     // The field's column, or none for DCOUNT's records.
     let column = match field {
         Item::Missing => None,
+        // A written logical is its number (specs/0071 ruling K 12).
+        Item::Value(Value::Boolean(true)) => Some(1),
         item => match scalar(item, cells)? {
             Value::Empty => None,
             Value::Number(n) => {

@@ -185,7 +185,19 @@ fn a_number_text_field_is_a_name() {
 #[test]
 fn a_logical_or_error_field() {
     let mut g = one("Kind", text("Fruit")).with("", 9, 1, Value::Error(ErrorValue::NA));
-    assert_eq!(each(&mut g, "A1:E7,TRUE,G1:G2"), [V; 5]);
+    // TRUE is the first column, Name, whose cells are texts; FALSE is no
+    // column (specs/0071 ruling K 12).
+    assert_eq!(
+        each(&mut g, "A1:E7,TRUE,G1:G2"),
+        ["0", "#DIV/0!", "0", "0", "0"]
+    );
+    assert_eq!(
+        each(&mut headers(), "H!A1:F3,TRUE,H!H1:H2"),
+        ["11", "5.5", "2", "10", "1"]
+    );
+    assert_eq!(each(&mut g, "A1:E7,FALSE,G1:G2"), [V; 5]);
+    // One in a cell is still #VALUE! (ruling L 6): D5 is TRUE.
+    assert_eq!(each(&mut g, "A1:E7,D5,G1:G2"), [V; 5]);
     assert_eq!(each(&mut g, "A1:E7,#N/A,G1:G2"), [NA; 5]);
     assert_eq!(each(&mut g, "A1:E7,A9,G1:G2"), [NA; 5]);
 }
