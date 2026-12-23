@@ -717,3 +717,60 @@ the opener in the mode `cases12`, open by hand any workbook
 that reports `open-error`, fill the checklist with the two
 rechecks, and bring back the results file, the machine file
 and the filled checklist.
+
+## Planning ruling J: round 2 back, all 462 read (2026-12-23)
+
+The maintainer ran the opener on 2026-12-23 and brought three
+files back. Planning copied them under round 2's stage and
+read them whole.
+
+| File | Bytes | sha256 |
+|---|---|---|
+| results-cases12.txt | 80839 | 3ff5ed95fd85954a7f000be6644ea66bd17ddce11b58cbed66d5f0f45803cf19 |
+| machine-cases12.txt | 271 | 0c54b8fe3a1594727f28b3b7bcb6a163f08783367fed963922e344586f76b9f2 |
+| checklist-filled.txt | 1368 | 5f718f7170f45d1a2259e9f7cc5b3ca1bc5f799281d15ef650f61ba9182480b0 |
+
+The machine file: Excel 16.0 build 17932, culture en-US,
+iteration False, started 20:49:18Z, ended 20:49:25Z. The
+checklist: no message before Excel started, no repair prompt,
+no question.
+
+1. The results file holds 462 lines under its header, each of
+   11 fields, each with its id as read and no message: 41 of
+   the workbook of `0068.txt`, 285 of `0069.txt`, 136 of
+   `0070.txt`. No line carries `open-error`. No cell is an
+   array or a spill. The ids are the manifest's.
+2. The id `mode-7` stands in two cases files: the missing
+   argument probe in `0068.txt` and an older case in
+   `0069.txt`. The comparison runs per file, so neither
+   answer is lost. The line of `0068.txt` keeps its id; the
+   Excel record names a case by its file and its id.
+3. The cycle by hand (specs/0069 ruling H 2): the maintainer's
+   Excel has "Enable iterative calculation" ticked. It gave no
+   warning and showed 0 and 1; round 1 showed 99 and 100. Both
+   are what Excel shows for a cycle it iterates, so Excel
+   takes the two cells for a cycle, as `emend-calc` does.
+   `emend-calc` gives neither cell a value and does not
+   iterate. Settled; the record states the setting.
+4. The table by hand (specs/0069 ruling H 3): with the four
+   cells read back as 1, 2, 3 and 4 and the table's range as
+   A1:B3, the sum is 10, as `emend-calc`. Round 1's 12 is not
+   explained and is taken for a typing slip in that workbook.
+   Settled.
+5. The opener's instance reports iteration False while the
+   by-hand setting is ticked. Excel takes the setting from the
+   first workbook opened, and the staged workbooks do not ask
+   for it. No case of the set holds a cycle, so no result
+   depends on it.
+6. Next, with no code change and no commit: the comparison is
+   run once per cases file over round 2's results file,
+   outside the tree, as round 1's was. It prints written,
+   read, not sent, not read, the two controls, and agree,
+   differ and refused by tag, and every differing or refused
+   case with its line, both values and its tag. It also
+   states, for each of ruling G's eight differences and each
+   probe of rulings G and H, the case's id and whether it now
+   agrees. The output goes beside round 1's, under the
+   implementing session's build cache.
+7. Planning rules on the differences from that output and the
+   results file (P3). No fix is written before that ruling.
