@@ -197,15 +197,17 @@ fn ceiling_floor_and_mround_for_each_pair_of_signs() {
 }
 
 #[test]
-fn mround_refuses_a_boolean_in_a_cell_and_reads_one_written() {
-    // specs/0071 rulings G 6 and H 4. A2 is TRUE, A6 is #N/A.
+fn mround_refuses_a_boolean_in_a_cell_and_written() {
+    // specs/0071 ruling K 3. A2 is TRUE, A6 is #N/A.
     assert_eq!(g("MROUND(A2,2)"), V);
     assert_eq!(g("MROUND(5,A2)"), V);
     assert_eq!(g("MROUND(IF(TRUE,A2),2)"), V);
     assert_eq!(g("MROUND(A2,A6)"), V);
     assert_eq!(g("MROUND(A6,A2)"), NA);
-    assert_eq!(ev("MROUND(TRUE,2)"), "2");
-    assert_eq!(ev("MROUND(5,TRUE)"), "5");
+    assert_eq!(ev("MROUND(TRUE,2)"), V);
+    assert_eq!(ev("MROUND(5,TRUE)"), V);
+    assert_eq!(ev("MROUND(5,FALSE)"), V);
+    assert_eq!(ev("MROUND(1=1,2)"), V);
     // CEILING and FLOOR still read it as 1.
     assert_eq!(g("CEILING(A2,2)"), "2");
     assert_eq!(g("FLOOR(A2,1)"), "1");
@@ -359,15 +361,18 @@ fn each_of_the_14_over_each_kind_of_first_argument_by_reference_and_written() {
                 (None, "A5") => Value::Error(ErrorValue::Value),
                 (None, _) => Value::Error(ErrorValue::NA),
             };
-            let by_ref = format!("{f}({cell}{second})");
-            // To MROUND alone a boolean in a cell is #VALUE! (specs/0071
-            // ruling G 6).
-            let of_cell = if f == "MROUND" && cell == "A2" {
+            // To MROUND alone a boolean is #VALUE! (specs/0071 ruling K 3).
+            let want = if f == "MROUND" && cell == "A2" {
                 Value::Error(ErrorValue::Value)
             } else {
-                want.clone()
+                want
             };
-            assert_eq!(eval_in(&mut grid(None), &by_ref), Ok(of_cell), "{by_ref}");
+            let by_ref = format!("{f}({cell}{second})");
+            assert_eq!(
+                eval_in(&mut grid(None), &by_ref),
+                Ok(want.clone()),
+                "{by_ref}"
+            );
             let text = format!("{f}({written}{second})");
             let got = eval_in(&mut grid(None), &text);
             if written.is_empty() && second.is_empty() {
