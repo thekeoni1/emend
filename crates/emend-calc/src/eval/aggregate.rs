@@ -139,10 +139,11 @@
 //!   are 0 too. `PRODUCT` alone passes over a missing argument, as Excel
 //!   gave 6 for `PRODUCT(2,,3)` (`specs/0071` ruling G 3, product-3), so
 //!   `PRODUCT(2,)` is 2; an empty value a function gives is still 0 to it.
-//! - `SMALL`'s `k` is read as `LARGE`'s, its error first, and below 1 it is
-//!   `#NUM!`; from 1 its fraction is dropped, as Excel gave the smallest of
-//!   three numbers for a `k` of 1.9 (`specs/0071` ruling G 2, small-6). So a
-//!   `k` of 3.5 over three numbers is the third, which is unread.
+//! - `SMALL`'s `k` is read as `LARGE`'s, its error first, and below 1 or
+//!   above the count of numbers it is `#NUM!`; otherwise its fraction is
+//!   dropped, as Excel gave the smallest of three numbers for a `k` of 1.9
+//!   and `#NUM!` for one of 3.5 (`specs/0071` rulings G 2 and K 2, small-6
+//!   and small-11).
 //! - `COUNTBLANK` counts a cell holding the empty text as blank, as Excel's
 //!   documentation states; whether LibreOffice does is unread.
 
@@ -480,16 +481,14 @@ fn large<C: Cells + ?Sized>(
         Ok(list) => list,
         Err(e) => return Ok(Value::Error(e)),
     };
-    // Below 1 before rounding (ruling J 7).
-    if k < 1.0 {
+    // Below 1 or above the count, before rounding (ruling J 7, and
+    // specs/0071 ruling K 2); to LARGE the same as after rounding up.
+    if k < 1.0 || k > list.len() as f64 {
         return Ok(Value::Error(ErrorValue::Num));
     }
     // LARGE rounds k up (F11t009); SMALL drops its fraction (specs/0071
     // ruling G 2).
     let k = if largest { k.ceil() } else { k.trunc() };
-    if k > list.len() as f64 {
-        return Ok(Value::Error(ErrorValue::Num));
-    }
     let index = k as usize - 1;
     let (_, kth, _) = if largest {
         list.select_nth_unstable_by(index, |a, b| b.total_cmp(a))

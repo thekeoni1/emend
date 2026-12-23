@@ -503,8 +503,11 @@ fn small_reads_as_large_does_but_drops_the_fraction_of_k() {
     assert_eq!(g("SMALL(C1:C4,1.9)"), "1");
     assert_eq!(g("SMALL(C1:C4,2.5)"), "3");
     assert_eq!(g("SMALL(C1:C4,0.9)"), "#NUM!");
-    assert_eq!(g("SMALL(C1:C4,4.5)"), "5");
+    // Above the count before the fraction goes (ruling K 2).
+    assert_eq!(g("SMALL(C1:C4,3.9)"), "5");
+    assert_eq!(g("SMALL(C1:C4,4.5)"), "#NUM!");
     assert_eq!(g("LARGE(C1:C4,2.1)"), "3");
+    assert_eq!(g("LARGE(C1:C4,3.5)"), "1");
     assert_eq!(g("LARGE(C1:C4,4.01)"), "#NUM!");
     assert_eq!(g("SMALL(A1:A6,1)"), "1");
     assert_eq!(ev("SMALL(4,1)"), "4");
