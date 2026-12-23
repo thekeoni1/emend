@@ -379,8 +379,19 @@ fn find_matches_case_and_takes_no_wildcard() {
     assert_eq!(t("FIND(\"a\",\"abc\",1E308)"), V);
     assert_eq!(t("FIND(\"a\",\"abc\",-1E308)"), V);
     assert_eq!(t("FIND(1,\"a1\")"), "2");
-    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\")"), "2");
-    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\u{1F600}x\",3)"), "4");
+    // The start and the result in UTF-16 units (specs/0071 ruling K 4).
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\")"), "3");
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\u{1F600}x\",3)"), "3");
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\u{1F600}x\",4)"), "6");
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\",4)"), V);
+    assert_eq!(t("FIND(\"\u{1F600}\",\"x\u{1F600}\")"), "2");
+    // A start inside a pair: the next whole character, or the start itself
+    // for an empty find.
+    assert_eq!(t("FIND(\"x\",\"\u{1F600}x\",2)"), "3");
+    assert_eq!(t("FIND(\"\u{1F600}\",\"\u{1F600}\",2)"), V);
+    assert_eq!(t("FIND(\"\",\"\u{1F600}x\",2)"), "2");
+    assert_eq!(t("FIND(\"\",\"\u{1F600}x\",4)"), "4");
+    assert_eq!(t("FIND(\"\",\"\u{1F600}x\",5)"), V);
     // An empty find gives start up to the length plus 1 (ruling A 4).
     assert_eq!(t("FIND(\"\",\"abc\")"), "1");
     assert_eq!(t("FIND(\"\",\"abc\",3)"), "3");
@@ -423,7 +434,12 @@ fn search_ignores_case_and_takes_the_wildcards() {
     assert_eq!(t("SEARCH(\"a\",\"abc\",0)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",1E308)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",-1E308)"), V);
-    assert_eq!(t("SEARCH(\"x\",\"\u{1F600}X\")"), "2");
+    assert_eq!(t("SEARCH(\"x\",\"\u{1F600}X\")"), "3");
+    // Chosen: ? takes a whole pair, and a start inside one the character
+    // after it (specs/0071 ruling L 3).
+    assert_eq!(t("SEARCH(\"?x\",\"\u{1F600}x\")"), "1");
+    assert_eq!(t("SEARCH(\"*x\",\"\u{1F600}x\",2)"), "3");
+    assert_eq!(t("SEARCH(\"*\",\"\u{1F600}\",2)"), V);
     // A character whose lower case is two is kept as written (ruling
     // A 3): U+0130 matches itself alone.
     assert_eq!(t("SEARCH(\"\u{130}\",\"x\u{130}\")"), "2");

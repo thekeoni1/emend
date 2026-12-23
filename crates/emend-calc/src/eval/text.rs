@@ -81,13 +81,18 @@
 //! 1. `RIGHT`, `MID`, `REPLACE` and the positions of `FIND` and `SEARCH`
 //!    count characters as `LEFT` does, one outside the basic plane as
 //!    one.
+//!    (Changed for `FIND` and `SEARCH`, `specs/0071` ruling K 4: their
+//!    start and their result count UTF-16 units, as Excel gave 3 for a
+//!    character after a pair, find-10 and search-12. A start inside a pair
+//!    begins at the next whole character, and `?` matches a whole pair:
+//!    both are unread.)
 //! 2. `CONCATENATE` past 32767 units is cut as `&` cuts.
 //! 3. `FIND` and `SEARCH` with an empty `find` give `start` while it is at
 //!    most the length plus 1, so two empty texts give 1.
 //! 4. `SEARCH`: `~` before a character that is no wildcard takes it as
 //!    written, a `~` at the end is itself (`MATCH`'s pattern); a character
-//!    whose lower case is two characters is kept as written, so a position
-//!    counts one per character. The pieces before the first `*` decide the
+//!    whose lower case is two characters is kept as written, so it is
+//!    matched as one character. The pieces before the first `*` decide the
 //!    start: a rest that fails there fails at every later start.
 //! 5. `SUBSTITUTE`: an empty `old` or an instance past the last
 //!    occurrence gives the text; an instance below 1 and a result past
@@ -352,20 +357,31 @@ fn units(chars: &[char]) -> usize {
 }
 
 /// `FIND` (`search` false) and `SEARCH`: the position, from 1 and in
-/// characters, of `find` in `within` at or after `start` (already
-/// truncated); `None` is `#VALUE!`. An empty `find` gives `start` while it
-/// is at most the length plus 1 (`specs/0069` ruling A 4).
+/// UTF-16 units (`specs/0071` ruling K 4), of `find` in `within` at or
+/// after `start` (in units, already truncated); `None` is `#VALUE!`. An
+/// empty `find` gives `start` while it is at most the length plus 1
+/// (`specs/0069` ruling A 4).
 fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize> {
-    let fold = |c: char| if search { fold_one(c) } else { c };
-    let chars: Vec<char> = within.chars().map(fold).collect();
-    let n = chars.len();
+    let written: Vec<char> = within.chars().collect();
+    let length = units(&written) as f64;
     if find.is_empty() {
-        return (start >= 1.0 && start <= n as f64 + 1.0).then_some(start as usize);
+        return (start >= 1.0 && start <= length + 1.0).then_some(start as usize);
     }
-    if start < 1.0 || start > n as f64 {
+    if start < 1.0 || start > length {
         return None;
     }
-    let from = start as usize - 1;
+    let fold = |c: &char| if search { fold_one(*c) } else { *c };
+    let chars: Vec<char> = written.iter().map(fold).collect();
+    let n = chars.len();
+    // The first character that begins at `start` or after it: a start
+    // inside a pair passes over the pair.
+    let mut passed = 1.0;
+    let from = written.iter().position(|c| {
+        let begins = passed >= start;
+        passed += c.len_utf16() as f64;
+        begins
+    })?;
+    let place = |s: usize| units(&written[..s]) + 1;
     // The first place, at or after character `from`, where `needle`
     // occurs in `chars`, by the standard library's linear search.
     let first = |chars: &[char], needle: &str| -> Option<usize> {
@@ -373,7 +389,7 @@ fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize>
         hay.find(needle).map(|b| from + hay[..b].chars().count())
     };
     if !search {
-        return first(&chars, find).map(|s| s + 1);
+        return first(&chars, find).map(place);
     }
     let pieces = pattern_by(find, Fold::One);
     // The pieces before the first `*` match a fixed number of characters;
@@ -406,7 +422,7 @@ fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize>
     // fails there fails at every later start, since its `*` could already
     // take whatever a later start would skip (ruling A 3).
     let s = found?;
-    (rest.is_empty() || wildcard_prefix(rest, &chars[s + fixed.len()..])).then_some(s + 1)
+    (rest.is_empty() || wildcard_prefix(rest, &chars[s + fixed.len()..])).then(|| place(s))
 }
 
 /// `SUBSTITUTE`: every occurrence of `old`, or the `instance`th (already
