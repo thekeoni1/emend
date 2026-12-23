@@ -266,10 +266,15 @@ fn irr_errors_and_refusals() {
     assert_eq!(n("IRR(E1:E2)"), NUM);
     assert_eq!(n("IRR(A1:A3)"), NUM);
     assert_eq!(n("IRR(5)"), NUM);
-    // A guess of -1 or below.
-    assert_eq!(n("IRR(C1:C3,-1)"), NUM);
-    // An error in the values, then in the guess.
-    assert_eq!(n("IRR(B1:B2)"), DIV0);
+    // A guess of -1 or below (specs/0071 ruling K 11), after the signs.
+    assert_eq!(n("IRR(C1:C3,-1)"), V);
+    assert_eq!(n("IRR(C1:C3,-2)"), V);
+    assert_eq!(n("IRR(E1:E2,-1)"), NUM);
+    // An error among the values, then in the guess; one written in the
+    // values' place is the result (ruling L 5).
+    assert_eq!(n("IRR(B1:B2)"), V);
+    assert_eq!(n("IRR(B1:B2,#N/A)"), V);
+    assert_eq!(n("IRR(#N/A)"), NA);
     assert_eq!(n("IRR(C1:C3,#N/A)"), NA);
     // No root: the run does not settle (ruling A 5), with the half-way
     // step of ruling B 3 in place.
@@ -491,7 +496,7 @@ const OVERFLOW: [(&str, &str); 76] = [
     ("NPV(0.1,100,1E308)", "8.26446280991736E+307"),
     ("NPV(0.1,100,-1E308)", "-8.26446280991736E+307"),
     ("IRR(C1:C3,1E308)", NOT_SETTLED),
-    ("IRR(C1:C3,-1E308)", NUM),
+    ("IRR(C1:C3,-1E308)", V),
     ("IRR(H1:H2)", "~0"),
     ("IRR(H1:H2,0.2)", "~0"),
 ];

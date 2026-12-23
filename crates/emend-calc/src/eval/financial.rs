@@ -69,8 +69,9 @@
 //! - `IRR(values, guess)`: the rate at which the sum of `value_i / (1 +
 //!   rate)^i`, `i` from 0, is 0. `values` is read as an array (an area, a
 //!   name or a table reference; `specs/0063` ruling I); its numbers are
-//!   taken as `NPV` takes an area's `[D]`, an error is the result `[C]`,
-//!   and without one positive and one negative number the result is `#NUM!`
+//!   taken as `NPV` takes an area's `[D]`, an error among them is
+//!   `#VALUE!`, as Excel gave for `#N/A` (`specs/0071` ruling K 11,
+//!   irr-14), one written in its place is the result `[C]`, and without one positive and one negative number the result is `#NUM!`
 //!   `[D]`.
 //! - `RATE(nper, pmt, pv, fv, type, guess)`: the rate solving the equation
 //!   divided by the growth, `h(r) = pv + pmt * k * (1 - s) / r + fv * s`,
@@ -82,7 +83,8 @@
 //! # IRR's and RATE's method [C; D for the 20 steps and the tolerance]
 //!
 //! Newton's method from `guess`: 0.1 when not given `[D]`, 0 when written
-//! empty `[C]`, and `#NUM!` at -1 or below `[C]`. The run settles at the
+//! empty `[C]`, and at -1 or below `#VALUE!` in `IRR`, as Excel gave
+//! (`specs/0071` ruling K 11, irr-16), and `#NUM!` in `RATE` `[C]`. The run settles at the
 //! first step whose change is at most 1e-7 in absolute value, within 20
 //! steps [D: Microsoft's "0.00001 percent" and "20 tries"]; it then takes
 //! up to three steps more, each taken only while its change is smaller than
@@ -351,8 +353,9 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
                 values.push(n);
                 true
             }
-            Value::Error(e) => {
-                error = Some(e);
+            // An error among the values (specs/0071 ruling K 11).
+            Value::Error(_) => {
+                error = Some(ErrorValue::Value);
                 false
             }
             _ => true,
@@ -374,7 +377,7 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
         return Ok(Value::Error(ErrorValue::Num));
     }
     if guess <= -1.0 {
-        return Ok(Value::Error(ErrorValue::Num));
+        return Ok(Value::Error(ErrorValue::Value));
     }
     let result = settle(guess, |r| {
         let log_growth = r.ln_1p();
