@@ -954,6 +954,25 @@ fn weeknum_by_its_return_types_and_the_iso_week() {
 }
 
 #[test]
+fn weeknum_and_yearfrac_refuse_a_boolean_in_each_argument() {
+    // specs/0071 ruling K 8: in a cell (A6), written, and a function's.
+    for b in ["A6", "TRUE", "FALSE", "1=1"] {
+        for text in [
+            format!("WEEKNUM({b})"),
+            format!("WEEKNUM(45000,{b})"),
+            format!("YEARFRAC({b},400)"),
+            format!("YEARFRAC(1,{b})"),
+            format!("YEARFRAC(1,400,{b})"),
+        ] {
+            assert_eq!(d(&text), V, "{text}");
+        }
+    }
+    // The first in argument order: A5 is #DIV/0!.
+    assert_eq!(d("WEEKNUM(A5,A6)"), D0);
+    assert_eq!(d("YEARFRAC(A6,A5)"), V);
+}
+
+#[test]
 fn yearfrac_by_its_five_bases() {
     let y = |a: &str, b: &str, basis: &str| d(&format!("YEARFRAC(DATE({a}),DATE({b}){basis})"));
     assert_eq!(y("2020,1,1", "2020,7,1", ""), "0.5");

@@ -127,6 +127,10 @@
 //!    February's last day. Basis 1's year is 366 days within one year when
 //!    the span holds a 29 February or both days are in one leap year,
 //!    else 365; over more years, the average length of the years spanned.
+//!    A boolean given to `WEEKNUM` or `YEARFRAC`, in any argument, is
+//!    `#VALUE!`: Excel gave it for a cell holding one (`specs/0071`
+//!    ruling K 8, weeknum-13, weeknum-14, yearfrac-13, yearfrac-14). One
+//!    written or given by a function is refused alike, which is unread.
 //! 10. `DATEDIF`'s `MD` takes the month before the end's when the end's
 //!     day is below the start's, and may be negative; `YD` moves 29
 //!     February to 1 March in a year without one; the unit is read case
@@ -581,8 +585,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
     let mut numbers = Vec::new();
     for v in &values {
-        // A boolean is #VALUE! to EDATE and EOMONTH (ruling J 7).
-        if matches!(f, Function::EDate | Function::EoMonth) && matches!(v, Value::Boolean(_)) {
+        // A boolean is #VALUE! to EDATE and EOMONTH (ruling J 7), and to
+        // WEEKNUM and YEARFRAC (specs/0071 ruling K 8).
+        if matches!(
+            f,
+            Function::EDate | Function::EoMonth | Function::WeekNum | Function::YearFrac
+        ) && matches!(v, Value::Boolean(_))
+        {
             return Ok(Value::Error(ErrorValue::Value));
         }
         match number(v, at, cells)? {
