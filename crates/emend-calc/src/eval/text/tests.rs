@@ -359,8 +359,37 @@ fn mid_takes_a_start_and_a_count() {
     assert_eq!(t("MID(\"abcde\",2,1E308)"), q("bcde"));
     assert_eq!(t("MID(\"abcde\",2,-1E308)"), V);
     assert_eq!(t("MID(12345,2,2)"), q("23"));
-    assert_eq!(t("MID(\"\u{1F600}xy\",2,1)"), q("x"));
-    assert_eq!(t("MID(\"a\u{1F600}b\",2,1)"), q("\u{1F600}"));
+}
+
+#[test]
+fn mid_and_replace_count_utf16_units_and_refuse_half_of_a_pair() {
+    // specs/0071 rulings K 5 and L 2. U+1F600 is the units 1 and 2.
+    let refused = "refused split_character at 0";
+    assert_eq!(t("MID(\"\u{1F600}xy\",1,2)"), q("\u{1F600}"));
+    assert_eq!(t("MID(\"\u{1F600}xy\",3,1)"), q("x"));
+    assert_eq!(t("MID(\"\u{1F600}xy\",3,9)"), q("xy"));
+    assert_eq!(t("MID(\"\u{1F600}xy\",5,1)"), q(""));
+    assert_eq!(t("MID(\"a\u{1F600}b\",2,2)"), q("\u{1F600}"));
+    // The piece begins, or ends, inside a pair, the text's last included.
+    for args in ["2,1", "2,9", "1,1", "1,4"] {
+        let text = format!("MID(\"\u{1F600}x\u{1F600}\",{args})");
+        assert_eq!(t(&text), refused, "{args}");
+    }
+    assert_eq!(t("MID(\"\u{1F600}x\",2,0)"), q(""));
+    assert_eq!(t("REPLACE(\"\u{1F600}bc\",3,1,\"X\")"), q("\u{1F600}Xc"));
+    assert_eq!(t("REPLACE(\"\u{1F600}bc\",1,2,\"X\")"), q("Xbc"));
+    for args in ["2,1", "1,1", "2,0", "2,9"] {
+        let text = format!("REPLACE(\"\u{1F600}bc\",{args},\"X\")");
+        assert_eq!(t(&text), refused, "{args}");
+    }
+    // An argument that is #VALUE! first.
+    assert_eq!(t("MID(\"\u{1F600}\",0,1)"), V);
+    assert_eq!(t("REPLACE(\"\u{1F600}\",2,-1,\"X\")"), V);
+    // Its place is the function's name.
+    assert_eq!(
+        t("1&MID(\"\u{1F600}\",2,1)"),
+        "refused split_character at 2"
+    );
 }
 
 #[test]
@@ -528,7 +557,6 @@ fn replace_works_by_position_and_count() {
     assert_eq!(t("REPLACE(\"abcde\",2,1E308,\"X\")"), q("aX"));
     assert_eq!(t("REPLACE(\"abcde\",2,-1E308,\"X\")"), V);
     assert_eq!(t("REPLACE(12345,2,2,0)"), q("1045"));
-    assert_eq!(t("REPLACE(\"\u{1F600}bc\",2,1,\"X\")"), q("\u{1F600}Xc"));
     assert_eq!(t("REPLACE(REPT(\"a\",32767),1,0,\"b\")"), V);
     assert_eq!(t("LEN(REPLACE(REPT(\"a\",32767),1,1,\"b\"))"), "32767");
 }

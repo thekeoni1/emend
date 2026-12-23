@@ -48,7 +48,7 @@
 //! - `CONCATENATE(text, ...)`: the texts joined, as `&` joins them.
 //! - `RIGHT(text, count)`: the last `count` characters (1 when not given);
 //!   below 0 is `#VALUE!`.
-//! - `MID(text, start, count)`: `count` characters from `start`; a start
+//! - `MID(text, start, count)`: `count` UTF-16 units from `start`; a start
 //!   past the length gives the empty text; a start below 1 or a count
 //!   below 0 is `#VALUE!`.
 //! - `FIND(find, within, start)`: the position of `find` at or after
@@ -59,7 +59,7 @@
 //! - `SUBSTITUTE(text, old, new, instance)`: every occurrence of `old`, or
 //!   the `instance`th, replaced, case matched, left to right without
 //!   overlap.
-//! - `REPLACE(old, start, count, new)`: `count` characters from `start`
+//! - `REPLACE(old, start, count, new)`: `count` UTF-16 units from `start`
 //!   replaced by `new`.
 //! - `REPT(text, count)`: the text `count` times; a count below 0, or a
 //!   result past 32767 UTF-16 units (checked before it is built), is
@@ -81,6 +81,11 @@
 //! 1. `RIGHT`, `MID`, `REPLACE` and the positions of `FIND` and `SEARCH`
 //!    count characters as `LEFT` does, one outside the basic plane as
 //!    one.
+//!    (Changed for `MID` and `REPLACE`, `specs/0071` ruling K 5: they count
+//!    UTF-16 units. Excel gave half of a pair, mid-9 and replace-10, which
+//!    no text here holds, so a piece that begins or ends inside a pair is
+//!    refused as [`Class::SplitCharacter`]. `MID` with a count of 0 gives
+//!    the empty text there, which is unread.)
 //!    (Changed for `FIND` and `SEARCH`, `specs/0071` ruling K 4: their
 //!    start and their result count UTF-16 units, as Excel gave 3 for a
 //!    character after a pair, find-10 and search-12. A start inside a pair
@@ -190,10 +195,14 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             if start < 1.0 || count < 0.0 {
                 Value::Error(ErrorValue::Value)
             } else {
-                let chars: Vec<char> = as_text(arg(0)).chars().collect();
-                let from = take(start - 1.0, chars.len());
-                let to = from + take(count, chars.len() - from);
-                Value::Text(chars[from..to].iter().collect())
+                let text = as_text(arg(0));
+                if count == 0.0 {
+                    // No piece, so no half of a pair (ruling L 2).
+                    Value::Text(String::new())
+                } else {
+                    let (from, to) = piece(&text, start, count, at)?;
+                    Value::Text(text[from..to].to_string())
+                }
             }
         }
         Function::Find | Function::Search => {
@@ -218,18 +227,12 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             if start < 1.0 || count < 0.0 {
                 Value::Error(ErrorValue::Value)
             } else {
-                let chars: Vec<char> = as_text(arg(0)).chars().collect();
-                let new = as_text(arg(3));
-                let from = take(start - 1.0, chars.len());
-                let to = from + take(count, chars.len() - from);
-                let units =
-                    units(&chars[..from]) + new.encode_utf16().count() + units(&chars[to..]);
-                if units > MAX_TEXT {
+                let (old, new) = (as_text(arg(0)), as_text(arg(3)));
+                let (from, to) = piece(&old, start, count, at)?;
+                let out = [&old[..from], &new, &old[to..]].concat();
+                if out.encode_utf16().count() > MAX_TEXT {
                     Value::Error(ErrorValue::Value)
                 } else {
-                    let mut out: String = chars[..from].iter().collect();
-                    out.push_str(&new);
-                    out.extend(&chars[to..]);
                     Value::Text(out)
                 }
             }
@@ -348,6 +351,27 @@ fn take(count: f64, most: usize) -> usize {
         most
     } else {
         count as usize
+    }
+}
+
+/// Where the `count` UTF-16 units of `text` from `start` (from 1; both
+/// already truncated and in range) begin and end, in bytes, each at most
+/// the text's length; refused where either is inside a pair, whose half
+/// no text holds (`specs/0071` ruling K 5).
+fn piece(text: &str, start: f64, count: f64, at: usize) -> Result<(usize, usize), Refusal> {
+    let place = |unit: f64| {
+        let mut passed = 0.0;
+        for (i, c) in text.char_indices() {
+            if passed >= unit {
+                return (passed == unit).then_some(i);
+            }
+            passed += c.len_utf16() as f64;
+        }
+        (passed <= unit).then_some(text.len())
+    };
+    match (place(start - 1.0), place(start - 1.0 + count)) {
+        (Some(from), Some(to)) => Ok((from, to)),
+        _ => Err(refuse(Class::SplitCharacter, at)),
     }
 }
 

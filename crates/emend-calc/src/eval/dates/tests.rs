@@ -533,8 +533,9 @@ fn the_new_classes_are_in_the_one_list() {
     // (`specs/0066` ruling G 5), then code_page_not_read (`specs/0069`
     // ruling A 2), then reference_style_not_read (its ruling G 4), then
     // iteration_not_settled (`specs/0070` ruling A 5), then
-    // computed_criterion (its ruling F 3).
-    assert_eq!(Class::ALL.len(), 21);
+    // computed_criterion (its ruling F 3), then split_character
+    // (`specs/0071` ruling L 1).
+    assert_eq!(Class::ALL.len(), 22);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
     assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }

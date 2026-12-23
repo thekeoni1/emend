@@ -388,16 +388,22 @@ pub enum Class {
     /// a formula evaluated for each record, which the evaluator does not
     /// read (`specs/0070` ruling F 3).
     ComputedCriterion,
+    /// A call of `MID` or `REPLACE` whose piece begins or ends inside a
+    /// character outside the basic plane: Excel counts such a character as
+    /// two units and gives half of it, which no text here can hold
+    /// (`specs/0071` rulings K 5 and L 1).
+    SplitCharacter,
 }
 
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
     /// those of part 4, then part 5's `cycle`, part 6's `name_area`, and
     /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
-    /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`.
+    /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`,
+    /// and `specs/0071`'s `split_character`.
     /// One list, so a count prints a key for each (planning's rulings E 5
     /// and L 3, `specs/0064` ruling A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 21] = [
+    pub const ALL: [Class; 22] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -419,6 +425,7 @@ impl Class {
         Class::ReferenceStyleNotRead,
         Class::IterationNotSettled,
         Class::ComputedCriterion,
+        Class::SplitCharacter,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -445,6 +452,7 @@ impl Class {
             Class::ReferenceStyleNotRead => "reference_style_not_read",
             Class::IterationNotSettled => "iteration_not_settled",
             Class::ComputedCriterion => "computed_criterion",
+            Class::SplitCharacter => "split_character",
         }
     }
 }
