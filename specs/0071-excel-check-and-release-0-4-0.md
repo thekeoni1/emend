@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M) |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); awaiting the maintainer |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1003,3 +1003,36 @@ tree clean, the stash list empty, nothing pushed).
    under the corpus's work directory. Planning reads the
    staged formulas again before the zip goes to the
    maintainer.
+
+## Planning verification: round 3's stage (2026-12-23)
+
+Read from primaries at 3eacd82 (47 ahead of origin 6f23cdd,
+tree clean, nothing pushed, the stash list empty).
+
+- 71aab34 holds the spec alone with planning's hash. 2bc2757
+  changes comments in four files and adds one test under
+  `recalc`.
+- The record holds 14 files under records/logs/m12p4-p2-r3;
+  each file's sha256, computed by planning, is in the commit's
+  message, which is ASCII with the trailer alone. The files
+  hold no home, scratch or mount path, and their one address
+  is the trailer's.
+- The logged run: 3969 lines, sha256 70f59cca..., 246 as
+  expected, 0 not, 0 FINDING, exit 0, ended 22:09:18Z, 0 home
+  paths. The core's budget 456344; `emend-calc` 330900 and
+  479628.
+- The stage's seven files are byte for byte the dry run's,
+  whose 72 formulas planning read (ruling M). The zip: 19479
+  bytes, sha256 ea248881..., computed by planning; its seven
+  files are the stage's.
+- Left as notes in the record: one comment line of
+  `eval/lookup.rs` is still long, and `eval/database.rs` does
+  not say that Excel has not been asked about a row with a
+  style alone. Both go with the next code commit.
+
+The maintainer's steps for round 3 are the stage's README:
+unpack the zip apart from the folders of rounds 1 and 2, close
+Excel, run the opener in the mode `cases12`, open by hand any
+workbook that reports `open-error`, fill the checklist, and
+bring back the results file, the machine file and the filled
+checklist.
