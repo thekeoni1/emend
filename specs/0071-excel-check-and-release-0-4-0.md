@@ -205,7 +205,7 @@ items in a message are the spec's, sentence for sentence.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
-| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 to stage |
+| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); awaiting the maintainer |
 | P3 | what Excel decides; fixes; the second round | not started |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
@@ -682,3 +682,38 @@ line.
 6. Planning then checks the staged formulas against what Excel
    stores, reads the record, and gives the maintainer the
    steps for round 2.
+
+## Planning verification: round 2's stage (2026-12-22)
+
+Read from primaries at adaa354 (24 ahead of origin 6f23cdd,
+tree clean, nothing pushed, the stash list empty).
+
+- de65abb holds the spec alone with planning's hash. 6c477ab
+  changes the comment on `N` and adds one test of both forms.
+- The record holds 12 files under records/logs/m12p4-p2-r2;
+  each file's sha256, computed by planning, is in the commit's
+  message, which is ASCII with the trailer alone.
+- The logged run: 3724 lines, sha256 3a133d78..., 217 as
+  expected, 0 not, 0 FINDING, exit 0, ended 23:54:59Z, 0 home
+  paths. The record's files hold no home, scratch or mount
+  path, and their one address is the trailer's.
+- The zip under the corpus's work directory: 39504 bytes,
+  sha256 baa4b1a1..., computed by planning. It lists the README,
+  the checklist, the opener, the manifest and three workbooks,
+  and each staged file's sha256 is the report's. The manifest
+  holds 462 case lines.
+- Planning read every formula staged. The 41 of the first
+  workbook are listed and hold no constant above Excel's limit
+  and no value where Excel wants a range. The other two hold
+  no such constant and no database function over a number.
+- The three points the report leaves stand as notes in the
+  record. The message of 6c477ab says "never" where a name
+  inside another name's text is still refused; the record's
+  README states it, and the message stays.
+
+The maintainer's steps for round 2 are the stage's README:
+unpack the zip apart from round 1's folder, close Excel, run
+the opener in the mode `cases12`, open by hand any workbook
+that reports `open-error`, fill the checklist with the two
+rechecks, and bring back the results file, the machine file
+and the filled checklist.
