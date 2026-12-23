@@ -561,13 +561,19 @@ fn address_gives_each_kind_in_each_style() {
 }
 
 #[test]
-fn address_quotes_a_sheet_name_as_the_reference_repairer_does() {
+fn address_quotes_a_sheet_name_as_the_repairer_does_but_for_a_full_stop() {
     for (sheet, text) in [
         ("Sheet1", "Sheet1!$C$2"),
         ("Data_2", "Data_2!$C$2"),
         ("My Sheet", "'My Sheet'!$C$2"),
         ("O'Brien", "'O''Brien'!$C$2"),
-        ("a.b", "'a.b'!$C$2"),
+        // Bare, where the repairer quotes it (specs/0071 ruling K 9).
+        ("a.b", "a.b!$C$2"),
+        (".a", ".a!$C$2"),
+        ("A1.b", "A1.b!$C$2"),
+        ("1.5", "'1.5'!$C$2"),
+        ("a.b c", "'a.b c'!$C$2"),
+        ("[Book1]a.b", "[Book1]a.b!$C$2"),
         ("A1", "'A1'!$C$2"),
         ("XFD9", "'XFD9'!$C$2"),
         ("R2C3", "'R2C3'!$C$2"),

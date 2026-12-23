@@ -126,10 +126,12 @@
 //! - `ADDRESS`: the numbers are read as arithmetic reads them and
 //!   truncated; `a1` written empty is FALSE, as `VLOOKUP`'s fourth; the
 //!   first error in argument order is the result. The sheet's name is
-//!   quoted as emend's reference repairer writes a qualifier: bare when
-//!   every character is `_` or alphanumeric, the first not numeric, and it
-//!   reads as no A1 or R1C1 reference and as neither `TRUE` nor `FALSE`
-//!   (so a name with `.` is quoted); else between apostrophes, each
+//!   quoted as emend's reference repairer writes a qualifier, but for a
+//!   full stop: bare when every character is `_`, `.` or alphanumeric, the
+//!   first not numeric, and it reads as no A1 or R1C1 reference and as
+//!   neither `TRUE` nor `FALSE`; the repairer quotes a name with `.`, and
+//!   Excel's `ADDRESS` gave `a.b` bare (`specs/0071` ruling K 9,
+//!   address-10; a name that begins with `.` is unread); else between apostrophes, each
 //!   apostrophe doubled. A sheet value that is not a text takes its text
 //!   as `&` gives it. An empty text gives `!` and the reference. A text
 //!   that starts with a workbook part `[...]` keeps it as written; the
@@ -674,7 +676,8 @@ fn address<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
 }
 
 /// A sheet's name as `ADDRESS` writes it before `!`: as emend's reference
-/// repairer writes a qualifier (`specs/0069` ruling G 1), bare when
+/// repairer writes a qualifier (`specs/0069` ruling G 1), but for a full
+/// stop (`specs/0071` ruling K 9): bare when
 /// [`bare`] says so, else between apostrophes with each apostrophe
 /// doubled. A workbook part `[...]` at its start is kept as written, and
 /// the whole text is quoted when the name after it is not bare (choice);
@@ -693,12 +696,13 @@ fn sheet_text(text: &str) -> String {
 
 /// Whether a sheet name is written bare: the rule of emend's reference
 /// repairer (`refs/repair.rs`), written again here over emend's public
-/// lexer, the core not touched. All of these hold: every character is `_`
-/// or alphanumeric and the first is not numeric; it is not one to three
+/// lexer, the core not touched, and with `.` taken, which the repairer
+/// quotes (`specs/0071` ruling K 9). All of these hold: every character is
+/// `_`, `.` or alphanumeric and the first is not numeric; it is not one to three
 /// ASCII letters followed only by ASCII digits; it is not an R1C1 form;
 /// it is not `TRUE` or `FALSE`, ASCII case ignored; and the lexer reads
-/// `<name>!A1` as one reference whose unquoted qualifier is the whole name,
-/// one sheet of no other workbook.
+/// `<name>!A1`, each `.` as `_`, as one reference whose unquoted qualifier
+/// is the whole name, one sheet of no other workbook.
 fn bare(name: &str) -> bool {
     use emend::refs::{Kind, Qualifier, Sheets, Span, spans};
     let Some(first) = name.chars().next() else {
@@ -729,7 +733,9 @@ fn bare(name: &str) -> bool {
         _ => false,
     };
     if first.is_numeric()
-        || !name.chars().all(|c| c == '_' || c.is_alphanumeric())
+        || !name
+            .chars()
+            .all(|c| matches!(c, '_' | '.') || c.is_alphanumeric())
         || reads_as_a1
         || reads_as_r1c1
         || name.eq_ignore_ascii_case("TRUE")
@@ -737,7 +743,9 @@ fn bare(name: &str) -> bool {
     {
         return false;
     }
-    let probe = format!("{name}!A1");
+    // The lexer reads no name that begins with a full stop; which names
+    // it reads is asked without them (specs/0071 ruling K 9).
+    let probe = format!("{}!A1", name.replace('.', "_"));
     let Ok(found) = spans(&probe) else {
         return false;
     };
