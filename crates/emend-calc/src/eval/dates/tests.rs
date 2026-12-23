@@ -936,10 +936,11 @@ fn weeknum_by_its_return_types_and_the_iso_week() {
     for kind in ["0", "3", "10", "18", "20", "22", "1E308", "-1E308"] {
         assert_eq!(w("2020,1,1", &format!(",{kind}")), NUM, "{kind}");
     }
-    // Ruling F 3: an empty type, written or a cell's, is read as 0.
-    assert_eq!(w("2020,1,1", ","), NUM);
+    // A type written empty is 1 (specs/0071 ruling K 7); an empty cell's
+    // is read as 0.
+    assert_eq!(w("2020,1,5", ","), "2");
     assert_eq!(d("WEEKNUM(DATE(2020,1,1),A7)"), NUM);
-    assert_eq!(d4("WEEKNUM(DATE(2020,1,1),)"), NUM);
+    assert_eq!(d4("WEEKNUM(DATE(2020,1,5),)"), "2");
     assert_eq!(d("WEEKNUM(-1)"), NUM);
     assert_eq!(d("WEEKNUM(1E308)"), NUM);
     assert_eq!(d("WEEKNUM(-1E308)"), NUM);

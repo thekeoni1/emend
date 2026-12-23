@@ -119,7 +119,9 @@
 //!    is the next working day; a boolean argument is `#VALUE!`. Whole
 //!    weeks are jumped, so a count of any size costs no walk (ruling D 4).
 //! 8. `WEEKNUM` before 1 March 1900 follows the serial's days, as
-//!    `WEEKDAY` does, so serial 0 is week 0.
+//!    `WEEKDAY` does, so serial 0 is week 0. A type written empty is 1,
+//!    as Excel gave it (`specs/0071` ruling K 7, weeknum-7); a reference
+//!    to an empty cell is 0, so `#NUM!`, which is unread.
 //! 9. `YEARFRAC` takes its days in order, so it is never negative. Basis 0
 //!    makes an end on February's last day the 30th when the start is also
 //!    February's last day. Basis 1's year is 366 days within one year when
@@ -533,6 +535,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         return network_days(&start, &end, holidays, epoch, at, cells);
     }
+    // WEEKNUM's type written empty is 1 (specs/0071 ruling K 7).
+    let no_type = matches!(args.as_slice().get(1), None | Some(Item::Missing));
     let mut values = Vec::new();
     for arg in args {
         values.push(scalar(arg, cells)?);
@@ -633,7 +637,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                 _ => Value::Error(ErrorValue::Num),
             }
         }
-        Function::WeekNum => week_num(n(0).unwrap_or(0.0), n(1).unwrap_or(1.0), epoch),
+        Function::WeekNum => {
+            let kind = n(1).filter(|_| !no_type).unwrap_or(1.0);
+            week_num(n(0).unwrap_or(0.0), kind, epoch)
+        }
         Function::YearFrac => year_frac(
             n(0).unwrap_or(0.0),
             n(1).unwrap_or(0.0),
