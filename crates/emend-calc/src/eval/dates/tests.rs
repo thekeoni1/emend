@@ -812,6 +812,11 @@ fn timevalue_reads_the_forms_that_mean_one_time() {
     // Refused (choice 4).
     for text in [
         "24:00",
+        // A minute or a second from 60 (specs/0071 ruling K 14).
+        "12:60",
+        "12:00:60",
+        "12:60 PM",
+        "2020-01-15 12:60",
         "12:00:00.5",
         "13:00 PM",
         "0:30 AM",
@@ -825,8 +830,6 @@ fn timevalue_reads_the_forms_that_mean_one_time() {
             "{text}"
         );
     }
-    assert_eq!(d("TIMEVALUE(\"12:60\")"), V);
-    assert_eq!(d("TIMEVALUE(\"12:00:60\")"), V);
     assert_eq!(d("TIMEVALUE(\"2020-02-30 12:00\")"), V);
     assert_eq!(d("TIMEVALUE(\"abc\")"), V);
     assert_eq!(d("TIMEVALUE(0.5)"), V);

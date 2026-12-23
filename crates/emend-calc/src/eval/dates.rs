@@ -108,9 +108,11 @@
 //! 4. `TIMEVALUE` reads `h:mm` and `h:mm:ss` with the hour 0 to 23, or
 //!    with `AM` or `PM` (with or without a space) and the hour 1 to 12,
 //!    alone or after a date in one of [`text_to_date`]'s forms with a year.
-//!    An hour from 24, a fraction of a second, and any other text that may
-//!    be a time are refused as [`Class::DateTextNotRead`]; a minute or a
-//!    second from 60 is `#VALUE!`.
+//!    An hour from 24, a minute or a second from 60, a fraction of a
+//!    second, and any other text that may be a time are refused as
+//!    [`Class::DateTextNotRead`]: Excel carried the minute of `10:60` and
+//!    the hour of `24:00` (`specs/0071` ruling K 14, timevalue-6 and
+//!    timevalue-5).
 //! 5. `DAYS360`'s U.S. method leaves an end on February's last day as it
 //!    is; a start on its month's last day is the 30th.
 //! 6. A serial out of range is `#NUM!` in each of the eleven, `YEARFRAC`
@@ -701,10 +703,9 @@ enum TimeText {
 /// A time alone: `h:mm` or `h:mm:ss`, the hour of one or two digits, the
 /// minute and second of two, then `AM` or `PM` (case ignored, with or
 /// without one space) or nothing. `None` for a text of no such shape;
-/// `Some(Err(true))` for an hour this reader refuses (24 or more, or
-/// outside 1 to 12 with `AM` or `PM`), `Some(Err(false))` for a minute or
-/// second from 60 up.
-fn time_alone(text: &str) -> Option<Result<i64, bool>> {
+/// `Some(None)` for an hour this reader refuses (24 or more, or outside 1
+/// to 12 with `AM` or `PM`) and for a minute or second from 60 up.
+fn time_alone(text: &str) -> Option<Option<i64>> {
     let lower = text.to_ascii_lowercase();
     let (clock, half) = if let Some(c) = lower.strip_suffix("am") {
         (c.strip_suffix(' ').unwrap_or(c), Some(false))
@@ -731,12 +732,9 @@ fn time_alone(text: &str) -> Option<Result<i64, bool>> {
     let hour = match half {
         None if h < 24 => h,
         Some(pm) if (1..=12).contains(&h) => h % 12 + if pm { 12 } else { 0 },
-        _ => return Some(Err(true)),
+        _ => return Some(None),
     };
-    if m >= 60 || s >= 60 {
-        return Some(Err(false));
-    }
-    Some(Ok(hour * 3600 + m * 60 + s))
+    Some((m < 60 && s < 60).then_some(hour * 3600 + m * 60 + s))
 }
 
 /// `TIMEVALUE`'s text (`specs/0069` choice 4): a time alone, or a date in
@@ -745,10 +743,9 @@ fn time_alone(text: &str) -> Option<Result<i64, bool>> {
 /// a time ([`may_be_a_date`]), else not a time.
 fn time_value(text: &str, epoch: Epoch) -> TimeText {
     let text = text.trim_matches(' ');
-    let of = |got: Result<i64, bool>| match got {
-        Ok(sec) => TimeText::Fraction(sec as f64 / 86_400.0),
-        Err(true) => TimeText::NotRead,
-        Err(false) => TimeText::NotATime,
+    let of = |got: Option<i64>| match got {
+        Some(sec) => TimeText::Fraction(sec as f64 / 86_400.0),
+        None => TimeText::NotRead,
     };
     if let Some(got) = time_alone(text) {
         return of(got);
