@@ -49,9 +49,12 @@
 //!   `[C]`. `PPMT` is `pmt - IPMT` `[D]`. At rate 0 `IPMT` is 0.
 //! - `nper` 0 gives `PV` = -fv and `FV` = -pv; a negative or fractional
 //!   `nper` is taken as given `[C]`.
-//! - A rate of -1 or below is `#NUM!` in `PV`, `FV`, `NPER`, `IPMT` and
-//!   `PPMT`: Excel was read giving it for `PMT` alone `[P]`; for these five
-//!   it is a named choice [C, ruling A 2].
+//! - A rate of -1 or below is `#NUM!` in `NPER`, `IPMT` and `PPMT`, as
+//!   Excel gave for each, and for `PMT` `[P]`. `PV` and `FV` work their
+//!   formula there with the growth as the power it is, as Excel gave -100
+//!   for `PV(-2,3,-100)` and 100 for `FV(-1,5,-100)` (`specs/0071` ruling
+//!   K 10, pv-7 and fv-6): a power that is no real number, or a division
+//!   by 0, is `#NUM!`.
 //! - `NPV(rate, value1, ...)`: the sum of `value_i / (1 + rate)^i`, `i`
 //!   from 1 in the order the values are taken `[D]`. The values are read as
 //!   `SUM` reads its arguments (`super::aggregate::numbers`): in an area a
@@ -182,11 +185,22 @@ pub(crate) fn kind(read: f64) -> f64 {
     if read == 0.0 { 0.0 } else { 1.0 }
 }
 
-/// The shrink less 1, `(1 + rate)^-periods - 1`, worked out by `ln_1p`
-/// and `exp_m1` so that neither the rounding of 1 + rate nor the
-/// subtraction of 1 costs digits (planning's ruling V 3 of `specs/0065`).
+/// The shrink less 1, `(1 + rate)^-periods - 1`.
 pub(crate) fn shrink_less_one(rate: f64, periods: f64) -> f64 {
-    (-periods * rate.ln_1p()).exp_m1()
+    growth_less_one(rate, -periods)
+}
+
+/// The growth less 1, `(1 + rate)^periods - 1`, worked out by `ln_1p`
+/// and `exp_m1` so that neither the rounding of 1 + rate nor the
+/// subtraction of 1 costs digits (planning's ruling V 3 of `specs/0065`);
+/// at a rate of -1 or below, which has no logarithm, as the power it is,
+/// which may be no finite number (`specs/0071` ruling K 10).
+fn growth_less_one(rate: f64, periods: f64) -> f64 {
+    if rate > -1.0 {
+        (periods * rate.ln_1p()).exp_m1()
+    } else {
+        (1.0 + rate).powf(periods) - 1.0
+    }
 }
 
 /// `PMT`'s payment, or its error: `#NUM!` for no periods or a rate of -1
@@ -217,22 +231,19 @@ pub(crate) fn payment(
     })
 }
 
-/// `FV(rate, periods, payment, present, type)` for a rate above -1, not
-/// yet checked for being finite.
+/// `FV(rate, periods, payment, present, type)`, not yet checked for being
+/// finite.
 fn future_value(rate: f64, periods: f64, payment: f64, present: f64, kind: f64) -> f64 {
     if rate == 0.0 {
         return -(present + payment * periods);
     }
-    let growth_less_one = (periods * rate.ln_1p()).exp_m1();
+    let growth_less_one = growth_less_one(rate, periods);
     let growth = growth_less_one + 1.0;
     -(present * growth + payment * (1.0 + rate * kind) * growth_less_one / rate)
 }
 
 /// `PV(rate, nper, pmt, fv, type)`.
 fn pv([rate, periods, payment, future, kind_read, _]: [f64; 6]) -> Value {
-    if rate <= -1.0 {
-        return Value::Error(ErrorValue::Num);
-    }
     if rate == 0.0 {
         return Value::number(-(payment * periods + future));
     }
@@ -244,9 +255,6 @@ fn pv([rate, periods, payment, future, kind_read, _]: [f64; 6]) -> Value {
 
 /// `FV(rate, nper, pmt, pv, type)`.
 fn fv([rate, periods, payment, present, kind_read, _]: [f64; 6]) -> Value {
-    if rate <= -1.0 {
-        return Value::Error(ErrorValue::Num);
-    }
     Value::number(future_value(
         rate,
         periods,

@@ -352,14 +352,22 @@ fn rate_recovers_pmts_rate_and_settles() {
 }
 
 #[test]
+fn pv_and_fv_work_their_formula_at_a_rate_of_minus_1_and_below() {
+    // specs/0071 ruling K 10.
+    assert_eq!(n("PV(-2,3,-100)"), "-100");
+    assert_eq!(n("FV(-1,5,-100)"), "100");
+    assert_eq!(n("FV(-2,3,-100)"), "100");
+    assert_eq!(n("FV(-3,2,-100,50)"), "-300");
+    assert_eq!(n("PV(-3,2,-100,50,1)"), "37.5");
+    // A division by 0, and a power that is no real number.
+    assert_eq!(n("PV(-1,3,-100)"), NUM);
+    assert_eq!(n("PV(-2,2.5,-100)"), NUM);
+    assert_eq!(n("FV(-2,2.5,-100)"), NUM);
+}
+
+#[test]
 fn a_rate_of_minus_1_and_below_is_num() {
-    for f in [
-        "PV(@,3,-100)",
-        "FV(@,3,-100)",
-        "NPER(@,-100,1000)",
-        "IPMT(@,1,3,1000)",
-        "PPMT(@,1,3,1000)",
-    ] {
+    for f in ["NPER(@,-100,1000)", "IPMT(@,1,3,1000)", "PPMT(@,1,3,1000)"] {
         for rate in ["-1", "-2"] {
             let text = f.replace('@', rate);
             assert_eq!(n(&text), NUM, "{text}");
