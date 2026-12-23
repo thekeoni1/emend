@@ -456,8 +456,14 @@ fn search_ignores_case_and_takes_the_wildcards() {
     // it is itself (as MATCH's pattern).
     assert_eq!(t("SEARCH(\"~a\",\"xa\")"), "2");
     assert_eq!(t("SEARCH(\"a~\",\"xa~\")"), "2");
-    assert_eq!(t("SEARCH(\"\",\"abc\",4)"), "4");
-    assert_eq!(t("SEARCH(\"\",\"\")"), "1");
+    // An empty find gives start up to the length, where FIND's goes one
+    // past it (specs/0071 ruling K 6).
+    assert_eq!(t("SEARCH(\"\",\"abc\")"), "1");
+    assert_eq!(t("SEARCH(\"\",\"abc\",3)"), "3");
+    assert_eq!(t("SEARCH(\"\",\"abc\",4)"), V);
+    assert_eq!(t("SEARCH(\"\",\"abc\",5)"), V);
+    assert_eq!(t("SEARCH(\"\",\"\")"), V);
+    assert_eq!(t("SEARCH(\"\",\"\u{1F600}\",2)"), "2");
     assert_eq!(t("SEARCH(\"\",\"abc\",-1E308)"), V);
     assert_eq!(t("SEARCH(\"\",\"abc\",1E308)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",0)"), V);

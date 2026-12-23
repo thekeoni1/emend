@@ -92,8 +92,11 @@
 //!    begins at the next whole character, and `?` matches a whole pair:
 //!    both are unread.)
 //! 2. `CONCATENATE` past 32767 units is cut as `&` cuts.
-//! 3. `FIND` and `SEARCH` with an empty `find` give `start` while it is at
-//!    most the length plus 1, so two empty texts give 1.
+//! 3. `FIND` with an empty `find` gives `start` while it is at most the
+//!    length plus 1, so two empty texts give 1. `SEARCH` gives it while it
+//!    is at most the length: Excel gave `#VALUE!` one past the end
+//!    (`specs/0071` ruling K 6, search-10). So `SEARCH` of two empty texts
+//!    is `#VALUE!`, which is unread.
 //! 4. `SEARCH`: `~` before a character that is no wildcard takes it as
 //!    written, a `~` at the end is itself (`MATCH`'s pattern); a character
 //!    whose lower case is two characters is kept as written, so it is
@@ -383,13 +386,14 @@ fn units(chars: &[char]) -> usize {
 /// `FIND` (`search` false) and `SEARCH`: the position, from 1 and in
 /// UTF-16 units (`specs/0071` ruling K 4), of `find` in `within` at or
 /// after `start` (in units, already truncated); `None` is `#VALUE!`. An
-/// empty `find` gives `start` while it is at most the length plus 1
-/// (`specs/0069` ruling A 4).
+/// empty `find` gives `start` while it is at most the length, plus 1 for
+/// `FIND` (`specs/0069` ruling A 4, `specs/0071` ruling K 6).
 fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize> {
     let written: Vec<char> = within.chars().collect();
     let length = units(&written) as f64;
     if find.is_empty() {
-        return (start >= 1.0 && start <= length + 1.0).then_some(start as usize);
+        let last = if search { length } else { length + 1.0 };
+        return (start >= 1.0 && start <= last).then_some(start as usize);
     }
     if start < 1.0 || start > length {
         return None;
