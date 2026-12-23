@@ -205,8 +205,8 @@ items in a message are the spec's, sentence for sentence.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
-| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); awaiting the maintainer |
-| P3 | what Excel decides; fixes; the second round | not started |
+| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note awaited |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -774,3 +774,140 @@ no question.
    implementing session's build cache.
 7. Planning rules on the differences from that output and the
    results file (P3). No fix is written before that ruling.
+
+## Planning ruling K: round 2's differences (P3, 2026-12-23)
+
+Doc commit 9cb4688 holds ruling J with planning's hash (26
+ahead of origin 6f23cdd, tree clean). The comparison's output
+is the implementing session's `excel-round2.txt`, 466 lines,
+sha256 54f173d8cbe031111a0dfbcba51e0077897cd3a43b95d5292983867d87479c11,
+read whole by planning with the results file beside it.
+
+| File | Read | Agree | Differ | Refused | Not read | Stale | Not sent |
+|---|---|---|---|---|---|---|---|
+| `0068.txt`, 41 sent | 41 | 35 | 4 | 0 | 0 | 0 | 0 |
+| `0069.txt`, 285 sent | 283 | 259 | 11 | 10 | 2 | 1 | 0 |
+| `0070.txt`, 136 sent | 136 | 97 | 28 | 9 | 0 | 0 | 1 |
+
+The two controls are right in each file. Ruling G's eight
+differences all agree now. Every tag on an agreeing case is
+confirmed by Excel.
+
+The maintainer decided two points on 2026-12-23: the last
+digits of the closed-form financial functions are a stated
+limit (item 17), and `IRR` and `RATE` keep their refusals
+(item 18).
+
+Changed now, each to follow Excel, each a commit with a test:
+
+1. `MODE` gives `#VALUE!` for a missing argument (`mode-7`).
+2. `SMALL` gives `#NUM!` where k is under 1 or over the count
+   of numbers; otherwise k's whole part (`small-11`, with
+   `small-8` to `small-10`). `LARGE` is not touched.
+3. `MROUND` gives `#VALUE!` for a logical in either argument,
+   written or in a cell (`mround-17`, with `mround-2` and
+   `mround-18`).
+4. `FIND` and `SEARCH` count their start and their result in
+   UTF-16 code units, as `LEN` does (`find-10`, `search-12`).
+5. `MID` and `REPLACE` count in UTF-16 code units. Excel gave
+   half of a pair (`mid-9`, `replace-10`), which no text of
+   `emend-calc` holds. Where a piece begins or ends inside a
+   pair, the cell is refused. The design note names the class,
+   an existing one if one fits. `RIGHT` keeps the pair whole,
+   as Excel did (`right-8`); `LEFT` stays as it is.
+6. `SEARCH` with an empty text to find gives `#VALUE!` where
+   the start is one past the text's end (`search-10`). `FIND`
+   gives the start there, as Excel did (`find-8`).
+7. `WEEKNUM` with its type missing counts as type 1
+   (`weeknum-7`).
+8. `WEEKNUM` and `YEARFRAC` give `#VALUE!` for a logical in
+   any argument, in a cell (`weeknum-13`, `weeknum-14`,
+   `yearfrac-13`, `yearfrac-14`) and written, as `MROUND`
+   showed. Round 3 asks the written form.
+9. `ADDRESS` does not quote a sheet text for a full stop
+   (`address-10`). Its other five cases agree and stay.
+10. `PV` and `FV` compute their formula at a rate of -1 and
+    under, as Excel did (`pv-7`, `fv-6`); a result that is no
+    finite number is `#NUM!`. `NPER`, `IPMT` and `PPMT` keep
+    `#NUM!` there, as Excel gave.
+11. `IRR` gives `#VALUE!` for an error among its values
+    (`irr-14`) and for a guess of -1 and under (`irr-16`).
+12. A database function reads a written logical as its field
+    number, so `TRUE` is the first column (`dsum-9`).
+13. A database's records end at the sheet's last row in use.
+    Excel gave 237 for both `dcount-9` and `dcount-10`; the
+    sheet's last row is 241 (read by planning from the staged
+    workbook), the header is row 1, and the criterion leaves
+    out three of the 240 records. For `emend-calc` a row is in
+    use when it holds a cell with a value or a formula. A row
+    that holds formats alone is a limit the documents state.
+14. `TIMEVALUE` of a text whose minute or second is 60 or over
+    is refused as a date text not read, where it gave
+    `#VALUE!` (`timevalue-6`; Excel carried the minute). The
+    documents state it with `timevalue-5`.
+
+Asked in round 3 first, changed after its answers if they say
+so. The comparison is then run again over round 3's results,
+as round 1's was after its fixes:
+
+15. `MROUND(1.15,0.1)`: Excel gave 1.2000000000000002, where
+    the quotient in doubles is one unit in the last place
+    under 11.5. It gave 6 and 4.3 for 6.05 and 4.35, whose
+    quotients stand the same way. Planning tried ten forms;
+    the plain quotient alone gives eight of Excel's nine
+    answers and none gives nine. Twelve probes, each with the
+    multiple 0.1: 0.15, 0.35, 0.95, 1.45, 1.65, 2.05, 3.15,
+    3.55, 5.05, 6.85, 9.35 and 12.95. No change before their
+    answers. If no rule shows, the case is a limit put to the
+    maintainer.
+16. Probes, a line each: `REPT("",n)` for n of 32767, 32768,
+    2147483647 and 2147483648 (`rept-7` gave `#VALUE!` at
+    9E307 and stays as it is until then); `MROUND(5,TRUE)`
+    written; the four lines of item 8 written; `WORKDAY` with
+    a logical as its start and as its days, in a cell and
+    written (no change to `WORKDAY` before the answers); `IRR`
+    with `#DIV/0!` among its values, and with guesses of -2
+    and -0.99; `RATE` with a guess of -1; `PV(-1,3,-100)`,
+    `FV(-2,3,-100)` and `PV(-2,2.5,-100)`; a database function
+    with the field `FALSE`; `MODE(1,,1)`.
+
+Limits, with no code change. The documents state each:
+
+17. Last digits (maintainer, 2026-12-23). `PV`, `FV`, `NPV`,
+    `NPER`, `IPMT` and `PPMT` differ from Excel in the last
+    digits on nine cases; the largest relative difference is
+    4.1e-14 (`fv-1`, where the exact value, computed by
+    planning to 50 digits, rounds to `emend-calc`'s double).
+    The three with no tag (`pv-2`, `nper-2`, `ppmt-2`) get
+    the tag `XL-last-digits`.
+18. `IRR` and `RATE` (maintainer, 2026-12-23). The four long
+    flows refused as not settled stay refused, where Excel
+    gave a value. Where both give a value the largest
+    relative difference is 1.1e-10 (`irr-12`): Excel stops at
+    its own tolerance. `rate-6` gets the tag `A7-other-root`.
+    The three cases refused where Excel gave `#NUM!` stay.
+19. Refusals that stay where Excel gave a value or an error:
+    `char-5` and `code-5` (the code page), `now-6` (no date
+    given), `hour-6` and `timevalue-5` (a time text),
+    `indirect-9`, `-10`, `-11`, `-13` and `-14`, `dcount-5`
+    and `dcount-6` (a computed criterion).
+
+The tool and the round:
+
+20. `indirect-12` refers to its own cell, so ruling J 5's
+    last sentence is wrong for it. Excel left it uncalculated
+    with iteration off, and the results file holds the
+    planted text. That is a cycle on both sides. The
+    comparison counts a case tagged `H2-indirect-self` that
+    reads stale as refused by both, and reads half of a pair
+    from Excel as a value `emend-calc` refuses under item 5,
+    so that a whole file exits 0. The design note says how,
+    with the least code.
+21. Round 3 is one stage: every case line changed or added
+    here, as `<corpus>/work/excel-check-m12-<utc-date>-r3/`
+    with its zip. The phase runs as every phase: note, code,
+    ONE dry run, stop report, word, logged run, check, record.
+    Each changed cases file has its LibreOffice reference run
+    in the logged run. Planning reads every staged formula
+    against Excel's limits before the zip leaves.
+22. No code before planning's word on the design note.
