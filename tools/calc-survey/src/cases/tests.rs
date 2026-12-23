@@ -982,6 +982,76 @@ fn an_excel_line_is_matched_by_row_and_id_and_read_by_its_kind() {
     assert!(compare_excel(&file, &generated, "small.xlsx", "a\tb\n", &mut sink).is_err());
 }
 
+/// Excel's side of a file of one case `a-1`, its value a text as the
+/// opener writes it: whether it is whole, and the lines.
+fn excel_text(
+    function: &str,
+    formula: &str,
+    inputs: &str,
+    tag: &str,
+    text: &str,
+) -> (bool, String) {
+    let file = parse(&format!(
+        "# tags: {tag}\na-1\t{function}\t{formula}\t{inputs}\t{tag}\n"
+    ))
+    .expect("reads");
+    let generated = write(&file).expect("written");
+    let line = format!("a-1\tsmall.xlsx\t1\ta-1\ts\t{text}\t=x\t=x\tFalse\tFalse\t\n");
+    run_excel(&file, &generated, &line)
+}
+
+#[test]
+fn a_self_naming_case_left_stale_in_excel_is_refused_when_emend_calc_refuses_it() {
+    // specs/0071 ruling K 20, as indirect-12.
+    let own = "INDIRECT(\"B\"&ROW())+1";
+    let (whole, out) = excel_text("INDIRECT", own, "-", SELF_TAG, STALE);
+    assert!(whole, "{out}");
+    assert!(out.contains("summary\tstale\t0\n"), "{out}");
+    assert!(out.contains("summary\trefused\t1\n"), "{out}");
+    assert!(
+        out.contains("refused\ta-1\tINDIRECT\tH2-indirect-self\trefused.cycle\tstale\n"),
+        "{out}"
+    );
+    // With a value from emend-calc, and with another tag, it is stale.
+    for (function, formula, tag) in [("INT", "INT(2.5)", SELF_TAG), ("INDIRECT", own, "t")] {
+        let (whole, out) = excel_text(function, formula, "-", tag, STALE);
+        assert!(!whole, "{out}");
+        assert!(out.contains("summary\tstale\t1\n"), "{out}");
+        assert!(out.contains("summary\trefused\t0\n"), "{out}");
+    }
+    // LibreOffice's side is not Excel's.
+    let file = parse(&format!(
+        "# tags: {SELF_TAG}\na-1\tINDIRECT\t{own}\t-\t{SELF_TAG}\n"
+    ))
+    .expect("reads");
+    let (whole, out) = run(&file, &copy_with(&file, &[Written::Text(STALE.into())]));
+    assert!(!whole, "{out}");
+    assert!(out.contains("summary\tstale\t1\n"), "{out}");
+}
+
+#[test]
+fn half_of_a_pair_from_excel_is_refused_or_differs_and_is_read() {
+    // specs/0071 ruling K 20, as mid-9 and replace-10.
+    let pair = "\"\\u{1F600}b\"";
+    let (whole, out) = excel_text("MID", "MID($1,2,1)", pair, "t", "\\uDE00");
+    assert!(whole, "{out}");
+    assert!(
+        out.contains("refused\ta-1\tMID\tt\trefused.split_character\t\\uDE00\n"),
+        "{out}"
+    );
+    let (whole, out) = excel_text("MID", "MID($1,3,1)", pair, "t", "\\uDE00");
+    assert!(whole, "{out}");
+    assert!(
+        out.contains("differ\ta-1\tMID\tt\t\"b\"\t\\uDE00\n"),
+        "{out}"
+    );
+    assert!(out.contains("summary\tnot_read\t0\n"), "{out}");
+    // An escape that does not read is not read.
+    let (whole, out) = excel_text("MID", "MID($1,3,1)", pair, "t", "\\uDE");
+    assert!(!whole, "{out}");
+    assert!(out.contains("summary\tnot_read\t1\n"), "{out}");
+}
+
 #[test]
 fn a_line_the_opener_could_not_read_holds_no_id_and_is_not_read() {
     // specs/0071 ruling G 10: the opener's own form of the two lines, the

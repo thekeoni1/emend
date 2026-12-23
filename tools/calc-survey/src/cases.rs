@@ -106,6 +106,10 @@
 //!   `@` the formula does not) and `array`, gating nothing. A line the
 //!   opener wrote for a workbook it could not open, or a cell it could not
 //!   read, holds no id and is `not_read` with its message (ruling G 10).
+//!   A text holding half of a surrogate pair equals no value, so its case
+//!   is `refused` or `differ`; and a case tagged [`SELF_TAG`] whose cell
+//!   is still `stale` and which emend-calc refuses is `refused` (ruling
+//!   K 20).
 //!   The cases not sent are counted and listed `not_sent`, and are in no
 //!   other count.
 //! - `--cases-results <cases> <generated.xlsx> <name> [<id>]`: results
@@ -152,6 +156,10 @@ pub const BLOCKS: u32 = 1600;
 
 /// The tag whose cases are computed with no date (specs/0069 ruling J 3).
 pub const NO_DATE_TAG: &str = "D11-now-no-date";
+
+/// The tag of a formula that names its own cell through `INDIRECT`
+/// (specs/0071 ruling K 20).
+pub const SELF_TAG: &str = "H2-indirect-self";
 
 /// The start of a tag that names a cause in LibreOffice.
 pub const CAUSE_PREFIX: &str = "LO-";
@@ -815,7 +823,8 @@ fn ours_by_id(
 pub enum Theirs {
     /// A value read.
     Value(Cached),
-    /// An error the tool does not know, by its text: it equals no value.
+    /// An error the tool does not know, or a text holding half of a
+    /// surrogate pair, by its text: it equals no value.
     Unknown(String),
     /// The text [`STALE`]: the cell was not calculated.
     Stale,
@@ -901,6 +910,16 @@ pub fn escape_opener(text: &str) -> String {
 ///
 /// Such a text.
 pub fn unescape_opener(text: &str) -> Result<String, String> {
+    String::from_utf16(&opener_units(text)?).map_err(|_| format!("a lone surrogate: {text}"))
+}
+
+/// The UTF-16 units of a text the opener escaped, a lone surrogate
+/// included.
+///
+/// # Errors
+///
+/// A backslash that is no escape.
+fn opener_units(text: &str) -> Result<Vec<u16>, String> {
     let mut units: Vec<u16> = Vec::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -922,7 +941,7 @@ pub fn unescape_opener(text: &str) -> Result<String, String> {
             _ => return Err(format!("a backslash that is no escape: {text}")),
         }
     }
-    String::from_utf16(&units).map_err(|_| format!("a lone surrogate: {text}"))
+    Ok(units)
 }
 
 /// What the Excel results hold beside the values: each case's Formula2
@@ -987,8 +1006,11 @@ pub fn results_by_id(
                     Ok(x) if x.is_finite() => Theirs::Value(Ok(Value::Number(x))),
                     _ => Theirs::NotRead(format!("a number that does not read: {v}")),
                 },
-                ("s", v) => match unescape_opener(v) {
-                    Ok(t) => of_cached(Ok(Value::Text(t))),
+                ("s", v) => match opener_units(v).map(|u| String::from_utf16(&u)) {
+                    Ok(Ok(t)) => of_cached(Ok(Value::Text(t))),
+                    // Half of a surrogate pair, which no value here holds
+                    // (specs/0071 ruling K 20).
+                    Ok(Err(_)) => Theirs::Unknown(v.to_string()),
                     Err(e) => Theirs::NotRead(e),
                 },
                 ("b", "TRUE") => Theirs::Value(Ok(Value::Boolean(true))),
@@ -1208,7 +1230,8 @@ pub fn compare_excel(
 /// The core both routes share, keyed by case id (specs/0068 ruling J 2,
 /// specs/0071 ruling A 1); whether it is whole: every case read, and none
 /// stale, not read, mismatched, not reported or missing, and both controls
-/// right. A stale case is counted apart from agree, differ and refused; a
+/// right. A stale case is counted apart from agree, differ and refused, but
+/// for Excel's of [`SELF_TAG`] that emend-calc refuses, which is refused; a
 /// case emend-calc does not report apart from a refusal.
 ///
 /// # Errors
@@ -1247,6 +1270,15 @@ pub fn compare_core(
                 mismatched += 1;
                 lines.push(format!("mismatched\t{head}\t{why}"));
                 continue;
+            }
+            // A formula that names its own cell, which Excel leaves as it
+            // was sent and emend-calc refuses (specs/0071 ruling K 20).
+            Some(Theirs::Stale)
+                if source == Source::Excel
+                    && case.tag == SELF_TAG
+                    && matches!(ours.get(&case.id), Some(Err(_))) =>
+            {
+                (None, STALE.to_string())
             }
             Some(Theirs::Stale) => {
                 read += 1;
