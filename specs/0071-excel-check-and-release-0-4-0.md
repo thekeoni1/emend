@@ -1474,3 +1474,48 @@ the repository changes.
    every place where the revised note departs from the note
    ruling E read, beyond filling its marks. No file of the
    repository changes before planning's word.
+
+## Planning ruling W: P4's note read, the date, the word (2026-12-24)
+
+The doc commit 59d5e63 holds the spec and the roadmap with
+planning's hashes (68 ahead of origin 6f23cdd, tree clean).
+The revised note is 659 lines, sha256 610f4755..., with no
+home or scratch path; planning read it whole.
+
+The maintainer gave the date on 2026-12-24: 0.4.0 is dated
+2026-12-26.
+
+1. The note is accepted with its eight departures. Of the 89,
+   72 are proved by the Excel record and 17 are not named as
+   proved, the 17 of V 2. Planning checked the counts of
+   `INDIRECT`, `RATE`, `IRR`, `DCOUNT` and `TIMEVALUE` against
+   the logged run's lines.
+2. The comparison script's next sentence changes as the note
+   proposes: the corpus chose those 52 and calls none of the
+   other 89.
+3. P4's run prints, for each of the 141 functions, its cases
+   read, agreeing, differing and refused over the three
+   rounds, a case counted once by its latest answer. The
+   table's 0.4.0 rows cite that committed output, and the run
+   checks each row of the page against it.
+4. Round 1's two formulas Excel does not store are added to
+   "Formulas Excel does not load", a line each, cited to the
+   Excel record: a constant above 9.99999999999999E+307, and
+   a number where a database function's database goes.
+   `emend-calc` computes both.
+5. The word to change the repository is given. First commits:
+   the documents, the manifests, the script's two sentences,
+   the four comments and the crate's description, as the note
+   has them, with the date 2026-12-26; the figures of the
+   `ironcalc` rerun stay as they are in the pages for now.
+6. Then ONE dry run. It holds what the release run of 0.3.0
+   held (`records/logs/m11p6-p4`), at 0.4.0: the gate, the
+   tests on both targets, the budget and the two sizes at the
+   release's manifests, the packaging of both crates, and the
+   checks of the documents against their records. It adds the
+   output of item 3 and the `ironcalc` rerun at this code. A
+   size that is not the one the pages cite is a finding.
+7. After the dry run, one commit puts the rerun's figures and
+   its record's name into the pages, and the stop report
+   follows with the independent check. No logged run before
+   planning's word.
