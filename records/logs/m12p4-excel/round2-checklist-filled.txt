@@ -1,0 +1,17 @@
+Fill the ____ on each line; send this file back as checklist-filled.txt.
+
+start: the local time when the script was started (date and time): around 12:50pm 12/23 PT
+messages: any message the script printed before Excel started (quote it all): no
+every file: did a workbook open with a repair prompt or a message (name the file, quote it)? no
+questions: did Excel ask anything during the run (quote it)? no
+machine: does machine-cases12.txt say iteration False? yes
+
+Two of round 1's by-hand cases again. Each in a new blank workbook, with
+every other workbook closed first.
+
+H2 setting: before typing, File > Options > Formulas: is "Enable iterative calculation" ticked? Leave it as it is. yes
+H2 cycle: type A1 =INDIRECT("B1") and B1 =A1+1. Did Excel warn of a circular reference (quote it)? What do A1 and B1 show? (round 1: no warning, 99 and 100; emend-calc gives neither cell a value; specs/0069 ruling H 2) no warning, they show 0 and 1.
+H3 table: type A1 p, B1 q, A2 1, B2 2, A3 3, B3 4; select A1:B3, Insert > Table, "My table has headers" ticked; Table Design > Table Name: Tbl; then D1 =SUM(INDIRECT("Tbl")). What does D1 show? (round 1: 12; emend-calc: 10; specs/0069 ruling H 3) 10
+H3 cells: what do A2, B2, A3 and B3 show now, and what range does Table Design > Resize Table give? 1, 2, 3, 4, range is $A$1:$B$3
+
+Close each blank workbook without saving.

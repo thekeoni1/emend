@@ -1,0 +1,7 @@
+Fill the ____ on each line; send this file back as checklist-filled.txt.
+
+start: the local time when the script was started (date and time): 8:31am 12/24
+messages: any message the script printed before Excel started (quote it all): no
+every file: did a workbook open with a repair prompt or a message (name the file, quote it)? no
+questions: did Excel ask anything during the run (quote it)? no
+machine: does machine-cases12.txt say iteration False? yes

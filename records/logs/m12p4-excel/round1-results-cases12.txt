@@ -1,0 +1,806 @@
+case	file	row	id_read	kind	value	formula	formula2	hasarray	hasspill	message
+ctl-1	cases-0068.xlsx	1	ctl-1	n	6	=C1*3	=C1*3	False	False	
+ctl-2	cases-0068.xlsx	2	ctl-2	n	6	=SUM(C2:E2)	=SUM(C2:E2)	False	False	
+or-1	cases-0068.xlsx	3	or-1	b	TRUE	=OR(C3,D3)	=OR(C3,D3)	False	False	
+or-2	cases-0068.xlsx	4	or-2	b	FALSE	=OR(C4,D4)	=OR(C4,D4)	False	False	
+or-3	cases-0068.xlsx	5	or-3	b	TRUE	=OR(C5:E5)	=OR(C5:E5)	False	False	
+or-4	cases-0068.xlsx	6	or-4	e	#VALUE!	=OR(C6)	=OR(C6)	False	False	
+or-5	cases-0068.xlsx	7	or-5	e	#N/A	=OR(C7,D7)	=OR(C7,D7)	False	False	
+or-6	cases-0068.xlsx	8	or-6	b	FALSE	=OR(0,0)	=OR(0,0)	False	False	
+or-7	cases-0068.xlsx	9	or-7	e	#VALUE!	=OR(C9:D9)	=OR(C9:D9)	False	False	
+or-8	cases-0068.xlsx	10	or-8	e	#DIV/0!	=OR(TRUE,C10)	=OR(TRUE,C10)	False	False	
+isblank-1	cases-0068.xlsx	11	isblank-1	b	FALSE	=ISBLANK(C11)	=ISBLANK(C11)	False	False	
+isblank-2	cases-0068.xlsx	12	isblank-2	b	FALSE	=ISBLANK(C12)	=ISBLANK(C12)	False	False	
+isblank-3	cases-0068.xlsx	13	isblank-3	b	TRUE	=ISBLANK(C13)	=ISBLANK(C13)	False	False	
+isblank-4	cases-0068.xlsx	14	isblank-4	b	FALSE	=ISBLANK(C14)	=ISBLANK(C14)	False	False	
+isblank-5	cases-0068.xlsx	15	isblank-5	b	FALSE	=ISBLANK(C15)	=ISBLANK(C15)	False	False	
+isblank-6	cases-0068.xlsx	16	isblank-6	b	FALSE	=ISBLANK(C16)	=ISBLANK(C16)	False	False	
+isblank-7	cases-0068.xlsx	17	isblank-7	b	FALSE	=ISBLANK(C17)	=ISBLANK(C17)	False	False	
+isblank-8	cases-0068.xlsx	18	isblank-8	b	TRUE	=ISBLANK(INDEX(C18:D18,1))	=ISBLANK(INDEX(C18:D18,1))	False	False	
+isblank-9	cases-0068.xlsx	19	isblank-9	b	TRUE	=ISBLANK(IF(TRUE,C19))	=ISBLANK(IF(TRUE,C19))	False	False	
+istext-1	cases-0068.xlsx	20	istext-1	b	FALSE	=ISTEXT(C20)	=ISTEXT(C20)	False	False	
+istext-2	cases-0068.xlsx	21	istext-2	b	FALSE	=ISTEXT(C21)	=ISTEXT(C21)	False	False	
+istext-3	cases-0068.xlsx	22	istext-3	b	FALSE	=ISTEXT(C22)	=ISTEXT(C22)	False	False	
+istext-4	cases-0068.xlsx	23	istext-4	b	TRUE	=ISTEXT(C23)	=ISTEXT(C23)	False	False	
+istext-5	cases-0068.xlsx	24	istext-5	b	TRUE	=ISTEXT(C24)	=ISTEXT(C24)	False	False	
+istext-6	cases-0068.xlsx	25	istext-6	b	FALSE	=ISTEXT(C25)	=ISTEXT(C25)	False	False	
+istext-7	cases-0068.xlsx	26	istext-7	b	FALSE	=ISTEXT(C26)	=ISTEXT(C26)	False	False	
+istext-8	cases-0068.xlsx	27	istext-8	b	TRUE	=ISTEXT("x")	=ISTEXT("x")	False	False	
+isnontext-1	cases-0068.xlsx	28	isnontext-1	b	TRUE	=ISNONTEXT(C28)	=ISNONTEXT(C28)	False	False	
+isnontext-2	cases-0068.xlsx	29	isnontext-2	b	TRUE	=ISNONTEXT(C29)	=ISNONTEXT(C29)	False	False	
+isnontext-3	cases-0068.xlsx	30	isnontext-3	b	TRUE	=ISNONTEXT(C30)	=ISNONTEXT(C30)	False	False	
+isnontext-4	cases-0068.xlsx	31	isnontext-4	b	FALSE	=ISNONTEXT(C31)	=ISNONTEXT(C31)	False	False	
+isnontext-5	cases-0068.xlsx	32	isnontext-5	b	FALSE	=ISNONTEXT(C32)	=ISNONTEXT(C32)	False	False	
+isnontext-6	cases-0068.xlsx	33	isnontext-6	b	TRUE	=ISNONTEXT(C33)	=ISNONTEXT(C33)	False	False	
+isnontext-7	cases-0068.xlsx	34	isnontext-7	b	TRUE	=ISNONTEXT(C34)	=ISNONTEXT(C34)	False	False	
+iserror-1	cases-0068.xlsx	35	iserror-1	b	FALSE	=ISERROR(C35)	=ISERROR(C35)	False	False	
+iserror-2	cases-0068.xlsx	36	iserror-2	b	FALSE	=ISERROR(C36)	=ISERROR(C36)	False	False	
+iserror-3	cases-0068.xlsx	37	iserror-3	b	FALSE	=ISERROR(C37)	=ISERROR(C37)	False	False	
+iserror-4	cases-0068.xlsx	38	iserror-4	b	FALSE	=ISERROR(C38)	=ISERROR(C38)	False	False	
+iserror-5	cases-0068.xlsx	39	iserror-5	b	FALSE	=ISERROR(C39)	=ISERROR(C39)	False	False	
+iserror-6	cases-0068.xlsx	40	iserror-6	b	TRUE	=ISERROR(C40)	=ISERROR(C40)	False	False	
+iserror-7	cases-0068.xlsx	41	iserror-7	b	TRUE	=ISERROR(C41)	=ISERROR(C41)	False	False	
+iserr-1	cases-0068.xlsx	42	iserr-1	b	FALSE	=ISERR(C42)	=ISERR(C42)	False	False	
+iserr-2	cases-0068.xlsx	43	iserr-2	b	FALSE	=ISERR(C43)	=ISERR(C43)	False	False	
+iserr-3	cases-0068.xlsx	44	iserr-3	b	FALSE	=ISERR(C44)	=ISERR(C44)	False	False	
+iserr-4	cases-0068.xlsx	45	iserr-4	b	FALSE	=ISERR(C45)	=ISERR(C45)	False	False	
+iserr-5	cases-0068.xlsx	46	iserr-5	b	FALSE	=ISERR(C46)	=ISERR(C46)	False	False	
+iserr-6	cases-0068.xlsx	47	iserr-6	b	FALSE	=ISERR(C47)	=ISERR(C47)	False	False	
+iserr-7	cases-0068.xlsx	48	iserr-7	b	TRUE	=ISERR(C48)	=ISERR(C48)	False	False	
+iserr-8	cases-0068.xlsx	49	iserr-8	b	TRUE	=ISERR(1/0)	=ISERR(1/0)	False	False	
+isna-1	cases-0068.xlsx	50	isna-1	b	FALSE	=ISNA(C50)	=ISNA(C50)	False	False	
+isna-2	cases-0068.xlsx	51	isna-2	b	FALSE	=ISNA(C51)	=ISNA(C51)	False	False	
+isna-3	cases-0068.xlsx	52	isna-3	b	FALSE	=ISNA(C52)	=ISNA(C52)	False	False	
+isna-4	cases-0068.xlsx	53	isna-4	b	FALSE	=ISNA(C53)	=ISNA(C53)	False	False	
+isna-5	cases-0068.xlsx	54	isna-5	b	FALSE	=ISNA(C54)	=ISNA(C54)	False	False	
+isna-6	cases-0068.xlsx	55	isna-6	b	TRUE	=ISNA(C55)	=ISNA(C55)	False	False	
+isna-7	cases-0068.xlsx	56	isna-7	b	FALSE	=ISNA(C56)	=ISNA(C56)	False	False	
+isna-8	cases-0068.xlsx	57	isna-8	b	TRUE	=ISNA(#N/A)	=ISNA(#N/A)	False	False	
+islogical-1	cases-0068.xlsx	58	islogical-1	b	FALSE	=ISLOGICAL(C58)	=ISLOGICAL(C58)	False	False	
+islogical-2	cases-0068.xlsx	59	islogical-2	b	TRUE	=ISLOGICAL(C59)	=ISLOGICAL(C59)	False	False	
+islogical-3	cases-0068.xlsx	60	islogical-3	b	FALSE	=ISLOGICAL(C60)	=ISLOGICAL(C60)	False	False	
+islogical-4	cases-0068.xlsx	61	islogical-4	b	FALSE	=ISLOGICAL(C61)	=ISLOGICAL(C61)	False	False	
+islogical-5	cases-0068.xlsx	62	islogical-5	b	FALSE	=ISLOGICAL(C62)	=ISLOGICAL(C62)	False	False	
+islogical-6	cases-0068.xlsx	63	islogical-6	b	FALSE	=ISLOGICAL(C63)	=ISLOGICAL(C63)	False	False	
+islogical-7	cases-0068.xlsx	64	islogical-7	b	FALSE	=ISLOGICAL(C64)	=ISLOGICAL(C64)	False	False	
+iseven-1	cases-0068.xlsx	65	iseven-1	b	TRUE	=ISEVEN(C65)	=ISEVEN(C65)	False	False	
+iseven-2	cases-0068.xlsx	66	iseven-2	b	FALSE	=ISEVEN(C66)	=ISEVEN(C66)	False	False	
+iseven-3	cases-0068.xlsx	67	iseven-3	b	TRUE	=ISEVEN(C67)	=ISEVEN(C67)	False	False	
+iseven-4	cases-0068.xlsx	68	iseven-4	b	FALSE	=ISEVEN(C68)	=ISEVEN(C68)	False	False	
+iseven-5	cases-0068.xlsx	69	iseven-5	b	TRUE	=ISEVEN(C69)	=ISEVEN(C69)	False	False	
+iseven-6	cases-0068.xlsx	70	iseven-6	b	TRUE	=ISEVEN(C70)	=ISEVEN(C70)	False	False	
+iseven-7	cases-0068.xlsx	71	iseven-7	b	TRUE	=ISEVEN(C71)	=ISEVEN(C71)	False	False	
+iseven-8	cases-0068.xlsx	72	iseven-8	e	#VALUE!	=ISEVEN(C72)	=ISEVEN(C72)	False	False	
+iseven-9	cases-0068.xlsx	73	iseven-9	e	#N/A	=ISEVEN(C73)	=ISEVEN(C73)	False	False	
+iseven-10	cases-0068.xlsx	74	iseven-10	e	#VALUE!	=ISEVEN(C74)	=ISEVEN(C74)	False	False	
+iseven-11	cases-0068.xlsx	75	iseven-11	b	TRUE	=ISEVEN(C75)	=ISEVEN(C75)	False	False	
+iseven-12	cases-0068.xlsx	76	iseven-12	b	TRUE	=ISEVEN(C76)	=ISEVEN(C76)	False	False	
+isodd-1	cases-0068.xlsx	77	isodd-1	b	FALSE	=ISODD(C77)	=ISODD(C77)	False	False	
+isodd-2	cases-0068.xlsx	78	isodd-2	b	TRUE	=ISODD(C78)	=ISODD(C78)	False	False	
+isodd-3	cases-0068.xlsx	79	isodd-3	b	FALSE	=ISODD(C79)	=ISODD(C79)	False	False	
+isodd-4	cases-0068.xlsx	80	isodd-4	b	TRUE	=ISODD(C80)	=ISODD(C80)	False	False	
+isodd-5	cases-0068.xlsx	81	isodd-5	b	FALSE	=ISODD(C81)	=ISODD(C81)	False	False	
+isodd-6	cases-0068.xlsx	82	isodd-6	b	FALSE	=ISODD(C82)	=ISODD(C82)	False	False	
+isodd-7	cases-0068.xlsx	83	isodd-7	b	FALSE	=ISODD(C83)	=ISODD(C83)	False	False	
+isodd-8	cases-0068.xlsx	84	isodd-8	e	#VALUE!	=ISODD(C84)	=ISODD(C84)	False	False	
+isodd-9	cases-0068.xlsx	85	isodd-9	e	#N/A	=ISODD(C85)	=ISODD(C85)	False	False	
+isodd-10	cases-0068.xlsx	86	isodd-10	e	#VALUE!	=ISODD(C86)	=ISODD(C86)	False	False	
+isodd-11	cases-0068.xlsx	87	isodd-11	b	FALSE	=ISODD(C87)	=ISODD(C87)	False	False	
+isodd-12	cases-0068.xlsx	88	isodd-12	b	FALSE	=ISODD(C88)	=ISODD(C88)	False	False	
+n-1	cases-0068.xlsx	89	n-1	n	5	=N(C89)	=N(C89)	False	False	
+n-2	cases-0068.xlsx	90	n-2	n	1	=N(C90)	=N(C90)	False	False	
+n-3	cases-0068.xlsx	91	n-3	n	0	=N(C91)	=N(C91)	False	False	
+n-4	cases-0068.xlsx	92	n-4	n	0	=N(C92)	=N(C92)	False	False	
+n-5	cases-0068.xlsx	93	n-5	e	#N/A	=N(C93)	=N(C93)	False	False	
+n-6	cases-0068.xlsx	94	n-6	n	-2.5	=N(C94)	=N(C94)	False	False	
+n-7	cases-0068.xlsx	95	n-7	n	0	=N(C95)	=N(C95)	False	False	
+n-8	cases-0068.xlsx	96	n-8	n	3	=N(C96:D96)	=N(C96:D96)	False	False	
+n-9	cases-0068.xlsx	97	n-9	n	0	=N(FALSE)	=N(FALSE)	False	False	
+count-1	cases-0068.xlsx	98	count-1	n	1	=COUNT(C98:G98)	=COUNT(C98:G98)	False	False	
+count-2	cases-0068.xlsx	99	count-2	n	3	=COUNT(1,"2",TRUE)	=COUNT(1,"2",TRUE)	False	False	
+count-3	cases-0068.xlsx	100	count-3	n	1	=COUNT(C100,D100,E100)	=COUNT(C100,D100,E100)	False	False	
+count-4	cases-0068.xlsx	101	count-4	n	3	=COUNT(1,,2)	=COUNT(1,,2)	False	False	
+count-5	cases-0068.xlsx	102	count-5	n	1	=COUNT(#N/A,1)	=COUNT(#N/A,1)	False	False	
+count-6	cases-0068.xlsx	103	count-6	n	2	=COUNT(C103:E103)	=COUNT(C103:E103)	False	False	
+count-7	cases-0068.xlsx	104	count-7	n	0	=COUNT("x")	=COUNT("x")	False	False	
+countblank-1	cases-0068.xlsx	105	countblank-1	n	2	=COUNTBLANK(C105:F105)	=COUNTBLANK(C105:F105)	False	False	
+countblank-2	cases-0068.xlsx	106	countblank-2	n	2	=COUNTBLANK(C106:E106)	=COUNTBLANK(C106:E106)	False	False	
+countblank-3	cases-0068.xlsx	107	countblank-3	n	0	=COUNTBLANK(C107:E107)	=COUNTBLANK(C107:E107)	False	False	
+countblank-4	cases-0068.xlsx	108	countblank-4	n	2	=COUNTBLANK(C108:D108)	=COUNTBLANK(C108:D108)	False	False	
+countblank-5	cases-0068.xlsx	109	countblank-5	n	1	=COUNTBLANK(C109)	=COUNTBLANK(C109)	False	False	
+countblank-6	cases-0068.xlsx	110	countblank-6	n	0	=COUNTBLANK(C110:E110)	=COUNTBLANK(C110:E110)	False	False	
+averageifs-1	cases-0068.xlsx	111	averageifs-1	n	25	=AVERAGEIFS(C111:E111,F111:H111,">1")	=AVERAGEIFS(C111:E111,F111:H111,">1")	False	False	
+averageifs-2	cases-0068.xlsx	112	averageifs-2	n	20	=AVERAGEIFS(C112:E112,F112:H112,"a")	=AVERAGEIFS(C112:E112,F112:H112,"a")	False	False	
+averageifs-3	cases-0068.xlsx	113	averageifs-3	n	20	=AVERAGEIFS(C113:E113,F113:H113,"a*")	=AVERAGEIFS(C113:E113,F113:H113,"a*")	False	False	
+averageifs-4	cases-0068.xlsx	114	averageifs-4	e	#DIV/0!	=AVERAGEIFS(C114:E114,F114:H114,">5")	=AVERAGEIFS(C114:E114,F114:H114,">5")	False	False	
+averageifs-5	cases-0068.xlsx	115	averageifs-5	n	20	=AVERAGEIFS(C115:E115,F115:H115,">1",I115:K115,"<3")	=AVERAGEIFS(C115:E115,F115:H115,">1",I115:K115,"<3")	False	False	
+averageifs-6	cases-0068.xlsx	116	averageifs-6	e	#DIV/0!	=AVERAGEIFS(C116:E116,F116:H116,I116)	=AVERAGEIFS(C116:E116,F116:H116,I116)	False	False	
+averageifs-7	cases-0068.xlsx	117	averageifs-7	n	20	=AVERAGEIFS(C117:E117,F117:H117,I117)	=AVERAGEIFS(C117:E117,F117:H117,I117)	False	False	
+averageifs-8	cases-0068.xlsx	118	averageifs-8	e	#VALUE!	=AVERAGEIFS(C118:E118,F118:G118,">1")	=AVERAGEIFS(C118:E118,F118:G118,">1")	False	False	
+averagea-1	cases-0068.xlsx	119	averagea-1	n	0.66666666666666663	=AVERAGEA(C119:F119)	=AVERAGEA(C119:F119)	False	False	
+averagea-2	cases-0068.xlsx	120	averagea-2	n	0.33333333333333331	=AVERAGEA(C120:E120)	=AVERAGEA(C120:E120)	False	False	
+averagea-3	cases-0068.xlsx	121	averagea-3	n	1.3333333333333333	=AVERAGEA(1,"2",TRUE)	=AVERAGEA(1,"2",TRUE)	False	False	
+averagea-4	cases-0068.xlsx	122	averagea-4	e	#VALUE!	=AVERAGEA("x")	=AVERAGEA("x")	False	False	
+averagea-5	cases-0068.xlsx	123	averagea-5	e	#N/A	=AVERAGEA(C123:E123)	=AVERAGEA(C123:E123)	False	False	
+averagea-6	cases-0068.xlsx	124	averagea-6	e	#DIV/0!	=AVERAGEA(C124:D124)	=AVERAGEA(C124:D124)	False	False	
+maxa-1	cases-0068.xlsx	125	maxa-1	n	1	=MAXA(C125:F125)	=MAXA(C125:F125)	False	False	
+maxa-2	cases-0068.xlsx	126	maxa-2	n	2	=MAXA(C126:E126)	=MAXA(C126:E126)	False	False	
+maxa-3	cases-0068.xlsx	127	maxa-3	n	2	=MAXA(1,"2",TRUE)	=MAXA(1,"2",TRUE)	False	False	
+maxa-4	cases-0068.xlsx	128	maxa-4	e	#VALUE!	=MAXA("x")	=MAXA("x")	False	False	
+maxa-5	cases-0068.xlsx	129	maxa-5	e	#N/A	=MAXA(C129:E129)	=MAXA(C129:E129)	False	False	
+maxa-6	cases-0068.xlsx	130	maxa-6	n	0	=MAXA(C130:D130)	=MAXA(C130:D130)	False	False	
+mina-1	cases-0068.xlsx	131	mina-1	n	0	=MINA(C131:F131)	=MINA(C131:F131)	False	False	
+mina-2	cases-0068.xlsx	132	mina-2	n	-1	=MINA(C132:E132)	=MINA(C132:E132)	False	False	
+mina-3	cases-0068.xlsx	133	mina-3	n	1	=MINA(1,"2",TRUE)	=MINA(1,"2",TRUE)	False	False	
+mina-4	cases-0068.xlsx	134	mina-4	e	#VALUE!	=MINA("x")	=MINA("x")	False	False	
+mina-5	cases-0068.xlsx	135	mina-5	e	#N/A	=MINA(C135:E135)	=MINA(C135:E135)	False	False	
+mina-6	cases-0068.xlsx	136	mina-6	n	0	=MINA(C136:D136)	=MINA(C136:D136)	False	False	
+median-1	cases-0068.xlsx	137	median-1	n	2	=MEDIAN(C137:E137)	=MEDIAN(C137:E137)	False	False	
+median-2	cases-0068.xlsx	138	median-2	n	2.5	=MEDIAN(C138:F138)	=MEDIAN(C138:F138)	False	False	
+median-3	cases-0068.xlsx	139	median-3	n	3	=MEDIAN(C139:F139)	=MEDIAN(C139:F139)	False	False	
+median-4	cases-0068.xlsx	140	median-4	e	#N/A	=MEDIAN(C140:D140)	=MEDIAN(C140:D140)	False	False	
+median-5	cases-0068.xlsx	141	median-5	e	#NUM!	=MEDIAN(C141:D141)	=MEDIAN(C141:D141)	False	False	
+median-6	cases-0068.xlsx	142	median-6	n	1	=MEDIAN(1,"3",TRUE)	=MEDIAN(1,"3",TRUE)	False	False	
+mode-1	cases-0068.xlsx	143	mode-1	n	2	=MODE(C143:F143)	=MODE(C143:F143)	False	False	
+mode-2	cases-0068.xlsx	144	mode-2	e	#N/A	=MODE(C144:E144)	=MODE(C144:E144)	False	False	
+mode-3	cases-0068.xlsx	145	mode-3	n	3	=MODE(C145:F145)	=MODE(C145:F145)	False	False	
+mode-4	cases-0068.xlsx	146	mode-4	e	#N/A	=MODE(0.1+0.2,0.3,1)	=MODE(0.1+0.2,0.3,1)	False	False	
+mode-5	cases-0068.xlsx	147	mode-5	e	#N/A	=MODE(C147:E147)	=MODE(C147:E147)	False	False	
+mode-6	cases-0068.xlsx	148	mode-6	n	2	=MODE(C148:F148)	=MODE(C148:F148)	False	False	
+small-1	cases-0068.xlsx	149	small-1	n	1	=SMALL(C149:F149,1)	=SMALL(C149:F149,1)	False	False	
+small-2	cases-0068.xlsx	150	small-2	n	5	=SMALL(C150:F150,3)	=SMALL(C150:F150,3)	False	False	
+small-3	cases-0068.xlsx	151	small-3	e	#NUM!	=SMALL(C151:F151,5)	=SMALL(C151:F151,5)	False	False	
+small-4	cases-0068.xlsx	152	small-4	e	#NUM!	=SMALL(C152:F152,0)	=SMALL(C152:F152,0)	False	False	
+small-5	cases-0068.xlsx	153	small-5	n	5	=SMALL(C153:F153,2)	=SMALL(C153:F153,2)	False	False	
+small-6	cases-0068.xlsx	154	small-6	n	3	=SMALL(C154:E154,1.9)	=SMALL(C154:E154,1.9)	False	False	
+small-7	cases-0068.xlsx	155	small-7	e	#N/A	=SMALL(C155:E155,1)	=SMALL(C155:E155,1)	False	False	
+stdev-1	cases-0068.xlsx	156	stdev-1	n	1.2583057392117916	=STDEV(C156:F156)	=STDEV(C156:F156)	False	False	
+stdev-2	cases-0068.xlsx	157	stdev-2	e	#DIV/0!	=STDEV(C157)	=STDEV(C157)	False	False	
+stdev-3	cases-0068.xlsx	158	stdev-3	n	1.4142135623730951	=STDEV(C158:F158)	=STDEV(C158:F158)	False	False	
+stdev-4	cases-0068.xlsx	159	stdev-4	n	0.57735026918962584	=STDEV(1,"2",TRUE)	=STDEV(1,"2",TRUE)	False	False	
+stdev-5	cases-0068.xlsx	160	stdev-5	e	#N/A	=STDEV(C160:E160)	=STDEV(C160:E160)	False	False	
+stdev-6	cases-0068.xlsx	161	stdev-6	e	#DIV/0!	=STDEV(C161:D161)	=STDEV(C161:D161)	False	False	
+stdevp-1	cases-0068.xlsx	162	stdevp-1	n	1.0897247358851685	=STDEVP(C162:F162)	=STDEVP(C162:F162)	False	False	
+stdevp-2	cases-0068.xlsx	163	stdevp-2	n	0	=STDEVP(C163)	=STDEVP(C163)	False	False	
+stdevp-3	cases-0068.xlsx	164	stdevp-3	n	1	=STDEVP(C164:F164)	=STDEVP(C164:F164)	False	False	
+stdevp-4	cases-0068.xlsx	165	stdevp-4	n	0.47140452079103168	=STDEVP(1,"2",TRUE)	=STDEVP(1,"2",TRUE)	False	False	
+stdevp-5	cases-0068.xlsx	166	stdevp-5	e	#N/A	=STDEVP(C166:E166)	=STDEVP(C166:E166)	False	False	
+stdevp-6	cases-0068.xlsx	167	stdevp-6	e	#DIV/0!	=STDEVP(C167:D167)	=STDEVP(C167:D167)	False	False	
+var-1	cases-0068.xlsx	168	var-1	n	1.5833333333333333	=VAR(C168:F168)	=VAR(C168:F168)	False	False	
+var-2	cases-0068.xlsx	169	var-2	e	#DIV/0!	=VAR(C169)	=VAR(C169)	False	False	
+var-3	cases-0068.xlsx	170	var-3	n	2	=VAR(C170:F170)	=VAR(C170:F170)	False	False	
+var-4	cases-0068.xlsx	171	var-4	n	0.33333333333333348	=VAR(1,"2",TRUE)	=VAR(1,"2",TRUE)	False	False	
+var-5	cases-0068.xlsx	172	var-5	e	#N/A	=VAR(C172:E172)	=VAR(C172:E172)	False	False	
+var-6	cases-0068.xlsx	173	var-6	e	#DIV/0!	=VAR(C173:D173)	=VAR(C173:D173)	False	False	
+varp-1	cases-0068.xlsx	174	varp-1	n	1.1875	=VARP(C174:F174)	=VARP(C174:F174)	False	False	
+varp-2	cases-0068.xlsx	175	varp-2	n	0	=VARP(C175)	=VARP(C175)	False	False	
+varp-3	cases-0068.xlsx	176	varp-3	n	1	=VARP(C176:F176)	=VARP(C176:F176)	False	False	
+varp-4	cases-0068.xlsx	177	varp-4	n	0.22222222222222221	=VARP(1,"2",TRUE)	=VARP(1,"2",TRUE)	False	False	
+varp-5	cases-0068.xlsx	178	varp-5	e	#N/A	=VARP(C178:E178)	=VARP(C178:E178)	False	False	
+varp-6	cases-0068.xlsx	179	varp-6	e	#DIV/0!	=VARP(C179:D179)	=VARP(C179:D179)	False	False	
+product-1	cases-0068.xlsx	180	product-1	n	24	=PRODUCT(C180:E180)	=PRODUCT(C180:E180)	False	False	
+product-2	cases-0068.xlsx	181	product-2	n	2	=PRODUCT(C181:E181)	=PRODUCT(C181:E181)	False	False	
+product-3	cases-0068.xlsx	182	product-3	n	6	=PRODUCT(2,,3)	=PRODUCT(2,,3)	False	False	
+product-4	cases-0068.xlsx	183	product-4	n	0	=PRODUCT(C183:D183)	=PRODUCT(C183:D183)	False	False	
+product-5	cases-0068.xlsx	184	product-5	e	#N/A	=PRODUCT(C184:D184)	=PRODUCT(C184:D184)	False	False	
+product-6	cases-0068.xlsx	185	product-6	n	2	=PRODUCT("2",TRUE)	=PRODUCT("2",TRUE)	False	False	
+intercept-1	cases-0068.xlsx	186	intercept-1	n	0.28947368421052633	=INTERCEPT(C186:E186,F186:H186)	=INTERCEPT(C186:E186,F186:H186)	False	False	
+intercept-2	cases-0068.xlsx	187	intercept-2	n	0.19999999999999996	=INTERCEPT(C187:E187,F187:H187)	=INTERCEPT(C187:E187,F187:H187)	False	False	
+intercept-3	cases-0068.xlsx	188	intercept-3	e	#N/A	=INTERCEPT(C188:E188,F188:G188)	=INTERCEPT(C188:E188,F188:G188)	False	False	
+intercept-4	cases-0068.xlsx	189	intercept-4	e	#DIV/0!	=INTERCEPT(C189:E189,F189:H189)	=INTERCEPT(C189:E189,F189:H189)	False	False	
+intercept-5	cases-0068.xlsx	190	intercept-5	n	5	=INTERCEPT(C190:E190,F190:H190)	=INTERCEPT(C190:E190,F190:H190)	False	False	
+intercept-6	cases-0068.xlsx	191	intercept-6	e	#N/A	=INTERCEPT(C191:E191,F191:H191)	=INTERCEPT(C191:E191,F191:H191)	False	False	
+correl-1	cases-0068.xlsx	192	correl-1	n	0.99339926779878274	=CORREL(C192:E192,F192:H192)	=CORREL(C192:E192,F192:H192)	False	False	
+correl-2	cases-0068.xlsx	193	correl-2	n	1	=CORREL(C193:E193,F193:H193)	=CORREL(C193:E193,F193:H193)	False	False	
+correl-3	cases-0068.xlsx	194	correl-3	e	#N/A	=CORREL(C194:E194,F194:G194)	=CORREL(C194:E194,F194:G194)	False	False	
+correl-4	cases-0068.xlsx	195	correl-4	e	#DIV/0!	=CORREL(C195:E195,F195:H195)	=CORREL(C195:E195,F195:H195)	False	False	
+correl-5	cases-0068.xlsx	196	correl-5	e	#DIV/0!	=CORREL(C196:E196,F196:H196)	=CORREL(C196:E196,F196:H196)	False	False	
+correl-6	cases-0068.xlsx	197	correl-6	e	#N/A	=CORREL(C197:E197,F197:H197)	=CORREL(C197:E197,F197:H197)	False	False	
+percentile-1	cases-0068.xlsx	198	percentile-1	n	1	=PERCENTILE(C198:F198,0)	=PERCENTILE(C198:F198,0)	False	False	
+percentile-2	cases-0068.xlsx	199	percentile-2	n	1.75	=PERCENTILE(C199:F199,0.25)	=PERCENTILE(C199:F199,0.25)	False	False	
+percentile-3	cases-0068.xlsx	200	percentile-3	n	2.5	=PERCENTILE(C200:F200,0.5)	=PERCENTILE(C200:F200,0.5)	False	False	
+percentile-4	cases-0068.xlsx	201	percentile-4	n	4	=PERCENTILE(C201:F201,1)	=PERCENTILE(C201:F201,1)	False	False	
+percentile-5	cases-0068.xlsx	202	percentile-5	e	#NUM!	=PERCENTILE(C202:F202,1.5)	=PERCENTILE(C202:F202,1.5)	False	False	
+percentile-6	cases-0068.xlsx	203	percentile-6	e	#NUM!	=PERCENTILE(C203:F203,-0.1)	=PERCENTILE(C203:F203,-0.1)	False	False	
+percentile-7	cases-0068.xlsx	204	percentile-7	e	#NUM!	=PERCENTILE(C204:D204,0.5)	=PERCENTILE(C204:D204,0.5)	False	False	
+percentile-8	cases-0068.xlsx	205	percentile-8	e	#N/A	=PERCENTILE(C205:E205,2)	=PERCENTILE(C205:E205,2)	False	False	
+percentile-9	cases-0068.xlsx	206	percentile-9	e	#VALUE!	=PERCENTILE(C206:E206,F206)	=PERCENTILE(C206:E206,F206)	False	False	
+quartile-1	cases-0068.xlsx	207	quartile-1	n	1	=QUARTILE(C207:F207,0)	=QUARTILE(C207:F207,0)	False	False	
+quartile-2	cases-0068.xlsx	208	quartile-2	n	1.75	=QUARTILE(C208:F208,1)	=QUARTILE(C208:F208,1)	False	False	
+quartile-3	cases-0068.xlsx	209	quartile-3	n	2.5	=QUARTILE(C209:F209,2)	=QUARTILE(C209:F209,2)	False	False	
+quartile-4	cases-0068.xlsx	210	quartile-4	n	3.25	=QUARTILE(C210:F210,3)	=QUARTILE(C210:F210,3)	False	False	
+quartile-5	cases-0068.xlsx	211	quartile-5	n	4	=QUARTILE(C211:F211,4)	=QUARTILE(C211:F211,4)	False	False	
+quartile-6	cases-0068.xlsx	212	quartile-6	n	1.75	=QUARTILE(C212:F212,1.7)	=QUARTILE(C212:F212,1.7)	False	False	
+quartile-7	cases-0068.xlsx	213	quartile-7	e	#NUM!	=QUARTILE(C213:F213,5)	=QUARTILE(C213:F213,5)	False	False	
+quartile-8	cases-0068.xlsx	214	quartile-8	e	#N/A	=QUARTILE(C214:E214,5)	=QUARTILE(C214:E214,5)	False	False	
+quartile-9	cases-0068.xlsx	215	quartile-9	e	#NUM!	=QUARTILE(C215:D215,1)	=QUARTILE(C215:D215,1)	False	False	
+roundup-1	cases-0068.xlsx	216	roundup-1	n	3	=ROUNDUP(C216,0)	=ROUNDUP(C216,0)	False	False	
+roundup-2	cases-0068.xlsx	217	roundup-2	n	1	=ROUNDUP(C217,0)	=ROUNDUP(C217,0)	False	False	
+roundup-3	cases-0068.xlsx	218	roundup-3	n	0	=ROUNDUP(C218,0)	=ROUNDUP(C218,0)	False	False	
+roundup-4	cases-0068.xlsx	219	roundup-4	n	4	=ROUNDUP(C219,0)	=ROUNDUP(C219,0)	False	False	
+roundup-5	cases-0068.xlsx	220	roundup-5	e	#VALUE!	=ROUNDUP(C220,0)	=ROUNDUP(C220,0)	False	False	
+roundup-6	cases-0068.xlsx	221	roundup-6	e	#N/A	=ROUNDUP(C221,0)	=ROUNDUP(C221,0)	False	False	
+roundup-7	cases-0068.xlsx	222	roundup-7	n	2.6799999999999997	=ROUNDUP(C222,D222)	=ROUNDUP(C222,D222)	False	False	
+roundup-8	cases-0068.xlsx	223	roundup-8	n	100	=ROUNDUP(C223,D223)	=ROUNDUP(C223,D223)	False	False	
+roundup-9	cases-0068.xlsx	224	roundup-9	n	-2.6799999999999997	=ROUNDUP(C224,D224)	=ROUNDUP(C224,D224)	False	False	
+roundup-10	cases-0068.xlsx	225	roundup-10	n	0.01	=ROUNDUP(C225,D225)	=ROUNDUP(C225,D225)	False	False	
+roundup-11	cases-0068.xlsx	226	roundup-11	n	0.29999999999999999	=ROUNDUP(0.1+0.2,1)	=ROUNDUP(0.1+0.2,1)	False	False	
+roundup-12	cases-0068.xlsx	227	roundup-12	n	0.10000000000000001	=ROUNDUP(1.1-1,15)	=ROUNDUP(1.1-1,15)	False	False	
+rounddown-1	cases-0068.xlsx	228	rounddown-1	n	2	=ROUNDDOWN(C228,0)	=ROUNDDOWN(C228,0)	False	False	
+rounddown-2	cases-0068.xlsx	229	rounddown-2	n	1	=ROUNDDOWN(C229,0)	=ROUNDDOWN(C229,0)	False	False	
+rounddown-3	cases-0068.xlsx	230	rounddown-3	n	0	=ROUNDDOWN(C230,0)	=ROUNDDOWN(C230,0)	False	False	
+rounddown-4	cases-0068.xlsx	231	rounddown-4	n	4	=ROUNDDOWN(C231,0)	=ROUNDDOWN(C231,0)	False	False	
+rounddown-5	cases-0068.xlsx	232	rounddown-5	e	#VALUE!	=ROUNDDOWN(C232,0)	=ROUNDDOWN(C232,0)	False	False	
+rounddown-6	cases-0068.xlsx	233	rounddown-6	e	#N/A	=ROUNDDOWN(C233,0)	=ROUNDDOWN(C233,0)	False	False	
+rounddown-7	cases-0068.xlsx	234	rounddown-7	n	2.6699999999999999	=ROUNDDOWN(C234,D234)	=ROUNDDOWN(C234,D234)	False	False	
+rounddown-8	cases-0068.xlsx	235	rounddown-8	n	1200	=ROUNDDOWN(C235,D235)	=ROUNDDOWN(C235,D235)	False	False	
+rounddown-9	cases-0068.xlsx	236	rounddown-9	n	-2.6699999999999999	=ROUNDDOWN(C236,D236)	=ROUNDDOWN(C236,D236)	False	False	
+rounddown-10	cases-0068.xlsx	237	rounddown-10	n	0.29999999999999999	=ROUNDDOWN(0.1+0.2,15)	=ROUNDDOWN(0.1+0.2,15)	False	False	
+int-1	cases-0068.xlsx	238	int-1	n	2	=INT(C238)	=INT(C238)	False	False	
+int-2	cases-0068.xlsx	239	int-2	n	1	=INT(C239)	=INT(C239)	False	False	
+int-3	cases-0068.xlsx	240	int-3	n	0	=INT(C240)	=INT(C240)	False	False	
+int-4	cases-0068.xlsx	241	int-4	n	4	=INT(C241)	=INT(C241)	False	False	
+int-5	cases-0068.xlsx	242	int-5	e	#VALUE!	=INT(C242)	=INT(C242)	False	False	
+int-6	cases-0068.xlsx	243	int-6	e	#N/A	=INT(C243)	=INT(C243)	False	False	
+int-7	cases-0068.xlsx	244	int-7	n	-1	=INT(C244)	=INT(C244)	False	False	
+int-8	cases-0068.xlsx	245	int-8	n	3	=INT(3-2^-51)	=INT(3-2^-51)	False	False	
+int-9	cases-0068.xlsx	246	int-9	n	3	=INT(C246)	=INT(C246)	False	False	
+trunc-1	cases-0068.xlsx	247	trunc-1	n	2	=TRUNC(C247)	=TRUNC(C247)	False	False	
+trunc-2	cases-0068.xlsx	248	trunc-2	n	1	=TRUNC(C248)	=TRUNC(C248)	False	False	
+trunc-3	cases-0068.xlsx	249	trunc-3	n	0	=TRUNC(C249)	=TRUNC(C249)	False	False	
+trunc-4	cases-0068.xlsx	250	trunc-4	n	4	=TRUNC(C250)	=TRUNC(C250)	False	False	
+trunc-5	cases-0068.xlsx	251	trunc-5	e	#VALUE!	=TRUNC(C251)	=TRUNC(C251)	False	False	
+trunc-6	cases-0068.xlsx	252	trunc-6	e	#N/A	=TRUNC(C252)	=TRUNC(C252)	False	False	
+trunc-7	cases-0068.xlsx	253	trunc-7	n	8	=TRUNC(C253)	=TRUNC(C253)	False	False	
+trunc-8	cases-0068.xlsx	254	trunc-8	n	-8	=TRUNC(C254)	=TRUNC(C254)	False	False	
+trunc-9	cases-0068.xlsx	255	trunc-9	n	2.6699999999999999	=TRUNC(C255,D255)	=TRUNC(C255,D255)	False	False	
+trunc-10	cases-0068.xlsx	256	trunc-10	n	8	=TRUNC(8.9,)	=TRUNC(8.9,)	False	False	
+trunc-11	cases-0068.xlsx	257	trunc-11	n	3	=TRUNC(3-2^-51)	=TRUNC(3-2^-51)	False	False	
+ceiling-1	cases-0068.xlsx	258	ceiling-1	n	4	=CEILING(C258,2)	=CEILING(C258,2)	False	False	
+ceiling-2	cases-0068.xlsx	259	ceiling-2	n	2	=CEILING(C259,2)	=CEILING(C259,2)	False	False	
+ceiling-3	cases-0068.xlsx	260	ceiling-3	n	0	=CEILING(C260,2)	=CEILING(C260,2)	False	False	
+ceiling-4	cases-0068.xlsx	261	ceiling-4	n	4	=CEILING(C261,2)	=CEILING(C261,2)	False	False	
+ceiling-5	cases-0068.xlsx	262	ceiling-5	e	#VALUE!	=CEILING(C262,2)	=CEILING(C262,2)	False	False	
+ceiling-6	cases-0068.xlsx	263	ceiling-6	e	#N/A	=CEILING(C263,2)	=CEILING(C263,2)	False	False	
+ceiling-7	cases-0068.xlsx	264	ceiling-7	n	3	=CEILING(C264,D264)	=CEILING(C264,D264)	False	False	
+ceiling-8	cases-0068.xlsx	265	ceiling-8	n	-4	=CEILING(C265,D265)	=CEILING(C265,D265)	False	False	
+ceiling-9	cases-0068.xlsx	266	ceiling-9	n	-2	=CEILING(C266,D266)	=CEILING(C266,D266)	False	False	
+ceiling-10	cases-0068.xlsx	267	ceiling-10	e	#NUM!	=CEILING(C267,D267)	=CEILING(C267,D267)	False	False	
+ceiling-11	cases-0068.xlsx	268	ceiling-11	n	0	=CEILING(C268,D268)	=CEILING(C268,D268)	False	False	
+ceiling-12	cases-0068.xlsx	269	ceiling-12	n	0	=CEILING(C269,D269)	=CEILING(C269,D269)	False	False	
+ceiling-13	cases-0068.xlsx	270	ceiling-13	n	0.30000000000000004	=CEILING(0.3,0.1)	=CEILING(0.3,0.1)	False	False	
+ceiling-14	cases-0068.xlsx	271	ceiling-14	n	1.1000000000000001	=CEILING(1.1,0.1)	=CEILING(1.1,0.1)	False	False	
+ceiling-15	cases-0068.xlsx	272	ceiling-15	n	4.4500000000000002	=CEILING(4.42,0.05)	=CEILING(4.42,0.05)	False	False	
+floor-1	cases-0068.xlsx	273	floor-1	n	2	=FLOOR(C273,2)	=FLOOR(C273,2)	False	False	
+floor-2	cases-0068.xlsx	274	floor-2	n	0	=FLOOR(C274,2)	=FLOOR(C274,2)	False	False	
+floor-3	cases-0068.xlsx	275	floor-3	n	0	=FLOOR(C275,2)	=FLOOR(C275,2)	False	False	
+floor-4	cases-0068.xlsx	276	floor-4	n	4	=FLOOR(C276,2)	=FLOOR(C276,2)	False	False	
+floor-5	cases-0068.xlsx	277	floor-5	e	#VALUE!	=FLOOR(C277,2)	=FLOOR(C277,2)	False	False	
+floor-6	cases-0068.xlsx	278	floor-6	e	#N/A	=FLOOR(C278,2)	=FLOOR(C278,2)	False	False	
+floor-7	cases-0068.xlsx	279	floor-7	n	2	=FLOOR(C279,D279)	=FLOOR(C279,D279)	False	False	
+floor-8	cases-0068.xlsx	280	floor-8	n	-2	=FLOOR(C280,D280)	=FLOOR(C280,D280)	False	False	
+floor-9	cases-0068.xlsx	281	floor-9	n	-4	=FLOOR(C281,D281)	=FLOOR(C281,D281)	False	False	
+floor-10	cases-0068.xlsx	282	floor-10	e	#NUM!	=FLOOR(C282,D282)	=FLOOR(C282,D282)	False	False	
+floor-11	cases-0068.xlsx	283	floor-11	n	0	=FLOOR(C283,D283)	=FLOOR(C283,D283)	False	False	
+floor-12	cases-0068.xlsx	284	floor-12	e	#DIV/0!	=FLOOR(C284,D284)	=FLOOR(C284,D284)	False	False	
+floor-13	cases-0068.xlsx	285	floor-13	n	0	=FLOOR(0,0)	=FLOOR(0,0)	False	False	
+floor-14	cases-0068.xlsx	286	floor-14	n	0.70000000000000007	=FLOOR(0.7,0.1)	=FLOOR(0.7,0.1)	False	False	
+sqrt-1	cases-0068.xlsx	287	sqrt-1	n	1.5811388300841898	=SQRT(C287)	=SQRT(C287)	False	False	
+sqrt-2	cases-0068.xlsx	288	sqrt-2	n	1	=SQRT(C288)	=SQRT(C288)	False	False	
+sqrt-3	cases-0068.xlsx	289	sqrt-3	n	0	=SQRT(C289)	=SQRT(C289)	False	False	
+sqrt-4	cases-0068.xlsx	290	sqrt-4	n	2	=SQRT(C290)	=SQRT(C290)	False	False	
+sqrt-5	cases-0068.xlsx	291	sqrt-5	e	#VALUE!	=SQRT(C291)	=SQRT(C291)	False	False	
+sqrt-6	cases-0068.xlsx	292	sqrt-6	e	#N/A	=SQRT(C292)	=SQRT(C292)	False	False	
+sqrt-7	cases-0068.xlsx	293	sqrt-7	n	4	=SQRT(C293)	=SQRT(C293)	False	False	
+sqrt-8	cases-0068.xlsx	294	sqrt-8	e	#NUM!	=SQRT(C294)	=SQRT(C294)	False	False	
+sqrt-9	cases-0068.xlsx	295	sqrt-9	n	0	=SQRT(0)	=SQRT(0)	False	False	
+power-1	cases-0068.xlsx	296	power-1	n	6.25	=POWER(C296,2)	=POWER(C296,2)	False	False	
+power-2	cases-0068.xlsx	297	power-2	n	1	=POWER(C297,2)	=POWER(C297,2)	False	False	
+power-3	cases-0068.xlsx	298	power-3	n	0	=POWER(C298,2)	=POWER(C298,2)	False	False	
+power-4	cases-0068.xlsx	299	power-4	n	16	=POWER(C299,2)	=POWER(C299,2)	False	False	
+power-5	cases-0068.xlsx	300	power-5	e	#VALUE!	=POWER(C300,2)	=POWER(C300,2)	False	False	
+power-6	cases-0068.xlsx	301	power-6	e	#N/A	=POWER(C301,2)	=POWER(C301,2)	False	False	
+power-7	cases-0068.xlsx	302	power-7	e	#NUM!	=POWER(C302,D302)	=POWER(C302,D302)	False	False	
+power-8	cases-0068.xlsx	303	power-8	e	#DIV/0!	=POWER(C303,D303)	=POWER(C303,D303)	False	False	
+power-9	cases-0068.xlsx	304	power-9	e	#NUM!	=POWER(C304,D304)	=POWER(C304,D304)	False	False	
+power-10	cases-0068.xlsx	305	power-10	n	-1.9999999999999998	=POWER(-8,1/3)	=POWER(-8,1/3)	False	False	
+power-11	cases-0068.xlsx	306	power-11	e	#NUM!	=POWER(10,400)	=POWER(10,400)	False	False	
+exp-1	cases-0068.xlsx	307	exp-1	n	12.182493960703473	=EXP(C307)	=EXP(C307)	False	False	
+exp-2	cases-0068.xlsx	308	exp-2	n	2.7182818284590451	=EXP(C308)	=EXP(C308)	False	False	
+exp-3	cases-0068.xlsx	309	exp-3	n	1	=EXP(C309)	=EXP(C309)	False	False	
+exp-4	cases-0068.xlsx	310	exp-4	n	54.598150033144236	=EXP(C310)	=EXP(C310)	False	False	
+exp-5	cases-0068.xlsx	311	exp-5	e	#VALUE!	=EXP(C311)	=EXP(C311)	False	False	
+exp-6	cases-0068.xlsx	312	exp-6	e	#N/A	=EXP(C312)	=EXP(C312)	False	False	
+exp-7	cases-0068.xlsx	313	exp-7	n	1	=EXP(0)	=EXP(0)	False	False	
+exp-8	cases-0068.xlsx	314	exp-8	e	#NUM!	=EXP(710)	=EXP(710)	False	False	
+exp-9	cases-0068.xlsx	315	exp-9	n	2.7182818284590451	=EXP(C315)	=EXP(C315)	False	False	
+ln-1	cases-0068.xlsx	316	ln-1	n	0.91629073187415511	=LN(C316)	=LN(C316)	False	False	
+ln-2	cases-0068.xlsx	317	ln-2	n	0	=LN(C317)	=LN(C317)	False	False	
+ln-3	cases-0068.xlsx	318	ln-3	e	#NUM!	=LN(C318)	=LN(C318)	False	False	
+ln-4	cases-0068.xlsx	319	ln-4	n	1.3862943611198906	=LN(C319)	=LN(C319)	False	False	
+ln-5	cases-0068.xlsx	320	ln-5	e	#VALUE!	=LN(C320)	=LN(C320)	False	False	
+ln-6	cases-0068.xlsx	321	ln-6	e	#N/A	=LN(C321)	=LN(C321)	False	False	
+ln-7	cases-0068.xlsx	322	ln-7	e	#NUM!	=LN(C322)	=LN(C322)	False	False	
+ln-8	cases-0068.xlsx	323	ln-8	e	#NUM!	=LN(C323)	=LN(C323)	False	False	
+ln-9	cases-0068.xlsx	324	ln-9	n	0	=LN(1)	=LN(1)	False	False	
+log-1	cases-0068.xlsx	325	log-1	n	0.3979400086720376	=LOG(C325)	=LOG(C325)	False	False	
+log-2	cases-0068.xlsx	326	log-2	n	0	=LOG(C326)	=LOG(C326)	False	False	
+log-3	cases-0068.xlsx	327	log-3	e	#NUM!	=LOG(C327)	=LOG(C327)	False	False	
+log-4	cases-0068.xlsx	328	log-4	n	0.6020599913279624	=LOG(C328)	=LOG(C328)	False	False	
+log-5	cases-0068.xlsx	329	log-5	e	#VALUE!	=LOG(C329)	=LOG(C329)	False	False	
+log-6	cases-0068.xlsx	330	log-6	e	#N/A	=LOG(C330)	=LOG(C330)	False	False	
+log-7	cases-0068.xlsx	331	log-7	n	3	=LOG(1000)	=LOG(1000)	False	False	
+log-8	cases-0068.xlsx	332	log-8	n	3	=LOG(8,2)	=LOG(8,2)	False	False	
+log-9	cases-0068.xlsx	333	log-9	n	3.0000000000000004	=LOG(125,5)	=LOG(125,5)	False	False	
+log-10	cases-0068.xlsx	334	log-10	n	2.9999999999999996	=LOG(1000,10)	=LOG(1000,10)	False	False	
+log-11	cases-0068.xlsx	335	log-11	e	#DIV/0!	=LOG(C335,D335)	=LOG(C335,D335)	False	False	
+log-12	cases-0068.xlsx	336	log-12	e	#NUM!	=LOG(C336,D336)	=LOG(C336,D336)	False	False	
+log-13	cases-0068.xlsx	337	log-13	e	#NUM!	=LOG(8,)	=LOG(8,)	False	False	
+log10-1	cases-0068.xlsx	338	log10-1	n	0.3979400086720376	=LOG10(C338)	=LOG10(C338)	False	False	
+log10-2	cases-0068.xlsx	339	log10-2	n	0	=LOG10(C339)	=LOG10(C339)	False	False	
+log10-3	cases-0068.xlsx	340	log10-3	e	#NUM!	=LOG10(C340)	=LOG10(C340)	False	False	
+log10-4	cases-0068.xlsx	341	log10-4	n	0.6020599913279624	=LOG10(C341)	=LOG10(C341)	False	False	
+log10-5	cases-0068.xlsx	342	log10-5	e	#VALUE!	=LOG10(C342)	=LOG10(C342)	False	False	
+log10-6	cases-0068.xlsx	343	log10-6	e	#N/A	=LOG10(C343)	=LOG10(C343)	False	False	
+log10-7	cases-0068.xlsx	344	log10-7	n	3	=LOG10(C344)	=LOG10(C344)	False	False	
+log10-8	cases-0068.xlsx	345	log10-8	e	#NUM!	=LOG10(C345)	=LOG10(C345)	False	False	
+log10-9	cases-0068.xlsx	346	log10-9	n	-3	=LOG10(0.001)	=LOG10(0.001)	False	False	
+sign-1	cases-0068.xlsx	347	sign-1	n	1	=SIGN(C347)	=SIGN(C347)	False	False	
+sign-2	cases-0068.xlsx	348	sign-2	n	1	=SIGN(C348)	=SIGN(C348)	False	False	
+sign-3	cases-0068.xlsx	349	sign-3	n	0	=SIGN(C349)	=SIGN(C349)	False	False	
+sign-4	cases-0068.xlsx	350	sign-4	n	1	=SIGN(C350)	=SIGN(C350)	False	False	
+sign-5	cases-0068.xlsx	351	sign-5	e	#VALUE!	=SIGN(C351)	=SIGN(C351)	False	False	
+sign-6	cases-0068.xlsx	352	sign-6	e	#N/A	=SIGN(C352)	=SIGN(C352)	False	False	
+sign-7	cases-0068.xlsx	353	sign-7	n	-1	=SIGN(C353)	=SIGN(C353)	False	False	
+sign-8	cases-0068.xlsx	354	sign-8	n	0	=SIGN(0)	=SIGN(0)	False	False	
+sign-9	cases-0068.xlsx	355	sign-9	n	-1	=SIGN(C355)	=SIGN(C355)	False	False	
+mround-1	cases-0068.xlsx	356	mround-1	n	2	=MROUND(C356,2)	=MROUND(C356,2)	False	False	
+mround-2	cases-0068.xlsx	357	mround-2	e	#VALUE!	=MROUND(C357,2)	=MROUND(C357,2)	False	False	
+mround-3	cases-0068.xlsx	358	mround-3	n	0	=MROUND(C358,2)	=MROUND(C358,2)	False	False	
+mround-4	cases-0068.xlsx	359	mround-4	n	4	=MROUND(C359,2)	=MROUND(C359,2)	False	False	
+mround-5	cases-0068.xlsx	360	mround-5	e	#VALUE!	=MROUND(C360,2)	=MROUND(C360,2)	False	False	
+mround-6	cases-0068.xlsx	361	mround-6	e	#N/A	=MROUND(C361,2)	=MROUND(C361,2)	False	False	
+mround-7	cases-0068.xlsx	362	mround-7	n	3	=MROUND(C362,D362)	=MROUND(C362,D362)	False	False	
+mround-8	cases-0068.xlsx	363	mround-8	n	-3	=MROUND(C363,D363)	=MROUND(C363,D363)	False	False	
+mround-9	cases-0068.xlsx	364	mround-9	e	#NUM!	=MROUND(C364,D364)	=MROUND(C364,D364)	False	False	
+mround-10	cases-0068.xlsx	365	mround-10	e	#NUM!	=MROUND(C365,D365)	=MROUND(C365,D365)	False	False	
+mround-11	cases-0068.xlsx	366	mround-11	n	0	=MROUND(C366,D366)	=MROUND(C366,D366)	False	False	
+mround-12	cases-0068.xlsx	367	mround-12	n	0	=MROUND(C367,D367)	=MROUND(C367,D367)	False	False	
+mround-13	cases-0068.xlsx	368	mround-13	n	9	=MROUND(C368,D368)	=MROUND(C368,D368)	False	False	
+mround-14	cases-0068.xlsx	369	mround-14	n	12	=MROUND(C369,D369)	=MROUND(C369,D369)	False	False	
+mround-15	cases-0068.xlsx	370	mround-15	n	6	=MROUND(6.05,0.1)	=MROUND(6.05,0.1)	False	False	
+mround-16	cases-0068.xlsx	371	mround-16	n	7.1000000000000005	=MROUND(7.05,0.1)	=MROUND(7.05,0.1)	False	False	
+pi-1	cases-0068.xlsx	372	pi-1	n	3.1415926535897931	=PI()	=PI()	False	False	
+pi-2	cases-0068.xlsx	373	pi-2	n	6.2831853071795862	=PI()*2	=PI()*2	False	False	
+pi-3	cases-0068.xlsx	374	pi-3	n	3.1415926536000001	=ROUND(PI(),10)	=ROUND(PI(),10)	False	False	
+pi-4	cases-0068.xlsx	375	pi-4	e	#DIV/0!	=PI()/0	=PI()/0	False	False	
+pi-5	cases-0068.xlsx	376	pi-5	n	3	=INT(PI())	=INT(PI())	False	False	
+sumsq-1	cases-0068.xlsx	377	sumsq-1	n	25	=SUMSQ(3,4)	=SUMSQ(3,4)	False	False	
+sumsq-2	cases-0068.xlsx	378	sumsq-2	n	6.25	=SUMSQ(C378:G378)	=SUMSQ(C378:G378)	False	False	
+sumsq-3	cases-0068.xlsx	379	sumsq-3	e	#N/A	=SUMSQ(C379:E379)	=SUMSQ(C379:E379)	False	False	
+sumsq-4	cases-0068.xlsx	380	sumsq-4	n	5	=SUMSQ(TRUE,"2")	=SUMSQ(TRUE,"2")	False	False	
+sumsq-5	cases-0068.xlsx	381	sumsq-5	e	#VALUE!	=SUMSQ("x")	=SUMSQ("x")	False	False	
+sumsq-6	cases-0068.xlsx	382	sumsq-6	n	4	=SUMSQ(2,)	=SUMSQ(2,)	False	False	
+sumsq-7	cases-0068.xlsx	383	sumsq-7	e	#NUM!	=SUMSQ(1E+200,1E+200)	=SUMSQ(1E+200,1E+200)	False	False	
+subtotal-1	cases-0068.xlsx	384	subtotal-1	n	2	=SUBTOTAL(2,C384:F384)	=SUBTOTAL(2,C384:F384)	False	False	
+subtotal-2	cases-0068.xlsx	385	subtotal-2	n	4	=SUBTOTAL(3,C385:F385)	=SUBTOTAL(3,C385:F385)	False	False	
+subtotal-3	cases-0068.xlsx	386	subtotal-3	n	2	=SUBTOTAL(102,C386:F386)	=SUBTOTAL(102,C386:F386)	False	False	
+subtotal-4	cases-0068.xlsx	387	subtotal-4	n	4	=SUBTOTAL(103,C387:F387)	=SUBTOTAL(103,C387:F387)	False	False	
+ctl-1	cases-0069.xlsx	1		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ctl-2	cases-0069.xlsx	2		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-1	cases-0069.xlsx	3		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-2	cases-0069.xlsx	4		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-3	cases-0069.xlsx	5		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-4	cases-0069.xlsx	6		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-5	cases-0069.xlsx	7		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-6	cases-0069.xlsx	8		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+concatenate-7	cases-0069.xlsx	9		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-1	cases-0069.xlsx	10		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-2	cases-0069.xlsx	11		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-3	cases-0069.xlsx	12		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-4	cases-0069.xlsx	13		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-5	cases-0069.xlsx	14		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-6	cases-0069.xlsx	15		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-7	cases-0069.xlsx	16		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+right-8	cases-0069.xlsx	17		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-1	cases-0069.xlsx	18		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-2	cases-0069.xlsx	19		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-3	cases-0069.xlsx	20		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-4	cases-0069.xlsx	21		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-5	cases-0069.xlsx	22		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-6	cases-0069.xlsx	23		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-7	cases-0069.xlsx	24		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-8	cases-0069.xlsx	25		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mid-9	cases-0069.xlsx	26		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-1	cases-0069.xlsx	27		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-2	cases-0069.xlsx	28		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-3	cases-0069.xlsx	29		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-4	cases-0069.xlsx	30		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-5	cases-0069.xlsx	31		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-6	cases-0069.xlsx	32		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-7	cases-0069.xlsx	33		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-8	cases-0069.xlsx	34		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-9	cases-0069.xlsx	35		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+find-10	cases-0069.xlsx	36		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-1	cases-0069.xlsx	37		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-2	cases-0069.xlsx	38		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-3	cases-0069.xlsx	39		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-4	cases-0069.xlsx	40		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-5	cases-0069.xlsx	41		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-6	cases-0069.xlsx	42		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-7	cases-0069.xlsx	43		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-8	cases-0069.xlsx	44		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-9	cases-0069.xlsx	45		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-10	cases-0069.xlsx	46		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-11	cases-0069.xlsx	47		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+search-12	cases-0069.xlsx	48		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-1	cases-0069.xlsx	49		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-2	cases-0069.xlsx	50		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-3	cases-0069.xlsx	51		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-4	cases-0069.xlsx	52		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-5	cases-0069.xlsx	53		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-6	cases-0069.xlsx	54		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-7	cases-0069.xlsx	55		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-8	cases-0069.xlsx	56		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-9	cases-0069.xlsx	57		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+substitute-10	cases-0069.xlsx	58		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-1	cases-0069.xlsx	59		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-2	cases-0069.xlsx	60		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-3	cases-0069.xlsx	61		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-4	cases-0069.xlsx	62		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-5	cases-0069.xlsx	63		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-6	cases-0069.xlsx	64		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-7	cases-0069.xlsx	65		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-8	cases-0069.xlsx	66		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-9	cases-0069.xlsx	67		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+replace-10	cases-0069.xlsx	68		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-1	cases-0069.xlsx	69		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-2	cases-0069.xlsx	70		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-3	cases-0069.xlsx	71		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-4	cases-0069.xlsx	72		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-5	cases-0069.xlsx	73		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-6	cases-0069.xlsx	74		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-7	cases-0069.xlsx	75		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rept-8	cases-0069.xlsx	76		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-1	cases-0069.xlsx	77		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-2	cases-0069.xlsx	78		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-3	cases-0069.xlsx	79		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-4	cases-0069.xlsx	80		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-5	cases-0069.xlsx	81		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-6	cases-0069.xlsx	82		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+exact-7	cases-0069.xlsx	83		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-1	cases-0069.xlsx	84		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-2	cases-0069.xlsx	85		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-3	cases-0069.xlsx	86		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-4	cases-0069.xlsx	87		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-5	cases-0069.xlsx	88		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-6	cases-0069.xlsx	89		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+proper-7	cases-0069.xlsx	90		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-1	cases-0069.xlsx	91		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-2	cases-0069.xlsx	92		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-3	cases-0069.xlsx	93		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-4	cases-0069.xlsx	94		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-5	cases-0069.xlsx	95		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-6	cases-0069.xlsx	96		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+char-7	cases-0069.xlsx	97		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-1	cases-0069.xlsx	98		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-2	cases-0069.xlsx	99		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-3	cases-0069.xlsx	100		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-4	cases-0069.xlsx	101		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-5	cases-0069.xlsx	102		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-6	cases-0069.xlsx	103		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+code-7	cases-0069.xlsx	104		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-1	cases-0069.xlsx	105		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-2	cases-0069.xlsx	106		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-3	cases-0069.xlsx	107		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-4	cases-0069.xlsx	108		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-5	cases-0069.xlsx	109		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+clean-6	cases-0069.xlsx	110		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-1	cases-0069.xlsx	111		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-2	cases-0069.xlsx	112		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-3	cases-0069.xlsx	113		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-4	cases-0069.xlsx	114		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-5	cases-0069.xlsx	115		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-6	cases-0069.xlsx	116		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+t-7	cases-0069.xlsx	117		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-1	cases-0069.xlsx	118		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-2	cases-0069.xlsx	119		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-3	cases-0069.xlsx	120		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-4	cases-0069.xlsx	121		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-5	cases-0069.xlsx	122		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+now-6	cases-0069.xlsx	123		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-1	cases-0069.xlsx	124		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-2	cases-0069.xlsx	125		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-3	cases-0069.xlsx	126		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-4	cases-0069.xlsx	127		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-5	cases-0069.xlsx	128		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-6	cases-0069.xlsx	129		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-7	cases-0069.xlsx	130		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hour-8	cases-0069.xlsx	131		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-1	cases-0069.xlsx	132		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-2	cases-0069.xlsx	133		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-3	cases-0069.xlsx	134		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-4	cases-0069.xlsx	135		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-5	cases-0069.xlsx	136		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-6	cases-0069.xlsx	137		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+minute-7	cases-0069.xlsx	138		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-1	cases-0069.xlsx	139		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-2	cases-0069.xlsx	140		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-3	cases-0069.xlsx	141		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-4	cases-0069.xlsx	142		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-5	cases-0069.xlsx	143		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-6	cases-0069.xlsx	144		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-7	cases-0069.xlsx	145		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+second-8	cases-0069.xlsx	146		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-1	cases-0069.xlsx	147		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-2	cases-0069.xlsx	148		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-3	cases-0069.xlsx	149		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-4	cases-0069.xlsx	150		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-5	cases-0069.xlsx	151		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-6	cases-0069.xlsx	152		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-7	cases-0069.xlsx	153		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+time-8	cases-0069.xlsx	154		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-1	cases-0069.xlsx	155		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-2	cases-0069.xlsx	156		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-3	cases-0069.xlsx	157		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-4	cases-0069.xlsx	158		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-5	cases-0069.xlsx	159		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-6	cases-0069.xlsx	160		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-7	cases-0069.xlsx	161		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-8	cases-0069.xlsx	162		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-9	cases-0069.xlsx	163		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+timevalue-10	cases-0069.xlsx	164		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-1	cases-0069.xlsx	165		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-2	cases-0069.xlsx	166		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-3	cases-0069.xlsx	167		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-4	cases-0069.xlsx	168		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-5	cases-0069.xlsx	169		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-6	cases-0069.xlsx	170		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-7	cases-0069.xlsx	171		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-8	cases-0069.xlsx	172		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+days360-9	cases-0069.xlsx	173		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-1	cases-0069.xlsx	174		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-2	cases-0069.xlsx	175		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-3	cases-0069.xlsx	176		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-4	cases-0069.xlsx	177		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-5	cases-0069.xlsx	178		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-6	cases-0069.xlsx	179		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-7	cases-0069.xlsx	180		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-8	cases-0069.xlsx	181		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-9	cases-0069.xlsx	182		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+workday-10	cases-0069.xlsx	183		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-1	cases-0069.xlsx	184		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-2	cases-0069.xlsx	185		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-3	cases-0069.xlsx	186		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-4	cases-0069.xlsx	187		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-5	cases-0069.xlsx	188		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-6	cases-0069.xlsx	189		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-7	cases-0069.xlsx	190		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-8	cases-0069.xlsx	191		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-9	cases-0069.xlsx	192		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-10	cases-0069.xlsx	193		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-11	cases-0069.xlsx	194		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+weeknum-12	cases-0069.xlsx	195		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-1	cases-0069.xlsx	196		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-2	cases-0069.xlsx	197		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-3	cases-0069.xlsx	198		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-4	cases-0069.xlsx	199		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-5	cases-0069.xlsx	200		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-6	cases-0069.xlsx	201		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-7	cases-0069.xlsx	202		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-8	cases-0069.xlsx	203		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-9	cases-0069.xlsx	204		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-10	cases-0069.xlsx	205		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-11	cases-0069.xlsx	206		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+yearfrac-12	cases-0069.xlsx	207		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-1	cases-0069.xlsx	208		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-2	cases-0069.xlsx	209		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-3	cases-0069.xlsx	210		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-4	cases-0069.xlsx	211		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-5	cases-0069.xlsx	212		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-6	cases-0069.xlsx	213		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-7	cases-0069.xlsx	214		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-8	cases-0069.xlsx	215		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-9	cases-0069.xlsx	216		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-10	cases-0069.xlsx	217		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-11	cases-0069.xlsx	218		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+datedif-12	cases-0069.xlsx	219		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-1	cases-0069.xlsx	220		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-2	cases-0069.xlsx	221		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-3	cases-0069.xlsx	222		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-4	cases-0069.xlsx	223		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-5	cases-0069.xlsx	224		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-6	cases-0069.xlsx	225		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-7	cases-0069.xlsx	226		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-8	cases-0069.xlsx	227		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hlookup-9	cases-0069.xlsx	228		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-1	cases-0069.xlsx	229		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-2	cases-0069.xlsx	230		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-3	cases-0069.xlsx	231		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-4	cases-0069.xlsx	232		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-5	cases-0069.xlsx	233		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-6	cases-0069.xlsx	234		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-7	cases-0069.xlsx	235		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-8	cases-0069.xlsx	236		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-9	cases-0069.xlsx	237		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-10	cases-0069.xlsx	238		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-11	cases-0069.xlsx	239		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+lookup-12	cases-0069.xlsx	240		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-1	cases-0069.xlsx	241		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-2	cases-0069.xlsx	242		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-3	cases-0069.xlsx	243		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-4	cases-0069.xlsx	244		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-5	cases-0069.xlsx	245		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+columns-6	cases-0069.xlsx	246		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-1	cases-0069.xlsx	247		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-2	cases-0069.xlsx	248		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-3	cases-0069.xlsx	249		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-4	cases-0069.xlsx	250		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-5	cases-0069.xlsx	251		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-6	cases-0069.xlsx	252		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-7	cases-0069.xlsx	253		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-8	cases-0069.xlsx	254		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-9	cases-0069.xlsx	255		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-10	cases-0069.xlsx	256		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-11	cases-0069.xlsx	257		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-12	cases-0069.xlsx	258		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-13	cases-0069.xlsx	259		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+address-14	cases-0069.xlsx	260		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-1	cases-0069.xlsx	261		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-2	cases-0069.xlsx	262		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-3	cases-0069.xlsx	263		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-4	cases-0069.xlsx	264		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-5	cases-0069.xlsx	265		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+hyperlink-6	cases-0069.xlsx	266		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-1	cases-0069.xlsx	267		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-2	cases-0069.xlsx	268		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-3	cases-0069.xlsx	269		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-4	cases-0069.xlsx	270		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-5	cases-0069.xlsx	271		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-6	cases-0069.xlsx	272		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-7	cases-0069.xlsx	273		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-8	cases-0069.xlsx	274		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-9	cases-0069.xlsx	275		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-10	cases-0069.xlsx	276		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-11	cases-0069.xlsx	277		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-12	cases-0069.xlsx	278		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-13	cases-0069.xlsx	279		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+indirect-14	cases-0069.xlsx	280		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+mode-7	cases-0069.xlsx	281		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ctl-1	cases-0070.xlsx	1		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ctl-2	cases-0070.xlsx	2		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-1	cases-0070.xlsx	3		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-2	cases-0070.xlsx	4		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-3	cases-0070.xlsx	5		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-4	cases-0070.xlsx	6		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-5	cases-0070.xlsx	7		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-6	cases-0070.xlsx	8		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-7	cases-0070.xlsx	9		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+pv-8	cases-0070.xlsx	10		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-1	cases-0070.xlsx	11		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-2	cases-0070.xlsx	12		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-3	cases-0070.xlsx	13		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-4	cases-0070.xlsx	14		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-5	cases-0070.xlsx	15		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-6	cases-0070.xlsx	16		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-7	cases-0070.xlsx	17		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+fv-8	cases-0070.xlsx	18		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-1	cases-0070.xlsx	19		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-2	cases-0070.xlsx	20		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-3	cases-0070.xlsx	21		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-4	cases-0070.xlsx	22		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-5	cases-0070.xlsx	23		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-6	cases-0070.xlsx	24		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-7	cases-0070.xlsx	25		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-8	cases-0070.xlsx	26		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-9	cases-0070.xlsx	27		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-10	cases-0070.xlsx	28		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+npv-11	cases-0070.xlsx	29		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-1	cases-0070.xlsx	30		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-2	cases-0070.xlsx	31		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-3	cases-0070.xlsx	32		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-4	cases-0070.xlsx	33		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-5	cases-0070.xlsx	34		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-6	cases-0070.xlsx	35		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-7	cases-0070.xlsx	36		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-8	cases-0070.xlsx	37		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-9	cases-0070.xlsx	38		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-10	cases-0070.xlsx	39		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-11	cases-0070.xlsx	40		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-12	cases-0070.xlsx	41		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-13	cases-0070.xlsx	42		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-14	cases-0070.xlsx	43		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-15	cases-0070.xlsx	44		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-16	cases-0070.xlsx	45		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-17	cases-0070.xlsx	46		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+irr-18	cases-0070.xlsx	47		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-1	cases-0070.xlsx	48		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-2	cases-0070.xlsx	49		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-3	cases-0070.xlsx	50		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-4	cases-0070.xlsx	51		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-5	cases-0070.xlsx	52		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-6	cases-0070.xlsx	53		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-7	cases-0070.xlsx	54		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-8	cases-0070.xlsx	55		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-9	cases-0070.xlsx	56		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-10	cases-0070.xlsx	57		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-11	cases-0070.xlsx	58		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-12	cases-0070.xlsx	59		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-13	cases-0070.xlsx	60		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-14	cases-0070.xlsx	61		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-15	cases-0070.xlsx	62		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-16	cases-0070.xlsx	63		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+rate-17	cases-0070.xlsx	64		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-1	cases-0070.xlsx	65		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-2	cases-0070.xlsx	66		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-3	cases-0070.xlsx	67		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-4	cases-0070.xlsx	68		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-5	cases-0070.xlsx	69		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-6	cases-0070.xlsx	70		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-7	cases-0070.xlsx	71		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-8	cases-0070.xlsx	72		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+nper-9	cases-0070.xlsx	73		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-1	cases-0070.xlsx	74		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-2	cases-0070.xlsx	75		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-3	cases-0070.xlsx	76		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-4	cases-0070.xlsx	77		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-5	cases-0070.xlsx	78		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-6	cases-0070.xlsx	79		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-7	cases-0070.xlsx	80		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ipmt-8	cases-0070.xlsx	81		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-1	cases-0070.xlsx	82		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-2	cases-0070.xlsx	83		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-3	cases-0070.xlsx	84		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-4	cases-0070.xlsx	85		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-5	cases-0070.xlsx	86		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-6	cases-0070.xlsx	87		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-7	cases-0070.xlsx	88		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+ppmt-8	cases-0070.xlsx	89		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-1	cases-0070.xlsx	90		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-2	cases-0070.xlsx	91		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-3	cases-0070.xlsx	92		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-4	cases-0070.xlsx	93		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-5	cases-0070.xlsx	94		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-6	cases-0070.xlsx	95		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-7	cases-0070.xlsx	96		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-8	cases-0070.xlsx	97		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-9	cases-0070.xlsx	98		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-10	cases-0070.xlsx	99		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-11	cases-0070.xlsx	100		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dsum-12	cases-0070.xlsx	101		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-1	cases-0070.xlsx	102		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-2	cases-0070.xlsx	103		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-3	cases-0070.xlsx	104		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-4	cases-0070.xlsx	105		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-5	cases-0070.xlsx	106		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-6	cases-0070.xlsx	107		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-7	cases-0070.xlsx	108		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+daverage-8	cases-0070.xlsx	109		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-1	cases-0070.xlsx	110		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-2	cases-0070.xlsx	111		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-3	cases-0070.xlsx	112		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-4	cases-0070.xlsx	113		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-5	cases-0070.xlsx	114		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-6	cases-0070.xlsx	115		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-7	cases-0070.xlsx	116		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-8	cases-0070.xlsx	117		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-9	cases-0070.xlsx	118		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-10	cases-0070.xlsx	119		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-11	cases-0070.xlsx	120		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-12	cases-0070.xlsx	121		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-13	cases-0070.xlsx	122		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dcount-14	cases-0070.xlsx	123		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-1	cases-0070.xlsx	124		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-2	cases-0070.xlsx	125		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-3	cases-0070.xlsx	126		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-4	cases-0070.xlsx	127		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-5	cases-0070.xlsx	128		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-6	cases-0070.xlsx	129		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmax-7	cases-0070.xlsx	130		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-1	cases-0070.xlsx	131		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-2	cases-0070.xlsx	132		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-3	cases-0070.xlsx	133		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-4	cases-0070.xlsx	134		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-5	cases-0070.xlsx	135		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-6	cases-0070.xlsx	136		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
+dmin-7	cases-0070.xlsx	137		open-error						Unable to get the Open property of the Workbooks class; repair: Unable to get the Open property of the Workbooks class
