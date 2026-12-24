@@ -1378,3 +1378,32 @@ and finds one wrong statement; nothing was committed.
    read, and rulings R to T. It reads the changed lines
    against the primaries and answers whether any is wrong; it
    is written as `-check-3.md`. R 4 applies to it.
+
+## Planning ruling U: the record's third check (2026-12-24)
+
+The doc commit 94bedcd holds ruling T with planning's hash (65
+ahead of origin 6f23cdd, tree clean). The third check (44
+lines, sha256 7b72ab8b...) finds one wrong statement in a
+changed line; nothing was committed.
+
+1. The record said Excel contradicted no change made after
+   round 2 in the cases it was asked. The probe `address-15`
+   did: change K 9 had made `ADDRESS` write a text with a
+   first full stop bare, and Excel quotes it. The same
+   sentence of ruling O is corrected with it: in the 22 cases
+   of K 1 to K 14 Excel contradicted none; a probe
+   contradicted one change's reach, and O 6 corrected it.
+   Ruling O's end stands: round 3's results read again prove
+   the correction, so no further Excel round is asked.
+2. The record now says so, and names round 2's 39 cases of
+   `0068.txt` as round 1's eight and 31 new ones.
+3. The record's file is 313 lines, sha256
+   cd78b50093430225245ca3079b8bdcc78efbd6e2466946fd3e4d97fc93ab6c6f.
+   T 3's figures give way to these.
+4. The third check's answer is committed verbatim as
+   `-check-3.md`, with a line above it naming the hash it
+   read (20190f0c...). A fourth fresh check is given the
+   corrected record, the diff from the file the third check
+   read, and rulings R to U; it reads the changed lines
+   against the primaries and is written as `-check-4.md`.
+   R 4 applies to it.
