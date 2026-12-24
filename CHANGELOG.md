@@ -1,9 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-26)
+
+### Changed
+
+- `emend` and `emend-calc` read 0.4.0.
+- `recalc::recalculate`'s date is now the caller's date and time:
+  `NOW` takes it whole, to the millisecond, and `TODAY` its date
+  alone. Its signature is unchanged
+  (`specs/0069-calc-functions-fourth-set.md`, ruling D 1).
+- A formula that calls `NOW` or `INDIRECT` is fed by every edit, as
+  one that calls `OFFSET` or `TODAY` is; neither keeps a formula any
+  longer (`specs/0069-calc-functions-fourth-set.md`, ruling D 1 and
+  "Lookup (P3)").
 
 ### Added
 
+- `emend-calc` evaluates 89 more functions, 141 in all: logic and
+  information, counting and statistics, math
+  (`specs/0068-calc-functions-third-set.md`); text, date and time,
+  lookup (`specs/0069-calc-functions-fourth-set.md`); financial and
+  database (`specs/0070-calc-functions-fifth-set.md`). Desktop Excel
+  checked them before the release: 72 agree in every case, and 17 have a
+  case that differs or is refused, each a stated limit
+  (`specs/0071-excel-check-and-release-0-4-0.md`,
+  `records/excel-check-m12-2026-12-24.md`). `docs/calculation.md` lists
+  each with what proves it.
+- Five refusal classes: `code_page_not_read` and
+  `reference_style_not_read` (`specs/0069`), `iteration_not_settled`
+  and `computed_criterion` (`specs/0070`), `split_character`
+  (`specs/0071`, ruling K 5).
 - Measured comparisons with `ironcalc` 0.9.1 and `office_oxide`
   0.1.17 over the test corpus, in the README and in
   `docs/measurements.md`
@@ -13,6 +39,43 @@
   `tools/office-oxide-roundtrip`, are outside the workspace and are
   not part of the published crates. No library code changed
   (`specs/0067-ironcalc-comparison.md`).
+
+### Changed to follow Excel before the release
+
+The Excel check of 0.4.0 changed these functions, all new in 0.4.0
+(`specs/0071-excel-check-and-release-0-4-0.md`, rulings G, K and O):
+
+- `N` of an area gives `N` of its first cell.
+- `INT` gives the next whole number when the number, at 15 digits, is
+  that whole number.
+- `PRODUCT` passes over a missing argument.
+- `FLOOR(0,0)` is 0.
+- `MODE` gives `#VALUE!` for a missing argument.
+- `SMALL` drops the fraction of `k`, and gives `#NUM!` where `k` is
+  under 1 or over the count.
+- `MROUND` gives `#VALUE!` for a logical, in a cell or written. It
+  rounds the quotient of the two doubles half away from 0, and takes a
+  shortfall from a half of up to 2^-48 as a half.
+- `REPT` gives `#VALUE!` for a count of 2147483648 or more, whatever the
+  text.
+- `FIND` and `SEARCH` count their start and their result in UTF-16
+  units. `SEARCH` counts a question mark as one unit, and gives
+  `#VALUE!` for an empty text to find where the start is one past the
+  text's end.
+- `MID` and `REPLACE` count in UTF-16 units, and refuse a piece that
+  begins or ends inside a two-unit character.
+- `WEEKNUM` takes a missing type as 1. `WEEKNUM` and `YEARFRAC` give
+  `#VALUE!` for a logical.
+- `TIMEVALUE` refuses a text whose minute or second is 60 or over,
+  where it gave `#VALUE!`.
+- `ADDRESS` quotes a sheet name for a full stop only when the name
+  begins with it.
+- `PV` and `FV` compute their formula at a rate of -1 and under. `PV` at
+  -1 with a count of periods above 0 is `#DIV/0!`.
+- `IRR` gives `#VALUE!` for an error among its values and for a guess of
+  -1 or less, and `RATE` for a guess of -1 or less.
+- A database function reads `TRUE` as its first column, written or in a
+  cell, and its records end at the sheet's last row in use.
 
 ## 0.3.0 (2026-12-17)
 
