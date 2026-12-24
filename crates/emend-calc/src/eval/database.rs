@@ -15,9 +15,10 @@
 //! counted 237 records for whole columns and for 1000 rows alike, on a
 //! sheet whose last row in use is 241 (`specs/0071` ruling K 13, dcount-9
 //! and dcount-10). A row is in use when the sheet holds a cell in it, one
-//! with a style alone included (ruling L 9); what Excel counts for a row
-//! with no cell is unread. When the caller does not give the rows in use,
-//! the records run to the area's end, a stated limit.
+//! with a style alone included (ruling L 9), which Excel has not been
+//! asked; what Excel counts for a row with no cell is unread. When the
+//! caller does not give the rows in use, the records run to the area's
+//! end, a stated limit.
 //!
 //! The field is a name or a position `[D]`:
 //!
@@ -26,11 +27,11 @@
 //! - a text is a name, matched with a header case ignored, with no
 //!   wildcard `[S]`; a text that reads as a number is still a name `[C]`;
 //!   the empty text and a name found in no header are `#VALUE!` `[S]`;
-//! - a logical written is its number, so `TRUE` is the first column, as
-//!   Excel gave (`specs/0071` ruling K 12, dsum-9), and `FALSE` is
-//!   `#VALUE!` `[C]`; one a function gives is read alike, which is
-//!   unread, and one in a cell is `#VALUE!` `[C]` (ruling L 6); an error
-//!   is the result;
+//! - a logical is its number, so `TRUE` is the first column, as Excel gave
+//!   for one written and one in a cell (`specs/0071` rulings K 12 and O 7,
+//!   dsum-9 and dsum-14), and `FALSE` is `#VALUE!`, as Excel gave for one
+//!   written (dsum-13); one a function gives is read alike, which is
+//!   unread; an error is the result;
 //! - written empty, left out, or a reference to an empty cell: `DCOUNT`
 //!   counts the records that pass `[D]`, and the other four are `#VALUE!`
 //!   `[C]`.
@@ -112,8 +113,6 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     // The field's column, or none for DCOUNT's records.
     let column = match field {
         Item::Missing => None,
-        // A written logical is its number (specs/0071 ruling K 12).
-        Item::Value(Value::Boolean(true)) => Some(1),
         item => match scalar(item, cells)? {
             Value::Empty => None,
             Value::Number(n) => {
@@ -127,7 +126,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                 Some(c) => Some(c),
                 None => return Ok(Value::Error(ErrorValue::Value)),
             },
-            Value::Boolean(_) => return Ok(Value::Error(ErrorValue::Value)),
+            // A logical is its number (specs/0071 rulings K 12 and O 7).
+            Value::Boolean(true) => Some(1),
+            Value::Boolean(false) => return Ok(Value::Error(ErrorValue::Value)),
             Value::Error(e) => return Ok(Value::Error(e)),
         },
     };
