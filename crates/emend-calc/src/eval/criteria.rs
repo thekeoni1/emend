@@ -312,7 +312,8 @@ pub(crate) enum Fold {
     Full,
     /// One character for one: a character whose lower case is more than
     /// one character is kept as written ([`fold_one`]; `SEARCH`, so a
-    /// position counts one per character, `specs/0069` ruling A 3).
+    /// position in the text folded is one in the text, `specs/0069` ruling
+    /// A 3).
     One,
 }
 
@@ -345,42 +346,6 @@ pub(crate) fn pattern_by(text: &str, fold: Fold) -> Vec<Piece> {
         }
     }
     pieces
-}
-
-/// Whether the pieces match a prefix of `chars` (already lower-cased as
-/// the pieces were): the backtracking of [`wildcard`], ended as soon as
-/// the pieces are spent. A `*` returned to is moved on one character at a
-/// time, so the cost is at most the text's length times the pieces'.
-pub(crate) fn wildcard_prefix(pieces: &[Piece], chars: &[char]) -> bool {
-    let (mut p, mut t) = (0usize, 0usize);
-    let mut star: Option<(usize, usize)> = None;
-    loop {
-        let Some(piece) = pieces.get(p) else {
-            return true;
-        };
-        match piece {
-            Piece::Any => {
-                star = Some((p, t));
-                p += 1;
-            }
-            Piece::One if t < chars.len() => {
-                p += 1;
-                t += 1;
-            }
-            Piece::Char(c) if t < chars.len() && *c == chars[t] => {
-                p += 1;
-                t += 1;
-            }
-            _ => match star {
-                Some((sp, st)) if st < chars.len() => {
-                    p = sp + 1;
-                    t = st + 1;
-                    star = Some((sp, st + 1));
-                }
-                _ => return false,
-            },
-        }
-    }
 }
 
 /// Whether a text matches a pattern, case ignored; without recursion (the

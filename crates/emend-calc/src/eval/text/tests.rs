@@ -470,11 +470,21 @@ fn search_ignores_case_and_takes_the_wildcards() {
     assert_eq!(t("SEARCH(\"a\",\"abc\",1E308)"), V);
     assert_eq!(t("SEARCH(\"a\",\"abc\",-1E308)"), V);
     assert_eq!(t("SEARCH(\"x\",\"\u{1F600}X\")"), "3");
-    // Chosen: ? takes a whole pair, and a start inside one the character
-    // after it (specs/0071 ruling L 3).
-    assert_eq!(t("SEARCH(\"?x\",\"\u{1F600}x\")"), "1");
-    assert_eq!(t("SEARCH(\"*x\",\"\u{1F600}x\",2)"), "3");
-    assert_eq!(t("SEARCH(\"*\",\"\u{1F600}\",2)"), V);
+    // ? is one unit and * any run of units (specs/0071 ruling O 5), so
+    // each may begin inside a pair.
+    assert_eq!(t("SEARCH(\"?x\",\"\u{1F600}x\")"), "2");
+    assert_eq!(t("SEARCH(\"??x\",\"\u{1F600}x\")"), "1");
+    assert_eq!(t("SEARCH(\"???x\",\"\u{1F600}x\")"), V);
+    assert_eq!(t("SEARCH(\"x?y\",\"x\u{1F600}y\")"), V);
+    assert_eq!(t("SEARCH(\"x??y\",\"x\u{1F600}y\")"), "1");
+    assert_eq!(t("SEARCH(\"x*?y\",\"x\u{1F600}y\")"), "1");
+    assert_eq!(t("SEARCH(\"\u{1F600}?\",\"x\u{1F600}y\")"), "2");
+    assert_eq!(t("SEARCH(\"?\",\"\u{1F600}\",2)"), "2");
+    assert_eq!(t("SEARCH(\"*x\",\"\u{1F600}x\",2)"), "2");
+    assert_eq!(t("SEARCH(\"*\",\"\u{1F600}\",2)"), "2");
+    // A start inside a pair, for a character: the next whole one.
+    assert_eq!(t("SEARCH(\"x\",\"\u{1F600}x\",2)"), "3");
+    assert_eq!(t("SEARCH(\"\u{1F600}\",\"\u{1F600}\",2)"), V);
     // A character whose lower case is two is kept as written (ruling
     // A 3): U+0130 matches itself alone.
     assert_eq!(t("SEARCH(\"\u{130}\",\"x\u{130}\")"), "2");
@@ -490,18 +500,23 @@ fn search_ignores_case_and_takes_the_wildcards() {
 
 #[test]
 fn search_and_match_share_the_pattern_and_match_keeps_its_rule() {
-    use super::super::criteria::{Fold, pattern, pattern_by, wildcard, wildcard_prefix};
+    use super::super::criteria::{Fold, fold_one, pattern, pattern_by, wildcard};
     assert_eq!(pattern("a~*?B"), pattern_by("a~*?B", Fold::Full));
     // The full mapping makes U+0130 two pieces; the one-for-one keeps it.
     assert_eq!(pattern("\u{130}").len(), 2);
     assert_eq!(pattern_by("\u{130}", Fold::One).len(), 1);
     assert!(wildcard(&pattern("a*c"), "abc"));
     assert!(!wildcard(&pattern("a*c"), "abcd"));
-    let chars: Vec<char> = "abcd".chars().collect();
-    assert!(wildcard_prefix(&pattern("a*c"), &chars));
-    assert!(wildcard_prefix(&pattern(""), &chars));
-    assert!(!wildcard_prefix(&pattern("a*z"), &chars));
-    assert!(!wildcard_prefix(&pattern("abcde"), &chars));
+    // To MATCH's pattern a ? is a whole pair (specs/0071 ruling O 5).
+    assert!(wildcard(&pattern("?b"), "\u{1F600}b"));
+    let text: Vec<u16> = "abcd".encode_utf16().collect();
+    let prefix = |p: &str| matches_prefix(&unit_pieces(&pattern(p)), &text);
+    assert!(prefix("a*c"));
+    assert!(prefix(""));
+    assert!(!prefix("a*z"));
+    assert!(!prefix("abcde"));
+    // A character folded alone keeps its count of units.
+    assert!(('\0'..=char::MAX).all(|c| fold_one(c).len_utf16() == c.len_utf16()));
 }
 
 #[test]

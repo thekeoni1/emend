@@ -90,9 +90,13 @@
 //!    the empty text there, which is unread.)
 //!    (Changed for `FIND` and `SEARCH`, `specs/0071` ruling K 4: their
 //!    start and their result count UTF-16 units, as Excel gave 3 for a
-//!    character after a pair, find-10 and search-12. A start inside a pair
-//!    begins at the next whole character, and `?` matches a whole pair:
-//!    both are unread.)
+//!    character after a pair, find-10 and search-12. To `SEARCH` a `?` is
+//!    one unit and a `*` any run of units, so `?b` is found at 2 in a pair
+//!    and `b`, as Excel gave (ruling O 5, search-14). A start inside a pair
+//!    is that unit to a wildcard, and to any other character the next
+//!    whole one: both are unread. The other functions that take wildcards
+//!    were not asked, and there `?` is one whole character, a stated
+//!    limit.)
 //! 2. `CONCATENATE` past 32767 units is cut as `&` cuts.
 //! 3. `FIND` with an empty `find` gives `start` while it is at most the
 //!    length plus 1, so two empty texts give 1. `SEARCH` gives it while it
@@ -142,7 +146,7 @@
 
 use emend::dates::Epoch;
 
-use super::criteria::{Fold, Piece, fold_one, pattern_by, wildcard_prefix};
+use super::criteria::{Fold, Piece, fold_one, pattern_by};
 use super::{Cells, Class, Item, Refusal, cut_to_cell, number, refuse, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, MAX_TEXT, Value};
@@ -391,6 +395,69 @@ fn units(chars: &[char]) -> usize {
     chars.iter().map(|c| c.len_utf16()).sum()
 }
 
+/// One piece of `SEARCH`'s pattern, in UTF-16 units (`specs/0071` ruling
+/// O 5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unit {
+    /// `*`: any run of units.
+    Any,
+    /// `?`: one unit.
+    One,
+    /// A unit as written, lower-cased.
+    Is(u16),
+}
+
+/// A pattern's pieces in units: a character outside the basic plane is
+/// two.
+fn unit_pieces(pieces: &[Piece]) -> Vec<Unit> {
+    let mut out = Vec::with_capacity(pieces.len());
+    for p in pieces {
+        match p {
+            Piece::Any => out.push(Unit::Any),
+            Piece::One => out.push(Unit::One),
+            Piece::Char(c) => out.extend(c.encode_utf16(&mut [0; 2]).iter().map(|u| Unit::Is(*u))),
+        }
+    }
+    out
+}
+
+/// Whether the pieces match a prefix of `text` (already lower-cased as the
+/// pieces were), the last `*` returned to when a later piece fails and
+/// ended as soon as the pieces are spent. A `*` returned to is moved on one
+/// unit at a time, so the cost is at most the text's length times the
+/// pieces'.
+fn matches_prefix(pieces: &[Unit], text: &[u16]) -> bool {
+    let (mut p, mut t) = (0usize, 0usize);
+    let mut star: Option<(usize, usize)> = None;
+    loop {
+        let Some(piece) = pieces.get(p) else {
+            return true;
+        };
+        let taken = match piece {
+            Unit::Any => {
+                star = Some((p, t));
+                p += 1;
+                continue;
+            }
+            Unit::One => t < text.len(),
+            Unit::Is(u) => text.get(t) == Some(u),
+        };
+        if taken {
+            p += 1;
+            t += 1;
+            continue;
+        }
+        match star {
+            Some((sp, st)) if st < text.len() => {
+                p = sp + 1;
+                t = st + 1;
+                star = Some((sp, st + 1));
+            }
+            _ => return false,
+        }
+    }
+}
+
 /// `FIND` (`search` false) and `SEARCH`: the position, from 1 and in
 /// UTF-16 units (`specs/0071` ruling K 4), of `find` in `within` at or
 /// after `start` (in units, already truncated); `None` is `#VALUE!`. An
@@ -408,42 +475,47 @@ fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize>
     }
     let fold = |c: &char| if search { fold_one(*c) } else { *c };
     let chars: Vec<char> = written.iter().map(fold).collect();
-    let n = chars.len();
     // The first character that begins at `start` or after it: a start
     // inside a pair passes over the pair.
     let mut passed = 1.0;
-    let from = written.iter().position(|c| {
-        let begins = passed >= start;
-        passed += c.len_utf16() as f64;
-        begins
-    })?;
-    let place = |s: usize| units(&written[..s]) + 1;
-    // The first place, at or after character `from`, where `needle`
-    // occurs in `chars`, by the standard library's linear search.
-    let first = |chars: &[char], needle: &str| -> Option<usize> {
+    let from = written
+        .iter()
+        .position(|c| {
+            let begins = passed >= start;
+            passed += c.len_utf16() as f64;
+            begins
+        })
+        .unwrap_or(written.len());
+    // The units before the first place, at or after character `from`, where
+    // `needle` occurs in `chars`, by the standard library's linear search.
+    let first = |needle: &str| -> Option<usize> {
         let hay: String = chars[from..].iter().collect();
-        hay.find(needle).map(|b| from + hay[..b].chars().count())
+        hay.find(needle)
+            .map(|b| units(&chars[..from]) + hay[..b].encode_utf16().count())
     };
     if !search {
-        return first(&chars, find).map(place);
+        return first(find).map(|s| s + 1);
     }
     let pieces = pattern_by(find, Fold::One);
-    // The pieces before the first `*` match a fixed number of characters;
+    // The pieces before the first `*` match a fixed number of units;
     // the rest, when there is a rest, begins with `*`.
     let head = pieces
         .iter()
         .position(|p| *p == Piece::Any)
         .unwrap_or(pieces.len());
     let (fixed, rest) = pieces.split_at(head);
-    let found = if fixed.contains(&Piece::One) {
+    let (head, rest) = (unit_pieces(fixed), unit_pieces(rest));
+    // A character's lower case has as many units as the character, so a
+    // place in `text` is one in `within`.
+    let text: Vec<u16> = chars.iter().collect::<String>().encode_utf16().collect();
+    // At most the length, so the cast is exact.
+    let begin = start as usize - 1;
+    let found = if head.is_empty() {
+        Some(begin)
+    } else if head.contains(&Unit::One) {
         // A `?` among them: tried at each start, at most the text's length
         // times the fixed pieces.
-        (from..n.saturating_sub(fixed.len() - 1)).find(|&s| {
-            fixed.iter().enumerate().all(|(i, p)| match p {
-                Piece::Char(c) => chars[s + i] == *c,
-                _ => true,
-            })
-        })
+        (begin..text.len()).find(|&s| matches_prefix(&head, &text[s..]))
     } else {
         let needle: String = fixed
             .iter()
@@ -452,13 +524,13 @@ fn position(search: bool, find: &str, within: &str, start: f64) -> Option<usize>
                 _ => '*',
             })
             .collect();
-        first(&chars, &needle)
+        first(&needle)
     };
     // The first start where the fixed pieces match decides: a rest that
     // fails there fails at every later start, since its `*` could already
     // take whatever a later start would skip (ruling A 3).
     let s = found?;
-    (rest.is_empty() || wildcard_prefix(rest, &chars[s + fixed.len()..])).then(|| place(s))
+    matches_prefix(&rest, &text[s + head.len()..]).then_some(s + 1)
 }
 
 /// `SUBSTITUTE`: every occurrence of `old`, or the `instance`th (already
