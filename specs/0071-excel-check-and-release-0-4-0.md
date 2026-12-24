@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); the comparison awaited |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1102,3 +1102,72 @@ no question.
    cache.
 5. Planning rules on the differences from that output and the
    results file. No fix is written before that ruling.
+
+## Planning ruling O: round 3's differences (P3, 2026-12-24)
+
+Read from the implementing session's comparison (281 lines,
+sha256 4595c471..., read whole by planning) and the results
+file. The doc commit 9e75cf0 holds ruling N with planning's
+hash, 49 ahead, tree clean.
+
+| Cases file | Read | Agree | Differ | Refused |
+|---|---|---|---|---|
+| `0068.txt`, round 3 | 20 | 10 | 8 | 0 |
+| `0069.txt`, round 3 | 30 | 22 | 3 | 3 |
+| `0070.txt`, round 3 | 22 | 13 | 7 | 0 |
+
+The controls are right in each, and no case is mismatched,
+missing, untagged or stale. Of the 22 cases of K 1 to K 14,
+19 agree and 3 are refused as K 5 and K 14 rule (mid-9,
+replace-10, timevalue-6). Excel contradicts no change already
+made, so no further Excel round is asked. Of the 40 probes,
+26 agree and 14 differ. The 14 are ruled here; each change
+follows Excel.
+
+1. MROUND, the eight halves Excel rounded up. The rule of
+   N 2 is taken: with q the double quotient of the number's
+   magnitude by the multiple's, and n its floor, the count is
+   n + 1 where q - n is at least 0.5 - 2^-48, else n. The
+   result stays the product of the count and the multiple,
+   with the number's sign. All sixteen answers and every
+   older MROUND case must agree. Limit to state: Excel was
+   asked with the multiple 0.1 alone, and no answer lies
+   between the shortfalls 2^-48 and 2^-47.
+2. REPT with a count of 2147483648 or more gives #VALUE!,
+   whatever the text (rept-12, and round 2's rept-7).
+3. RATE with a guess of -1 or less gives #VALUE!, as IRR
+   (rate-18). Excel was asked -1 alone for RATE.
+4. PV with the rate -1 and a count of periods above zero
+   gives #DIV/0! (pv-9). Other functions at the rate -1 are
+   unchanged.
+5. SEARCH counts a question mark as one UTF-16 unit, so the
+   find text "?b" over a pair and b is found at 2
+   (search-14). The star stands for any run of units. The
+   other functions that take wildcards were not asked and
+   are unchanged; the limit is stated.
+6. ADDRESS quotes a sheet text whose first character is a
+   full stop (address-15). A full stop elsewhere stays bare
+   (K 9); a last full stop was not asked and stays bare.
+7. A logical in a cell given as a database function's field
+   is taken as the written logical is (K 12): TRUE is the
+   first column, FALSE gives #VALUE! (dsum-14; this replaces
+   L 6's first half).
+8. Stay as they are: the refusals of mid-9 and replace-10
+   (K 5) and of timevalue-6 (K 14); the last digits of pv-2,
+   nper-2 and ppmt-2 (K 17); rate-6 (K 18).
+9. Each change is one commit with its unit tests and its
+   case lines' expectations. The two comment notes of round
+   3's verification go with the first commit that touches
+   each file, or with a last commit of comments.
+10. The word to code is given. There is no design note
+    unless an item cannot be coded as written; then the
+    implementing session stops and asks before any commit.
+    After the commits: ONE dry run with the gate, both
+    targets' tests, the budget and the two sizes, and the
+    comparison reread over the results files of rounds 1, 2
+    and 3, per cases file. Wanted: in round 3, no difference
+    beyond the four of item 8 and no refusal beyond its
+    three; in rounds 1 and 2, no case that agreed before
+    differs now. Then the stop report with the independent
+    check. No logged run before planning's word. Nothing is
+    staged for Excel.
