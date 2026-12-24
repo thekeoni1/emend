@@ -7,8 +7,8 @@ value beside its formula, so the file opens with current results.
 
 ```toml
 [dependencies]
-emend = "0.3"
-emend-calc = "0.3"
+emend = "0.4"
+emend-calc = "0.4"
 ```
 
 `emend-calc` builds with Rust 1.89 and later. It turns on the
@@ -22,10 +22,12 @@ crate may change the interface.
 ## The call
 
 `recalc::recalculate(&mut package, &edits, today)` takes the opened
-package, a list of edits and the date `TODAY` returns. Each `Edit`
-names a worksheet, a cell, and a number, text, boolean or new
-formula for it; the last edit for a cell wins. The example program
-`crates/emend-calc/examples/recalculate.rs` shows one edit.
+package, a list of edits and `today`, the caller's date and time.
+`NOW` returns it whole, to the millisecond, and `TODAY` its date
+alone. Each `Edit` names a worksheet, a cell, and a number, text,
+boolean or new formula for it; the last edit for a cell wins. The
+example program `crates/emend-calc/examples/recalculate.rs` shows one
+edit.
 
 The call records; `Package::write_to` writes. It records:
 
@@ -56,75 +58,223 @@ references passes 1 << 22 edges.
 
 ## The functions
 
-`emend-calc` evaluates 52 functions, the ones a test corpus of real
-workbooks uses. Each is proved one of two ways:
+`emend-calc` evaluates 141 functions [4] [5] [6]. 52 are the ones a
+test corpus of real workbooks uses; they came in 0.3.0. The other 89,
+of 0.4.0, the maintainer chose by name; no workbook of the corpus
+calls one of them, so the corpus proves none of them. Each function is
+proved in one of these ways:
 
 - Corpus: a cell of a workbook Excel wrote calls the function, and
-  `emend-calc`'s value equals Excel's cached value [1]. 24
-  functions.
-- Excel check: desktop Excel calculated every case of the function's
-  item in a generated set, and each case agrees with `emend-calc` or
-  is refused under a limit below [2]. 28 functions. Five cases of
-  these items are formulas Excel does not load (F06t024, F12t010,
-  F14t044, F18t029 and F18t030); they prove nothing, and their shapes
-  are in "Formulas Excel does not load".
+  `emend-calc`'s value equals Excel's cached value [1]. 24 functions.
+- Excel check of 0.3.0: desktop Excel calculated every case of the
+  function's item in a generated set, and each case agrees with
+  `emend-calc` or is refused under a limit below [2]. 28 functions. Five
+  cases of these items are formulas Excel does not load (F06t024,
+  F12t010, F14t044, F18t029 and F18t030); they prove nothing, and their
+  shapes are in "Formulas Excel does not load".
+- Excel check of 0.4.0: desktop Excel calculated every case of the
+  function in a generated set, and each case agrees with `emend-calc`
+  [7] [8]. 72 functions.
 
-| Function | Proved by | Excel check item |
-|---|---|---|
-| `IF` | corpus |  |
-| `IFERROR` | corpus |  |
-| `AND` | corpus |  |
-| `NOT` | Excel check | F01 |
-| `TRUE` | Excel check | F02 |
-| `FALSE` | Excel check | F03 |
-| `NA` | corpus |  |
-| `ISNUMBER` | corpus |  |
-| `CHOOSE` | corpus |  |
-| `ABS` | Excel check | F04 |
-| `MOD` | Excel check | F05 |
-| `ROUND` | Excel check | F06 |
-| `SUM` | corpus |  |
-| `AVERAGE` | Excel check | F07 |
-| `MIN` | Excel check | F08 |
-| `MAX` | Excel check | F09 |
-| `COUNTA` | Excel check | F10 |
-| `LARGE` | Excel check | F11 |
-| `RANK` | Excel check | F12 |
-| `SUBTOTAL` | corpus |  |
-| `SUMPRODUCT` | Excel check | F13 |
-| `SUMIF` | corpus |  |
-| `SUMIFS` | corpus |  |
-| `COUNTIF` | Excel check | F14 |
-| `COUNTIFS` | Excel check | F15 |
-| `AVERAGEIF` | Excel check | F16 |
-| `INDEX` | corpus |  |
-| `MATCH` | corpus |  |
-| `VLOOKUP` | corpus |  |
-| `ROW` | corpus |  |
-| `ROWS` | Excel check | F17 |
-| `COLUMN` | corpus |  |
-| `OFFSET` | Excel check | F18 |
-| `DATE` | corpus |  |
-| `DAY` | corpus |  |
-| `MONTH` | corpus |  |
-| `YEAR` | corpus |  |
-| `WEEKDAY` | corpus |  |
-| `EDATE` | Excel check | F19 |
-| `EOMONTH` | Excel check | F20 |
-| `NETWORKDAYS` | Excel check | F21 |
-| `TODAY` | corpus |  |
-| `DATEVALUE` | Excel check | F22 |
-| `LEFT` | Excel check | F23 |
-| `LEN` | Excel check | F24 |
-| `LOWER` | corpus |  |
-| `UPPER` | Excel check | F25 |
-| `TRIM` | Excel check | F26 |
-| `VALUE` | corpus |  |
-| `TEXT` | corpus |  |
-| `PMT` | Excel check | F27 |
-| `SLOPE` | Excel check | F28 |
+The other 17 of 0.4.0 are not named as proved. Excel was given their
+cases too, but at least one case differs or is refused. Each row names
+the limit, and "Limits the 0.4.0 Excel check leaves" describes it.
 
-A function outside the 52 keeps its cached value and is reported.
+The last column gives the item of the 0.3.0 check, or for 0.4.0 the
+cases that agree of the cases read [10].
+
+### Logic (8)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `IF` | 0.3.0 | corpus | |
+| `IFERROR` | 0.3.0 | corpus | |
+| `AND` | 0.3.0 | corpus | |
+| `OR` | 0.4.0 | Excel check | 8 of 8 |
+| `NOT` | 0.3.0 | Excel check | F01 |
+| `TRUE` | 0.3.0 | Excel check | F02 |
+| `FALSE` | 0.3.0 | Excel check | F03 |
+| `CHOOSE` | 0.3.0 | corpus | |
+
+### Information (12)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `NA` | 0.3.0 | corpus | |
+| `ISNUMBER` | 0.3.0 | corpus | |
+| `ISBLANK` | 0.4.0 | Excel check | 9 of 9 |
+| `ISTEXT` | 0.4.0 | Excel check | 8 of 8 |
+| `ISERROR` | 0.4.0 | Excel check | 7 of 7 |
+| `ISERR` | 0.4.0 | Excel check | 8 of 8 |
+| `ISNA` | 0.4.0 | Excel check | 8 of 8 |
+| `ISLOGICAL` | 0.4.0 | Excel check | 7 of 7 |
+| `ISNONTEXT` | 0.4.0 | Excel check | 7 of 7 |
+| `ISEVEN` | 0.4.0 | Excel check | 12 of 12 |
+| `ISODD` | 0.4.0 | Excel check | 12 of 12 |
+| `N` | 0.4.0 | Excel check | 10 of 10 |
+
+### Arithmetic and rounding (19)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `ABS` | 0.3.0 | Excel check | F04 |
+| `MOD` | 0.3.0 | Excel check | F05 |
+| `ROUND` | 0.3.0 | Excel check | F06 |
+| `ROUNDUP` | 0.4.0 | Excel check | 12 of 12 |
+| `ROUNDDOWN` | 0.4.0 | Excel check | 10 of 10 |
+| `INT` | 0.4.0 | Excel check | 19 of 19 |
+| `TRUNC` | 0.4.0 | Excel check | 11 of 11 |
+| `CEILING` | 0.4.0 | Excel check | 15 of 15 |
+| `FLOOR` | 0.4.0 | Excel check | 15 of 15 |
+| `MROUND` | 0.4.0 | Excel check | 34 of 34 |
+| `SIGN` | 0.4.0 | Excel check | 9 of 9 |
+| `SQRT` | 0.4.0 | Excel check | 9 of 9 |
+| `POWER` | 0.4.0 | Excel check | 11 of 11 |
+| `EXP` | 0.4.0 | Excel check | 9 of 9 |
+| `LN` | 0.4.0 | Excel check | 9 of 9 |
+| `LOG` | 0.4.0 | Excel check | 13 of 13 |
+| `LOG10` | 0.4.0 | Excel check | 9 of 9 |
+| `PI` | 0.4.0 | Excel check | 5 of 5 |
+| `SUMSQ` | 0.4.0 | Excel check | 7 of 7 |
+
+### Aggregates and statistics (27)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `SUM` | 0.3.0 | corpus | |
+| `AVERAGE` | 0.3.0 | Excel check | F07 |
+| `AVERAGEA` | 0.4.0 | Excel check | 7 of 7 |
+| `MIN` | 0.3.0 | Excel check | F08 |
+| `MINA` | 0.4.0 | Excel check | 7 of 7 |
+| `MAX` | 0.3.0 | Excel check | F09 |
+| `MAXA` | 0.4.0 | Excel check | 7 of 7 |
+| `COUNT` | 0.4.0 | Excel check | 7 of 7 |
+| `COUNTA` | 0.3.0 | Excel check | F10 |
+| `COUNTBLANK` | 0.4.0 | Excel check | 6 of 6 |
+| `PRODUCT` | 0.4.0 | Excel check | 7 of 7 |
+| `LARGE` | 0.3.0 | Excel check | F11 |
+| `SMALL` | 0.4.0 | Excel check | 11 of 11 |
+| `RANK` | 0.3.0 | Excel check | F12 |
+| `MEDIAN` | 0.4.0 | Excel check | 7 of 7 |
+| `MODE` | 0.4.0 | Excel check | 9 of 9 |
+| `PERCENTILE` | 0.4.0 | Excel check | 9 of 9 |
+| `QUARTILE` | 0.4.0 | Excel check | 9 of 9 |
+| `STDEV` | 0.4.0 | Excel check | 7 of 7 |
+| `STDEVP` | 0.4.0 | Excel check | 7 of 7 |
+| `VAR` | 0.4.0 | Excel check | 7 of 7 |
+| `VARP` | 0.4.0 | Excel check | 7 of 7 |
+| `SUBTOTAL` | 0.3.0 | corpus | |
+| `SUMPRODUCT` | 0.3.0 | Excel check | F13 |
+| `SLOPE` | 0.3.0 | Excel check | F28 |
+| `INTERCEPT` | 0.4.0 | Excel check | 6 of 6 |
+| `CORREL` | 0.4.0 | Excel check | 6 of 6 |
+
+### By criteria (6)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `SUMIF` | 0.3.0 | corpus | |
+| `SUMIFS` | 0.3.0 | corpus | |
+| `COUNTIF` | 0.3.0 | Excel check | F14 |
+| `COUNTIFS` | 0.3.0 | Excel check | F15 |
+| `AVERAGEIF` | 0.3.0 | Excel check | F16 |
+| `AVERAGEIFS` | 0.4.0 | Excel check | 8 of 8 |
+
+### Lookup and reference (13)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `INDEX` | 0.3.0 | corpus | |
+| `MATCH` | 0.3.0 | corpus | |
+| `VLOOKUP` | 0.3.0 | corpus | |
+| `HLOOKUP` | 0.4.0 | Excel check | 9 of 9 |
+| `LOOKUP` | 0.4.0 | Excel check | 12 of 12 |
+| `ROW` | 0.3.0 | corpus | |
+| `ROWS` | 0.3.0 | Excel check | F17 |
+| `COLUMN` | 0.3.0 | corpus | |
+| `COLUMNS` | 0.4.0 | Excel check | 6 of 6 |
+| `OFFSET` | 0.3.0 | Excel check | F18 |
+| `INDIRECT` | 0.4.0 | not proved: references not read | 8 of 14 |
+| `ADDRESS` | 0.4.0 | Excel check | 15 of 15 |
+| `HYPERLINK` | 0.4.0 | Excel check | 6 of 6 |
+
+### Date and time (21)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `DATE` | 0.3.0 | corpus | |
+| `DAY` | 0.3.0 | corpus | |
+| `MONTH` | 0.3.0 | corpus | |
+| `YEAR` | 0.3.0 | corpus | |
+| `WEEKDAY` | 0.3.0 | corpus | |
+| `WEEKNUM` | 0.4.0 | Excel check | 17 of 17 |
+| `EDATE` | 0.3.0 | Excel check | F19 |
+| `EOMONTH` | 0.3.0 | Excel check | F20 |
+| `NETWORKDAYS` | 0.3.0 | Excel check | F21 |
+| `WORKDAY` | 0.4.0 | Excel check | 13 of 13 |
+| `DAYS360` | 0.4.0 | Excel check | 9 of 9 |
+| `YEARFRAC` | 0.4.0 | Excel check | 16 of 16 |
+| `DATEDIF` | 0.4.0 | Excel check | 12 of 12 |
+| `DATEVALUE` | 0.3.0 | Excel check | F22 |
+| `TODAY` | 0.3.0 | corpus | |
+| `NOW` | 0.4.0 | not proved: no date given | 5 of 6 |
+| `TIME` | 0.4.0 | Excel check | 8 of 8 |
+| `HOUR` | 0.4.0 | not proved: time text | 7 of 8 |
+| `MINUTE` | 0.4.0 | Excel check | 7 of 7 |
+| `SECOND` | 0.4.0 | Excel check | 8 of 8 |
+| `TIMEVALUE` | 0.4.0 | not proved: time text | 8 of 10 |
+
+### Text (21)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `LEFT` | 0.3.0 | Excel check | F23 |
+| `RIGHT` | 0.4.0 | Excel check | 8 of 8 |
+| `MID` | 0.4.0 | not proved: half of a pair | 8 of 9 |
+| `LEN` | 0.3.0 | Excel check | F24 |
+| `LOWER` | 0.3.0 | corpus | |
+| `UPPER` | 0.3.0 | Excel check | F25 |
+| `PROPER` | 0.4.0 | Excel check | 7 of 7 |
+| `TRIM` | 0.3.0 | Excel check | F26 |
+| `CLEAN` | 0.4.0 | Excel check | 6 of 6 |
+| `CONCATENATE` | 0.4.0 | Excel check | 7 of 7 |
+| `FIND` | 0.4.0 | Excel check | 11 of 11 |
+| `SEARCH` | 0.4.0 | Excel check | 14 of 14 |
+| `SUBSTITUTE` | 0.4.0 | Excel check | 10 of 10 |
+| `REPLACE` | 0.4.0 | not proved: half of a pair | 9 of 10 |
+| `REPT` | 0.4.0 | Excel check | 12 of 12 |
+| `EXACT` | 0.4.0 | Excel check | 7 of 7 |
+| `CHAR` | 0.4.0 | not proved: code page | 6 of 7 |
+| `CODE` | 0.4.0 | not proved: code page | 6 of 7 |
+| `T` | 0.4.0 | Excel check | 7 of 7 |
+| `VALUE` | 0.3.0 | corpus | |
+| `TEXT` | 0.3.0 | corpus | |
+
+### Financial (9)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `PMT` | 0.3.0 | Excel check | F27 |
+| `PV` | 0.4.0 | not proved: last digits | 9 of 10 |
+| `FV` | 0.4.0 | not proved: last digits | 8 of 9 |
+| `NPV` | 0.4.0 | not proved: last digits | 9 of 11 |
+| `NPER` | 0.4.0 | not proved: last digits | 7 of 9 |
+| `RATE` | 0.4.0 | not proved: iteration | 6 of 18 |
+| `IRR` | 0.4.0 | not proved: iteration | 14 of 21 |
+| `IPMT` | 0.4.0 | not proved: last digits | 6 of 8 |
+| `PPMT` | 0.4.0 | not proved: last digits | 7 of 8 |
+
+### Database (5)
+
+| Function | Since | Proved by | Item or cases |
+|---|---|---|---|
+| `DSUM` | 0.4.0 | Excel check | 13 of 13 |
+| `DAVERAGE` | 0.4.0 | Excel check | 8 of 8 |
+| `DCOUNT` | 0.4.0 | not proved: computed criterion | 12 of 14 |
+| `DMAX` | 0.4.0 | Excel check | 7 of 7 |
+| `DMIN` | 0.4.0 | Excel check | 7 of 7 |
+
+A function outside the 141 keeps its cached value and is reported.
 
 ## What keeps its cached value
 
@@ -132,12 +282,12 @@ Each of these is reported in the `Report` and keeps the value the
 workbook cached:
 
 - Array formulas, references into other workbooks, names outside the
-  standard's list and functions beyond the 52.
+  standard's list and functions beyond the 141.
 - A cell left on a cycle. There is no iterative calculation: the cell
   is refused (`cycle`) and the cells that read it are stale.
-- `TODAY`, when the call is given no date, and a text of a day and a
-  month name with no year, which needs that date
-  (`today_not_given`).
+- `TODAY` and `NOW`, when the call is given no date and time, and a
+  text of a day and a month name with no year, which needs that date
+  (`today_not_given`) [5].
 - A cell the edits do not feed: it is read as its cached value.
 - A cell with an edge to a refused or stale cell of an earlier part of
   the graph is stale even when evaluating it would not read that cell.
@@ -154,8 +304,8 @@ workbook cached:
 - An edit inside an array formula's range, other than its anchor, is
   refused by emend when the package is written, after the call has
   returned.
-- A formula that calls `OFFSET` or `TODAY` is fed by every edit. In
-  a workbook holding a kept formula that calls `INDIRECT`, `NOW`,
+- A formula that calls `OFFSET`, `INDIRECT`, `TODAY` or `NOW` is fed
+  by every edit [5]. In a workbook holding a kept formula that calls
   `RAND`, `RANDBETWEEN`, `RANDARRAY`, `CELL` or `INFO`, every edit
   sets the flag.
 - A data table or array formula with no formula text is kept by its
@@ -224,6 +374,96 @@ Two more are not computed [3]. `=ABS(1,2)` is refused
 (`argument_count`), and `=#FOO!` keeps its cached value because it
 does not parse.
 
+Excel does not store these two either [7]. `emend-calc` computes both:
+
+- A constant above 9.99999999999999E+307.
+- A number where a database function's database goes.
+
+## Refusal classes
+
+A formula `emend-calc` does not evaluate is refused under one of 22
+classes [9]; `eval::Class` lists each with its key. Five are new in
+0.4.0:
+
+- `code_page_not_read`: `CHAR` with a code from 128 to 255, or `CODE`
+  of a text that begins with a character above U+007F. The character
+  set those codes name is the machine's [5].
+- `reference_style_not_read`: `INDIRECT` whose second argument is
+  `FALSE`. Its text is in the R1C1 style, which Excel reads and
+  `emend-calc` does not [5].
+- `iteration_not_settled`: `IRR` or `RATE` whose iteration does not
+  settle within its steps, or settles at no root. Excel's method is
+  not documented, so its result is not known [6].
+- `computed_criterion`: a database function's criteria column whose
+  header is no field name, or is empty, with a condition under it.
+  Excel evaluates such a criterion as a formula for each record [6].
+- `split_character`: `MID` or `REPLACE` whose piece begins or ends
+  inside a character that takes two UTF-16 units. Excel gives half of
+  it, which no text of `emend-calc` can hold [7].
+
+## Limits the 0.4.0 Excel check leaves
+
+Of the cases Excel was given, 21 differ from `emend-calc` and 23 are
+refused [7]. This section describes them all.
+
+Values that differ:
+
+- Last digits. `PV`, `FV`, `NPV`, `NPER`, `IPMT` and `PPMT` differ from
+  Excel in the last digits in nine cases. The largest relative
+  difference is 4.0e-14, in `FV(0.005,120,-200)`; there the exact value,
+  computed to 50 digits, rounds to `emend-calc`'s double.
+- `IRR` and `RATE` find their result by iteration, and Excel stops at
+  its own tolerance. Twelve cases differ; the largest relative
+  difference is 1.0e-10.
+
+Formulas refused where Excel gives a value or an error:
+
+- `IRR` and `RATE`, not settled (`iteration_not_settled`). In four
+  cases of long flows Excel gave a value. In three other cases it gave
+  `#NUM!`.
+- `MID` and `REPLACE` inside a two-unit character (`split_character`):
+  Excel gave half of the character.
+- `CHAR(200)`, and `CODE` of a text that begins with U+00E9
+  (`code_page_not_read`): Excel gave its machine's character and code.
+- `NOW` when the call is given no date (`today_not_given`): Excel gave
+  its clock.
+- A text that is a time (`date_text_not_read`): `HOUR` of the text
+  `10:30`, and `TIMEVALUE` of `24:00` and of `10:60`. Excel gave 10, 0
+  and the time 11:00.
+- `INDIRECT` to a sheet the workbook does not have, or to another
+  workbook (`cell_refused`), and to two references joined by a comma
+  (`union_operator`): Excel gave `#REF!`. With a second argument that is
+  `FALSE` or an empty cell (`reference_style_not_read`), Excel gave 0.
+  `INDIRECT` to the formula's own cell is a cycle for both.
+- `DCOUNT` with a computed criterion (`computed_criterion`), in two
+  cases: Excel gave 0.
+
+Rules that reach past what Excel was asked:
+
+- `MROUND` rounds up a quotient that falls short of a half by no more
+  than 2^-48. Excel was asked with the multiple 0.1 alone, and no answer
+  lies between a shortfall of 2^-48 and one of 2^-47. The rule is
+  applied to every multiple.
+- A database function's records end at the sheet's last row in use. A
+  row whose cells hold a style and no value counts as in use; Excel was
+  not asked. When the caller of the evaluator does not give the rows in
+  use, the records run to the end of the area.
+- In `SEARCH` a question mark is one UTF-16 unit, so it or a star may
+  begin inside a two-unit character. The other functions that take
+  wildcards were not asked, and there a question mark is one whole
+  character.
+- `ADDRESS` quotes a sheet name that begins with a full stop. A full
+  stop at the end, or after a workbook's name, stays without quotes;
+  Excel was not asked.
+- `RATE` gives `#VALUE!` for a guess of -1 or less; Excel was asked -1
+  alone. `FALSE` in a cell as a database function's field is `#VALUE!`;
+  Excel was asked a written `FALSE` alone. `FV` where its power is no
+  real number, or where it divides by 0, is `#NUM!`; Excel was not
+  asked.
+- `SMALL` drops the fraction of `k`, as Excel gave in this check.
+  `LARGE` rounds `k` up, as Excel gave in the check of 0.3.0; it was not
+  asked again [2] [7].
+
 ## Other limits
 
 - A date text is read by one reader. A text it does not read but
@@ -252,6 +492,11 @@ does not parse.
   table filling past 1048576 cells are refused. A graph past 1 << 22
   edges is an error of the call. A part of the graph that holds a
   cycle, of n cells, is tried at most 8n times.
+- A defined name in an array place of a database function names its
+  sheet. A unit test covers it [6], and Excel gave the same value for a
+  name typed by hand [7].
+- `CODE` of a text that begins with U+0000 gives 0. No case can plant
+  the character, and Excel was not asked [5].
 
 ## What has been measured
 
@@ -261,11 +506,20 @@ does not parse.
   compared values that differ, each fixed in `emend-calc` to follow
   Excel or stated above as a limit. The fixed code against round 2's
   Excel values: gate 0.
-- The test corpus [1] [3]: in the workbooks Excel wrote,
-  1633 of 1640 formula cells agree with
-  Excel's cached value, 3 differ by the merged-range
-  rule, 2 keep their cached value, and
-  2 are refused as `name_area`. The other
+- The Excel check of 0.4.0 [7], with Excel 16.0 (build 17932, en-US),
+  in three rounds. Round 1 sent 805 cases and read 387: the two
+  workbooks with the other 418 did not open under the script, each for
+  one formula Excel does not store. Why the script's repair retry did
+  not open them is not explained. Round 2 read all of its 462 cases,
+  which held those two workbooks again without the two formulas,
+  and round 3 all of its 72. After each round `emend-calc` was changed
+  to follow Excel or the difference was stated as a limit. The
+  final code against the values of all three rounds: every case agrees
+  but the 21 that differ and the 23 refused above.
+- The test corpus [1] [3] [8]: in the workbooks Excel wrote, 1633 of
+  1640 formula cells agree with Excel's cached value, 3 differ by the
+  merged-range rule, 2 keep their cached value, and 2 are refused as
+  `name_area`. These counts are unchanged at 0.4.0's code [8]. The other
   figures are in [Measurements](measurements.md#calculation).
 
 ## Sources
@@ -275,3 +529,10 @@ does not parse.
 2. `records/excel-check-m11-2026-12-16.md`
 3. `records/logs/m11p6-p3a/README.md` and
    `records/logs/m11p6-p3b/README.md`
+4. `records/logs/m12p1-p3/README.md`
+5. `records/logs/m12p2-p4/README.md`
+6. `records/logs/m12p3-p3/README.md`
+7. `records/excel-check-m12-2026-12-24.md`
+8. `records/logs/m12p4-p3/README.md`
+9. `records/logs/m12p4-p2-r3/run.log`
+10. `records/logs/m12p4-p4/functions.txt`
