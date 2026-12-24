@@ -366,8 +366,12 @@ fn pv_and_fv_work_their_formula_at_a_rate_of_minus_1_and_below() {
     assert_eq!(n("FV(-2,3,-100)"), "100");
     assert_eq!(n("FV(-3,2,-100,50)"), "-300");
     assert_eq!(n("PV(-3,2,-100,50,1)"), "37.5");
-    // A division by 0, and a power that is no real number.
-    assert_eq!(n("PV(-1,3,-100)"), NUM);
+    // A division by 0 (ruling O 4), which takes a count above 0; and a
+    // power that is no real number.
+    assert_eq!(n("PV(-1,3,-100)"), DIV0);
+    assert_eq!(n("PV(-1,0.5,-100,50,1)"), DIV0);
+    assert_eq!(n("PV(-1,0,-100,50)"), "-50");
+    assert_eq!(n("PV(-1,-3,-100)"), "-100");
     assert_eq!(n("PV(-2,2.5,-100)"), NUM);
     assert_eq!(n("FV(-2,2.5,-100)"), NUM);
 }

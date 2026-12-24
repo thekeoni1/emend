@@ -53,8 +53,10 @@
 //!   Excel gave for each, and for `PMT` `[P]`. `PV` and `FV` work their
 //!   formula there with the growth as the power it is, as Excel gave -100
 //!   for `PV(-2,3,-100)` and 100 for `FV(-1,5,-100)` (`specs/0071` ruling
-//!   K 10, pv-7 and fv-6). A power that is no real number is `#NUM!`, and
-//!   so is a division by 0, as `PV` at -1: both are unread.
+//!   K 10, pv-7 and fv-6). A power that is no real number is `#NUM!`, as
+//!   Excel gave for `PV(-2,2.5,-100)` (pv-10). `PV` at -1 with `nper`
+//!   above 0 is `#DIV/0!`, the division it is, as Excel gave for
+//!   `PV(-1,3,-100)` (ruling O 4, pv-9).
 //! - `NPV(rate, value1, ...)`: the sum of `value_i / (1 + rate)^i`, `i`
 //!   from 1 in the order the values are taken `[D]`. The values are read as
 //!   `SUM` reads its arguments (`super::aggregate::numbers`): in an area a
@@ -251,6 +253,10 @@ fn future_value(rate: f64, periods: f64, payment: f64, present: f64, kind: f64) 
 fn pv([rate, periods, payment, future, kind_read, _]: [f64; 6]) -> Value {
     if rate == 0.0 {
         return Value::number(-(payment * periods + future));
+    }
+    // A division by the growth, which is 0 (specs/0071 ruling O 4).
+    if rate == -1.0 && periods > 0.0 {
+        return Value::Error(ErrorValue::Div0);
     }
     let k = 1.0 + rate * kind(kind_read);
     let shrink_less_one = shrink_less_one(rate, periods);
