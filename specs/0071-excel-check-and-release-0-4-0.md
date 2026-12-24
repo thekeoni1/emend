@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1171,3 +1171,52 @@ follows Excel.
     differs now. Then the stop report with the independent
     check. No logged run before planning's word. Nothing is
     staged for Excel.
+
+## Planning ruling P: the dry run of ruling O's changes (2026-12-24)
+
+Read from primaries at db93d17 (57 ahead of origin 6f23cdd,
+tree clean, nothing pushed): a670e73 holds the spec alone
+with planning's hash; seven commits follow, O 1 to O 7 in
+order, each message ASCII with the trailer alone. Planning
+read the whole diff of the six source files. The stop report
+(142 lines, sha256 8677e860...) holds the independent check
+verbatim. The dry run's log: 2621 lines, sha256 aa44df88...,
+159 as expected, 0 not, exit 0, 0 home paths; tests 352, 149
+and 31 on both targets; the budget 456344; `emend-calc`
+332940 and 481412.
+
+The three rounds read again: round 1 385 agree of 385; round
+2 39 of 39, 269 with 14 refused, 104 with 21 differing and 9
+refused; round 3 18 of 18, 25 with 3 refused, 16 with 4
+differing. Round 3's four and three are those of O 8. No case
+that agreed before differs now.
+
+1. Accepted as coded: O 1 to O 7. O 9's "case lines'
+   expectations" has nothing to change, since the cases files
+   hold no expected value.
+2. Accepted as stated limits, each marked unread in its
+   comment: a question mark or a star of SEARCH may begin
+   inside a pair; a full stop after a workbook part stays
+   bare; the rule of O 1 applies to every multiple though
+   Excel was asked 0.1 alone.
+3. One commit of comments before anything else: in
+   `eval/financial.rs`, the sentence on a power that is no
+   real number names PV alone as asked and says FV there is
+   unread, and FV's division by 0 is stated again; in
+   `eval/database.rs`, FALSE in a cell is said not to have
+   been asked. No value changes.
+4. The record states the independent check's notes on the
+   driver as they are: the count of FINDING lines can only be
+   0, and the checks it names as weaker than their words. No
+   driver change is asked for them.
+5. The dry run left out the LibreOffice run, the counts over
+   the 39 and the route without Excel. Values changed, so
+   these are measured again before the documents cite them.
+   The driver takes those lanes from round 3's driver. No
+   stage is built.
+6. Because the added lanes have not run on this code, there
+   is a dry run 2 of the whole driver at the comments commit.
+   Its report is short: the log's lines, hash and tally, and
+   each figure of the added lanes beside round 3's. No second
+   independent check is needed for dry run 2.
+7. No logged run before planning's word on dry run 2.
