@@ -248,9 +248,9 @@ def main(argv):
     w("## What the figures can and cannot say")
     w("")
     w("ironcalc is a full calculation engine with a far larger function set than `emend-calc`. "
-      "`emend-calc` computes the 52 functions this test corpus uses, after an edit, and leaves the "
-      "rest of the file as it was. The corpus chose `emend-calc`'s function set, so the calculation "
-      "figures below favour `emend-calc` (`specs/0067-ironcalc-comparison.md`, decision 2). "
+      "`emend-calc` computes 141 functions, 52 of them the ones this test corpus uses, after an edit, "
+      "and leaves the rest of the file as it was. The corpus chose those 52 and calls none of the other "
+      "89, so the calculation figures below favour `emend-calc` (`specs/0067-ironcalc-comparison.md`, decision 2). "
       "`TODAY` and `NOW`: ironcalc reads the system clock on the run day named in the facts, while "
       "`calc-survey --whole` takes the day from each workbook; this difference in the day's source "
       "favours `emend-calc` too (planning's ruling A 2).")
