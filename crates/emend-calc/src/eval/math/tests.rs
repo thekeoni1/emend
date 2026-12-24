@@ -214,20 +214,48 @@ fn mround_refuses_a_boolean_in_a_cell_and_written() {
 }
 
 #[test]
-fn ceiling_and_floor_take_the_quotients_15_digits_and_mround_the_double() {
+fn ceiling_and_floor_take_the_quotients_15_digits() {
     // Chosen (ruling D 5): 0.3/0.1 is 2.9999999999999996 as a double.
     assert_eq!(double("0.3/0.1"), 0.3 / 0.1);
     assert_eq!(double("CEILING(0.3,0.1)"), 0.3);
     assert_eq!(double("FLOOR(0.7,0.1)"), 0.7);
     assert_eq!(double("CEILING(1.1,0.1)"), 1.1);
     assert_eq!(double("CEILING(4.42,0.05)"), 4.45);
-    // MROUND at a binary half (specs/0071 ruling G 7): 6.05/0.1 is
-    // 60.49999999999999 and 7.05/0.1 is 70.5.
-    assert_eq!(double("MROUND(6.05,0.1)"), 6.0);
-    assert_eq!(double("MROUND(7.05,0.1)"), 7.1);
-    assert_eq!(double("MROUND(1.15,0.1)"), 1.1);
-    assert_eq!(double("MROUND(4.35,0.1)"), 4.3);
-    assert_eq!(double("MROUND(-6.05,-0.1)"), -6.0);
+}
+
+#[test]
+fn mround_takes_a_quotient_a_hair_under_a_half_as_a_half() {
+    // The sixteen halves Excel was asked (specs/0071 rulings N 2 and O 1),
+    // and each with both signs turned.
+    for (n, want) in [
+        ("0.15", 0.2),
+        ("0.35", 0.4),
+        ("0.95", 1.0),
+        ("1.15", 1.2),
+        ("1.45", 1.5),
+        ("1.65", 1.7),
+        ("2.05", 2.1),
+        ("3.15", 3.2),
+        ("3.55", 3.5),
+        ("4.35", 4.3),
+        ("5.05", 5.0),
+        ("6.05", 6.0),
+        ("6.85", 6.8),
+        ("7.05", 7.1),
+        ("9.35", 9.3),
+        ("12.95", 12.9),
+    ] {
+        assert_eq!(double(&format!("MROUND({n},0.1)")), want, "{n}");
+        assert_eq!(double(&format!("MROUND(-{n},-0.1)")), -want, "-{n}");
+    }
+    // The boundary: short of a half by 2^-48, and by the next double more.
+    let edge = 0.5 - 2f64.powi(-48);
+    let at = |n: f64| super::multiple(n, 1.0, super::Function::MRound);
+    assert_eq!(at(edge), Value::Number(1.0));
+    assert_eq!(at(edge.next_down()), Value::Number(0.0));
+    assert_eq!(at(3.0 + edge), Value::Number(4.0));
+    // A quotient with no fraction, past 2^53.
+    assert_eq!(at(1e300), Value::Number(1e300));
     // The product is still its 15-digit decimal: 71 * 0.1 as a double is
     // 7.1000000000000005.
     assert_eq!(71.0 * 0.1, 7.1000000000000005);

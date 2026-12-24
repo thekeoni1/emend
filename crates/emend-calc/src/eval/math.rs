@@ -35,10 +35,10 @@
 //!   significance of 0 is 0 to `CEILING` and `#DIV/0!` to `FLOOR`
 //!   (`specs/0068`).
 //! - `MROUND(n, m)`: n to the nearest multiple of m, half away from 0, by
-//!   the quotient of the two doubles as it is; the product is given as
-//!   `CEILING`'s is; `#NUM!` when n and m
-//!   differ in sign (`specs/0068`); 0 when either is 0; `#VALUE!` when
-//!   either is a boolean.
+//!   the quotient of the two doubles, where a fraction that falls short of
+//!   a half by at most 2^-48 is a half; the product is given as
+//!   `CEILING`'s is; `#NUM!` when n and m differ in sign (`specs/0068`); 0
+//!   when either is 0; `#VALUE!` when either is a boolean.
 //! - `SQRT(n)`, `LN(n)`, `LOG10(n)`, `LOG(n, base)`: `#NUM!` outside their
 //!   domain (n below 0 for `SQRT`, n at or below 0 for the logarithms, a
 //!   base at or below 0); `LOG`'s base is 10 when not given and a base of 1
@@ -64,10 +64,13 @@
 //! - `CEILING` and `FLOOR` take the quotient's 15-digit decimal:
 //!   `CEILING(0.3,0.1)` is 0.3, though 0.3 / 0.1 is 2.9999999999999996 as a
 //!   double.
-//! - `MROUND` takes the quotient as the double it is: `MROUND(6.05,0.1)` is
-//!   6, the quotient 60.49999999999999, and `MROUND(7.05,0.1)` is 7.1, the
-//!   quotient 70.5, as Excel gave both (`specs/0071` ruling G 7, mround-15
-//!   and mround-16).
+//! - `MROUND` takes the double quotient, and a fraction of at least 0.5 -
+//!   2^-48 rounds away from 0: `MROUND(1.15,0.1)` is 1.2, the quotient
+//!   11.499999999999998, and `MROUND(6.05,0.1)` is 6, the quotient
+//!   60.49999999999999. The rule fits the sixteen halves Excel was asked
+//!   (`specs/0071` rulings G 7, N 2 and O 1; mround-15, -16, -19, -20 and
+//!   -22 to -33). A stated limit: all sixteen have the multiple 0.1, and
+//!   none falls short of a half by between 2^-48 and 2^-47.
 //! - `MROUND` of a boolean is `#VALUE!`, in either argument, as Excel gave
 //!   it for a cell holding one and for one written as the number
 //!   (`specs/0071` ruling K 3, mround-2, mround-17 and mround-18). One a
@@ -161,6 +164,10 @@ fn fifteen(x: f64) -> f64 {
     format!("{x:.14e}").parse().unwrap_or(x)
 }
 
+/// How far below a half a quotient's fraction may fall and still round
+/// away from 0 in `MROUND`: 2^-48 (`specs/0071` ruling O 1).
+const SHORT_OF_HALF: f64 = 16.0 * f64::EPSILON;
+
 /// `INT` of n: the next whole number up when that is n's 15-digit decimal,
 /// else the floor of the double (`specs/0071` ruling H 1).
 fn int(n: f64) -> f64 {
@@ -185,7 +192,8 @@ fn multiple(n: f64, s: f64, f: Function) -> Value {
     if (n > 0.0 && s < 0.0) || (f == Function::MRound && differ) {
         return Value::Error(ErrorValue::Num);
     }
-    // MROUND reads the plain quotient (specs/0071 ruling G 7).
+    // MROUND reads the plain quotient (specs/0071 ruling G 7), which is
+    // not below 0 here: n and s have one sign.
     let q = if f == Function::MRound {
         n / s
     } else {
@@ -197,8 +205,8 @@ fn multiple(n: f64, s: f64, f: Function) -> Value {
     let whole = match f {
         Function::Ceiling => q.ceil(),
         Function::Floor => q.floor(),
-        // Half away from 0.
-        _ => q.round(),
+        _ if q - q.floor() >= 0.5 - SHORT_OF_HALF => q.floor() + 1.0,
+        _ => q.floor(),
     };
     let product = whole * s;
     if product == 0.0 {
