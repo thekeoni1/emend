@@ -205,7 +205,7 @@ items in a message are the spec's, sentence for sentence.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
-| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
+| P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J); round 3 back 2026-12-24, all 72 read (ruling N); the Excel record committed 2026-12-24 (2069750 local, four checks; rulings R to U); DONE |
 | P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q); DONE 2026-12-24 (code 6d43e2c to 293dbfe, record a68d5d1 local) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
@@ -1407,3 +1407,70 @@ changed line; nothing was committed.
    read, and rulings R to U; it reads the changed lines
    against the primaries and is written as `-check-4.md`.
    R 4 applies to it.
+
+## Planning verification: the Excel record (2026-12-24)
+
+Read from primaries at 2069750 (67 ahead of origin 6f23cdd,
+tree clean, nothing pushed, the stash list empty).
+
+- 4449707 holds the spec alone with planning's hash.
+- The record commit holds 15 files: the record (313 lines,
+  planning's file byte for byte), the four checks, and under
+  records/logs/m12p4-excel the nine returned files and a
+  README. Each file's sha256, computed by planning, is in the
+  commit's message, which is ASCII with the trailer alone.
+  The nine are byte for byte the stages' files. No file holds
+  a home, scratch or mount path or an address.
+- The fourth check finds no wrong and no unsupported
+  statement. Its three loose points stay as notes: `pv-9`
+  went against a clause of K 10, though no answer K 10
+  changed; the record's item on K 9 reads narrower than the
+  change was; the record names rulings F to S, and ruling O's
+  sentence it cites is corrected by U 1.
+
+P2 and P3 are done. P4 is next.
+
+## Planning ruling V: P4 begins, the note revised (2026-12-24)
+
+P4's note (ruling D, read under ruling E; 511 lines, sha256
+2aeb8a9e...) is revised outside the tree before any file of
+the repository changes.
+
+1. The marks for the Excel check are filled from
+   `records/excel-check-m12-2026-12-24.md` and the logged run
+   of `records/logs/m12p4-p3`. The page names the record and
+   says what it holds: three rounds, the cases read in each,
+   and what stays.
+2. For each of the 89, the table's proof column is filled
+   from the logged run's comparison of the three rounds read
+   again, by the lines it prints for each function, a case
+   counted once by its latest answer. A function whose cases
+   all agree is proved by the Excel record. A function with a
+   case that differs or is refused is not named as proved:
+   its row names the limit. Planning expects these to be `PV`,
+   `FV`, `NPV`, `NPER`, `IPMT`, `PPMT`, `IRR`, `RATE`, `MID`,
+   `REPLACE`, `CHAR`, `CODE`, `NOW`, `HOUR`, `TIMEVALUE`,
+   `INDIRECT` and `DCOUNT`; the note gives the list the log
+   shows and says where it departs from this one. A function
+   of the 89 with no case read by Excel is named as such.
+3. The limits section states every item of the record's
+   section "What 0.4.0 documents from this check", with the
+   figures 4.0e-14 and 1.0e-10 (ruling S 1), in the page's
+   own words. A rule that reaches past what Excel was asked
+   is stated as that.
+4. The refusal classes are 22; 0.3.0 had 17, so five are new.
+   The sizes are 332940 and 481412, from the logged run of
+   `records/logs/m12p4-p3`, with its commit. The tests' counts
+   are not cited unless a page cites them today.
+5. The changelog's 0.4.0 section lists what changed to follow
+   Excel, a line a change: ruling G's eight, K's fourteen and
+   O's seven, grouped by function where that reads shorter.
+6. The comparison with `ironcalc`: the script's sentence
+   changes first (ruling E 3), and its figures stay OPEN
+   until P4's dry run gives them.
+7. The date stays OPEN until the maintainer gives it; planning
+   asks.
+8. Then stop and report the note's line count and sha256, and
+   every place where the revised note departs from the note
+   ruling E read, beyond filling its marks. No file of the
+   repository changes before planning's word.
