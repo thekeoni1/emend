@@ -1350,3 +1350,31 @@ nothing was committed, as R 4 rules.
    reads the corrected record and is written as
    `-check-2.md` beside it. R 4 applies to the second check
    as to the first.
+
+## Planning ruling T: the record's second check (2026-12-24)
+
+The doc commit 6eff067 holds ruling S with planning's hash (64
+ahead of origin 6f23cdd, tree clean). The second check (34
+lines, sha256 d5a20f2c...) read all of the corrected record
+and finds one wrong statement; nothing was committed.
+
+1. The record called all 41 lines of round 2's workbook of
+   `0068.txt` changed or new. Two are its controls, so 39
+   are; planning counted the cases file. The record now says
+   so.
+2. The check's loose statements are reworded: the sources now
+   name rulings F to S and Milestone 11's returned files, and
+   say the two relative differences are computed; "confirmed
+   every case line" gives way to ruling O's own count; the
+   twelve changes that give Excel's answer do so for the cases
+   round 2 asked.
+3. The record's file is now 313 lines, sha256
+   20190f0cfdb24d021281872f6a1c959d71559fffce4e520f4d3be08a82d1a1f9.
+   S 4's figures give way to these.
+4. The second check's answer is committed verbatim as
+   `-check-2.md`, with a line above it naming the hash it
+   read (b64ce963...). A third fresh check is given the
+   corrected record, the diff from the file the second check
+   read, and rulings R to T. It reads the changed lines
+   against the primaries and answers whether any is wrong; it
+   is written as `-check-3.md`. R 4 applies to it.
