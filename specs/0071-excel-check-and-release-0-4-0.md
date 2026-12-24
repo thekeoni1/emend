@@ -1318,3 +1318,35 @@ tree and gives it as a file.
    file and gives a new hash. If it finds none, one record
    commit, local, its message listing each file's sha256.
    Then stop.
+
+## Planning ruling S: the record's first check (2026-12-24)
+
+The doc commit c0dbfd4 holds ruling R with planning's hash (63
+ahead of origin 6f23cdd, tree clean). The independent check of
+the record (60 lines, sha256 7902e2ef...) finds four wrong
+statements. Planning confirmed each by its own command, and
+nothing was committed, as R 4 rules.
+
+1. Corrections to earlier rulings, which the record repeated.
+   K 17: the largest relative difference is 4.0e-14 (computed
+   4.018e-14), not 4.1e-14. K 18: it is 1.0e-10 (computed
+   1.031e-10), not 1.1e-10. N 2: of the three older halves,
+   7.05 was answered in round 1 and 4.35 in round 2; 6.05 in
+   both. The documents use the corrected figures.
+2. `LARGE`: the record said no such case went to Excel. Excel
+   answered three in Milestone 11 (the cases F11t009 to
+   F11t011 of `records/logs/m11p6-round2`), as ruling H 6
+   says. The record now says so.
+3. The check's four loose statements are reworded in the
+   record, and its gap is stated there: the counts before
+   each round's changes stand in rulings G, K and O alone.
+4. The record's file is now 306 lines, sha256
+   b64ce963dfe0cfcfd935933e43ef07cf0a7be0658b3d6c73a1ac0deabc04c9a2.
+   R 1's figures give way to these; R 2 to R 4 stand.
+5. The first check's answer is committed verbatim as
+   `records/excel-check-m12-2026-12-24-check-1.md`, with a
+   line above it that names the file's first hash
+   (dcbd1dda...) as the one it read. A second fresh check
+   reads the corrected record and is written as
+   `-check-2.md` beside it. R 4 applies to the second check
+   as to the first.
