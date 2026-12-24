@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); awaiting the maintainer |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); the comparison awaited |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1036,3 +1036,69 @@ Excel, run the opener in the mode `cases12`, open by hand any
 workbook that reports `open-error`, fill the checklist, and
 bring back the results file, the machine file and the filled
 checklist.
+
+## Planning ruling N: round 3 back, all 72 read (2026-12-24)
+
+The maintainer ran the opener on 2026-12-24 and brought the
+results file and the machine file back. Planning copied them
+under round 3's stage and read them whole. The maintainer gave
+the checklist's five answers as text in the planning session;
+planning wrote them into the stage's checklist, changing
+nothing else, and the file below is that copy.
+
+| File | Bytes | sha256 |
+|---|---|---|
+| results-cases12.txt | 7259 | 35febe58cb1562e80da2186e4da3cec5e9f9b8cd2a0902d1cbf14ee83a3a0ac9 |
+| machine-cases12.txt | 271 | 2699c92553ca5df8b4c596bc9f329f20e78333653171cb090c2722503ee0b81e |
+| checklist-filled.txt | 454 | 39dab6389d84431b21a11a9a2e352b455cf6e8a1b8aac7ae08c945e2a165b65f |
+
+The machine file: Excel 16.0 build 17932, culture en-US,
+iteration False, started 16:31:49Z, ended 16:31:53Z. The
+checklist: no message before Excel started, no repair prompt,
+no question.
+
+1. The results file holds 72 lines under its header, each of
+   11 fields, each with its id as read and no message: 20 of
+   the workbook of `0068.txt`, 30 of `0069.txt`, 22 of
+   `0070.txt`. No line carries `open-error`. No cell is an
+   array or a spill. The six control lines read 6.
+2. The thirteen halves of MROUND with the multiple 0.1, as
+   Excel gave them. Up: 0.15, 0.35, 0.95, 1.15, 1.45, 1.65,
+   2.05, 3.15. Down: 3.55, 5.05, 6.85, 9.35, 12.95. With
+   round 2's three (4.35 down, 6.05 down, 7.05 up) that makes
+   sixteen answers. Planning tried sixteen candidate rules
+   over them and none fits all. One further reading, tried by
+   command, fits all sixteen: take the double
+   quotient of the number by the multiple; where its
+   fraction is a half or falls short of a half by no more
+   than 2^-48 (the largest shortfall Excel rounded up,
+   3.55e-15), round away from zero; else round to nearest.
+   The smallest shortfall Excel rounded down is 2^-47. No
+   answer lies between the two. The rule is ruled after the
+   comparison.
+3. Excel's answers to the other probes, as read: REPT of the
+   empty text gives the empty text for a count up to
+   2147483647 and #VALUE! at 2147483648; MROUND(5,TRUE),
+   every logical of WORKDAY and the written logicals of
+   WEEKNUM and YEARFRAC give #VALUE!; WEEKNUM with its type in
+   an empty cell gives #NUM!; PV(-1,3,-100) gives #DIV/0!,
+   PV(-2,2.5,-100) gives #NUM!, FV(-2,3,-100) gives 100; IRR
+   over an area holding #DIV/0! and IRR with the guess -2
+   give #VALUE!, the guess -0.99 gives a rate; RATE with the
+   guess -1 gives #VALUE!; the field FALSE gives #VALUE!, the
+   field TRUE in a cell gives 0; MODE(1,,1) and SEARCH of the
+   empty text in the empty text give #VALUE!; ADDRESS quotes
+   a sheet text that begins with a full stop.
+4. Next, with no code change and no commit beyond this
+   document: the comparison is run once per cases file over
+   round 3's results file, outside the tree, as round 2's
+   was. It prints written, read, not sent, not read, the two
+   controls, and agree, differ and refused by tag, and every
+   differing or refused case with its line, both values and
+   its tag. It also states, for each change K 1 to K 14 and
+   each probe of K 15, K 16 and L 3 to L 10, the case's id
+   and whether `emend-calc` agrees now. The output goes
+   beside round 2's, under the implementing session's build
+   cache.
+5. Planning rules on the differences from that output and the
+   results file. No fix is written before that ruling.
