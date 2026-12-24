@@ -1,17 +1,19 @@
 //! emend-calc: formula calculation for emend.
 //!
 //! [`recalc::recalculate`] takes a workbook opened with
-//! `emend::package::Package`, a list of edits and the date `TODAY` returns.
-//! It applies the edits, computes every formula cell they feed, and records
-//! each value beside its formula; `Package::write_to` writes the result. A
-//! formula it does not compute keeps its cached value, is listed in the
-//! [`recalc::Report`], and makes the workbook ask Excel to recalculate on
-//! open.
+//! `emend::package::Package`, a list of edits and the date and time `NOW`
+//! returns (`TODAY` takes its date). It applies the edits, computes every
+//! formula cell they feed, and records each value beside its formula;
+//! `Package::write_to` writes the result. A formula it does not compute
+//! keeps its cached value, is listed in the [`recalc::Report`], and makes
+//! the workbook ask Excel to recalculate on open.
 //!
-//! The crate evaluates the 52 functions of [`eval::functions::FUNCTIONS`],
-//! the ones a test corpus of real workbooks uses. Each is proved either by
-//! that corpus or by a check in desktop Excel; the repository's
-//! `docs/calculation.md` lists which, with the limits.
+//! The crate evaluates the 141 functions of [`eval::functions::FUNCTIONS`]:
+//! the 52 a test corpus of real workbooks uses and 89 more. Each of the 52
+//! is proved by that corpus or by a check in desktop Excel. Each of the 89
+//! was checked in desktop Excel, and 72 agree in every case; the other 17
+//! have a stated limit. The repository's `docs/calculation.md` lists each
+//! function with what proves it and the limits.
 //!
 //! The modules, in the order a formula meets them: [`parser::parse`] reads
 //! a formula's text, as a cell's `f` element holds it, into a tree on

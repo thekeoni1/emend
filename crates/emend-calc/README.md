@@ -5,10 +5,11 @@ feeds. It reads the workbook through `emend`, applies your edits, works
 out the value of every formula cell they reach, and records each value
 beside its formula, so the file opens with the new results.
 
-It evaluates the 52 functions a test corpus of real workbooks uses. A
-formula it cannot evaluate keeps its cached value and is named in the
-report. The full description, the list of functions with what proves
-each one, and the limits are in `docs/calculation.md` in the repository:
+It evaluates 141 functions: the 52 a test corpus of real workbooks
+uses, and 89 more checked in desktop Excel. A formula it cannot evaluate
+keeps its cached value and is named in the report. The full description,
+the list of functions with what proves each one, and the limits are in
+`docs/calculation.md` in the repository:
 <https://github.com/thekeoni1/emend/blob/main/docs/calculation.md>.
 
 ## Recalculate after an edit
@@ -58,15 +59,15 @@ cargo run -p emend-calc --example recalculate -- <input> <output> <sheet> <cell>
 them. A formula it does not compute keeps its cached value and is listed
 in `report.kept`. When any formula fed was not computed, the report's
 `flag` is `Set` and the workbook asks Excel to recalculate on open. The
-last argument is the date `TODAY` returns; with `None`, a formula that
-calls `TODAY` is not computed.
+last argument is the date and time `NOW` returns; `TODAY` takes its
+date. With `None`, a formula that calls either is not computed.
 
 ## Install
 
 ```toml
 [dependencies]
-emend = "0.3"
-emend-calc = "0.3"
+emend = "0.4"
+emend-calc = "0.4"
 ```
 
 emend-calc builds with Rust 1.89 and later. It depends on `emend` and
