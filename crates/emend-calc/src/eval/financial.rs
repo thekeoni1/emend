@@ -84,9 +84,10 @@
 //! # IRR's and RATE's method [C; D for the 20 steps and the tolerance]
 //!
 //! Newton's method from `guess`: 0.1 when not given `[D]`, 0 when written
-//! empty `[C]`. At -1 it is `#VALUE!` in `IRR`, as Excel gave
-//! (`specs/0071` ruling K 11, irr-16), and below -1 alike, which is
-//! unread; at -1 or below it is `#NUM!` in `RATE` `[C]`. The run settles
+//! empty `[C]`. At -1 or below it is `#VALUE!`: Excel gave that at -1 and
+//! at -2 for `IRR` (`specs/0071` ruling K 11, irr-16 and irr-20) and at -1
+//! for `RATE` (ruling O 3, rate-18); below -1 is unread for `RATE`. The
+//! run settles
 //! at the first step whose change is at most 1e-7 in absolute value, within 20
 //! steps [D: Microsoft's "0.00001 percent" and "20 tries"]; it then takes
 //! up to three steps more, each taken only while its change is smaller than
@@ -410,7 +411,7 @@ fn rate(
     }
     let guess = if given > 5 { guess } else { GUESS };
     if guess <= -1.0 {
-        return Ok(Value::Error(ErrorValue::Num));
+        return Ok(Value::Error(ErrorValue::Value));
     }
     let t = kind(kind_read);
     let n = periods;

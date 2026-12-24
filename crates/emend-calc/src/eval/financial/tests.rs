@@ -348,10 +348,12 @@ fn rate_recovers_pmts_rate_and_settles() {
     close("RATE(48,-200,8000,,,)", 0.007_701_472_488_202_044, 1e-15);
     // A root at 0.
     assert!(number("RATE(4,-25,100)").abs() < 1e-12);
-    // nper 0 or below; a guess of -1 or below.
+    // nper 0 or below; a guess of -1 or below (specs/0071 ruling O 3).
     assert_eq!(n("RATE(0,-25,100)"), NUM);
     assert_eq!(n("RATE(-4,-25,100)"), NUM);
-    assert_eq!(n("RATE(4,-25,100,0,0,-1)"), NUM);
+    assert_eq!(n("RATE(4,-25,100,0,0,-1)"), V);
+    assert_eq!(n("RATE(4,-25,100,0,0,-2)"), V);
+    assert_eq!(n("RATE(0,-25,100,0,0,-1)"), NUM);
     // No root: the run does not settle (ruling A 5).
     assert_eq!(n("RATE(3,100,100)"), "refused iteration_not_settled");
 }
@@ -488,7 +490,7 @@ const OVERFLOW: [(&str, &str); 76] = [
     ("RATE(3,-100,250,0,1E308,0.1)", "0.21525043702153"),
     ("RATE(3,-100,250,0,-1E308,0.1)", "0.21525043702153"),
     ("RATE(3,-100,250,0,0,1E308)", NOT_SETTLED),
-    ("RATE(3,-100,250,0,0,-1E308)", NUM),
+    ("RATE(3,-100,250,0,0,-1E308)", V),
     ("NPV(1E308,100,200)", "9.99999999999987E-307"),
     ("NPV(-1E308,100,200)", "-1E-306"),
     ("NPV(0.1,1E308,200)", "9.09090909090909E+307"),
