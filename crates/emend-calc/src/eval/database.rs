@@ -30,8 +30,9 @@
 //! - a logical is its number, so `TRUE` is the first column, as Excel gave
 //!   for one written and one in a cell (`specs/0071` rulings K 12 and O 7,
 //!   dsum-9 and dsum-14), and `FALSE` is `#VALUE!`, as Excel gave for one
-//!   written (dsum-13); one a function gives is read alike, which is
-//!   unread; an error is the result;
+//!   written (dsum-13); `FALSE` in a cell has not been asked. One a
+//!   function gives is read alike, which is unread; an error is the
+//!   result;
 //! - written empty, left out, or a reference to an empty cell: `DCOUNT`
 //!   counts the records that pass `[D]`, and the other four are `#VALUE!`
 //!   `[C]`.

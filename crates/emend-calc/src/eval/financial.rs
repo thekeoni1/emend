@@ -54,9 +54,11 @@
 //!   formula there with the growth as the power it is, as Excel gave -100
 //!   for `PV(-2,3,-100)` and 100 for `FV(-1,5,-100)` (`specs/0071` ruling
 //!   K 10, pv-7 and fv-6). A power that is no real number is `#NUM!`, as
-//!   Excel gave for `PV(-2,2.5,-100)` (pv-10). `PV` at -1 with `nper`
-//!   above 0 is `#DIV/0!`, the division it is, as Excel gave for
-//!   `PV(-1,3,-100)` (ruling O 4, pv-9).
+//!   Excel gave for `PV(-2,2.5,-100)` (pv-10); `PV` alone was asked, and
+//!   `FV` there is unread. `PV` at -1 with `nper` above 0 is `#DIV/0!`,
+//!   the division it is, as Excel gave for `PV(-1,3,-100)` (ruling O 4,
+//!   pv-9). `FV` divides by 0 at -1 with `nper` below 0, which is `#NUM!`
+//!   and unread.
 //! - `NPV(rate, value1, ...)`: the sum of `value_i / (1 + rate)^i`, `i`
 //!   from 1 in the order the values are taken `[D]`. The values are read as
 //!   `SUM` reads its arguments (`super::aggregate::numbers`): in an area a
