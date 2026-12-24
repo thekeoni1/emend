@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q) |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q); DONE 2026-12-24 (code 6d43e2c to 293dbfe, record a68d5d1 local) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1257,3 +1257,30 @@ with a cause in LibreOffice agrees.
    file's sha256. The record's README states the notes of
    P 4. Then stop.
 3. Nothing is staged for Excel and nothing is pushed.
+
+## Planning verification: P3's record (2026-12-24)
+
+Read from primaries at a68d5d1 (61 ahead of origin 6f23cdd,
+tree clean, nothing pushed, the stash list empty).
+
+- 998594b holds the spec alone with planning's hash.
+- The record holds 9 files under records/logs/m12p4-p3; each
+  file's sha256, computed by planning, is in the commit's
+  message, which is ASCII with the trailer alone. The files
+  hold no home, scratch or mount path, and their one address
+  is the trailer's.
+- The logged run, at 998594b: 3826 lines, sha256 b431eb7c...,
+  272 as expected, 0 not, exit 0, ended 17:29:48Z, 0 home
+  paths. Its figures are dry run 2's (ruling Q).
+- The second independent check answers YES, YES and PARTLY;
+  the README was corrected after it on each point it names,
+  and states the notes of P 4.
+
+P3 is done. The state the documents cite: 141 functions, 22
+refusal classes, the core's budget 456344, `emend-calc`
+332940 without the call `recalculate` and 481412 with it,
+tests 352, 149 and 31. Against Excel, over the three rounds
+read again: every case of the workbooks Excel opened agrees
+but the limits ruled (K 17 to K 19, O 8) and the refusals
+that stay. Next: the Excel record, assembled by planning, and
+P4.
