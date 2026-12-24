@@ -63,9 +63,9 @@
 //!   overlap.
 //! - `REPLACE(old, start, count, new)`: `count` UTF-16 units from `start`
 //!   replaced by `new`.
-//! - `REPT(text, count)`: the text `count` times; a count below 0, or a
-//!   result past 32767 UTF-16 units (checked before it is built), is
-//!   `#VALUE!`.
+//! - `REPT(text, count)`: the text `count` times; a count below 0 or
+//!   from 2147483648, or a result past 32767 UTF-16 units (checked before
+//!   it is built), is `#VALUE!`.
 //! - `EXACT(a, b)`: the two texts equal, case matched.
 //! - `PROPER(text)`: a letter after a character that is no letter, or
 //!   first, in upper case, every other letter in lower case.
@@ -110,7 +110,9 @@
 //! 6. `REPLACE`: a start past the length appends; a count past the end
 //!    replaces the rest; a start below 1, a count below 0 and a result
 //!    past 32767 units are `#VALUE!`.
-//! 7. `REPT` of the empty text is the empty text at any count.
+//! 7. `REPT` of the empty text is the empty text up to a count of
+//!    2147483647, as Excel gave it, and `#VALUE!` from 2147483648
+//!    (`specs/0071` ruling O 2, rept-7 and rept-9 to rept-12).
 //! 8. `EXACT` compares the texts `&` writes, so `EXACT(1,"1")` is `TRUE`.
 //! 9. `PROPER`'s letter is Unicode's Alphabetic property: a digit or an
 //!    apostrophe is no letter.
@@ -246,7 +248,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             let count = whole!(1, 0.0);
             let text = as_text(arg(0));
             let each = text.encode_utf16().count();
-            if count < 0.0 || (each > 0 && count * each as f64 > MAX_TEXT as f64) {
+            if !(0.0..REPT_COUNT).contains(&count) || count * each as f64 > MAX_TEXT as f64 {
                 Value::Error(ErrorValue::Value)
             } else if each == 0 {
                 Value::Text(String::new())
@@ -348,6 +350,10 @@ fn upper_one(c: char) -> char {
         _ => c,
     }
 }
+
+/// The count from which `REPT` is `#VALUE!` whatever its text, 2^31
+/// (`specs/0071` ruling O 2).
+const REPT_COUNT: f64 = 2_147_483_648.0;
 
 /// A count already truncated and not below 0, made at most `most`; a
 /// count of 1E308 costs nothing.

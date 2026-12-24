@@ -575,7 +575,13 @@ fn rept_repeats_up_to_the_cells_length() {
     assert_eq!(t("REPT(\"ab\",-1)"), V);
     assert_eq!(t("REPT(\"ab\",-1E308)"), V);
     assert_eq!(t("REPT(\"ab\",1E308)"), V);
-    assert_eq!(t("REPT(\"\",1E308)"), q(""));
+    // Whatever the text, a count from 2^31 (specs/0071 ruling O 2).
+    assert_eq!(t("REPT(\"\",32768)"), q(""));
+    assert_eq!(t("REPT(\"\",2147483647)"), q(""));
+    assert_eq!(t("REPT(\"\",2147483647.9)"), q(""));
+    assert_eq!(t("REPT(\"\",2147483648)"), V);
+    assert_eq!(t("REPT(\"\",1E308)"), V);
+    assert_eq!(t("REPT(\"\",-1)"), V);
     assert_eq!(t("REPT(1,3)"), q("111"));
     assert_eq!(t("LEN(REPT(\"a\",32767))"), "32767");
     assert_eq!(t("REPT(\"a\",32768)"), V);
