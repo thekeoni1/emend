@@ -569,7 +569,11 @@ fn address_quotes_a_sheet_name_as_the_repairer_does_but_for_a_full_stop() {
         ("O'Brien", "'O''Brien'!$C$2"),
         // Bare, where the repairer quotes it (specs/0071 ruling K 9).
         ("a.b", "a.b!$C$2"),
-        (".a", ".a!$C$2"),
+        ("a.", "a.!$C$2"),
+        // But a full stop first (ruling O 6).
+        (".a", "'.a'!$C$2"),
+        (".", "'.'!$C$2"),
+        ("[Book1].a", "[Book1].a!$C$2"),
         ("A1.b", "A1.b!$C$2"),
         ("1.5", "'1.5'!$C$2"),
         ("a.b c", "'a.b c'!$C$2"),

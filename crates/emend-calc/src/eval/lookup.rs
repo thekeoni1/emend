@@ -131,11 +131,14 @@
 //!   first not numeric, and it reads as no A1 or R1C1 reference and as
 //!   neither `TRUE` nor `FALSE`; the repairer quotes a name with `.`, and
 //!   Excel's `ADDRESS` gave `a.b` bare (`specs/0071` ruling K 9,
-//!   address-10; a name that begins with `.` is unread); else between
-//!   apostrophes, each apostrophe doubled. A sheet value that is not a
-//!   text takes its text as `&` gives it. An empty text gives `!` and the reference. A text
-//!   that starts with a workbook part `[...]` keeps it as written; the
-//!   whole text is quoted when the name after it is not bare.
+//!   address-10); else, and for a text whose first character is `.`, as
+//!   Excel gave `.a` (ruling O 6, address-15), between apostrophes, each
+//!   apostrophe doubled. A name whose last character is `.`, and one that
+//!   begins with `.` after a workbook part, stay bare: both are unread. A
+//!   sheet value that is not a text takes its text as `&` gives it. An
+//!   empty text gives `!` and the reference. A text that starts with a
+//!   workbook part `[...]` keeps it as written; the whole text is quoted
+//!   when the name after it is not bare.
 //! - `HYPERLINK`: an empty friendly name gives 0; the first error in
 //!   argument order is the result.
 
@@ -677,17 +680,17 @@ fn address<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
 
 /// A sheet's name as `ADDRESS` writes it before `!`: as emend's reference
 /// repairer writes a qualifier (`specs/0069` ruling G 1), but for a full
-/// stop (`specs/0071` ruling K 9): bare when
-/// [`bare`] says so, else between apostrophes with each apostrophe
-/// doubled. A workbook part `[...]` at its start is kept as written, and
-/// the whole text is quoted when the name after it is not bare (choice);
-/// an empty text stays empty (choice).
+/// stop (`specs/0071` rulings K 9 and O 6): bare when [`bare`] says so and
+/// the text's first character is no full stop, else between apostrophes
+/// with each apostrophe doubled. A workbook part `[...]` at its start is
+/// kept as written, and the whole text is quoted when the name after it is
+/// not bare (choice); an empty text stays empty (choice).
 fn sheet_text(text: &str) -> String {
     let name = match text.strip_prefix('[').and_then(|t| t.find(']')) {
         Some(close) => &text[close + 2..],
         None => text,
     };
-    if text.is_empty() || bare(name) {
+    if text.is_empty() || (bare(name) && !text.starts_with('.')) {
         text.to_string()
     } else {
         format!("'{}'", text.replace('\'', "''"))
