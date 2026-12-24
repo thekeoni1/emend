@@ -206,7 +206,7 @@ items in a message are the spec's, sentence for sentence.
 |---|---|---|
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J) |
-| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P) |
+| P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | not started |
 | Close | the close-out push with the tag `v0.4.0` | not started |
 | P5 | the publication and its verification | not started |
@@ -1220,3 +1220,40 @@ that agreed before differs now.
    each figure of the added lanes beside round 3's. No second
    independent check is needed for dry run 2.
 7. No logged run before planning's word on dry run 2.
+
+## Planning ruling Q: dry run 2 and the word (2026-12-24)
+
+Read from primaries at 293dbfe (59 ahead of origin 6f23cdd,
+tree clean, nothing pushed): a85f985 holds the spec alone
+with planning's hash; 293dbfe changes comment lines alone in
+`eval/database.rs` and `eval/financial.rs`, as P 3 asked.
+Dry run 2's log: 3816 lines, sha256 a06156ea..., 271 as
+expected, 0 not, exit 0, 0 home paths. Tests 352, 149 and 31
+on both targets; the budget 456344; `emend-calc` 332940 and
+481412; the reread's figures are dry run 1's.
+
+The added lanes, read by planning in the log:
+
+| Lane | Round 3's logged run | Now |
+|---|---|---|
+| the 39, written by Excel (read, agree, differ, kept, refused, stale) | 1640, 1633, 3, 2, 2, 0 | the same |
+| the 39, all | 263528, 263043, 175, 277, 3, 30 | the same |
+| LibreOffice, `0068.txt` (agree, differ, refused) | 336, 94, 0 | 344, 86, 0 |
+| LibreOffice, `0069.txt` | 227, 58, 14 | 228, 57, 14 |
+| LibreOffice, `0070.txt` | 85, 50, 9 | 85, 50, 9 |
+
+No case differs or is refused untagged, and no case tagged
+with a cause in LibreOffice agrees.
+
+1. Accepted. Where Excel and LibreOffice part, `emend-calc`
+   follows Excel: search-14 and pv-9 now differ from
+   LibreOffice, under their tags.
+2. The word for the ONE logged run is given: the driver of
+   dry run 2 in its logged mode, at the doc commit that holds
+   this ruling, its chain changed for that commit and nothing
+   else. Then the independent check, with this ruling given
+   as a file, and the record commit under
+   records/logs/m12p4-p3, local, its message listing each
+   file's sha256. The record's README states the notes of
+   P 4. Then stop.
+3. Nothing is staged for Excel and nothing is pushed.
