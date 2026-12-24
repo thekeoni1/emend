@@ -1284,3 +1284,37 @@ read again: every case of the workbooks Excel opened agrees
 but the limits ruled (K 17 to K 19, O 8) and the refusals
 that stay. Next: the Excel record, assembled by planning, and
 P4.
+
+## Planning ruling R: the Excel record (2026-12-24)
+
+The doc commit 2922c4e holds the spec and the roadmap with
+planning's hashes (62 ahead of origin 6f23cdd, tree clean).
+Planning assembled the record of the three rounds outside the
+tree and gives it as a file.
+
+1. The record is `records/excel-check-m12-2026-12-24.md`,
+   written byte for byte from planning's file: 295 lines,
+   sha256
+   dcbd1dda4ab69ca32eb8bfe569c3b0439d649975035a9f18a3b4a62c06b0b904.
+2. With it, under `records/logs/m12p4-excel`, the nine files
+   the maintainer brought back, copied from the three stages
+   and named by round: `round1-`, `round2-` and `round3-`
+   before `results-cases12.txt`, `machine-cases12.txt` and
+   `checklist-filled.txt`. Their sha256 are those of rulings
+   F, J and N. A short README lists the nine with their
+   hashes and names this ruling.
+3. Before the commit: the privacy scan over the ten files and
+   the README, and an independent check of the record. The
+   check is a fresh subagent given the record, this spec and
+   the five log directories the record names, and not the
+   conversation. It answers: does the record match the
+   rulings and say nothing they contradict; does it cover the
+   three rounds and do the logs hold the lines it relies on;
+   does every number, hash and quoted string appear in a
+   primary. Its answer is written verbatim as
+   `records/excel-check-m12-2026-12-24-check-1.md`.
+4. If the check finds a wrong statement, nothing is
+   committed: its answer goes to planning, which corrects its
+   file and gives a new hash. If it finds none, one record
+   commit, local, its message listing each file's sha256.
+   Then stop.
