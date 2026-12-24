@@ -68,7 +68,7 @@ emend and emend-calc build with Rust 1.89 and later [3] [11].
 
 ```toml
 [dependencies]
-emend = "0.3"
+emend = "0.4"
 ```
 
 The core depends on `zip` and `quick-xml` and nothing else. Every
@@ -77,7 +77,7 @@ on, name them:
 
 ```toml
 [dependencies]
-emend = { version = "0.3", features = ["rowcol", "refs", "autofit"] }
+emend = { version = "0.4", features = ["rowcol", "refs", "autofit"] }
 ```
 
 ## Edit a cell
@@ -206,8 +206,8 @@ Add `emend-calc` beside `emend`:
 
 ```toml
 [dependencies]
-emend = "0.3"
-emend-calc = "0.3"
+emend = "0.4"
+emend-calc = "0.4"
 ```
 
 This sets one cell to a number and recalculates the formulas it
@@ -254,22 +254,24 @@ cargo run -p emend-calc --example recalculate -- <input> <output> <sheet> <cell>
 `recalculate` writes each formula it computes with its new value
 beside it. A formula it does not compute keeps its cached value and
 is listed in the report; then the workbook asks Excel to recalculate
-on open. The last argument is the date `TODAY` returns; with `None`,
-a formula that calls `TODAY` is not computed.
+on open. The last argument is the date and time `NOW` returns; `TODAY`
+takes its date. With `None`, a formula that calls either is not
+computed.
 
-`emend-calc` evaluates the 52 functions a test corpus of real
-workbooks uses. In the corpus's workbooks that Excel wrote, its value
-agreed with Excel's cached value in 1633 of
-1640 formula cells. 3 differ, each an area
-that is exactly a merged range, which `emend-calc` reads as Excel
-does when it calculates (see "Limits"); 2 keep their
-cached value; and 2 are refused as `name_area`, a
-name over an area of more than one cell where one value is wanted
-[11]. Desktop Excel checked the release on a
-generated set, 1045 cases in its second round; after the fixes that
-followed, the comparison with Excel's values leaves no difference
-outside the stated limits [10]. Each function, what proves it,
-and the full limits are in [Formula calculation][calculation].
+`emend-calc` evaluates 141 functions: the 52 a test corpus of real
+workbooks uses, and 89 more the corpus does not call, each checked in
+desktop Excel [14]. In the corpus's workbooks that Excel wrote, its
+value agreed with Excel's cached value in 1633 of 1640 formula cells.
+3 differ, each an area that is exactly a merged range, which
+`emend-calc` reads as Excel does when it calculates (see "Limits"); 2
+keep their cached value; and 2 are refused as `name_area`, a name over
+an area of more than one cell where one value is wanted [11] [15].
+Desktop Excel checked each release's functions on a generated set. For
+0.3.0 the comparison leaves no difference outside the stated limits
+[10]. For 0.4.0 every case Excel read agrees but 21 that differ and 23
+that are refused, each a stated limit [14]. Each function, what proves
+it, and the full limits are in [Formula calculation][calculation]; 17
+of the 89 have such a case and are not named there as proved.
 
 `emend-calc` shows types of `emend` in its interface, such as
 `Package` and `CellRef`. Before 1.0, a minor release of either crate
@@ -344,12 +346,12 @@ Reference repair:
 Formula calculation (`emend-calc`):
 
 - Array formulas, references into other workbooks, names outside the
-  standard's list and functions beyond the 52 keep their cached value
+  standard's list and functions beyond the 141 keep their cached value
   and are reported.
 - There is no iterative calculation: a cell left on a cycle keeps its
   cached value, and so do the cells that read it.
-- `TODAY` takes the date you pass. Without one, a formula that calls
-  it keeps its cached value.
+- `NOW` takes the date and time you pass and `TODAY` its date. Without
+  one, a formula that calls either keeps its cached value.
 - Near 0: where a formula's outermost operation is `+` or `-`, a
   result whose magnitude is at most 4 times 2^-52 times the larger
   operand's is 0, as Excel gave, and from 8 times it is kept.
@@ -409,17 +411,21 @@ The records behind each figure, and the full results, are in
   difference from `emend-calc` was fixed or is a stated limit, and
   the fixed code leaves none against Excel's values of the second
   round [10].
+- Excel, formula calculation: in the 0.4.0 check, desktop Excel
+  calculated generated cases of the 89 new functions in three rounds.
+  With the final code, 21 cases differ from Excel's values and 23 are
+  refused, each a stated limit; every other case agrees [14].
 - Formula calculation over the test corpus: in the workbooks Excel
   wrote, 1633 of 1640 formula cells agree
   with Excel's cached value [11].
 - Formula calculation beside `ironcalc` 0.9.1: of the 263528
   formula cells read in the 39 workbooks, `ironcalc`'s value agreed
   with the cached value in 262042 and `emend-calc`'s in 263043.
-  These figures favour `emend-calc`: the test corpus chose its 52
-  functions, `ironcalc` read `TODAY` from the clock on the run
-  day, and 215 of the cells are in a workbook `ironcalc` did not
-  import. [Measurements][measurements] splits the cells that
-  differ into root and dependent cells [12].
+  These figures favour `emend-calc`: the test corpus chose 52 of its
+  141 functions, and calls none of the other 89, `ironcalc` read
+  `TODAY` from the clock on the run day, and 215 of the cells are in a
+  workbook `ironcalc` did not import. [Measurements][measurements]
+  splits the cells that differ into root and dependent cells [12].
 
 The real workbooks used for testing are private. The records name
 them by counts and hashes only.
@@ -450,6 +456,8 @@ licence (`LICENSE-APACHE`), at your option.
 11. `records/logs/m11p6-p4/README.md`
 12. `records/compare-ironcalc-2026-12-17-f7d5939.md`
 13. `records/compare-office-oxide-2026-12-17-df82441.md`
+14. `records/excel-check-m12-2026-12-24.md`
+15. `records/logs/m12p4-p3/README.md`
 
 [repair]: https://github.com/thekeoni1/emend/blob/main/docs/reference-repair.md
 [autofit]: https://github.com/thekeoni1/emend/blob/main/docs/autofit.md
