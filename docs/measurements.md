@@ -38,7 +38,8 @@ the eleven it did not [5].
 
 The core's budget figure is the core probe over a binary that
 links only `zip` and `quick-xml`. It is 456344 section bytes,
-2408 under the ceiling of 458752, at the 0.3.0 manifest [24].
+2408 under the ceiling of 458752, at the 0.3.0 manifest [24] and
+unchanged at 998594b [33].
 The 0.2.0 manifest measured 456360 [6], and the 0.1.2 manifest
 456264 [7].
 
@@ -79,9 +80,9 @@ record's `probe-emend-fullstyles-write-xml` adds a gradient fill
 and a named style among its styles [18].
 
 `emend-calc` is measured over a build of `emend` with `refs`, which
-it turns on: 249828 section bytes with the evaluator linked
-and the call `recalculate` not, and 403416 with
-`recalculate` linked [24].
+it turns on: 332940 section bytes with the evaluator linked and the
+call `recalculate` not, and 481412 with `recalculate` linked, at
+998594b [33]. At 0.3.0 they were 249828 and 403416 [24].
 
 The writer of the feature `cache` puts `xml:space="preserve"` on a
 cached text with white space at either end since Milestone 11 part
@@ -229,9 +230,9 @@ emend and 69788 kB for `office_oxide`; the edit's was 8252 kB and
 `ironcalc` 0.9.1, the newest release at the run, is a spreadsheet
 engine: it imports a workbook into its own model, calculates, and
 exports. It supports far more functions than `emend-calc`, which
-computes the 52 functions the test corpus uses and leaves the rest
-of the file as it was. The two do different jobs. The figures
-below were measured with a small program that calls `ironcalc`'s
+computes 141 functions, 52 of them the ones the test corpus uses, and
+leaves the rest of the file as it was. The two do different jobs. The
+figures below were measured with a small program that calls `ironcalc`'s
 documented import, evaluation and export (`tools/ironcalc-compare`)
 [31].
 
@@ -259,7 +260,8 @@ the rule under "Calculation" below and over the same cells.
 
 Three things favour `emend-calc` in these figures:
 
-- The corpus chose `emend-calc`'s function set.
+- The corpus chose 52 of `emend-calc`'s 141 functions and calls none of
+  the other 89.
 - `ironcalc` read `TODAY` from the clock on the run day,
   2026-12-17. `emend-calc`'s comparison takes the day from each
   workbook.
@@ -528,3 +530,4 @@ cell changed class [27] [28].
 30. `records/logs/m11p2-p3/README.md`
 31. `records/compare-ironcalc-2026-12-17-f7d5939.md`
 32. `records/compare-office-oxide-2026-12-17-df82441.md`
+33. `records/logs/m12p4-p3/README.md`

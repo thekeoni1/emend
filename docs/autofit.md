@@ -7,7 +7,7 @@ It needs the feature `autofit`, which turns on `dates`, `read` and
 
 ```toml
 [dependencies]
-emend = { version = "0.3", features = ["autofit"] }
+emend = { version = "0.4", features = ["autofit"] }
 ```
 
 The fit reads the worksheet as the input holds it. A cell or style
