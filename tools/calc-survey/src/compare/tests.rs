@@ -1033,10 +1033,10 @@ fn the_third_set_reads_names_and_table_references() {
         row(3, &[("A3", "<v>6</v>")]),
     ];
     let c = third(names, &home, &data);
-    // H2 calls a function not among the 52 and is not read. I2's and E3's
-    // cached values are not the names' (E3's name is the workbook's: Data
-    // holds no Local of its own); D3's this row, a row of two cells, gives
-    // #VALUE! in column D; C4 is in no table. C2 is this row as a file
+    // H2 calls a function not in the crate's list and is not read. I2's and
+    // E3's cached values are not the names' (E3's name is the workbook's:
+    // Data holds no Local of its own); D3's this row, a row of two cells,
+    // gives #VALUE! in column D; C4 is in no table. C2 is this row as a file
     // stores it; the short form stored is #REF! (specs/0066 ruling J 12).
     assert_eq!(n(&c, "third.compare.read"), 10);
     assert_eq!(n(&c, "third.agree.same_double"), 6);

@@ -45,7 +45,8 @@ fn each_formula_cell_gets_one_outcome_from_computed_precedents() {
         row(
             3,
             &[
-                // Kept: a function outside the 52; its cached value stands.
+                // Kept: a function outside the crate's list; its cached value
+                // stands.
                 ("A3", "<f>NOPE(1)</f><v>7</v>"),
                 ("B3", "<f>A3+1</f><v>8</v>"),
                 // A name; ROW's argument gives no edge, so no cycle.
@@ -237,7 +238,7 @@ fn a_stale_cell_is_not_counted_as_reading_a_kept_cell() {
                 ("H1", "<f>A2+1</f><v>8</v>"),
             ],
         ),
-        // Kept: a function outside the 52.
+        // Kept: a function outside the crate's list.
         row(2, &[("A2", "<f>NOPE(1)</f><v>7</v>")]),
     ]
     .join("");
