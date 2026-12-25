@@ -243,7 +243,7 @@ def main(argv):
 
     out = []
     w = out.append
-    w("# ironcalc comparison, specs/0067 P1")
+    w("# ironcalc comparison, specs/0071 P4")
     w("")
     w("## What the figures can and cannot say")
     w("")

@@ -40,8 +40,8 @@
   `records/compare-office-oxide-2026-12-17-df82441.md`). The
   measuring programs, `tools/ironcalc-compare` and
   `tools/office-oxide-roundtrip`, are outside the workspace and are
-  not part of the published crates. No library code changed
-  (`specs/0067-ironcalc-comparison.md`).
+  not part of the published crates. The comparisons changed no
+  library code (`specs/0067-ironcalc-comparison.md`).
 
 ### Changed to follow Excel before the release
 
