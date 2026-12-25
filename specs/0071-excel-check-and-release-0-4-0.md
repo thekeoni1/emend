@@ -207,8 +207,8 @@ items in a message are the spec's, sentence for sentence.
 | P1 | the tool's carried points; the set, the opener, the stage | DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; the zip 50010 bytes, sha256 892627b2...; rulings A to C) |
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J); round 3 back 2026-12-24, all 72 read (ruling N); the Excel record committed 2026-12-24 (2069750 local, four checks; rulings R to U); DONE |
 | P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q); DONE 2026-12-24 (code 6d43e2c to 293dbfe, record a68d5d1 local) |
-| P4 | the documents, the `ironcalc` rerun, the manifests | not started |
-| Close | the close-out push with the tag `v0.4.0` | not started |
+| P4 | the documents, the `ironcalc` rerun, the manifests | DONE 2026-12-25 (rulings V to Z; documents e5e4476 to 35125dd; the logged run at 2847df8 256 and 0; record fc5bfef local; 0.4.0 dated 2026-12-26) |
+| Close | the close-out push with the tag `v0.4.0` | ruled 2026-12-25 (ruling AA); not before 2026-12-26 UTC |
 | P5 | the publication and its verification | not started |
 
 ## Out of scope
@@ -1624,3 +1624,66 @@ s and its largest peak RSS 300512 kB; the first run's were
    the record and planning rules.
 5. Nothing is pushed. The close-out's word follows planning's
    verification of the record.
+
+## Planning verification: P4 (2026-12-25)
+
+Read from primaries at fc5bfef (84 ahead of origin 6f23cdd,
+tree clean, nothing pushed, the stash list empty).
+
+- 2847df8 holds the spec alone with planning's hash.
+- The record commit changes the README of
+  records/logs/m12p4-p4 and adds eleven files; each file's
+  sha256, computed by planning, is in the commit's message,
+  which is ASCII with the trailer alone. The files hold no
+  home or mount path, and their one address is the trailer's.
+- The logged run, at 2847df8: 4788 lines, sha256 4dcac003...,
+  256 checks and controls as expected, 0 not, 0 FINDING
+  lines, exit 0, ended 2026-12-25T00:41:32Z. Tests on both
+  targets: 59 result lines, 2230 passed; `emend-calc`'s
+  library 352. Every size is the one the pages cite: the
+  budget 456360, `autofit` 103960 and 53856, `numfmt` 52528,
+  `emend-calc` 332940 and 481428.
+- The second independent check finds the diff as ruled, the
+  log complete and no figure wrong. Its notes on checks that
+  test less than their words stay in the record. One is
+  taken up by ruling AA: the packaging command's exit status
+  is printed and not checked.
+- Planning's own scan of the 84 unpushed commits, messages
+  and diffs, for the maintainer's address, name, the host's
+  account name, a home, mount or scratch path: 0 lines. Each
+  commit's author and committer is the public no-reply
+  identity.
+
+P4 is done.
+
+## Planning ruling AA: the close-out (2026-12-25)
+
+The release is dated 2026-12-26, so nothing is tagged or
+pushed before that day in UTC.
+
+1. The close-out is the section "Close-out push". The range
+   is 6f23cdd to the tip, as an exact list printed by the
+   driver.
+2. The pre mode runs at the tip on 2026-12-26 UTC: the gate,
+   the text check of P4 with its figures, the packaging
+   commands with each one's exit status checked, the private
+   content scan over the whole history, and a check that the
+   changelog's date is the UTC date of the run.
+3. The driver's pre mode may be tried once before that day,
+   at the tip. Its date check then reads that the day has not
+   come, and is the one line allowed to.
+4. After the pre mode: a stop and the report. Planning reads
+   the pre log and gives its word by message, naming the tip.
+   The push then needs the maintainer's typed authorisation
+   in the implementing session, naming the branch `main` and
+   the tag `v0.4.0`. Planning's message is not that
+   authorisation.
+5. The lightweight tag `v0.4.0` is made on the tip after the
+   word and the authorisation, on 2026-12-26 UTC, and one
+   `git push origin main v0.4.0` follows. If the UTC date is
+   no longer 2026-12-26 at that moment, nothing is tagged and
+   planning returns to the maintainer.
+6. Then the post mode, the runs of the pushed commit, and the
+   record under records/logs/m12p4-close, local.
+7. No command names either crate to the registry before the
+   maintainer's word for P5 in the implementing session.
