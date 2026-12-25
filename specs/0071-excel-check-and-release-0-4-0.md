@@ -1519,3 +1519,58 @@ The maintainer gave the date on 2026-12-24: 0.4.0 is dated
    its record's name into the pages, and the stop report
    follows with the independent check. No logged run before
    planning's word.
+
+## Planning ruling X: P4's dry run, the sizes, the rerun (2026-12-25)
+
+Read from primaries at 3016f98 (78 ahead of origin 6f23cdd,
+tree clean, nothing pushed): fda2130 holds the spec alone
+with planning's hash; nine commits follow, each message ASCII
+with the trailer alone. Planning read the diff of every
+changed file but the calculation page's tables, which the
+independent check compared row by row. The stop report (155
+lines, sha256 b8d2199f...) holds the check verbatim. The dry
+run's log, at d9a9cb5: 5345 lines, sha256 eea7afa9..., 203 as
+expected, 0 not, 12 FINDING lines, exit 1, 0 home paths.
+
+1. The five sizes. At the 0.4.0 manifests the core's budget
+   is 456360, 2392 under the ceiling; `autofit` 103960, and
+   53856 over a build with read; `numfmt` 52528; `emend-calc`
+   481428 with `recalculate` and 332940 without. The pages
+   take these figures, say "at the 0.4.0 manifests", and cite
+   P4's record. For the budget the pages keep the sentence
+   that it was 456344 at 998594b, with the 0.3.0 manifest,
+   and say that the manifests' change alone moves it by 16
+   bytes: the implementing session built one source with both
+   manifests. The cause of the other four is said to be
+   untested.
+2. The comparison with `ironcalc`. The dry run's rerun ran
+   beside other work on a loaded machine, and its largest
+   wall time is `ironcalc`'s, so the pages would hold a time
+   that may be raised to the other library's cost. It is run
+   once more, alone: no other lane, no cargo and no container
+   of either session beside it, at the commit of item 3. That
+   run's record is the one the pages cite. The dry run's
+   record is kept in P4's record and named as replaced, with
+   this reason.
+3. Before that rerun, one commit: the script writes the
+   record's title for this spec and phase where it says
+   "specs/0067 P1"; and the changelog's moved bullet says
+   that the comparisons changed no library code, where it
+   says "No library code changed".
+4. Then a commit that holds the rerun's record and its log,
+   and the per-function output of W 3 from the dry run, under
+   records/logs/m12p4-p4, so that the pages cite files in the
+   tree. Its message lists each file's sha256.
+5. Then one commit of the pages: item 1's figures, and the
+   rerun's figures and record name.
+6. The driver's three changes are accepted, with a fourth:
+   the logged run leaves `ironcalc` out, and checks the pages
+   against the committed record of item 4 and the
+   per-function file byte for byte against its own output.
+   The driver's checks may be tried with the slow parts
+   stubbed.
+7. Then stop with a short report: the commits, the rerun's
+   figures beside the two earlier runs', the machine's load
+   at its start and end, and the diff of the pages. No second
+   dry run and no independent check at this stop. No logged
+   run before planning's word.
