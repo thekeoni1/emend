@@ -297,17 +297,20 @@ core unless the row says otherwise [4].
 | `copy` | worksheet copy | 13508 |
 | `charts` | charts read, added, formatted and removed; chartsheets | 168160 |
 | `refs` | the reference lexer; with `rowcol`, reference repair | 7236 alone; 58780 over a build that has `rowcol` [9] |
-| `numfmt` | the text a number shows under a format code; turns on `dates` | 52544 over a build that has `dates` [11] |
-| `autofit` | column autofit; turns on `dates`, `read` and `numfmt` | 103976, or 53872 over a build that has `read` [11] |
+| `numfmt` | the text a number shows under a format code; turns on `dates` | 52528 over a build that has `dates` [16] |
+| `autofit` | column autofit; turns on `dates`, `read` and `numfmt` | 103960, or 53856 over a build that has `read` [16] |
 | `cache` | a formula's cached value written beside it, for `emend-calc` | 11420 [11] |
 
 `dates` is measured over the styles probe. The core writes and
 reads gradient fills and named styles with no feature.
 
-The core itself measures 456344 section bytes over a static 32-bit
-binary that already links `zip` and `quick-xml`, 2408 under its
-ceiling of 458752 [11]. At 0.2.0 it measured 456360 [5]. Each row's
-commit is in [Measurements][measurements].
+At the 0.4.0 manifests the core itself measures 456360 section bytes
+over a static 32-bit binary that already links `zip` and `quick-xml`,
+2392 under its ceiling of 458752, and the `numfmt` and `autofit` rows
+are at the same manifests [16]. At 998594b, with the 0.3.0 manifest,
+the core measured 456344 [15]; the manifests' change alone moves it by
+16 bytes [16]. At 0.2.0 it measured 456360 [5]. Each row's commit is in
+[Measurements][measurements].
 
 ## Limits
 
@@ -454,10 +457,11 @@ licence (`LICENSE-APACHE`), at your option.
 9. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
 10. `records/excel-check-m11-2026-12-16.md`
 11. `records/logs/m11p6-p4/README.md`
-12. `records/compare-ironcalc-2026-12-25-d9a9cb5.md`
+12. `records/compare-ironcalc-2026-12-25-299ff15.md`
 13. `records/compare-office-oxide-2026-12-17-df82441.md`
 14. `records/excel-check-m12-2026-12-24.md`
 15. `records/logs/m12p4-p3/README.md`
+16. `records/logs/m12p4-p4/README.md`
 
 [repair]: https://github.com/thekeoni1/emend/blob/main/docs/reference-repair.md
 [autofit]: https://github.com/thekeoni1/emend/blob/main/docs/autofit.md

@@ -37,9 +37,10 @@ the eleven it did not [5].
 ## Size
 
 The core's budget figure is the core probe over a binary that
-links only `zip` and `quick-xml`. It is 456344 section bytes,
-2408 under the ceiling of 458752, at the 0.3.0 manifest [24] and
-unchanged at 998594b [33].
+links only `zip` and `quick-xml`. It is 456360 section bytes,
+2392 under the ceiling of 458752, at the 0.4.0 manifests [34]. It was
+456344 at 998594b, with the 0.3.0 manifest [33]. The manifests' change
+alone moves it by 16 bytes: one source was built with both [34].
 The 0.2.0 manifest measured 456360 [6], and the 0.1.2 manifest
 456264 [7].
 
@@ -50,10 +51,11 @@ row, measured again after the lexer's fix [22]. It measured the
 same budget figure, 456360. Two earlier size records read the
 costs at earlier commits [18] [19]. No cost of that run differs from
 its newest earlier reading by more than 128 section bytes. The run
-of 0.3.0 measured the rows `numfmt`, `autofit` and `cache` again at
-the release commit [24]. Each row's record names the commit it was
-measured at: [21] at e629446, [22] at 9cda41d, [24] at the commit of
-the 0.3.0 release.
+of 0.3.0 measured the row `cache` again at the release commit [24],
+and the dry run of 0.4.0 measured `numfmt` and `autofit` again [34].
+Each row's record names the commit it was measured at: [21] at
+e629446, [22] at 9cda41d, [24] at the commit of the 0.3.0 release,
+[34] at d9a9cb5.
 
 | Feature | Cost | Spec | Record |
 |---|---|---|---|
@@ -70,8 +72,8 @@ the 0.3.0 release.
 | `copy` | 13508 | `specs/0028-images-and-comments-second-half.md` | [21] |
 | `charts` | 168160 | `specs/0034-charts-read.md`, `specs/0035-charts-write-first-set.md`, `specs/0036-charts-write-second-set.md`, `specs/0038-chartsheets.md`, `specs/0039-chart-kinds-and-formatting.md`, `specs/0040-analytic-chart-elements.md`, `specs/0041-chart-text-and-edits.md` | [21] |
 | `refs` | 7236 alone (996812 - 989576); 58780 over a build that has `rowcol` | `specs/0054-reference-lexer.md`, `specs/0055-reference-repair-rows-columns.md`, `specs/0056-reference-repair-sheets.md` | [22] |
-| `numfmt` | 52544 over a build that has `dates` | `specs/0064-calc-functions-second-set.md` | [24] |
-| `autofit` | 103976, or 53872 over a build that has `read`; it turns on `numfmt` | `specs/0057-autofit.md`, `specs/0064-calc-functions-second-set.md` | [24] |
+| `numfmt` | 52528 over a build that has `dates` | `specs/0064-calc-functions-second-set.md` | [34] |
+| `autofit` | 103960, or 53856 over a build that has `read`; it turns on `numfmt` | `specs/0057-autofit.md`, `specs/0064-calc-functions-second-set.md` | [34] |
 | `cache` | 11420 | `specs/0065-calc-recalculation.md` | [24] |
 
 The core writes and reads gradient fills and named styles with no
@@ -81,8 +83,13 @@ and a named style among its styles [18].
 
 `emend-calc` is measured over a build of `emend` with `refs`, which
 it turns on: 332940 section bytes with the evaluator linked and the
-call `recalculate` not, and 481412 with `recalculate` linked, at
-998594b [33]. At 0.3.0 they were 249828 and 403416 [24].
+call `recalculate` not, and 481428 with `recalculate` linked, at the
+0.4.0 manifests [34]. At 0.3.0 they were 249828 and 403416 [24].
+
+The figures of `numfmt` and `autofit` above are at the 0.4.0 manifests
+too. Before the manifests' change `numfmt` was 52544, `autofit` 103976
+and 53872 [24], and `emend-calc` with `recalculate` 481412 [33]: each
+moved by 16 bytes, and the cause of these four moves is untested [34].
 
 The writer of the feature `cache` puts `xml:space="preserve"` on a
 cached text with white space at either end since Milestone 11 part
@@ -249,7 +256,7 @@ no timeout, and LibreOffice opened the 38 [31].
 
 Over the 27 workbooks of the openpyxl comparison `ironcalc` wrote
 26, changed 280 entries, dropped 531 and added 246. The largest
-wall time was 3.80 s and the largest peak RSS 300712 kB [31].
+wall time was 2.97 s and the largest peak RSS 300512 kB [31].
 
 ### Calculated values
 
@@ -528,6 +535,7 @@ cell changed class [27] [28].
 28. `records/logs/m11p6-p3b/README.md`
 29. `records/logs/m11p3-p4/README.md`
 30. `records/logs/m11p2-p3/README.md`
-31. `records/compare-ironcalc-2026-12-25-d9a9cb5.md`
+31. `records/compare-ironcalc-2026-12-25-299ff15.md`
 32. `records/compare-office-oxide-2026-12-17-df82441.md`
 33. `records/logs/m12p4-p3/README.md`
+34. `records/logs/m12p4-p4/README.md`

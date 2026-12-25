@@ -31,7 +31,7 @@
   and `computed_criterion` (`specs/0070`), `split_character`
   (`specs/0071`, ruling K 5).
 - The comparison with `ironcalc` 0.9.1, run again at this release's
-  code (`records/compare-ironcalc-2026-12-25-d9a9cb5.md`). Every count
+  code (`records/compare-ironcalc-2026-12-25-299ff15.md`). Every count
   is the one of the first run.
 - Measured comparisons with `ironcalc` 0.9.1 and `office_oxide`
   0.1.17 over the test corpus, in the README and in
