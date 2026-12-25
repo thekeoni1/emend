@@ -1687,3 +1687,26 @@ pushed before that day in UTC.
    record under records/logs/m12p4-close, local.
 7. No command names either crate to the registry before the
    maintainer's word for P5 in the implementing session.
+
+## Planning ruling AB: the close-out's trial (2026-12-25)
+
+Read from primaries at 89020b5 (85 ahead of origin 6f23cdd,
+tree clean, nothing tagged or pushed): the doc commit holds
+the spec and the roadmap with planning's hashes. The trial of
+the pre mode: 2968 lines, sha256 36171632..., 482 checks and
+controls as expected, 1 not, 0 FINDING lines, 0 home paths.
+The one line is the date check, as AA 3 allows. The whole
+history at the tip: 1456 commits, 6553 blobs, 0 findings.
+
+1. Confirmed: the packaging is P4's commands 1 to 3, offline.
+   The command that names `emend` to the registry is left
+   out, under AA 7.
+2. Confirmed: the range holds two trailers, of the two models
+   the implementing session ran on (9 commits and 76 at the
+   trial). The message check accepts either and no other, and
+   no session line.
+3. This ruling's doc commit joins the driver's list; nothing
+   else of the driver changes, and the trial is not repeated.
+4. The pre mode proper runs at that tip on 2026-12-26 UTC,
+   started by a message from planning or the maintainer. No
+   other commit is made before it. AA 4 to AA 7 follow.
