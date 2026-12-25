@@ -1,0 +1,67 @@
+start 2026-12-25T00:11:56Z load 0.20 2.68 6.80 1/449 3995543 cores 16
+2026-12-25T00:12:06Z 2.63 3.12 6.90 containers=0 cargo=1 other= 3.5 python 0.2 claude 
+2026-12-25T00:12:16Z 2.67 3.12 6.85 containers=0 cargo=1 other= 3.5 python 0.2 claude 
+2026-12-25T00:12:27Z 3.62 3.30 6.87 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:12:37Z 3.62 3.31 6.84 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:12:47Z 3.36 3.26 6.78 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:12:58Z 3.00 3.19 6.72 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:13:08Z 2.69 3.11 6.66 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:13:18Z 2.43 3.04 6.60 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:13:29Z 2.21 2.98 6.54 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:13:39Z 2.08 2.91 6.46 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:13:49Z 1.91 2.85 6.40 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:14:00Z 1.77 2.79 6.34 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:14:10Z 1.65 2.73 6.28 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:14:20Z 1.55 2.67 6.23 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:14:31Z 1.47 2.62 6.17 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:14:41Z 1.39 2.56 6.11 containers=0 cargo=1 other= 3.5 python 0.4 (udev-worker) 
+2026-12-25T00:14:51Z 1.81 2.61 6.09 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:15:02Z 2.73 2.77 6.11 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:15:12Z 3.49 2.94 6.13 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:15:22Z 4.39 3.14 6.16 containers=0 cargo=1 other= 3.5 python 0.3 claude 
+2026-12-25T00:15:33Z 3.94 3.09 6.11 containers=1 cargo=0 other=99.0 soffice.bin 8.4 podman 
+2026-12-25T00:15:43Z 3.57 3.04 6.06 containers=0 cargo=0 other= 100 python3 25.0 podman 
+2026-12-25T00:15:53Z 3.18 2.97 6.00 containers=0 cargo=0 other=30.7 podman 23.0 podman 
+2026-12-25T00:16:04Z 2.84 2.90 5.95 containers=0 cargo=0 other=98.4 python3 3.5 python 
+2026-12-25T00:16:14Z 2.50 2.83 5.87 containers=1 cargo=0 other= 133 soffice.bin 3.5 python 
+2026-12-25T00:16:24Z 2.27 2.77 5.82 containers=1 cargo=0 other=98.4 soffice.bin 8.0 podman 
+2026-12-25T00:16:35Z 2.15 2.72 5.77 containers=0 cargo=0 other=26.0 podman 3.5 python 
+2026-12-25T00:16:45Z 1.98 2.67 5.72 containers=1 cargo=0 other= 100 soffice.bin 13.9 podman 
+2026-12-25T00:16:55Z 1.83 2.61 5.67 containers=1 cargo=0 other=98.7 soffice.bin 10.3 podman 
+2026-12-25T00:17:06Z 1.70 2.56 5.62 containers=0 cargo=0 other= 100 python3 3.5 python 
+2026-12-25T00:17:16Z 1.59 2.51 5.57 containers=1 cargo=0 other= 145 soffice.bin 3.5 python 
+2026-12-25T00:17:27Z 1.58 2.47 5.53 containers=1 cargo=0 other= 100 soffice.bin 17.7 podman 
+2026-12-25T00:17:37Z 1.49 2.42 5.48 containers=0 cargo=0 other=22.2 podman 3.5 python 
+2026-12-25T00:17:47Z 1.57 2.41 5.44 containers=1 cargo=0 other=98.7 soffice.bin 10.5 podman 
+2026-12-25T00:17:58Z 1.55 2.38 5.40 containers=1 cargo=0 other=97.2 soffice.bin 5.7 podman 
+2026-12-25T00:18:08Z 1.55 2.35 5.36 containers=1 cargo=0 other=94.1 soffice.bin 15.0 podman 
+2026-12-25T00:18:18Z 1.54 2.32 5.31 containers=1 cargo=0 other=96.4 soffice.bin 8.2 podman 
+2026-12-25T00:18:29Z 1.38 2.26 5.26 containers=0 cargo=0 other=23.5 podman 3.5 python 
+2026-12-25T00:18:39Z 1.40 2.23 5.22 containers=0 cargo=0 other=27.7 podman 3.5 python 
+2026-12-25T00:18:49Z 1.26 2.18 5.17 containers=1 cargo=0 other=96.0 soffice.bin 17.8 podman 
+2026-12-25T00:18:59Z 1.41 2.17 5.12 containers=1 cargo=0 other=98.9 soffice.bin 8.8 podman 
+2026-12-25T00:19:10Z 1.35 2.13 5.07 containers=1 cargo=0 other=98.1 soffice.bin 8.6 podman 
+2026-12-25T00:19:20Z 1.37 2.11 5.04 containers=0 cargo=0 other=22.7 podman 3.5 python 
+2026-12-25T00:19:30Z 1.31 2.07 4.99 containers=0 cargo=0 other=98.6 ironcalc-compar 3.5 python 
+2026-12-25T00:19:41Z 1.49 2.08 4.96 containers=1 cargo=0 other= 135 soffice.bin 3.5 python 
+2026-12-25T00:19:51Z 1.42 2.05 4.92 containers=1 cargo=0 other=97.8 soffice.bin 13.3 podman 
+2026-12-25T00:20:01Z 1.35 2.01 4.88 containers=0 cargo=0 other=98.9 python3 3.5 python 
+2026-12-25T00:20:12Z 1.30 1.98 4.84 containers=1 cargo=0 other=98.4 soffice.bin 11.8 podman 
+2026-12-25T00:20:22Z 1.41 1.98 4.81 containers=1 cargo=0 other=98.5 soffice.bin 11.5 podman 
+2026-12-25T00:20:32Z 1.51 1.98 4.78 containers=1 cargo=0 other=96.4 soffice.bin 8.0 podman 
+2026-12-25T00:20:43Z 1.43 1.95 4.73 containers=0 cargo=0 other= 100 xlsx-diff 3.5 python 
+2026-12-25T00:20:53Z 1.36 1.92 4.69 containers=0 cargo=0 other=97.9 python3 3.5 python 
+2026-12-25T00:21:03Z 1.31 1.89 4.65 containers=1 cargo=0 other= 136 soffice.bin 3.5 python 
+2026-12-25T00:21:14Z 1.26 1.86 4.61 containers=0 cargo=0 other=26.3 podman 3.5 python 
+2026-12-25T00:21:24Z 1.37 1.86 4.59 containers=1 cargo=0 other= 5.5 podman 3.5 python 
+2026-12-25T00:21:34Z 1.43 1.85 4.54 containers=1 cargo=0 other=98.9 soffice.bin 9.2 podman 
+2026-12-25T00:21:45Z 1.37 1.82 4.50 containers=0 cargo=0 other=50.0 python3 27.2 podman 
+2026-12-25T00:21:55Z 1.38 1.81 4.47 containers=1 cargo=0 other=98.7 soffice.bin 10.2 podman 
+2026-12-25T00:22:05Z 1.40 1.80 4.44 containers=1 cargo=0 other=30.0 podman 16.6 oosplash 
+2026-12-25T00:22:16Z 1.49 1.81 4.41 containers=1 cargo=0 other=97.3 soffice.bin 13.2 podman 
+2026-12-25T00:22:26Z 1.41 1.78 4.37 containers=1 cargo=0 other=97.0 soffice.bin 11.4 podman 
+2026-12-25T00:22:36Z 1.35 1.75 4.34 containers=0 cargo=0 other=25.0 podman 3.5 python 
+2026-12-25T00:22:47Z 1.54 1.78 4.32 containers=0 cargo=0 other=98.3 ironcalc-compar 3.5 python 
+2026-12-25T00:22:57Z 1.45 1.75 4.28 containers=0 cargo=0 other=99.6 calc-survey 3.5 python 
+2026-12-25T00:23:08Z 1.38 1.73 4.24 containers=0 cargo=0 other= 100 calc-survey 3.5 python 
+end 2026-12-25T00:23:13Z load 1.35 1.72 4.23 1/464 4028031

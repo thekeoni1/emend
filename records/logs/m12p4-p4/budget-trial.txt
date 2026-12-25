@@ -1,0 +1,84 @@
+<home>/.cache/emend-build/m12p4-p4/trial/version/v030/target/i686-unknown-linux-musl/size/probe-emend-format-write-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771779   134516752
+.fini                     7   135288531
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989560
+
+
+<home>/.cache/emend-build/m12p4-p4/trial/version/v030/target/i686-unknown-linux-musl/size/probe-zip-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+<home>/.cache/emend-build/m12p4-p4/trial/version/v040/target/i686-unknown-linux-musl/size/probe-emend-format-write-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771795   134516752
+.fini                     7   135288547
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989576
+
+
+<home>/.cache/emend-build/m12p4-p4/trial/version/v040/target/i686-unknown-linux-musl/size/probe-zip-xml  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
