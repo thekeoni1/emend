@@ -1574,3 +1574,53 @@ expected, 0 not, 12 FINDING lines, exit 1, 0 home paths.
    at its start and end, and the diff of the pages. No second
    dry run and no independent check at this stop. No logged
    run before planning's word.
+
+## Planning ruling Y: where the pages cite the sizes (2026-12-25)
+
+Given by message on 2026-12-25 while the comparison's rerun
+ran and the tree was not to move, and written here after it
+ended.
+
+1. X 4's commit also holds README.md under
+   records/logs/m12p4-p4 and the dry run's log as
+   `dry1-run.log`. The README lists its files with their
+   sha256, gives the dry run's sizes at d9a9cb5 with the
+   log's lines, and names the dry run's `ironcalc` record as
+   replaced, with X 2's reason.
+2. The pages cite that README for the five sizes. The logged
+   run's record extends it.
+3. The dry run's `ironcalc` record is kept there too, under a
+   name that says it is replaced.
+
+## Planning ruling Z: P4's pages and the word (2026-12-25)
+
+Read from primaries at 35125dd (82 ahead of origin 6f23cdd,
+tree clean, nothing pushed): e074e05 holds the spec alone
+with planning's hash; 299ff15 changes the script's title and
+the changelog's bullet; 022f2b8 holds six record files, each
+file's sha256, computed by planning, in its message; 35125dd
+changes three pages. Planning read the diff of the pages and
+the script whole.
+
+The comparison with `ironcalc`, run alone at 299ff15: 74
+checks as expected, 0 not; the load over one minute 0.20 at
+its start and 1.35 at its end. Its largest wall time is 2.97
+s and its largest peak RSS 300512 kB; the first run's were
+3.04 s and 300452 kB, and the replaced run's 3.80 s and
+300712 kB. Every count is the same in the three.
+
+1. Accepted: the pages' figures, the sentence on which run
+   measured which row, and the record's README.
+2. The driver's four changes are accepted; ruling Y's doc
+   commit joins its list of commits.
+3. The word for the ONE logged run is given: the driver in
+   its logged mode at the doc commit that holds this ruling.
+   Then the independent check, with rulings V to Z given as
+   files, and the record commit, local, which extends the
+   README of records/logs/m12p4-p4 and lists each file's
+   sha256 in its message. Then stop.
+4. A size in the logged run that is not the one the pages
+   cite is a finding, as in W 6; the run then stops short of
+   the record and planning rules.
+5. Nothing is pushed. The close-out's word follows planning's
+   verification of the record.
