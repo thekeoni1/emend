@@ -249,7 +249,7 @@ no timeout, and LibreOffice opened the 38 [31].
 
 Over the 27 workbooks of the openpyxl comparison `ironcalc` wrote
 26, changed 280 entries, dropped 531 and added 246. The largest
-wall time was 3.04 s and the largest peak RSS 300452 kB [31].
+wall time was 3.80 s and the largest peak RSS 300712 kB [31].
 
 ### Calculated values
 
@@ -263,7 +263,7 @@ Three things favour `emend-calc` in these figures:
 - The corpus chose 52 of `emend-calc`'s 141 functions and calls none of
   the other 89.
 - `ironcalc` read `TODAY` from the clock on the run day,
-  2026-12-17. `emend-calc`'s comparison takes the day from each
+  2026-12-25. `emend-calc`'s comparison takes the day from each
   workbook.
 - The 215 formula cells of the workbook `ironcalc` did not import
   count as unread.
@@ -528,6 +528,6 @@ cell changed class [27] [28].
 28. `records/logs/m11p6-p3b/README.md`
 29. `records/logs/m11p3-p4/README.md`
 30. `records/logs/m11p2-p3/README.md`
-31. `records/compare-ironcalc-2026-12-17-f7d5939.md`
+31. `records/compare-ironcalc-2026-12-25-d9a9cb5.md`
 32. `records/compare-office-oxide-2026-12-17-df82441.md`
 33. `records/logs/m12p4-p3/README.md`

@@ -454,7 +454,7 @@ licence (`LICENSE-APACHE`), at your option.
 9. `records/size-m11p2-p1a-2026-12-12-9cda41d.md`
 10. `records/excel-check-m11-2026-12-16.md`
 11. `records/logs/m11p6-p4/README.md`
-12. `records/compare-ironcalc-2026-12-17-f7d5939.md`
+12. `records/compare-ironcalc-2026-12-25-d9a9cb5.md`
 13. `records/compare-office-oxide-2026-12-17-df82441.md`
 14. `records/excel-check-m12-2026-12-24.md`
 15. `records/logs/m12p4-p3/README.md`
