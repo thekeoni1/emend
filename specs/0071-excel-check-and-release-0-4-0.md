@@ -1818,3 +1818,24 @@ P5 runs as `specs/0066` P5, with one addition from AC 6.
 6. A difference between a published file and the tag is a
    finding and a stop. Nothing is published again by a
    session.
+
+## Planning ruling AE: the word for P5's read-back (2026-12-26)
+
+The maintainer published both crates on 2026-12-26 from their
+own terminal, from a checkout of the tag `v0.4.0`, and told
+the planning session so. The implementing session's context
+had been cleared, and the maintainer directed planning to
+pass the word on.
+
+1. AD 2 is changed for this one case: the maintainer's word,
+   given in the planning session and passed on by planning's
+   message, starts the read-back. The read-back only reads
+   from the registry and writes a local record, so it needs
+   no authorisation of the kind a push needs.
+2. Planning read the registry's index on 2026-12-26: `emend`
+   0.4.0 with checksum 79f63828... and `emend-calc` 0.4.0
+   with checksum d2eebd2e..., neither yanked. The read-back
+   prints both checksums in full and compares each with the
+   crate file it fetched.
+3. AD 1 and AD 3 to AD 6 stand. No session publishes, yanks
+   or holds a token.
