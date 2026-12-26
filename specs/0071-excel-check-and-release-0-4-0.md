@@ -208,8 +208,8 @@ items in a message are the spec's, sentence for sentence.
 | P2 | the maintainer's check; the record | round 1 back 2026-12-22: 387 of 805 read, two workbooks refused (ruling F); round 2 staged 2026-12-22 (code 8816ac6 to 6c477ab, record adaa354 local; 462 cases; the zip 39504 bytes, sha256 baa4b1a1...; rulings G to I); round 2 back 2026-12-23, all 462 read (ruling J); round 3 back 2026-12-24, all 72 read (ruling N); the Excel record committed 2026-12-24 (2069750 local, four checks; rulings R to U); DONE |
 | P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q); DONE 2026-12-24 (code 6d43e2c to 293dbfe, record a68d5d1 local) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | DONE 2026-12-25 (rulings V to Z; documents e5e4476 to 35125dd; the logged run at 2847df8 256 and 0; record fc5bfef local; 0.4.0 dated 2026-12-26) |
-| Close | the close-out push with the tag `v0.4.0` | ruled 2026-12-25 (ruling AA); not before 2026-12-26 UTC |
-| P5 | the publication and its verification | not started |
+| Close | the close-out push with the tag `v0.4.0` | DONE and PUSHED 2026-12-26 (rulings AA to AC; main and the tag `v0.4.0` at c819ec8; pre 491 and 0, post 465 and 0; `ci` and `msrv` success; record 6928fe0 local) |
+| P5 | the publication and its verification | ruled 2026-12-26 (ruling AD); waits for the maintainer's publication |
 
 ## Out of scope
 
@@ -1710,3 +1710,111 @@ history at the tip: 1456 commits, 6553 blobs, 0 findings.
 4. The pre mode proper runs at that tip on 2026-12-26 UTC,
    started by a message from planning or the maintainer. No
    other commit is made before it. AA 4 to AA 7 follow.
+
+## Planning ruling AC: the push word (2026-12-26)
+
+Given by message on 2026-12-26 UTC as a file outside the tree
+(42 lines, sha256 404d181c...), because the tip could not move
+before the push. Its seven items, as given:
+
+1. Planning read the pre log from primaries: 3002 lines,
+   sha256 7c7ea98f..., run 2026-12-26T02:33:12Z to 02:46:10Z
+   at c819ec8 with the driver of sha256 b0b494de.... 491 as
+   expected, 0 not, 0 FINDING lines, exit status 0. The range
+   holds exactly 86 commits in a straight line from 6f23cdd.
+   The changelog's date equals the run's UTC date. The gate
+   prints nine PASS lines and exits 0. Packaging commands 1
+   to 3 exit 0 with 92 and 49 files. The whole history is
+   1457 commits and 6554 blobs with 0 findings.
+2. Planning's own commands at 2026-12-26T02:48Z: tree clean,
+   HEAD c819ec8, 86 ahead, the remote's main at 6f23cdd, no
+   `v0.4.0` tag locally or on the remote. Planning's own scan
+   of the 86 commits, messages and diffs, for private
+   strings: 0 lines for each pattern. Every commit carries
+   the public no-reply identity. No session line. Trailers: 9
+   and 77, as ruling AB accepts.
+3. The word: `main` at
+   c819ec848e2b70f8d6b43c8c216c941c6b8b1b50 may be pushed with
+   the lightweight tag `v0.4.0` on that commit, by one
+   `git push origin main v0.4.0`, once the maintainer has
+   typed the authorisation in the implementing session naming
+   `main` and `v0.4.0`. The word is not that authorisation.
+4. The word holds only while HEAD is c819ec8, the tree is
+   clean, the remote's main is 6f23cdd and the UTC date is
+   2026-12-26. All four are checked by command immediately
+   before the tag. If any fails, nothing is tagged or pushed
+   and the session reports.
+5. Then the post mode once, and the record under
+   records/logs/m12p4-close with the pre log and the post
+   log. The record leaves out the raw files that hold a home
+   path (pre/pkg-3, pre/lane-packaging), or takes them only
+   scrubbed; the record commit's scan covers every file.
+6. The first check's weak point a (the packaged README is
+   compared with the commit and not read from the crate file)
+   is taken up in P5: the read-back also compares each
+   published crate's README.md and src files with the tagged
+   commit's tree, by hash. Its points b to g change nothing
+   before the push.
+7. No registry command before P5.
+
+## Planning verification: the close-out (2026-12-26)
+
+Read from primaries at 6928fe0 (1 ahead of origin c819ec8,
+tree clean) from 2026-12-26T05:16Z.
+
+- `git ls-remote origin`: main and `refs/tags/v0.4.0` are
+  both c819ec848e2b70f8d6b43c8c216c941c6b8b1b50. The tag's
+  object is a commit, so the tag is lightweight. The five
+  older tags are unchanged.
+- The `ci` run 51899499438 and the `msrv` run 51899499382, on
+  the pushed head, ended in success.
+- push-output.txt: the command started at 04:41:16Z and ended
+  at 04:54:01Z. It prints "four conditions hold", the hook's
+  two scans (86 commits, 4111 blobs, 0 findings; 1457
+  commits, 6554 blobs, 0 findings), one fast-forward of main
+  from 6f23cdd and the new tag. The record's README quotes
+  the test of the conditions; the single readings are not
+  printed, as the second check notes.
+- The maintainer's authorisation was typed in the
+  implementing session before the command. The README quotes
+  it; the second check read it in that session's transcript
+  at 04:41:12Z. Planning did not read that transcript.
+- The post mode, once: 2661 lines, sha256 11ea5073..., run
+  04:57:21Z to 05:10:20Z, 465 checks and controls as
+  expected, 0 not, 0 FINDING lines, exit 0, 0 home paths.
+- The record commit adds nine files under
+  records/logs/m12p4-close. Each file's sha256, computed by
+  planning, equals the one in the commit's message, which is
+  ASCII with the trailer alone. The nine files hold no home,
+  mount or scratch path, no address and no byte outside
+  ASCII. The raw files pre/pkg-3 and pre/lane-packaging are
+  left out. The privacy scan of the commit: 0 findings.
+- The second independent check finds no figure, hash or time
+  wrong. Its notes stay in the record.
+
+The close-out is done. 0.4.0 is tagged and pushed. The record
+6928fe0 is local until the next push.
+
+## Planning ruling AD: P5 (2026-12-26)
+
+P5 runs as `specs/0066` P5, with one addition from AC 6.
+
+1. The maintainer publishes `emend` 0.4.0 and then
+   `emend-calc` 0.4.0 from their own terminal, at the tag
+   `v0.4.0`. No session holds a registry token or runs a
+   command that publishes.
+2. The implementing session starts the read-back only on the
+   maintainer's word in that session that both are published.
+3. The read-back takes each crate file from the registry and
+   compares it with the packaged files of the tagged commit,
+   as the 0.3.0 driver did, at 0.4.0.
+4. Added: for each crate, the README.md and every file under
+   src in the crate file are compared by sha256 with the same
+   paths in the tree of `v0.4.0`.
+5. One dry run with its negative controls, then one logged
+   run, the independent check, and the record under
+   records/logs/m12p4-p5, local. A file that holds a home
+   path is left out or scrubbed.
+6. A difference between a published file and the tag is a
+   finding and a stop. Nothing is published again by a
+   session.
