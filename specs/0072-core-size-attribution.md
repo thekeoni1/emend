@@ -107,7 +107,7 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the attribution script, the record, the candidates note | design note read, word to write the script 2026-12-26 (ruling A) |
+| P1 | the attribution script, the record, the candidates note | script a7c1e26; dry run 83 and 0; word for the logged run 2026-12-26 (rulings A and B) |
 
 ## Out of scope
 
@@ -146,3 +146,31 @@ planning's hashes. The note read: 194 lines, sha256
    written, and ONE dry run made, as the note's sections 1
    to 7 say. Then a stop report. No file under
    `crates/emend/src` changes.
+
+## Planning ruling B: P1's dry run and the word (2026-12-26)
+
+Read from primaries at a7c1e26 (3 ahead of origin a887013,
+tree clean): 65a9ecb holds this spec with planning's hash;
+a7c1e26 adds the script and its test and nothing else; no
+file under `crates` changed since a887013. The dry run's log:
+1127 lines, sha256 13f44624..., 83 checks and controls as
+expected, 0 not, 0 FINDING lines, exit 0, no home path. Its
+draft record sums to 989576 and 533216, with the budget
+456360 and 7813 added bytes not attributed.
+
+1. Accepted: the rehearsal on the trial files before the dry
+   run. It built nothing and the dry run stayed one.
+2. Accepted: `miniz_oxide` in the standard library's group,
+   since the probe's dependency tree does not list it.
+3. Accepted: the five largest functions of each probe beside
+   `main`, and the sentence on the 38 relocations the script
+   does not follow.
+4. The ASK, accepted: the list of every piece with its owner
+   and bytes goes under records/logs/m13p1-p1 with the log.
+   It names no path.
+5. The word: ONE logged run at the doc commit that holds this
+   ruling, the driver changed only by that commit in its
+   list. Then the independent check, the record
+   `records/size-attribution-m13-<date>-<sha>.md` with the
+   logs and the driver under records/logs/m13p1-p1, local,
+   and the candidates note outside the tree. Then stop.
