@@ -209,7 +209,7 @@ items in a message are the spec's, sentence for sentence.
 | P3 | what Excel decides; fixes; the second round | round 1's eight fixed and confirmed (ruling G); round 2 ruled 2026-12-23 (ruling K: 14 changes, probes, limits); round 3's design note read, word to code 2026-12-23 (ruling L); dry run verified at a9c0158, word for the logged run (ruling M); round 3 staged 2026-12-23 (code 59ae5a8 to 2bc2757, record 3eacd82 local; 72 cases; the zip 19479 bytes, sha256 ea248881...); round 3 back 2026-12-24, all 72 read (ruling N); round 3 ruled 2026-12-24 (ruling O: 7 changes, no further Excel round), word to code; dry run verified at db93d17, a comments commit and dry run 2 with the LibreOffice lanes asked (ruling P); dry run 2 verified at 293dbfe, word for the logged run (ruling Q); DONE 2026-12-24 (code 6d43e2c to 293dbfe, record a68d5d1 local) |
 | P4 | the documents, the `ironcalc` rerun, the manifests | DONE 2026-12-25 (rulings V to Z; documents e5e4476 to 35125dd; the logged run at 2847df8 256 and 0; record fc5bfef local; 0.4.0 dated 2026-12-26) |
 | Close | the close-out push with the tag `v0.4.0` | DONE and PUSHED 2026-12-26 (rulings AA to AC; main and the tag `v0.4.0` at c819ec8; pre 491 and 0, post 465 and 0; `ci` and `msrv` success; record 6928fe0 local) |
-| P5 | the publication and its verification | ruled 2026-12-26 (ruling AD); waits for the maintainer's publication |
+| P5 | the publication and its verification | DONE 2026-12-26 (rulings AD to AF; `emend` and `emend-calc` 0.4.0 published by the maintainer, read back equal to the tag; record b25a335 local) |
 
 ## Out of scope
 
@@ -1839,3 +1839,56 @@ pass the word on.
    crate file it fetched.
 3. AD 1 and AD 3 to AD 6 stand. No session publishes, yanks
    or holds a token.
+
+## Planning verification: P5 (2026-12-26)
+
+Read from primaries at b25a335 (4 ahead of origin c819ec8,
+tree clean, nothing pushed).
+
+- b034b56 holds the spec alone with planning's hash.
+- The record commit adds fifteen files under
+  records/logs/m12p4-p5. Each file's sha256, computed by
+  planning, is in the commit's message, which is ASCII with
+  the trailer alone. The files hold no home, mount or scratch
+  path and no byte outside ASCII. Their token and key lines
+  are the checks that none is set.
+- The two logged runs, at b034b56, each end with 0 FINDING
+  lines, 0 STOP lines, 0 checks not as expected and exit 0.
+- Planning fetched both crate files itself. `emend` 0.4.0:
+  832624 bytes, sha256 79f63828..., the index's checksum.
+  `emend-calc` 0.4.0: 235062 bytes, sha256 d2eebd2e..., the
+  index's checksum.
+- Planning compared every file of both crate files with the
+  tree of `v0.4.0` by sha256. `emend`: 93 files; 88 equal the
+  same path, README.md equals the tag's root README.md, which
+  the manifest names, and Cargo.toml.orig equals the tag's
+  manifest. `emend-calc`: 50 files; 46 equal the same path,
+  and Cargo.toml.orig equals the tag's manifest. The other
+  three of each (Cargo.toml, Cargo.lock,
+  .cargo_vcs_info.json) are written by cargo. Each
+  .cargo_vcs_info.json names c819ec848e2b70f8d6b43c8c216c941c6b8b1b50.
+  README.md and src: 79 of 79 and 43 of 43.
+- The independent check's verdict is PASS. Its notes stay in
+  the record.
+
+P5 is done. The published files equal the tagged commit's.
+
+## Planning ruling AF: P5's departures and two points (2026-12-26)
+
+1. Accepted: two dry runs where AD 5 says one. The first
+   stopped at a control carried from 0.3.0 that could not
+   work at this tag, whose hash ends in the digit the control
+   plants. The control was fixed and named, and both dry runs
+   are in the record. The logged runs ran once.
+2. Accepted: the generic user agent, and the runs of the two
+   crates at the same time.
+3. The four negative logs print the build account's user and
+   group name in archive listings. That name is a generic
+   word and no person's name, and 0.3.0's pushed logs print
+   it too. The logs stay as written.
+4. The check's points 1a to 1d, weak points of the script,
+   change nothing. They are carried to the next release's
+   read-back driver.
+
+Part 4 is done, and with it Milestone 12. The local commits
+6928fe0 to b25a335 go out with the next push.
