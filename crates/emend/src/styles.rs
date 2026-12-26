@@ -587,7 +587,13 @@ impl Styles {
                 (None, None) => (start, start, new),
             });
         }
-        edits.sort_by_key(|(at, _, _)| *at);
+        // Two at most, so a swap and not a sort (`specs/0073-core-trims.md`,
+        // 2c); at one position the first pushed stays first.
+        if let [first, second] = edits.as_mut_slice()
+            && first.0 > second.0
+        {
+            std::mem::swap(first, second);
+        }
         let mut content = Composed::new();
         let mut at = start;
         for (from, to, new) in edits {

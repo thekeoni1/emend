@@ -7621,6 +7621,16 @@ fn an_alignment_and_a_protection_replace_both_and_keep_the_bytes_between() {
 }
 
 #[test]
+fn a_base_with_the_protection_first_has_each_child_replaced_where_it_stands() {
+    let base = "<xf><protection locked=\"1\"/>\n<alignment wrapText=\"1\"/></xf>";
+    assert_eq!(
+        derived_from(base, &children(Some(centred()), Some(unlocked()))),
+        "<xf applyAlignment=\"1\" applyProtection=\"1\"><protection locked=\"0\"/>\n\
+         <alignment horizontal=\"center\" vertical=\"center\"/></xf>"
+    );
+}
+
+#[test]
 fn a_new_alignment_goes_before_the_bases_protection() {
     let base = "<xf applyProtection=\"1\"><protection hidden=\"1\"/></xf>";
     assert_eq!(
