@@ -1,0 +1,28 @@
+# the two new tests at 7e8e76f, then with the code broken, in a copy outside the tree
+# as committed
+$ cargo test --locked -p emend --lib -- several_new_codes_are protection_first
+test package::tests::a_base_with_the_protection_first_has_each_child_replaced_where_it_stands ... ok
+test package::tests::several_new_codes_are_written_in_id_order ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished
+exit 0
+# styles.rs: the swap never made
+$ cargo test --locked -p emend --lib -- several_new_codes_are protection_first
+test package::tests::a_base_with_the_protection_first_has_each_child_replaced_where_it_stands ... FAILED
+test package::tests::several_new_codes_are_written_in_id_order ... ok
+thread 'package::tests::a_base_with_the_protection_first_has_each_child_replaced_where_it_stands' panicked at crates/emend/src/package/tests.rs:7586:13:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 548 filtered out; finished
+exit 101
+# package.rs: each new code recorded before the others
+$ cargo test --locked -p emend --lib -- several_new_codes_are protection_first
+test package::tests::several_new_codes_are_written_in_id_order ... FAILED
+test package::tests::a_base_with_the_protection_first_has_each_child_replaced_where_it_stands ... ok
+thread 'package::tests::several_new_codes_are_written_in_id_order' panicked at crates/emend/src/package.rs:12750:13:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 548 filtered out; finished
+exit 101
+# the same, the debug assertion taken out
+$ cargo test --locked -p emend --lib -- several_new_codes_are protection_first
+test package::tests::a_base_with_the_protection_first_has_each_child_replaced_where_it_stands ... ok
+test package::tests::several_new_codes_are_written_in_id_order ... FAILED
+thread 'package::tests::several_new_codes_are_written_in_id_order' panicked at crates/emend/src/package/tests.rs:3845:5:
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 548 filtered out; finished
+exit 101
