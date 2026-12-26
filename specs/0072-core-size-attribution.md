@@ -174,3 +174,36 @@ draft record sums to 989576 and 533216, with the budget
    `records/size-attribution-m13-<date>-<sha>.md` with the
    logs and the driver under records/logs/m13p1-p1, local,
    and the candidates note outside the tree. Then stop.
+
+## Planning ruling C: a finding in the script, the second run (2026-12-26)
+
+The implementing session found, during the first logged run,
+that the script reads a compiler's label (a symbol whose name
+begins ".L") in a merged constant section as a name, and so
+gives 612 bytes of the core probe and 360 of the zip-xml
+probe to the standard library that are shared. The sums, the
+budget and the core's own rows do not change. The dry run
+carries the fault: its 7813 added bytes not attributed and
+its 83686 for the standard library are wrong by 252.
+
+1. The first logged run is a finding. It runs to its end, its
+   log is kept in the record as superseded, with this cause.
+   No record is committed from it.
+2. The fix as proposed: a symbol whose name begins ".L" is no
+   name, in any section. One commit holds the script's change
+   and the new test case. Before the commit the new case is
+   shown to fail on the committed script and pass on the
+   fixed one, each in its own command.
+3. No dry run between. The fix is named and its effect was
+   measured on the dry run's files.
+4. The driver changes by the two commits in its list (this
+   ruling's doc commit and the fix) and the count of the
+   test's lines, and by nothing else.
+5. The word: ONE second logged run at the fix commit. Then
+   ruling B 5's steps. The record says which figures the dry
+   run and the first run had wrong and by how much.
+6. If the second run shows a finding, it stops and reports.
+
+The first run has ended, at f3d0df2: 1134 lines, sha256
+7f86a2ad..., 87 as expected, 0 not, 0 FINDING lines, exit 0.
+Its checks do not see the fault and its tables carry it.
