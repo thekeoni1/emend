@@ -12216,7 +12216,12 @@ impl<'a> Parts<'a> {
         if self.pivot_sourced(&workbook, &sheet.name, &sheet.part, &reached)? {
             return Err(PIVOT_SOURCED);
         }
-        let kept: BTreeSet<Vec<u8>> = self.reachable(b"", &skipped, &stops)?.into_iter().collect();
+        // Inserted one by one: collecting would link a sort of the names
+        // (`specs/0073-core-trims.md`, 2a).
+        let mut kept: BTreeSet<Vec<u8>> = BTreeSet::new();
+        for name in self.reachable(b"", &skipped, &stops)? {
+            kept.insert(name);
+        }
         let mut removals: Vec<WalkRemoval> = Vec::new();
         for entry in reached {
             if kept.contains(&entry) || self.edits.part_removals.contains(&entry) {
