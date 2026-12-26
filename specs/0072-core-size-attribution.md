@@ -107,7 +107,7 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the attribution script, the record, the candidates note | script a7c1e26; dry run 83 and 0; word for the logged run 2026-12-26 (rulings A and B) |
+| P1 | the attribution script, the record, the candidates note | DONE 2026-12-26 (rulings A to D; script a7c1e26, fix ac2758a; the second logged run 94 and 0; record 5f48fdc local; budget 456360, the core's own 233054) |
 
 ## Out of scope
 
@@ -207,3 +207,52 @@ its 83686 for the standard library are wrong by 252.
 The first run has ended, at f3d0df2: 1134 lines, sha256
 7f86a2ad..., 87 as expected, 0 not, 0 FINDING lines, exit 0.
 Its checks do not see the fault and its tables carry it.
+
+## Planning verification: P1 (2026-12-26)
+
+Read from primaries at 5f48fdc (7 ahead of origin a887013,
+tree clean, nothing pushed).
+
+- 617075c holds this spec alone with planning's hash. ac2758a
+  changes the script and its test alone. No file under
+  `crates` changed since a887013.
+- The record commit adds
+  `records/size-attribution-m13-2026-12-26-ac2758a.md` and
+  fourteen files under records/logs/m13p1-p1. Each file's
+  sha256, computed by planning, is in the commit's message,
+  which is ASCII with the trailer alone. The files hold no
+  home, mount or scratch path and no byte outside ASCII.
+- The second logged run, at ac2758a: 94 checks and controls
+  as expected, 0 not, 0 FINDING lines, exit 0. The first
+  run's log is kept as superseded.
+- The record: the core probe 989576, the zip-xml probe
+  533216, the budget 456360, unchanged. Added: the core's own
+  233054; the standard library 123325, of it 83434 under its
+  own name; not attributed 8065. The rows sum to the budget.
+- The two independent checks' answers are in the record. The
+  last corrections after them were read by no check; planning
+  read the record's sums and the candidates' figures against
+  the list of pieces' totals as far as stated here.
+
+P1 is done, and with it part 1.
+
+## Planning ruling D: the record's two points, the candidates (2026-12-26)
+
+The candidates note read: 86 lines, sha256 7509d8d5....
+
+1. The script's sentence on rows below 0 is wrong as printed
+   and right in the record's last section. The script's
+   sentence is corrected in part 2, before the script next
+   writes a record.
+2. The four merged constant sections counted as shared whole:
+   the record's upper bound stands. The script may split them
+   in part 2; nothing is rerun for it now.
+3. Candidate 1b's larger form, a boxed reader returned by the
+   public `read_part`, is out. The written signature would
+   stay, but the returned type's properties a caller can rely
+   on would not, and decision 2 allows no such change. The
+   smaller form inside the crate stays a candidate.
+4. Part 2 takes candidates 1a, 1b's smaller form, 2a, 2b and
+   2c. Candidate 2d is held back: it runs on every open and
+   the target does not need it.
+5. Part 2 is `specs/0073-core-trims.md`.
