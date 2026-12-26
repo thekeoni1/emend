@@ -110,7 +110,7 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the five trims, each proved | design note read, word to code 2026-12-26 (ruling A) |
+| P1 | the five trims, each proved | four trims afc4581 to 6eaee2d, 1b not kept; dry run 150 and 0, budget 420120; word for the logged run 2026-12-26 (rulings A and B) |
 | P2 | the size record and the attribution run again | not started |
 
 ## Out of scope
@@ -172,3 +172,38 @@ lost.
 11. The word: the trims may be written, one commit each, and
     ONE dry run made as the note's sections 2 to 6 say with
     item 1 above. Then a stop report.
+
+## Planning ruling B: the dry run and the word (2026-12-26)
+
+Read from primaries at 6eaee2d (13 ahead of origin a887013,
+tree clean): 3f9997c holds this spec with planning's hash;
+four commits follow, one a trim, changing `package.rs`,
+`styles.rs` and the tests alone. The dry run's log: 1013
+lines, sha256 26a557ff..., 150 checks and controls as
+expected, 0 not, 0 FINDING lines, exit 0, no home path. The
+corpus equals its manifest after the run, by planning's own
+command.
+
+The budgets the log prints: 456360 at the start; 437680 after
+1a (18680 less, estimated 19982); 429996 after 2a (7684 less,
+5421); 424864 after 2b (5132 less, 4611); 420120 after 2c
+(4744 less, 4537). The end is 38632 under the ceiling and
+22632 under the target.
+
+1. Planning read the four diffs. 1a and the shift function
+   take a boxed reader and their bodies do not change. 2a
+   inserts the names one by one into the same set. 2b reads
+   the additions as recorded, with a debug assertion of
+   strictly ascending ids; the list has one place that adds
+   to it. 2c swaps the two edits when the first position is
+   greater, and the list is built by two pushes at most.
+2. Accepted: 1b is not committed. Measured on 1a it added 480
+   bytes.
+3. The two probes that grow, by 40 and by 108, are within the
+   limit. P2's record names the cause as far as the
+   attribution shows it.
+4. The word: ONE logged run at the doc commit that holds this
+   ruling, the driver changed only by that commit in its
+   list. Then the independent check, which reads the four
+   diffs as well as the logs, and the record under
+   records/logs/m13p2-p1, local. Then stop.
