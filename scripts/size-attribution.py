@@ -347,7 +347,8 @@ class Probe:
             mangled = name[len(".text."):] if name.startswith(".text.") else None
             if mangled in raw and mangled not in [x[1] for x in here]:
                 raise Refusal(f"{what}: the map is not this file's: a function is elsewhere in it")
-            anonymous = ".Lanon" in name
+            # A label of the compiler's is no name, whichever section it is in.
+            here = [x for x in here if not x[1].startswith(".L")]
             if s[0] == ".rodata" and re.match(r"\.rodata\S*\.str\d", name):
                 # Merged strings: one piece for each, its NUL with it.
                 blob = e.content(s)[addr - s[3]:addr - s[3] + size]
@@ -358,7 +359,7 @@ class Probe:
                     pieces.append(Piece(addr + p, end - p, s[0], None, obj))
                     p = end
                 continue
-            title = shown[max(here)[1]] if here and not anonymous else None
+            title = shown[max(here)[1]] if here else None
             pieces.append(Piece(addr, size, s[0], title, obj))
         pieces.sort(key=lambda p: p.addr)
         self.pieces, self.starts = pieces, [p.addr for p in pieces]

@@ -164,6 +164,7 @@ def core_fixture():
         constant("named", 29, inp=".rodata." + TABLE, name=TABLE),
         constant("strings", 0, inp=".rodata.str1.1", data=b"abc\0defgh\0ij\0"),
         constant("vtable", 12, sec=".data.rel.ro"),
+        constant("label", 31, inp=".rodata.cst32", name=".Lanon.0123.9"),
     ]
     refs = [
         ("open", 0, "one", 0, 1), ("rw8", 0, "one", 4, 9),
@@ -171,7 +172,7 @@ def core_fixture():
         ("show", 0, "vtable", 0, 9), ("vtable", 0, "byvtable", 0, 1), ("vtable", 4, "drop", 0, 1),
         ("mark", 4, "bygot", 0, 3),
         ("mark", 8, "strings", 0, 1), ("open", 8, "strings", 4, 1),
-        ("open", 12, "named", 0, 1),
+        ("open", 12, "named", 0, 1), ("open", 16, "label", 0, 1), ("mark", 12, "label", 0, 1),
     ]
     return Fixture(pieces, refs)
 
@@ -236,8 +237,9 @@ def main():
         ok("a named constant is its name's, whoever refers to it", owner(29) == ["std"])
         ok("merged strings are given one by one: 4 bytes to zip, 6 to emend, 3 to nobody",
            (owner(4), owner(6), owner(3)) == (["zip"], ["emend"], ["unreferenced"]))
-        ok("shared and unreferenced are the bytes that could not be attributed: 33",
-           "33 bytes of the core probe and 0 of the zip-xml probe, 33 added" in out)
+        ok("a compiler's label is no name, in a merged section too: that constant is shared", owner(31) == ["shared"])
+        ok("shared and unreferenced are the bytes that could not be attributed: 64",
+           "64 bytes of the core probe and 0 of the zip-xml probe, 64 added" in out)
 
         # The sums. .text: only the piece of 101 bytes leaves a gap, of 3.
         total = rows(out, "## The owners")
