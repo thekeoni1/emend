@@ -107,10 +107,42 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the attribution script, the record, the candidates note | not started |
+| P1 | the attribution script, the record, the candidates note | design note read, word to write the script 2026-12-26 (ruling A) |
 
 ## Out of scope
 
 Any change to the core's code; the features' sizes;
 `emend-calc`; the documents' size sentences, which stay at
 0.4.0's figures until the next release.
+
+## Planning ruling A: P1's design note and the word (2026-12-26)
+
+The doc commit 92f0e64 holds this spec and the roadmap with
+planning's hashes. The note read: 194 lines, sha256
+82c9ef37.... Its trial figures are not a record.
+
+1. ASK 1, accepted: the script also reads the linker's map
+   and the kept relocations and calls `c++filt` of the
+   installed binutils. The build with symbols is the one the
+   note names, with no manifest, profile or environment
+   change. The map holds home paths and stays outside the
+   tree; the record gives its sha256.
+2. ASK 2, accepted: a standard library function instantiated
+   with another crate's type is the row "std for <crate>".
+3. ASK 3, accepted: the probe's `main` is one row, not split,
+   and the record states its bytes in both probes and that
+   core code is inlined into it.
+4. ASK 4, accepted: the ladder is the eleven probes without
+   a feature; the dates probe is left out.
+5. ASK 5, accepted: the driver runs the script's test; the
+   gate is not changed.
+6. The section comparison is by size and by content, the
+   build id apart, as the note's section 1 says. A content
+   difference is a FINDING.
+7. The 40 largest symbols are taken over every owner, the
+   standard library's among them, since the list is of what
+   the core adds.
+8. The word: the script, its test and the driver may be
+   written, and ONE dry run made, as the note's sections 1
+   to 7 say. Then a stop report. No file under
+   `crates/emend/src` changes.
