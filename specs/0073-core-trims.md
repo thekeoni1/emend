@@ -110,8 +110,8 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the five trims, each proved | four trims afc4581 to 6eaee2d, 1b not kept; dry run 150 and 0, budget 420120; word for the logged run 2026-12-26 (rulings A and B) |
-| P2 | the size record and the attribution run again | not started |
+| P1 | the five trims, each proved | DONE 2026-12-26 (rulings A and B; trims afc4581, e7a5eb6, 5602138, 6eaee2d; 1b not kept; the logged run 154 and 0; budget 420120, 38632 under the ceiling; record 3157dc6 local) |
+| P2 | the size record and the attribution run again | ruled 2026-12-26 (ruling C) |
 
 ## Out of scope
 
@@ -207,3 +207,53 @@ The budgets the log prints: 456360 at the start; 437680 after
    list. Then the independent check, which reads the four
    diffs as well as the logs, and the record under
    records/logs/m13p2-p1, local. Then stop.
+
+## Planning verification: P1 (2026-12-26)
+
+Read from primaries at 3157dc6 (15 ahead of origin a887013,
+tree clean, nothing pushed).
+
+- 7e8e76f holds this spec alone with planning's hash. Since
+  the last trim 6eaee2d no file changed but this spec and the
+  record's.
+- The record commit adds seventeen files under
+  records/logs/m13p2-p1. Each file's sha256, computed by
+  planning, is in the commit's message, which is ASCII with
+  the trailer alone. The files hold no home, mount or scratch
+  path and no byte outside ASCII. No corpus workbook's
+  original name is in them: planning searched for each of the
+  39; six short common words match and none as a whole name.
+- The logged run, at 7e8e76f: 1020 lines, sha256 b212d90a...,
+  154 checks and controls as expected, 0 not, 0 FINDING
+  lines, exit 0. The budget at the end is 420120, 38632 under
+  the ceiling and 22632 under the target.
+- The corpus equals its manifest after the run, by planning's
+  own command.
+- The independent check has no disagreement about the four
+  trims. Its fifteen points stay in the record. Three are
+  taken up by ruling C. The record's README was corrected
+  after the check and no check read the corrections.
+
+P1 is done. The target is met.
+
+## Planning ruling C: P2, the size record (2026-12-26)
+
+1. P2 runs as "The record (P2)" says, at the tip: the whole
+   probe ladder in the form of the Milestone 8 record, and
+   the attribution again with the script's sentence corrected
+   first, in a commit of its own (`specs/0072` ruling D 1).
+   The split of the merged constant sections is left out.
+2. From the check's point 5: the driver stops at once when
+   the corpus differs from its manifest, before or after.
+3. From its point 6: the first file the new-workbook sample
+   writes is hashed in the log, for the starting binary and
+   the trimmed one, on both targets.
+4. The record says, for each feature whose cost over the core
+   moved, the old and the new figure, and names the cause of
+   the two probes that grew as far as the attribution shows.
+   It states the three feature costs the documents now give
+   lower than the code measures. The documents are not
+   changed in this part.
+5. No design note is needed: the forms exist. ONE dry run, a
+   stop report, planning's word, one logged run, the
+   independent check, the record commit local, then stop.

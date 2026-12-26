@@ -1711,7 +1711,7 @@ recommended option:
 | Part | Scope | Status |
 |---|---|---|
 | 1 | where the core's bytes go: attribution by owner, the trim candidates | `specs/0072-core-size-attribution.md` written 2026-12-26 under the milestone's decisions; DONE 2026-12-26 (record 5f48fdc local, `records/size-attribution-m13-2026-12-26-ac2758a.md`: of the budget 456360 the core's own 233054, the standard library 123325) |
-| 2 | the trims, from part 1's list; the size record | `specs/0073-core-trims.md` written 2026-12-26 under the milestone's decisions: five internal trims, each proved byte-identical; P1 not started |
+| 2 | the trims, from part 1's list; the size record | `specs/0073-core-trims.md` written 2026-12-26 under the milestone's decisions: five internal trims, each proved byte-identical; P1 DONE 2026-12-26 (four trims kept, afc4581 to 6eaee2d; budget 456360 to 420120, 38632 under the ceiling; record 3157dc6 local); P2, the size record, ruled |
 
 ## Unscoped
 
