@@ -1892,3 +1892,31 @@ P5 is done. The published files equal the tagged commit's.
 
 Part 4 is done, and with it Milestone 12. The local commits
 6928fe0 to b25a335 go out with the next push.
+
+## Planning ruling AG: the records' push (2026-12-26)
+
+The maintainer asked on 2026-12-26 for the local commits to
+be pushed. They are records and planning's documents: the
+range from c819ec8 touches only records/logs/m12p4-close,
+records/logs/m12p4-p5, this spec and ROADMAP.md.
+
+1. The range is c819ec8 to the doc commit that holds this
+   ruling, six commits in a straight line. No code, manifest
+   or page changes, so the full close-out driver does not run
+   again.
+2. Before the push, at that tip, by command: the tree clean,
+   the remote's main at c819ec8, the six commits listed, the
+   files they touch listed and all under the four paths
+   above, each message ASCII with the trailer alone, and the
+   privacy scan of the range with 0 findings.
+3. Planning runs its own scan of the range and gives its word
+   by message, naming the tip. The push needs the
+   maintainer's authorisation typed in the implementing
+   session, naming `main`. Planning's message is not that
+   authorisation.
+4. One `git push origin main`. No tag, no force. If any
+   reading of item 2 fails, nothing is pushed.
+5. After the push the session reads the remote's main and the
+   `ci` and `msrv` runs of the pushed head, and reports by
+   message. No record commit follows; planning writes the
+   result into the next spec's facts.
