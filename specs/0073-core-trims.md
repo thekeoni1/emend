@@ -110,7 +110,7 @@ sha256. A ruling's items in a message are the spec's.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the five trims, each proved | not started |
+| P1 | the five trims, each proved | design note read, word to code 2026-12-26 (ruling A) |
 | P2 | the size record and the attribution run again | not started |
 
 ## Out of scope
@@ -118,3 +118,57 @@ sha256. A ruling's items in a message are the spec's.
 Candidate 2d; `read_part`'s returned type; the dependencies'
 code; number parsing and float formatting; any feature's own
 code beyond what a shared reader requires; a release.
+
+## Planning ruling A: an incident, the design note, the word (2026-12-26)
+
+The doc commit 74fe72e holds the three documents with
+planning's hashes. The note read: 149 lines, sha256
+53af73a5....
+
+The incident. A trial script of the implementing session gave
+a tool the corpus workbooks' own paths with a flag that
+writes its first path, and all 39 were overwritten. The
+session restored them from copies on the same machine and
+reported it. Planning checked by its own commands: the 39
+files' sha256 and byte counts equal the corpus manifest's,
+the manifest is unchanged since 2026-11-05, and the four
+scale files equal theirs. No content left the machine or
+entered the repository. The files' modification times are
+lost.
+
+1. From now on no command gives a tool a corpus file's own
+   path where the tool can write. Every run takes a copy
+   outside the tree, deleted after the run. The driver checks
+   the corpus against its manifest before and after, and a
+   difference is a finding and a stop.
+2. ASK 1, accepted: `shift_worksheet_from` takes the same
+   boxed reader, in 1a's commit.
+3. ASK 2, accepted: 1b boxes the one site in
+   `rewrite_workbook_part`. Under 200 bytes measured it is
+   not committed.
+4. ASK 3: the call to sort is dropped, since the list is
+   always in ascending order of id and equal ids cannot
+   occur. A debug assertion states the order, and a test adds
+   several custom formats and reads their order back. "The
+   proof" item 3 falls away with the sort.
+5. ASK 4, accepted: "the gate's samples" are the files the
+   crate's tests keep, all features on, on both targets.
+   Every starting name must be there with its starting hash;
+   new names are listed.
+6. ASK 5, accepted: the two cited round trips five times
+   each, and the edit sample on tier a five times and on tier
+   d three times, starting and trimmed binaries in turn, the
+   medians compared.
+7. ASK 6, accepted: the public API is compared by the pages
+   of the documentation tool, all features on, at the
+   starting and the last commit, with the limit the note
+   states. `read_part` and `Archive::read` are not edited.
+8. ASK 7, accepted: a probe's growth is of its own section
+   bytes, start against end.
+9. ASK 8, accepted: each budget is measured while writing,
+   before its commit. That is not the dry run.
+10. ASK 9: no changelog line in this part. The next release
+    writes it from this part's record.
+11. The word: the trims may be written, one commit each, and
+    ONE dry run made as the note's sections 2 to 6 say with
+    item 1 above. Then a stop report.
