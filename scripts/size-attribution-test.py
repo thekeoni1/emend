@@ -251,6 +251,7 @@ def main():
         ok("the last row is the two files' section bytes and their difference", total["sum"] == [str(c - b), str(c), str(b)])
         ok("the budget line is that difference", f"the one less the other: {c - b}\n" in out)
         ok("the probe's row is below 0", int(total["the probe"][0]) == -100)
+        ok("the record says what a row below 0 means, and not that it is code", "a\nrow below 0 says that the zip-xml probe holds more bytes, of any of\nthe four kinds, under that owner than the core probe does." in out and "is code the zip-xml probe" not in out)
         ok("main's bytes are stated for both probes", "is 200 bytes of code in the core probe and\n300 in the zip-xml probe" in out)
         ok("no owner is in no group", "Owners in no group: none." in out)
 
