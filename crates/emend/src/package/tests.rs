@@ -3822,6 +3822,33 @@ fn a_new_code_takes_164_on_a_part_with_no_custom_id() {
 }
 
 #[test]
+fn several_new_codes_are_written_in_id_order() {
+    // The part's own ids are not in order, and neither are the codes' texts;
+    // a repeated code adds nothing between two new ones.
+    let formats = "<numFmt numFmtId=\"200\" formatCode=\"0.0\"/>\
+                   <numFmt numFmtId=\"180\" formatCode=\"#,##0\"/>";
+    let codes = ["z", "a", "m", "z", "k", "b", "#,##0", "y", "c"];
+    let got = added_styles(
+        &format!("<numFmts count=\"2\">{formats}</numFmts><cellXfs count=\"1\"><xf/></cellXfs>"),
+        |p| {
+            for (index, text) in (1..).zip(codes) {
+                add(p, None, code(text), index);
+            }
+        },
+    );
+    let start = got.find("<numFmts").expect("numFmts opens");
+    let end = got.find("</numFmts>").expect("numFmts closes");
+    let added: String = (201..)
+        .zip(["z", "a", "m", "k", "b", "y", "c"])
+        .map(|(id, text)| format!("<numFmt numFmtId=\"{id}\" formatCode=\"{text}\"/>"))
+        .collect();
+    assert_eq!(
+        &got[start..end],
+        format!("<numFmts count=\"9\">{formats}{added}")
+    );
+}
+
+#[test]
 fn a_code_is_matched_or_numbered_after_the_largest_id() {
     // Equal to an existing custom code: its id, nothing added. Equal to a
     // spelled-out built-in: that id below 164, nothing added. New codes:

@@ -12744,10 +12744,12 @@ impl<'a> Parts<'a> {
                     .map_or(0, |names| names.len() as u64),
                 has_num_fmts: styles.has_num_fmts(),
             };
-            let mut codes = self.edits.num_fmt_additions.clone();
-            codes.sort_by_key(|(id, _)| *id);
+            // In id order as recorded: `prepared_style` gives each new code an
+            // id above every one before it (`specs/0073-core-trims.md`, 2b).
+            let codes = &self.edits.num_fmt_additions;
+            debug_assert!(codes.windows(2).all(|pair| pair[0].0 < pair[1].0));
             let additions = StyleAdditions {
-                codes: &codes,
+                codes,
                 fonts: &self.edits.font_additions,
                 fills: &self.edits.fill_additions,
                 borders: &self.edits.border_additions,
