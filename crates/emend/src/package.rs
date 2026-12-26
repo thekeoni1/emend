@@ -12655,11 +12655,13 @@ impl<'a> Parts<'a> {
                     let index = self.archive.entries().len() + slot;
                     #[cfg(feature = "rowcol")]
                     let rewritten = match shift {
-                        Some(shift) => shift_worksheet_from(BLANK_WORKSHEET, index, &shift, None),
-                        None => rewrite_worksheet_from(BLANK_WORKSHEET, index, &work),
+                        Some(shift) => {
+                            shift_worksheet_from(Box::new(BLANK_WORKSHEET), index, &shift, None)
+                        }
+                        None => rewrite_worksheet_from(Box::new(BLANK_WORKSHEET), index, &work),
                     };
                     #[cfg(not(feature = "rowcol"))]
-                    let rewritten = rewrite_worksheet_from(BLANK_WORKSHEET, index, &work);
+                    let rewritten = rewrite_worksheet_from(Box::new(BLANK_WORKSHEET), index, &work);
                     let (temp, replacement, removed) = rewritten?;
                     changed_formula |= removed;
                     #[cfg(feature = "cache")]
@@ -16857,15 +16859,16 @@ fn rewrite_worksheet(
     index: usize,
     work: &SheetWork,
 ) -> Result<(TempFile, Replacement, bool), Error> {
-    rewrite_worksheet_from(archive.read(index)?, index, work)
+    rewrite_worksheet_from(Box::new(archive.read(index)?), index, work)
 }
 
 /// [`rewrite_worksheet`]'s work on any reader of a worksheet's bytes: the
 /// archive's entry, or the template's blank worksheet for a sheet this write
 /// adds (`specs/0016-new-workbook-and-sheets.md`, P3 ruling 2), `index`
-/// being the entry's index for an error.
+/// being the entry's index for an error. The reader is boxed so that the two
+/// share one compiled copy (`specs/0073-core-trims.md`, 1a).
 fn rewrite_worksheet_from(
-    input: impl Read,
+    input: Box<dyn Read + '_>,
     index: usize,
     work: &SheetWork,
 ) -> Result<(TempFile, Replacement, bool), Error> {
@@ -24087,10 +24090,11 @@ fn shift_worksheet(
     shift: &AxisShift,
     repair: Option<&mut RepairPass<'_>>,
 ) -> Result<(TempFile, Replacement, bool), Error> {
-    shift_worksheet_from(archive.read(index)?, index, shift, repair)
+    shift_worksheet_from(Box::new(archive.read(index)?), index, shift, repair)
 }
 
-/// [`shift_worksheet`]'s work on any reader of a worksheet's bytes.
+/// [`shift_worksheet`]'s work on any reader of a worksheet's bytes, boxed as
+/// [`rewrite_worksheet_from`]'s is.
 #[cfg(feature = "rowcol")]
 ///
 /// With `repair`, every formula text the pass meets in a cell, a
@@ -24098,7 +24102,7 @@ fn shift_worksheet(
 /// repair (`specs/0055-reference-repair-rows-columns.md`), and the groups its
 /// first read chose are unshared; without it every formula text is copied.
 fn shift_worksheet_from(
-    input: impl Read,
+    input: Box<dyn Read + '_>,
     index: usize,
     shift: &AxisShift,
     mut repair: Option<&mut RepairPass<'_>>,
