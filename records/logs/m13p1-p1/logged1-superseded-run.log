@@ -1,0 +1,1134 @@
+# M13 part 1 P1, run log (specs/0072-core-size-attribution.md, ruling A 8)
+# run started 2026-12-26T20:01:28Z
+# root: <run> stands for this run's directory under <phase>; <run>/t-* are the lanes' build directories
+# root: <phase> stands for <home>/.cache/emend-build/m13p1-p1
+# root: <repo> stands for <home>/emend, the repository; the script changes to it itself
+# root: <home> stands for the home directory of the account the run ran under
+# invocation: RUN_DIR=<run> bash <phase>/scripts/m13p1-p1-run.sh logged f3d0df2604184aae55cb48df438ed4b6f1945a18
+# script sha256: 9fbf17c3fa05ffd1a456b7a7bc603f20573a3bd4e34b74302d94223a8c17fa3d
+# this script, as run:
+#     #!/usr/bin/env bash
+#     # Milestone 13 part 1 P1 (specs/0072-core-size-attribution.md, ruling A 8):
+#     # the measurement run. It pushes nothing and changes nothing in the
+#     # repository: it reads <repo> and writes under <run>.
+#     #
+#     # Usage: RUN_DIR=<run> bash <phase>/scripts/m13p1-p1-run.sh dry|logged <head>
+#     #
+#     # It covers: the commits on a887013 and what each holds; the core's sources
+#     # and every manifest unchanged; the gate's nine steps, each by --only; the
+#     # attribution script's test; the two probes stripped and with symbols; the
+#     # ladder's eleven probes; the record; the record's sums added again; the
+#     # planted controls; and the text scans.
+#     #
+#     # Lanes run side by side, each that builds with its own build directory:
+#     # the gate's host and doc steps; its i686 step; its clippy, fmt, native,
+#     # licences and hygiene steps; its privacy step and the range's scan; the two
+#     # probes; the ladder, three builds at a time. Each writes a file, put into
+#     # the log whole. The record and the controls need the probes and the ladder
+#     # and follow them.
+#     #
+#     # Log form (specs/0050 ruling H): a line "$ <command>" is followed by that
+#     # command's own output; every line the script prints begins "# ". A check
+#     # prints "# <what>: as-expected" or "# <what>: no"; a control "# control:
+#     # <what>: ..."; "# FINDING: ..." is a result to report. The roots <run>,
+#     # <phase>, <repo> and <home> stand in for the paths.
+#     set -uo pipefail
+#     export LC_ALL=C PYTHONDONTWRITEBYTECODE=1 GIT_PAGER=cat
+#     export CARGO_NET_OFFLINE=true CARGO_TERM_COLOR=never RUSTUP_AUTO_INSTALL=0
+#     
+#     USAGE="usage: RUN_DIR=<run> m13p1-p1-run.sh dry|logged <head>"
+#     [ "$#" -eq 2 ] && { [ "$1" = dry ] || [ "$1" = logged ]; } || { echo "$USAGE" >&2; exit 2; }
+#     MODE=$1
+#     HEAD_ARG=$2
+#     readonly REPO=$HOME/emend
+#     readonly PHASE=$HOME/.cache/emend-build/m13p1-p1
+#     RUN=${RUN_DIR:?RUN_DIR names the run directory}
+#     case "$RUN" in "$PHASE"/*) ;; *) echo "RUN_DIR is not under the phase directory" >&2; exit 2 ;; esac
+#     [ ! -e "$RUN" ] || { echo "the run directory exists; each is written once" >&2; exit 2; }
+#     mkdir -p "$RUN" || exit 2
+#     RUN=$(readlink -f "$RUN")
+#     readonly RUN
+#     SELF=$(readlink -f "$0")
+#     readonly NOTE=$PHASE/design-note.md
+#     readonly NOTE_SHA=82c9ef37dd65a7500b2dffb54f045f56d940cea0360c0d78b51a377ddfaf5201
+#     readonly I686=i686-unknown-linux-musl
+#     readonly BASE=a887013
+#     readonly AT='@'
+#     readonly COAUTH="Co-Authored-By: Claude Opus 5.6 <noreply${AT}anthropic.com>"
+#     readonly EMAIL_RE='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)*[.][A-Za-z]{2,}'
+#     readonly BUDGET=456360 CORE_WAS=989576 ZIPXML_WAS=533216 CEILING=458752
+#     readonly CORE=probe-emend-format-write-xml ZIPXML=probe-zip-xml
+#     readonly SPEC=specs/0072-core-size-attribution.md
+#     readonly TOOL=scripts/size-attribution.py
+#     # The commits on the base: subject, files. The logged run's doc commit is
+#     # added here when planning gives the word.
+#     readonly SUBJECTS=(
+#       "M13 part 1: the core's size attribution scoped (0072; ROADMAP)"
+#       "M13 part 1: P1's design note ruled, the word to code (0072 ruling A)"
+#       "M13 part 1 P1: the size attribution script and its test (0072 ruling A)"
+#       "M13 part 1: the dry run read, the word for the logged run (0072 ruling B)"
+#     )
+#     readonly FILES=(
+#       "ROADMAP.md $SPEC "
+#       "$SPEC "
+#       "scripts/size-attribution-test.py scripts/size-attribution.py "
+#       "$SPEC "
+#     )
+#     readonly WANT_COUNT=${#SUBJECTS[@]}
+#     # The ladder (ruling A 4): each probe and its features.
+#     readonly LADDER="probe-emend-copy:emend probe-emend-edit:emend probe-emend-edit-xml:emend,xml
+#     probe-emend-package-xml:emend,xml probe-emend-cells-xml:emend,xml probe-emend-cells-write-xml:emend,xml
+#     probe-emend-styles-write-xml:emend,xml probe-emend-formulas-write-xml:emend,xml
+#     probe-emend-sheets-write-xml:emend,xml probe-emend-fullstyles-write-xml:emend,xml $CORE:emend,xml"
+#     readonly TEST_OKS=47
+#     EMDASH=$(printf '\342\200\224')
+#     
+#     FAILS=0
+#     FINDINGS=0
+#     SHOW=""
+#     note() { echo "# $*"; }
+#     ok() { note "$1: as-expected"; }
+#     bad() { note "$1: no"; FAILS=$((FAILS + 1)); }
+#     check() { local d=$1; shift; if "$@"; then ok "$d"; else bad "$d"; fi; }
+#     accept() { local d=$1; shift; if "$@"; then ok "control: $d"; else bad "control: $d"; fi; }
+#     not() { ! "$@"; }
+#     finding() { note "FINDING: $1"; FINDINGS=$((FINDINGS + 1)); }
+#     same() { [ "$1" = "$2" ]; }
+#     run() {
+#       local f=$1; shift
+#       echo "\$ ${SHOW:-$*}"
+#       "$@" >"$f" 2>&1
+#       RC=$?
+#       cat "$f"
+#       SHOW=""
+#     }
+#     names() { sort "$1" | tr '\n' ' '; }
+#     bytes_of() { if [ -f "$1" ]; then wc -c <"$1" | tr -d ' '; else echo missing; fi; }
+#     nonascii_bytes() { [ -s "$1" ] || { echo "empty or missing"; return; }; tr -d '\t\n -~' <"$1" | wc -c | tr -d ' '; }
+#     trailers_ok() {
+#       [ "$(grep -c '^Co-Authored-By:' "$1")" = 1 ] && [ "$(grep -c '^Claude-Session:' "$1")" = 0 ] &&
+#         [ "$(sed -e '/^$/d' "$1" | tail -n 1)" = "$COAUTH" ]
+#     }
+#     gn_ok() {
+#       local h
+#       h=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+#       git log -1 --format=%B "$1" | grep -q -x -F "$2 sha256 $h"
+#     }
+#     total_of() { awk '$1 == "Total" { print $2 }' "$1"; }
+#     sha() { sha256sum <"$1" | cut -d' ' -f1; }
+#     
+#     header() {
+#       note "M13 part 1 P1, run log ($SPEC, ruling A 8)"
+#       note "run started $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       note "root: <run> stands for this run's directory under <phase>; <run>/t-* are the lanes' build directories"
+#       note "root: <phase> stands for <home>/.cache/emend-build/m13p1-p1"
+#       note "root: <repo> stands for <home>/emend, the repository; the script changes to it itself"
+#       note "root: <home> stands for the home directory of the account the run ran under"
+#       note "invocation: RUN_DIR=<run> bash <phase>/scripts/m13p1-p1-run.sh $MODE $HEAD_ARG"
+#       note "script sha256: $(sha "$SELF")"
+#       note "this script, as run:"
+#       sed 's/^/#     /' "$SELF"
+#       check "the design note is the one ruling A accepts (sha256 ${NOTE_SHA:0:8}...)" same "$(sha "$NOTE")" "$NOTE_SHA"
+#       note "## the environment"
+#       if [ -n "${ANTHROPIC_API_KEY+set}" ]; then bad "ANTHROPIC_API_KEY is unset"; else ok "ANTHROPIC_API_KEY is unset"; fi
+#       run "$RUN/toolchain" bash -c 'rustc --version; cargo --version; python3 --version; ld --version | head -n 1; c++filt --version | head -n 1; size --version | head -n 1'
+#       check "rustc is the pinned channel" grep -q -F "rustc $(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml) (" "$RUN/toolchain"
+#       local free
+#       free=$(df -B1 --output=avail "$PHASE" | tail -n 1 | tr -d ' ')
+#       check "at least 40 GiB free before building" [ "$free" -ge $((40 * 1024 * 1024 * 1024)) ]
+#     }
+#     
+#     commits() {
+#       note "## HEAD and the commits on $BASE"
+#       TOP=$(git rev-parse --verify "$HEAD_ARG^{commit}") || { bad "the argument is a commit"; return 1; }
+#       check "HEAD is the argument" same "$(git rev-parse HEAD)" "$TOP"
+#       run "$RUN/status-start" git status --porcelain
+#       check "the tree is clean at the start (no status line)" same "$(bytes_of "$RUN/status-start")" 0
+#       run "$RUN/range" git log --reverse --format='%h %p %s' "$BASE..$TOP"
+#       check "the range $BASE..HEAD holds exactly $WANT_COUNT commits, in a straight line" same "$(git rev-list --count "$BASE..$TOP"):$(git rev-list --min-parents=2 --count "$BASE..$TOP")" "$WANT_COUNT:0"
+#       mapfile -t LIST < <(git rev-list --reverse "$BASE..$TOP")
+#       local i c s f
+#       for i in "${!SUBJECTS[@]}"; do
+#         c=${LIST[$i]:-none}; s=${c:0:7}
+#         check "commit $((i + 1)) ($s) has the subject: ${SUBJECTS[$i]}" same "$(git log -1 --format=%s "$c" 2>/dev/null)" "${SUBJECTS[$i]}"
+#         git diff --name-only "$c^" "$c" >"$RUN/files-$i"
+#         check "commit $((i + 1)) ($s) names exactly: ${FILES[$i]}" same "$(names "$RUN/files-$i")" "${FILES[$i]}"
+#         git log -1 --format=%B "$c" >"$RUN/msg-$i"
+#         check "commit $((i + 1)) ($s) message: no non-ASCII byte, the one trailer last" eval '[ "$(nonascii_bytes "$RUN/msg-$i")" = 0 ] && trailers_ok "$RUN/msg-$i"'
+#         case ${FILES[$i]} in *"$SPEC "*)
+#           for f in ${FILES[$i]}; do check "commit $((i + 1)) ($s) names $f with its blob's sha256 (rule GN)" gn_ok "$c" "$f"; done ;;
+#         esac
+#       done
+#       accept "the GN check refuses a path the message does not name" not gn_ok "${LIST[0]}" README.md
+#       SHOW="git ls-remote origin refs/heads/main | cut -f1"
+#       run "$RUN/remote" bash -c 'git ls-remote origin refs/heads/main | cut -f1'
+#       check "origin's main is $BASE: nothing is pushed" same "$(cat "$RUN/remote")" "$(git rev-parse "$BASE")"
+#       SHOW="git diff --stat $BASE HEAD -- crates tools Cargo.toml Cargo.lock rust-toolchain.toml .cargo scripts/check.sh"
+#       run "$RUN/code-diff" git diff --stat "$BASE" "$TOP" -- crates tools Cargo.toml Cargo.lock rust-toolchain.toml .cargo scripts/check.sh
+#       check "no file of the crates, the tools, the manifests, the profile or the gate changed" same "$(bytes_of "$RUN/code-diff")" 0
+#     }
+#     
+#     gate_steps() {
+#       local st
+#       for st in "$@"; do
+#         SHOW="CARGO_TARGET_DIR=<run>/t-$LANE scripts/check.sh --only $st"
+#         run "$RUN/gate-$st" env CARGO_TARGET_DIR="$RUN/t-$LANE" CARGO_BUILD_JOBS=4 scripts/check.sh --only "$st"
+#         check "the gate's step $st exits 0 and prints its PASS line" eval '[ "$RC" = 0 ] && grep -q -E "^PASS $st( \(.*\))?$" "$RUN/gate-$st"'
+#       done
+#     }
+#     lane_host() { gate_steps host doc; }
+#     lane_i686() { gate_steps i686; }
+#     lane_lint() { gate_steps fmt hygiene native licences clippy; }
+#     lane_privacy() {
+#       SHOW="scripts/privacy.sh --range $BASE..HEAD"
+#       run "$RUN/privacy" scripts/privacy.sh --range "$(git rev-parse "$BASE")..$TOP"
+#       check "the range's scan exits 0 over $WANT_COUNT commits with 0 findings" eval '[ "$RC" = 0 ] && grep -q -E "^privacy: $WANT_COUNT commit\(s\), [0-9]+ blob\(s\) scanned, 0 finding\(s\)$" "$RUN/privacy"'
+#       gate_steps privacy
+#     }
+#     
+#     # one_probe <short name> <probe> <features>: stripped as the budget is
+#     # measured, then with symbols (the note's section 1).
+#     one_probe() {
+#       local k=$1 p=$2 f=$3 t=$RUN/t-probe-$1
+#       local flags="-C strip=none -C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,-Map="
+#       SHOW="CARGO_TARGET_DIR=<run>/t-probe-$k cargo build --locked -p size-probe --bin $p --features $f --profile size --target $I686"
+#       run "$RUN/build-$k" env CARGO_TARGET_DIR="$t" CARGO_BUILD_JOBS=3 cargo build --locked -p size-probe --bin "$p" --features "$f" --profile size --target "$I686"
+#       check "$p, stripped, is built" same "$RC" 0
+#       cp "$t/$I686/size/$p" "$RUN/$k.stripped"
+#       SHOW="CARGO_TARGET_DIR=<run>/t-probe-$k cargo rustc --locked -p size-probe --bin $p --features $f --profile size --target $I686 -- $flags<run>/$k.map"
+#       # shellcheck disable=SC2086
+#       run "$RUN/rustc-$k" env CARGO_TARGET_DIR="$t" CARGO_BUILD_JOBS=3 cargo rustc --locked -p size-probe --bin "$p" --features "$f" --profile size --target "$I686" -- ${flags}"$RUN/$k.map"
+#       check "$p, with symbols, is built" same "$RC" 0
+#       cp "$t/$I686/size/$p" "$RUN/$k.symbols"
+#       SHOW="size -A <run>/$k.stripped"
+#       run "$RUN/size-$k" size -A "$RUN/$k.stripped"
+#       note "sha256 of <run>/$k.stripped $(sha "$RUN/$k.stripped")"
+#       note "sha256 of <run>/$k.symbols $(sha "$RUN/$k.symbols")"
+#       note "sha256 of <run>/$k.map $(sha "$RUN/$k.map")"
+#     }
+#     lane_core() { one_probe core "$CORE" emend,xml; }
+#     lane_zipxml() { one_probe zipxml "$ZIPXML" xml; }
+#     
+#     one_step() {
+#       local p=${1%%:*} f=${1#*:} t rc
+#       t=$RUN/t-ladder/$p
+#       CARGO_TARGET_DIR=$t CARGO_BUILD_JOBS=2 cargo build --locked -p size-probe --bin "$p" --features "$f" --profile size --target "$I686" >"$RUN/ladder-$p.log" 2>&1
+#       rc=$?
+#       size -A "$t/$I686/size/$p" >"$RUN/ladder-$p.size" 2>&1
+#       echo "$p $rc $(awk '$1 == "Total" { print $2 }' "$RUN/ladder-$p.size")" >"$RUN/ladder-$p.row"
+#     }
+#     lane_ladder() {
+#       export -f one_step
+#       export RUN I686
+#       note "each probe: CARGO_TARGET_DIR=<run>/t-ladder/<probe> cargo build --locked -p size-probe --bin <probe> --features <its set> --profile size --target $I686, then size -A; three at a time"
+#       # shellcheck disable=SC2086
+#       printf '%s\n' $LADDER | xargs -P 3 -I{} bash -c 'one_step "$1"' _ {}
+#       local x p n=0
+#       : >"$RUN/ladder"
+#       for x in $LADDER; do
+#         p=${x%%:*}; n=$((n + 1))
+#         note "features ${x#*:}: $(cat "$RUN/ladder-$p.row")"
+#         check "$p is built" grep -q -E "^$p 0 [0-9]+$" "$RUN/ladder-$p.row"
+#         awk '{ print $1, $3 }' "$RUN/ladder-$p.row" >>"$RUN/ladder"
+#       done
+#       check "the ladder has eleven steps" same "$n:$(wc -l <"$RUN/ladder" | tr -d ' ')" 11:11
+#     }
+#     lane_test() {
+#       run "$RUN/tool-test" python3 -I -B scripts/size-attribution-test.py
+#       check "the script's test exits 0 with $TEST_OKS lines ok, none FAIL, and PASS last" same "$RC:$(grep -c '^ok ' "$RUN/tool-test"):$(grep -c '^FAIL' "$RUN/tool-test"):$(tail -n 1 "$RUN/tool-test")" "0:$TEST_OKS:0:size-attribution-test: PASS"
+#     }
+#     
+#     attribute() { # <core symbols> <core map> <ladder> [more]: the script on this run's files
+#       local s=$1 m=$2 l=$3; shift 3
+#       python3 -I -B "$TOOL" --core "$RUN/core.stripped" "$s" "$m" --base "$RUN/zipxml.stripped" "$RUN/zipxml.symbols" "$RUN/zipxml.map" \
+#         --ladder "$l" --commit "$TOP" --date "$(date -u +%Y-%m-%d)" "$@"
+#     }
+#     
+#     record() {
+#       note "## the budget and the record"
+#       local c z b
+#       c=$(total_of "$RUN/size-core"); z=$(total_of "$RUN/size-zipxml"); b=$((c - z))
+#       note "the core's budget at HEAD: $CORE $c - $ZIPXML $z = $b, $((CEILING - b)) under the ceiling $CEILING"
+#       check "the core probe is $CORE_WAS, the zip-xml probe $ZIPXML_WAS, the budget $BUDGET, unchanged" same "$c:$z:$b" "$CORE_WAS:$ZIPXML_WAS:$BUDGET"
+#       accept "the same check refuses a budget one byte off" not same "$c:$z:$((b + 1))" "$CORE_WAS:$ZIPXML_WAS:$BUDGET"
+#       check "the ladder's last step is the core probe's figure" same "$(tail -n 1 "$RUN/ladder")" "$CORE $c"
+#       SHOW="python3 -I -B $TOOL --core <run>/core.stripped <run>/core.symbols <run>/core.map --base <run>/zipxml.stripped <run>/zipxml.symbols <run>/zipxml.map --ladder <run>/ladder --commit $TOP --date <today> --units <run>/units.txt"
+#       echo "\$ $SHOW"
+#       attribute "$RUN/core.symbols" "$RUN/core.map" "$RUN/ladder" --units "$RUN/units.txt" >"$RUN/record.md" 2>"$RUN/record.err"
+#       RC=$?
+#       cat "$RUN/record.md" "$RUN/record.err"
+#       local line
+#       while IFS= read -r line; do finding "${line#FINDING: }"; done < <(grep '^FINDING: ' "$RUN/record.err")
+#       check "the script exits 0 with nothing on standard error" same "$RC:$(bytes_of "$RUN/record.err")" 0:0
+#       check "both builds with symbols have the stripped builds' sections, by size and content" same "$(grep -c "sections equal in size and, the build id's apart, in content$" "$RUN/record.md")" 2
+#       check "every owner is in a group" grep -q -x "Owners in no group: none\." "$RUN/record.md"
+#       check "the record's budget line is the budget" grep -q -F "the one less the other: $BUDGET" "$RUN/record.md"
+#       # The sums, added again from the printed rows: the table by kind of byte
+#       # gives each owner's four kinds, the owners' table the rows with no owner.
+#       local kinds flat
+#       kinds=$(awk -F ' *[|] *' '/^By kind of byte/ { f = 1 } /^## / { f = 0 } f && $3 ~ /^-?[0-9]+$/ { c += $3 + $4 + $5 + $6; a += $7 + $8 + $9 + $10 } END { print c, a }' "$RUN/record.md")
+#       flat=$(awk -F ' *[|] *' '/^## The owners/ { f = 1 } /^Owners in no group/ { f = 0 } f && $2 ~ /^(padding|section|unwind) / { a += $3; c += $4; z += $5 } END { print c, a, z }' "$RUN/record.md")
+#       note "added again: owners by kind $kinds; no owner $flat (core probe, added)"
+#       check "the owners and the rows with no owner sum to $CORE_WAS, and what they add to $BUDGET" same "$(echo "$kinds $flat" | awk '{ print $1 + $3, $2 + $4 }')" "$CORE_WAS $BUDGET"
+#       check "no row with no owner is below 0 in either probe" same "$(awk -F ' *[|] *' '/^## The owners/ { f = 1 } /^Owners in no group/ { f = 0 } f && $2 ~ /^(padding|section|unwind) / && ($4 < 0 || $5 < 0)' "$RUN/record.md" | wc -l | tr -d ' ')" 0
+#       check "the pieces' list sums with those rows to the core probe" same "$(awk 'NR > 1 { s += $2 + $3 } END { print s }' "$RUN/units.txt")" "$(echo "$kinds" | cut -d' ' -f1)"
+#     }
+#     
+#     controls() {
+#       note "## the planted controls"
+#       local at
+#       at=$(readelf -SW "$RUN/core.symbols" | sed -n 's/^ *\[ *[0-9]*\] \.text  *PROGBITS  *[0-9a-f]* \([0-9a-f]*\) .*/\1/p')
+#       python3 -I -B - "$RUN" "$((16#$at + 4096))" <<'PY'
+#     import sys
+#     run, at = sys.argv[1], int(sys.argv[2])
+#     def put(name, old, new):
+#         assert old != new, name + ": the planted change changes nothing"
+#         open(f"{run}/ctl-{name}", "wb").write(new)
+#     s, m = (open(f"{run}/core.{x}", "rb").read() for x in ("symbols", "map"))
+#     put("byte", s, s[:at] + bytes([s[at] ^ 1]) + s[at + 1:])
+#     lines = m.split(b"\n")
+#     i = next(i for i, x in enumerate(lines) if x.startswith(b" .text._R") and b"emend7package5Parts8write_to" in x.replace(b"NtB", b"") or x.startswith(b" .text._R") and x.endswith(b"8write_to"))
+#     j = i + 1 if len(lines[i].split()) > 1 else i + 2
+#     put("map-line", m, b"\n".join(lines[:i] + lines[j:]))
+#     put("crate-symbols", s, s.replace(b"_5emend", b"_5emenx"))
+#     put("crate-map", m, m.replace(b"_5emend", b"_5emenx"))
+#     PY
+#       accept "the changed copies are written, each differing from its source" same "$?" 0
+#       attribute "$RUN/ctl-byte" "$RUN/core.map" "$RUN/ladder" >"$RUN/ctl-1" 2>"$RUN/ctl-1e"; RC=$?
+#       cat "$RUN/ctl-1e"
+#       accept "one byte changed in .text of the build with symbols is a finding, exit 1" same "$RC:$(cat "$RUN/ctl-1e")" "1:FINDING: the core probe: .text: the same size, another content"
+#       attribute "$RUN/core.symbols" "$RUN/ctl-map-line" "$RUN/ladder" >"$RUN/ctl-2" 2>"$RUN/ctl-2e"; RC=$?
+#       cat "$RUN/ctl-2e"
+#       accept "a map with one function's line removed is refused, exit 2" same "$RC:$(cat "$RUN/ctl-2e")" "2:size-attribution: the core probe: the map leaves out a symbol of .text"
+#       attribute "$RUN/core.symbols" "$RUN/zipxml.map" "$RUN/ladder" >"$RUN/ctl-3" 2>"$RUN/ctl-3e"; RC=$?
+#       cat "$RUN/ctl-3e"
+#       accept "the other probe's map is refused, exit 2" eval '[ "$RC" = 2 ] && grep -q -F "the map is not this file'"'"'s" "$RUN/ctl-3e"'
+#       attribute "$RUN/ctl-crate-symbols" "$RUN/ctl-crate-map" "$RUN/ladder" >"$RUN/ctl-4" 2>"$RUN/ctl-4e"; RC=$?
+#       cat "$RUN/ctl-4e"
+#       accept "functions renamed to an unknown crate are a finding, exit 1" eval '[ "$RC" = 1 ] && grep -q -x "FINDING: an owner in no group: emenx" "$RUN/ctl-4e"'
+#       awk -v p="$CORE" '$1 == p { $2 += 1 } { print }' "$RUN/ladder" >"$RUN/ctl-ladder"
+#       attribute "$RUN/core.symbols" "$RUN/core.map" "$RUN/ctl-ladder" >"$RUN/ctl-5" 2>"$RUN/ctl-5e"; RC=$?
+#       cat "$RUN/ctl-5e"
+#       accept "a ladder that ends one byte off is refused, exit 2" eval '[ "$RC" = 2 ] && grep -q -F "the ladder ends at" "$RUN/ctl-5e"'
+#       { cat "$RUN/record.md"; echo "$HOME/planted"; } >"$RUN/ctl-path"
+#       accept "the scan for the home path finds a planted one" grep -q -F "$HOME" "$RUN/ctl-path"
+#       check "the map, kept outside the tree, does hold it" grep -q -F "$HOME" "$RUN/core.map"
+#     }
+#     
+#     scans() {
+#       note "## the text scans"
+#       local f
+#       for f in "$RUN/record.md" "$RUN/units.txt" "$REPO/$TOOL" "$REPO/scripts/size-attribution-test.py" "$SELF"; do
+#         check "${f##*/}: no non-ASCII byte, no U+2014, no address, no home path" eval '[ "$(nonascii_bytes "$f")" = 0 ] && ! grep -q -F "$EMDASH" "$f" && ! grep -q -E "$EMAIL_RE" "$f" && ! grep -q -F "$HOME" "$f"'
+#       done
+#       printf 'x control%sexample.invalid y\n' "$AT" >"$RUN/ctl-email"
+#       accept "the same pattern finds a planted address" grep -q -E "$EMAIL_RE" "$RUN/ctl-email"
+#       run "$RUN/status-end" git status --porcelain
+#       check "the tree is clean at the end, HEAD has not moved" same "$(bytes_of "$RUN/status-end"):$(git rev-parse HEAD)" "0:$TOP"
+#     }
+#     
+#     lane_out() {
+#       local l=$1 a b
+#       cat "$RUN/lane-$l"
+#       check "the lane $l ran to its end" grep -q -E "^# lane $l ended " "$RUN/lane-$l"
+#       a=$(grep -c -E '^# .*: as-expected$' "$RUN/lane-$l"); b=$(grep -c -E '^# .*: no$' "$RUN/lane-$l")
+#       note "lane $l: as expected $a, not as expected $b"
+#       FAILS=$((FAILS + b))
+#     }
+#     
+#     main() {
+#       cd "$REPO" || return 1
+#       local l
+#       local -A pid
+#       header
+#       commits || return 1
+#       readonly TOP
+#       local LANES="test core zipxml ladder host i686 lint privacy"
+#       note "## the lanes, side by side: $LANES. The output of each follows, whole."
+#       for l in $LANES; do
+#         { LANE=$l; "lane_$l"; note "lane $l ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"; } >"$RUN/lane-$l" 2>&1 &
+#         pid[$l]=$!
+#       done
+#       for l in test core zipxml ladder; do wait "${pid[$l]}"; lane_out "$l"; done
+#       record
+#       controls
+#       for l in host i686 lint privacy; do wait "${pid[$l]}"; lane_out "$l"; done
+#       check "the gate printed PASS for each of its nine steps, once" same "$(cat "$RUN"/gate-* | grep '^PASS ' | awk '{ print $2 }' | sort | tr '\n' ' ')" "clippy doc fmt host hygiene i686 licences native privacy "
+#       scans
+#       for l in "$RUN"/t-*; do rm -r "${l:?}"; done
+#       note "the build directories are removed: $(ls -d "$RUN"/t-* >/dev/null 2>&1 && echo no || echo yes)"
+#       note "## summary"
+#       note "FINDING lines: $FINDINGS"
+#       note "checks and controls not as expected: $FAILS"
+#       note "run ended $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+#       if [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]; then note "run log checks all as expected: yes"; else note "run log checks all as expected: no"; fi
+#       [ "$FAILS" -eq 0 ] && [ "$FINDINGS" -eq 0 ]
+#     }
+#     
+#     scrub() { sed -u -e "s#$RUN#<run>#g" -e "s#$PHASE#<phase>#g" -e "s#$REPO#<repo>#g" -e "s#$HOME#<home>#g"; }
+#     { main; rc=$?; note "script exit status: $rc"; exit "$rc"; } 2>&1 | scrub >"$RUN/run.log"
+#     exit "${PIPESTATUS[0]}"
+# the design note is the one ruling A accepts (sha256 82c9ef37...): as-expected
+# ## the environment
+# ANTHROPIC_API_KEY is unset: as-expected
+$ bash -c rustc --version; cargo --version; python3 --version; ld --version | head -n 1; c++filt --version | head -n 1; size --version | head -n 1
+rustc 1.98.1 (48a229cea 2026-09-01)
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+Python 3.14.4
+GNU ld (GNU Binutils for Ubuntu) 2.46
+GNU c++filt (GNU Binutils for Ubuntu) 2.46
+GNU size (GNU Binutils for Ubuntu) 2.46
+# rustc is the pinned channel: as-expected
+# at least 40 GiB free before building: as-expected
+# ## HEAD and the commits on a887013
+# HEAD is the argument: as-expected
+$ git status --porcelain
+# the tree is clean at the start (no status line): as-expected
+$ git log --reverse --format=%h %p %s a887013..f3d0df2604184aae55cb48df438ed4b6f1945a18
+92f0e64 a887013 M13 part 1: the core's size attribution scoped (0072; ROADMAP)
+65a9ecb 92f0e64 M13 part 1: P1's design note ruled, the word to code (0072 ruling A)
+a7c1e26 65a9ecb M13 part 1 P1: the size attribution script and its test (0072 ruling A)
+f3d0df2 a7c1e26 M13 part 1: the dry run read, the word for the logged run (0072 ruling B)
+# the range a887013..HEAD holds exactly 4 commits, in a straight line: as-expected
+# commit 1 (92f0e64) has the subject: M13 part 1: the core's size attribution scoped (0072; ROADMAP): as-expected
+# commit 1 (92f0e64) names exactly: ROADMAP.md specs/0072-core-size-attribution.md : as-expected
+# commit 1 (92f0e64) message: no non-ASCII byte, the one trailer last: as-expected
+# commit 1 (92f0e64) names ROADMAP.md with its blob's sha256 (rule GN): as-expected
+# commit 1 (92f0e64) names specs/0072-core-size-attribution.md with its blob's sha256 (rule GN): as-expected
+# commit 2 (65a9ecb) has the subject: M13 part 1: P1's design note ruled, the word to code (0072 ruling A): as-expected
+# commit 2 (65a9ecb) names exactly: specs/0072-core-size-attribution.md : as-expected
+# commit 2 (65a9ecb) message: no non-ASCII byte, the one trailer last: as-expected
+# commit 2 (65a9ecb) names specs/0072-core-size-attribution.md with its blob's sha256 (rule GN): as-expected
+# commit 3 (a7c1e26) has the subject: M13 part 1 P1: the size attribution script and its test (0072 ruling A): as-expected
+# commit 3 (a7c1e26) names exactly: scripts/size-attribution-test.py scripts/size-attribution.py : as-expected
+# commit 3 (a7c1e26) message: no non-ASCII byte, the one trailer last: as-expected
+# commit 4 (f3d0df2) has the subject: M13 part 1: the dry run read, the word for the logged run (0072 ruling B): as-expected
+# commit 4 (f3d0df2) names exactly: specs/0072-core-size-attribution.md : as-expected
+# commit 4 (f3d0df2) message: no non-ASCII byte, the one trailer last: as-expected
+# commit 4 (f3d0df2) names specs/0072-core-size-attribution.md with its blob's sha256 (rule GN): as-expected
+# control: the GN check refuses a path the message does not name: as-expected
+$ git ls-remote origin refs/heads/main | cut -f1
+a8870136f8d91e6e72e796266a9d9d3ce45862e0
+# origin's main is a887013: nothing is pushed: as-expected
+$ git diff --stat a887013 HEAD -- crates tools Cargo.toml Cargo.lock rust-toolchain.toml .cargo scripts/check.sh
+# no file of the crates, the tools, the manifests, the profile or the gate changed: as-expected
+# ## the lanes, side by side: test core zipxml ladder host i686 lint privacy. The output of each follows, whole.
+$ python3 -I -B scripts/size-attribution-test.py
+ok the script exits 0 on the fixture, with nothing on standard error
+ok a core function, two copies of a generic one and a std trait's impl for a core type are emend's
+ok their four unwind records, 8 bytes of the header with each, are emend's
+ok a std function for a core type is "std for emend"
+ok a crate's trait for u8 is that crate's
+ok a plain std function is std's
+ok a function of libc.a is musl's, by its object
+ok a function of libunwind.a is libunwind's, by its object
+ok a probe's function is the probe's
+ok a constant with no name that one owner's functions refer to is that owner's
+ok one that two owners refer to is shared
+ok one that nothing refers to is unreferenced
+ok one reached through a vtable is the vtable's referrer's
+ok one reached through the offset table is its referrer's
+ok a named constant is its name's, whoever refers to it
+ok merged strings are given one by one: 4 bytes to zip, 6 to emend, 3 to nobody
+ok shared and unreferenced are the bytes that could not be attributed: 33
+ok the padding is measured from the addresses: 3 in the core probe, 0 in the other
+ok the common unwind records are the CIE, the end and the header's 12
+ok the last row is the two files' section bytes and their difference
+ok the budget line is that difference
+ok the probe's row is below 0
+ok main's bytes are stated for both probes
+ok no owner is in no group
+ok the two copies are one function, with their count, bytes and arguments
+ok a function with one copy is not in that list
+ok the largest symbols leave the probe's main out and hold no symbol that did not grow
+ok the core type's Display is formatting; panic is libunwind's and core::panicking's
+ok no path is printed, though the map holds them
+ok both files' sections are said to be equal
+ok the ladder gives each step's growth
+ok fold takes generic arguments and hashes away and keeps the qualified type
+ok a type's arguments do not own its function
+ok a byte changed in .text is a finding
+ok another build id is not
+ok a section of another size is a finding, with the bytes it is off by
+ok a crate in no group is a finding
+ok refused: a 64-bit ELF file
+ok refused: a file with no symbols
+ok refused: another probe's map
+ok refused: a map that is no GNU ld map
+ok refused: a map with a function's line removed
+ok refused: a map that gives a function another function's place
+ok refused: a missing section
+ok refused: a ladder that does not end at the core probe
+ok refused: a ladder's line with no bytes
+ok a piece one byte short does not close the sum
+size-attribution-test: PASS
+# the script's test exits 0 with 47 lines ok, none FAIL, and PASS last: as-expected
+# lane test ended 2026-12-26T20:01:33Z
+# the lane test ran to its end: as-expected
+# lane test: as expected 1, not as expected 0
+$ CARGO_TARGET_DIR=<run>/t-probe-core cargo build --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling crc32fast v1.5.2
+   Compiling zlib-rs v0.6.8
+   Compiling cfg-if v1.0.4
+   Compiling equivalent v1.0.2
+   Compiling hashbrown v0.17.1
+   Compiling memchr v2.8.3
+   Compiling indexmap v2.14.2
+   Compiling typed-path v0.12.3
+   Compiling flate2 v1.1.10
+   Compiling quick-xml v0.42.0
+   Compiling zip v8.6.0
+   Compiling emend v0.4.0 (<repo>/crates/emend)
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 47.07s
+# probe-emend-format-write-xml, stripped, is built: as-expected
+$ CARGO_TARGET_DIR=<run>/t-probe-core cargo rustc --locked -p size-probe --bin probe-emend-format-write-xml --features emend,xml --profile size --target i686-unknown-linux-musl -- -C strip=none -C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,-Map=<run>/core.map
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 22.37s
+# probe-emend-format-write-xml, with symbols, is built: as-expected
+$ size -A <run>/core.stripped
+<run>/core.stripped  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                771795   134516752
+.fini                     7   135288547
+.rodata              110906   135290880
+.eh_frame_hdr         13052   135401788
+.eh_frame             64956   135414840
+.gcc_except_table      3448   135479796
+.tbss                    36   135486552
+.init_array               4   135486552
+.fini_array               4   135486556
+.data.rel.ro          21324   135486560
+.got                     84   135507884
+.data                  1620   135507968
+.bss                   2208   135509600
+.comment                 89           0
+Total                989576
+
+
+# sha256 of <run>/core.stripped 19b3e0d8c45b4925e66e9d93ebbe19e42dfa5e46451e838b3ee332c85d4f1522
+# sha256 of <run>/core.symbols 518cb94fb7b03cfd96ec63f36fddc97207281416522c1b80b100a6c3201e92be
+# sha256 of <run>/core.map 50c980ff99e5b50a9bee9225b45322033acae9dd2f5e80140903d75e022c801c
+# lane core ended 2026-12-26T20:02:38Z
+# the lane core ran to its end: as-expected
+# lane core: as expected 2, not as expected 0
+$ CARGO_TARGET_DIR=<run>/t-probe-zipxml cargo build --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling crc32fast v1.5.2
+   Compiling hashbrown v0.17.1
+   Compiling cfg-if v1.0.4
+   Compiling memchr v2.8.3
+   Compiling zlib-rs v0.6.8
+   Compiling equivalent v1.0.2
+   Compiling indexmap v2.14.2
+   Compiling typed-path v0.12.3
+   Compiling quick-xml v0.42.0
+   Compiling flate2 v1.1.10
+   Compiling zip v8.6.0
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 23.57s
+# probe-zip-xml, stripped, is built: as-expected
+$ CARGO_TARGET_DIR=<run>/t-probe-zipxml cargo rustc --locked -p size-probe --bin probe-zip-xml --features xml --profile size --target i686-unknown-linux-musl -- -C strip=none -C link-arg=-Wl,--emit-relocs -C link-arg=-Wl,-Map=<run>/zipxml.map
+   Compiling size-probe v0.1.0 (<repo>/tools/size-probe)
+    Finished `size` profile [optimized] target(s) in 14.33s
+# probe-zip-xml, with symbols, is built: as-expected
+$ size -A <run>/zipxml.stripped
+<run>/zipxml.stripped  :
+section                size        addr
+.note.gnu.build-id       36   134512980
+.init                     7   134516736
+.text                411155   134516752
+.fini                     7   134927907
+.rodata               71898   134930432
+.eh_frame_hdr          5532   135002332
+.eh_frame             28656   135007864
+.gcc_except_table      3452   135036520
+.tbss                    36   135044760
+.init_array               4   135044760
+.fini_array               4   135044764
+.data.rel.ro           8460   135044768
+.got                     84   135053228
+.data                  1620   135053312
+.bss                   2176   135054944
+.comment                 89           0
+Total                533216
+
+
+# sha256 of <run>/zipxml.stripped 52d1932f9d04e4cdbb122cee0222890c907d047efb313e8e91a8c624eafa8a2c
+# sha256 of <run>/zipxml.symbols 09de58d6647a953b9823854c7ca3003d6cb6e4dc2c1dedd948d075f178556bb7
+# sha256 of <run>/zipxml.map cc43af983e02cb19ccfced1f04bc434e64c1ade6c17bc5ad6d46ad9b324eea6e
+# lane zipxml ended 2026-12-26T20:02:07Z
+# the lane zipxml ran to its end: as-expected
+# lane zipxml: as expected 2, not as expected 0
+# each probe: CARGO_TARGET_DIR=<run>/t-ladder/<probe> cargo build --locked -p size-probe --bin <probe> --features <its set> --profile size --target i686-unknown-linux-musl, then size -A; three at a time
+# features emend: probe-emend-copy 0 579588
+# probe-emend-copy is built: as-expected
+# features emend: probe-emend-edit 0 641964
+# probe-emend-edit is built: as-expected
+# features emend,xml: probe-emend-edit-xml 0 658124
+# probe-emend-edit-xml is built: as-expected
+# features emend,xml: probe-emend-package-xml 0 857560
+# probe-emend-package-xml is built: as-expected
+# features emend,xml: probe-emend-cells-xml 0 902848
+# probe-emend-cells-xml is built: as-expected
+# features emend,xml: probe-emend-cells-write-xml 0 906780
+# probe-emend-cells-write-xml is built: as-expected
+# features emend,xml: probe-emend-styles-write-xml 0 932876
+# probe-emend-styles-write-xml is built: as-expected
+# features emend,xml: probe-emend-formulas-write-xml 0 934084
+# probe-emend-formulas-write-xml is built: as-expected
+# features emend,xml: probe-emend-sheets-write-xml 0 979900
+# probe-emend-sheets-write-xml is built: as-expected
+# features emend,xml: probe-emend-fullstyles-write-xml 0 985476
+# probe-emend-fullstyles-write-xml is built: as-expected
+# features emend,xml: probe-emend-format-write-xml 0 989576
+# probe-emend-format-write-xml is built: as-expected
+# the ladder has eleven steps: as-expected
+# lane ladder ended 2026-12-26T20:03:49Z
+# the lane ladder ran to its end: as-expected
+# lane ladder: as expected 12, not as expected 0
+# ## the budget and the record
+# the core's budget at HEAD: probe-emend-format-write-xml 989576 - probe-zip-xml 533216 = 456360, 2392 under the ceiling 458752
+# the core probe is 989576, the zip-xml probe 533216, the budget 456360, unchanged: as-expected
+# control: the same check refuses a budget one byte off: as-expected
+# the ladder's last step is the core probe's figure: as-expected
+$ python3 -I -B scripts/size-attribution.py --core <run>/core.stripped <run>/core.symbols <run>/core.map --base <run>/zipxml.stripped <run>/zipxml.symbols <run>/zipxml.map --ladder <run>/ladder --commit f3d0df2604184aae55cb48df438ed4b6f1945a18 --date <today> --units <run>/units.txt
+# Where the core's bytes go: Milestone 13 part 1
+
+Written by `scripts/size-attribution.py`
+(`specs/0072-core-size-attribution.md`, P1 and ruling A).
+
+- Commit: f3d0df2604184aae55cb48df438ed4b6f1945a18
+- Date: 2026-12-26 (UTC)
+- Target `i686-unknown-linux-musl`, profile `size`
+- Core probe `probe-emend-format-write-xml`: 989576 section bytes
+- `probe-zip-xml`: 533216 section bytes
+- The budget, the one less the other: 456360
+- The linker maps, kept outside the repository: core probe sha256
+  50c980ff99e5b50a9bee9225b45322033acae9dd2f5e80140903d75e022c801c, zip-xml probe sha256
+  cc43af983e02cb19ccfced1f04bc434e64c1ade6c17bc5ad6d46ad9b324eea6e
+
+## The build with symbols against the stripped build
+
+- the core probe: all 16 sections equal in size and, the build id's apart, in content
+- the zip-xml probe: all 16 sections equal in size and, the build id's apart, in content
+
+## The owners
+
+Section bytes: code, constants, `.data.rel.ro` and unwind records
+together. "Added" is the core probe's less the zip-xml probe's; a
+row below 0 is code the zip-xml probe holds under another owner. A
+standard library function instantiated with another crate's type is
+in the row "std for" that crate.
+
+| Owner | Added | Core probe | zip-xml probe |
+| --- | --- | --- | --- |
+| **the core** | **233054** | **233054** | **0** |
+| **zip** | **41835** | **47725** | **5890** |
+| **quick-xml** | **14573** | **16991** | **2418** |
+| **the compressor** | **37530** | **77856** | **40326** |
+| zlib_rs | 29714 | 47978 | 18264 |
+| flate2 | 7816 | 7816 | 0 |
+| crc32fast | 0 | 22062 | 22062 |
+| **the standard library** | **123577** | **540349** | **416772** |
+| std | 83686 | 222725 | 139039 |
+| std for emend | 50876 | 50876 | 0 |
+| std for flate2 | 948 | 948 | 0 |
+| std for zlib_rs | 556 | 698 | 142 |
+| std for indexmap | 186 | 287 | 101 |
+| musl | 85 | 34781 | 34696 |
+| std for probe | 76 | 76 | 0 |
+| std for addr2line | 22 | 43425 | 43403 |
+| __rustc | 0 | 984 | 984 |
+| addr2line | 0 | 14876 | 14876 |
+| compiler_builtins | 0 | 653 | 653 |
+| libunwind | 0 | 72019 | 72019 |
+| miniz_oxide | 0 | 11105 | 11105 |
+| object | 0 | 365 | 365 |
+| std for memchr | 0 | 81 | 81 |
+| std for rustc_demangle | 0 | 914 | 914 |
+| std_detect | 0 | 1798 | 1798 |
+| rustc_demangle | -9 | 22445 | 22454 |
+| std for gimli | -128 | 9319 | 9447 |
+| std for quick_xml | -352 | 1605 | 1957 |
+| gimli | -373 | 44103 | 44476 |
+| std for zip | -11996 | 6266 | 18262 |
+| **the probe** | **-5777** | **37897** | **43674** |
+| **what is left: other crates** | **3242** | **10260** | **7018** |
+| hashbrown | 1519 | 3431 | 1912 |
+| indexmap | 997 | 997 | 0 |
+| memchr | 819 | 5832 | 5013 |
+| equivalent | -93 | 0 | 93 |
+| **what is left: not attributed** | **7813** | **14335** | **6522** |
+| shared | 7685 | 14195 | 6510 |
+| unreferenced | 128 | 140 | 12 |
+| **no owner: padding, common records, whole sections** | **513** | **11109** | **10596** |
+| padding between the pieces | 485 | 3494 | 3009 |
+| section .bss | 32 | 2208 | 2176 |
+| section .comment | 0 | 89 | 89 |
+| section .data | 0 | 1620 | 1620 |
+| section .fini | 0 | 7 | 7 |
+| section .fini_array | 0 | 4 | 4 |
+| section .gcc_except_table | -4 | 3448 | 3452 |
+| section .got | 0 | 84 | 84 |
+| section .init | 0 | 7 | 7 |
+| section .init_array | 0 | 4 | 4 |
+| section .note.gnu.build-id | 0 | 36 | 36 |
+| section .tbss | 0 | 36 | 36 |
+| unwind records in common | 0 | 72 | 72 |
+| **sum** | **456360** | **989576** | **533216** |
+
+Owners in no group: none.
+
+The probe's `main` is 32850 bytes of code in the core probe and
+1730 in the zip-xml probe. Code of the crates a probe calls is
+inlined into it, the core's among it, and symbols cannot split it
+(ruling A 3). The probes' own functions, the five largest of each:
+
+| Probe | Code | Function |
+| --- | --- | --- |
+| core probe | 32850 | `probe_emend_format_write_xml::main` |
+| core probe | 370 | `probe_emend_format_write_xml::full_style` |
+| core probe | 74 | `probe_emend_format_write_xml::style` |
+| core probe | 68 | `<probe_emend_format_write_xml::bytes::{closure#0} as core::ops::function::FnOnce<(&mut dyn std::io::Write,)>>::call_once::{shim:vtable#0}` |
+| zip-xml probe | 37527 | `probe_zip_xml::run` |
+| zip-xml probe | 1730 | `probe_zip_xml::main` |
+
+By kind of byte, the core probe, then what it adds:
+
+| Owner | Code | Constants | .data.rel.ro | Unwind | Added code | Added constants | Added .data.rel.ro | Added unwind |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| emend | 209839 | 9503 | 4928 | 8784 | 209839 | 9503 | 4928 | 8784 |
+| std | 156910 | 30087 | 3996 | 31732 | 51345 | 17341 | 1268 | 13732 |
+| std for emend | 38529 | 447 | 176 | 11724 | 38529 | 447 | 176 | 11724 |
+| zip | 38410 | 4515 | 1424 | 3376 | 34401 | 3362 | 1280 | 2792 |
+| zlib_rs | 29086 | 12692 | 3084 | 3116 | 22623 | 2663 | 2264 | 2164 |
+| quick_xml | 13462 | 745 | 960 | 1824 | 11682 | 543 | 912 | 1436 |
+| flate2 | 6036 | 704 | 368 | 708 | 6036 | 704 | 368 | 708 |
+| shared | 0 | 10483 | 3712 | 0 | 0 | 4297 | 3388 | 0 |
+| hashbrown | 2625 | 158 | 48 | 600 | 1232 | 39 | 16 | 232 |
+| indexmap | 865 | 0 | 32 | 100 | 865 | 0 | 32 | 100 |
+| std for flate2 | 568 | 0 | 60 | 320 | 568 | 0 | 60 | 320 |
+| memchr | 4720 | 0 | 256 | 856 | 679 | 0 | 0 | 140 |
+| std for zlib_rs | 330 | 76 | 32 | 260 | 256 | 76 | 0 | 224 |
+| std for indexmap | 195 | 0 | 0 | 92 | 138 | 0 | 0 | 48 |
+| unreferenced | 0 | 128 | 12 | 0 | 0 | 128 | 0 | 0 |
+| musl | 30897 | 3808 | 4 | 72 | 85 | 0 | 0 | 0 |
+| std for probe | 36 | 0 | 0 | 40 | 36 | 0 | 0 | 40 |
+| std for addr2line | 40184 | 461 | 64 | 2716 | 6 | 0 | 16 | 0 |
+| __rustc | 533 | 79 | 16 | 356 | 0 | 0 | 0 | 0 |
+| addr2line | 13296 | 1020 | 96 | 464 | 0 | 0 | 0 | 0 |
+| compiler_builtins | 601 | 0 | 0 | 52 | 0 | 0 | 0 | 0 |
+| crc32fast | 4771 | 16587 | 176 | 528 | 0 | 0 | 0 | 0 |
+| libunwind | 59811 | 9260 | 68 | 2880 | 0 | 0 | 0 | 0 |
+| miniz_oxide | 9579 | 726 | 592 | 208 | 0 | 0 | 0 | 0 |
+| object | 313 | 0 | 0 | 52 | 0 | 0 | 0 | 0 |
+| std for memchr | 41 | 0 | 0 | 40 | 0 | 0 | 0 | 0 |
+| std for rustc_demangle | 694 | 120 | 48 | 52 | 0 | 0 | 0 | 0 |
+| std_detect | 1670 | 36 | 0 | 92 | 0 | 0 | 0 | 0 |
+| rustc_demangle | 19174 | 715 | 760 | 1796 | 0 | -9 | 0 | 0 |
+| equivalent | 0 | 0 | 0 | 0 | -53 | 0 | 0 | -40 |
+| std for gimli | 8023 | 0 | 0 | 1296 | 0 | -96 | -32 | 0 |
+| std for quick_xml | 1073 | 96 | 0 | 436 | -628 | 32 | 0 | 244 |
+| gimli | 38624 | 4035 | 64 | 1380 | 0 | -277 | -96 | 0 |
+| probe | 33362 | 4099 | 244 | 192 | -5895 | 1146 | -1108 | 80 |
+| std for zip | 4190 | 208 | 76 | 1792 | -11584 | -876 | -628 | 1092 |
+
+## What could not be attributed
+
+14335 bytes of the core probe and 6522 of the zip-xml probe, 7813 added:
+constants with no name that functions of several owners refer to
+(14195 and 6510), or that no reference the script
+reads reaches (140 and 12). The largest sets of
+owners that share, in the core probe:
+
+| Bytes | Shared by |
+| --- | --- |
+| 5419 | zip, zlib_rs |
+| 1244 | flate2, zip, zlib_rs |
+| 1151 | emend, probe |
+| 800 | crc32fast, emend, hashbrown, musl, quick_xml, rustc_demangle, std, std for emend, zip, zlib_rs |
+| 408 | crc32fast, emend, gimli, rustc_demangle, std, std for emend, zlib_rs |
+| 407 | probe, quick_xml |
+| 399 | flate2, zlib_rs |
+| 373 | emend, gimli, std, std for emend |
+| 229 | std, zlib_rs |
+| 223 | emend, probe, quick_xml |
+| 201 | flate2, zip |
+| 182 | rustc_demangle, std |
+| 165 | probe, std |
+| 147 | emend, std, std for emend |
+| 128 | std, std for addr2line, std for emend, std for gimli |
+
+Relocations of a kind the script does not follow, both probes: type 17: 38.
+
+## The core's own bytes
+
+Functions and their unwind records; the constants are in the table
+above.
+
+By module:
+
+| Name | Functions | Code | Unwind | Together |
+| --- | --- | --- | --- | --- |
+| `package` | 107 | 131456 | 5212 | 136668 |
+| `archive` | 25 | 43992 | 1180 | 45172 |
+| `xml` | 11 | 18010 | 544 | 18554 |
+| `cells` | 14 | 10293 | 664 | 10957 |
+| `styles` | 25 | 6088 | 1184 | 7272 |
+
+By type, the 25 largest:
+
+| Name | Functions | Code | Unwind | Together |
+| --- | --- | --- | --- | --- |
+| `emend::package::Parts` | 28 | 73746 | 1372 | 75118 |
+| `functions of emend::package` | 47 | 46491 | 2296 | 48787 |
+| `emend::archive::Core` | 7 | 35647 | 340 | 35987 |
+| `emend::xml::Stream` | 4 | 16591 | 204 | 16795 |
+| `functions of emend::archive` | 9 | 6468 | 412 | 6880 |
+| `emend::cells::Walk` | 1 | 6533 | 52 | 6585 |
+| `emend::package::Recorded` | 8 | 4952 | 392 | 5344 |
+| `functions of emend::styles` | 6 | 3639 | 300 | 3939 |
+| `emend::package::Package` | 10 | 3162 | 488 | 3650 |
+| `emend::package::Pending` | 4 | 1728 | 196 | 1924 |
+| `functions of emend::cells` | 6 | 1456 | 292 | 1748 |
+| `emend::xml::Scope` | 6 | 1321 | 292 | 1613 |
+| `emend::cells::Value` | 1 | 1557 | 48 | 1605 |
+| `emend::styles::elements::Composed` | 9 | 1169 | 420 | 1589 |
+| `emend::package::Relationships` | 3 | 772 | 144 | 916 |
+| `emend::archive::TempFile` | 1 | 790 | 56 | 846 |
+| `emend::styles::Styles` | 5 | 435 | 224 | 659 |
+| `emend::cells::CellRef` | 2 | 440 | 96 | 536 |
+| `emend::cells::Area` | 4 | 307 | 176 | 483 |
+| `emend::archive::replacement_from_reader` | 2 | 319 | 100 | 419 |
+| `emend::styles::NewXf` | 1 | 325 | 48 | 373 |
+| `emend::archive::Error` | 1 | 320 | 44 | 364 |
+| `emend::styles::elements::Font` | 1 | 221 | 52 | 273 |
+| `emend::package::CellEdit` | 2 | 158 | 92 | 250 |
+| `emend::archive::Edits` | 2 | 150 | 92 | 242 |
+
+By function family, closures and copies together, the 40 largest:
+
+| Name | Functions | Code | Unwind | Together |
+| --- | --- | --- | --- | --- |
+| `emend::package::rewrite_worksheet_from` | 2 | 26556 | 112 | 26668 |
+| `<emend::package::Parts>::write_to` | 3 | 24960 | 148 | 25108 |
+| `<emend::archive::Core>::read` | 1 | 16327 | 52 | 16379 |
+| `<emend::xml::Stream>::next` | 3 | 16026 | 156 | 16182 |
+| `<emend::package::Parts>::remove_sheet` | 1 | 12089 | 52 | 12141 |
+| `<emend::archive::Core>::write_all_parts` | 1 | 10637 | 52 | 10689 |
+| `<emend::archive::Core>::open` | 2 | 8416 | 92 | 8508 |
+| `<emend::package::Parts>::prepared_style` | 2 | 8033 | 92 | 8125 |
+| `<emend::cells::Walk>::next` | 1 | 6533 | 52 | 6585 |
+| `emend::archive::compress_replacement` | 1 | 5526 | 52 | 5578 |
+| `<emend::package::Parts>::styles` | 1 | 5525 | 52 | 5577 |
+| `<emend::package::Parts>::workbook` | 1 | 5001 | 52 | 5053 |
+| `<emend::package::Parts>::validate` | 2 | 4680 | 100 | 4780 |
+| `<emend::package::Parts>::add_style` | 1 | 3031 | 52 | 3083 |
+| `<emend::package::Recorded>::sheet_work` | 3 | 2922 | 148 | 3070 |
+| `emend::package::rewrite_part` | 1 | 2272 | 52 | 2324 |
+| `<emend::package::Parts>::relationships` | 1 | 2146 | 52 | 2198 |
+| `emend::package::cols_content` | 2 | 1886 | 100 | 1986 |
+| `<emend::package::Parts>::content_types` | 1 | 1754 | 52 | 1806 |
+| `emend::package::rewrite_styles` | 1 | 1726 | 52 | 1778 |
+| `<emend::cells::Value>::element` | 1 | 1557 | 48 | 1605 |
+| `<emend::package::Parts>::record_style` | 1 | 1435 | 48 | 1483 |
+| `<emend::package::Package>::open` | 2 | 1381 | 96 | 1477 |
+| `emend::package::created_element` | 1 | 1264 | 48 | 1312 |
+| `<emend::package::Parts>::projected` | 1 | 1191 | 52 | 1243 |
+| `emend::package::write_sheets` | 1 | 1113 | 48 | 1161 |
+| `emend::styles::plain_xf` | 2 | 1056 | 100 | 1156 |
+| `<emend::package::Parts>::reachable` | 1 | 1042 | 52 | 1094 |
+| `<emend::package::Pending>::write_rows` | 1 | 957 | 48 | 1005 |
+| `emend::package::merges_element` | 1 | 951 | 48 | 999 |
+| `emend::styles::consume_subtree` | 1 | 938 | 48 | 986 |
+| `<emend::package::Package>::cells` | 1 | 858 | 48 | 906 |
+| `emend::package::line_formatted` | 1 | 846 | 48 | 894 |
+| `emend::styles::read_xf` | 1 | 814 | 52 | 866 |
+| `emend::package::formula_tag` | 1 | 815 | 48 | 863 |
+| `<emend::archive::TempFile>::new` | 1 | 790 | 56 | 846 |
+| `emend::package::cell_tag` | 1 | 760 | 52 | 812 |
+| `<emend::package::Recorded>::cell_parts` | 1 | 729 | 48 | 777 |
+| `<emend::package::Parts>::add_relationship` | 1 | 699 | 48 | 747 |
+| `<emend::package::Recorded>::cell_edits_of` | 1 | 654 | 52 | 706 |
+
+The standard library for the core's types, by family, the 20 largest:
+
+| Name | Functions | Code | Unwind | Together |
+| --- | --- | --- | --- | --- |
+| `core::ptr::drop_glue` | 80 | 5276 | 3628 | 8904 |
+| `core::slice::sort::stable::quicksort::quicksort` | 4 | 5116 | 196 | 5312 |
+| `core::slice::sort::stable::drift::sort` | 3 | 3870 | 152 | 4022 |
+| `core::slice::sort::unstable::quicksort::quicksort` | 1 | 2952 | 52 | 3004 |
+| `<core::iter::adapters::flatten::FlatMap as core::iter::traits::iterator::Iterator>::next` | 8 | 1598 | 392 | 1990 |
+| `<alloc::collections::btree::map::entry::Entry>::or_default` | 1 | 1824 | 52 | 1876 |
+| `<alloc::vec::Vec as core::ops::drop::Drop>::drop` | 18 | 1054 | 796 | 1850 |
+| `<alloc::raw_vec::RawVec>::grow_one` | 15 | 813 | 660 | 1473 |
+| `<std::io::buffered::bufreader::BufReader as std::io::BufRead>::fill_buf` | 3 | 1049 | 156 | 1205 |
+| `core::slice::sort::shared::smallsort::bidirectional_merge` | 3 | 998 | 156 | 1154 |
+| `<core::iter::adapters::GenericShunt as core::iter::traits::iterator::Iterator>::next` | 2 | 1040 | 96 | 1136 |
+| `<alloc::raw_vec::RawVec as core::ops::drop::Drop>::drop` | 15 | 529 | 600 | 1129 |
+| `core::slice::sort::shared::pivot::median3_rec` | 4 | 833 | 192 | 1025 |
+| `<alloc::collections::btree::node::Handle>::insert_fit` | 4 | 801 | 192 | 993 |
+| `<alloc::vec::Vec>::push` | 7 | 558 | 324 | 882 |
+| `core::slice::sort::shared::smallsort::sort4_stable` | 3 | 673 | 144 | 817 |
+| `<alloc::collections::btree::map::IntoIter>::dying_next` | 2 | 620 | 104 | 724 |
+| `<core::iter::adapters::map::Map as core::iter::traits::iterator::Iterator>::next` | 4 | 523 | 196 | 719 |
+| `core::slice::sort::stable::driftsort_main` | 3 | 556 | 144 | 700 |
+| `<core::iter::adapters::filter_map::FilterMap as core::iter::traits::iterator::Iterator>::next` | 2 | 510 | 100 | 610 |
+
+## The 40 largest symbols the core adds
+
+Functions and named constants of every owner, the probe's `main`
+apart. A symbol in both probes counts by its growth.
+
+| Added | Core probe | Owner | Symbol |
+| --- | --- | --- | --- |
+| 24653 | 24653 | emend | `<emend::package::Parts>::write_to` |
+| 16327 | 16327 | emend | `<emend::archive::Core>::read` |
+| 13312 | 13312 | emend | `emend::package::rewrite_worksheet_from::<zip::read::ZipFile<alloc::boxed::Box<dyn emend::archive::ReadSeek>>>` |
+| 13282 | 13282 | zip | `<zip::compression::Decompressor<std::io::buffered::bufreader::BufReader<zip::read::readers::CryptoReader<alloc::boxed::Box<dyn emend::archive::Read...` |
+| 13244 | 13244 | emend | `emend::package::rewrite_worksheet_from::<&[u8]>` |
+| 12089 | 12089 | emend | `<emend::package::Parts>::remove_sheet` |
+| 10637 | 10637 | emend | `<emend::archive::Core>::write_all_parts` |
+| 10416 | 10416 | std | `core::num::imp::dec2flt::table::POWER_OF_FIVE_128` |
+| 8364 | 8364 | emend | `<emend::archive::Core>::open` |
+| 7988 | 7988 | emend | `<emend::package::Parts>::prepared_style` |
+| 6533 | 6533 | emend | `<emend::cells::Walk>::next` |
+| 5526 | 5526 | emend | `emend::archive::compress_replacement` |
+| 5525 | 5525 | emend | `<emend::package::Parts>::styles` |
+| 5516 | 5516 | emend | `<emend::xml::Stream<zip::read::ZipFile<alloc::boxed::Box<dyn emend::archive::ReadSeek>>>>::next` |
+| 5491 | 5491 | zlib_rs | `zlib_rs::deflate::flush_block_only` |
+| 5255 | 5255 | emend | `<emend::xml::Stream<&[u8]>>::next` |
+| 5255 | 5255 | emend | `<emend::xml::Stream<alloc::boxed::Box<dyn std::io::Read>>>::next` |
+| 5001 | 5001 | emend | `<emend::package::Parts>::workbook` |
+| 4600 | 4600 | emend | `<emend::package::Parts>::validate` |
+| 4327 | 4327 | zip | `zip::read::parse_single_extra_field::<core::io::cursor::Cursor<&[u8]>>` |
+| 4295 | 4295 | flate2 | `<flate2::mem::Compress as flate2::zio::Ops>::run_vec` |
+| 3936 | 3936 | std | `<f64 as core::str::traits::FromStr>::from_str` |
+| 3511 | 3511 | zip | `<zip::write::zip_writer::ZipWriter<std::fs::File>>::write_central_and_footer` |
+| 3137 | 3137 | std | `core::num::imp::flt2dec::strategy::dragon::format_shortest` |
+| 3031 | 3031 | emend | `<emend::package::Parts>::add_style` |
+| 2952 | 2952 | std for emend | `core::slice::sort::unstable::quicksort::quicksort::<usize, <[usize]>::sort_unstable_by<emend::archive::refuse_duplicate_names::{closure#0}>::{closu...` |
+| 2728 | 2728 | std | `core::num::imp::flt2dec::strategy::dragon::format_exact` |
+| 2617 | 2617 | zlib_rs | `zlib_rs::deflate::algorithm::slow::deflate_slow` |
+| 2506 | 2506 | std | `core::num::imp::flt2dec::strategy::grisu::format_shortest_opt` |
+| 2372 | 2372 | zlib_rs | `zlib_rs::deflate::algorithm::medium::deflate_medium` |
+| 2310 | 2310 | emend | `<emend::package::Recorded>::sheet_work::{closure#0}` |
+| 2272 | 2272 | emend | `emend::package::rewrite_part` |
+| 2146 | 2146 | emend | `<emend::package::Parts>::relationships` |
+| 2026 | 2026 | std | `core::slice::sort::stable::quicksort::quicksort::<alloc::vec::Vec<u8>, <alloc::vec::Vec<u8> as core::cmp::PartialOrd>::lt>` |
+| 1982 | 1982 | quick_xml | `<quick_xml::parser::dtd::DtdParser>::feed` |
+| 1885 | 1885 | zip | `<zip::write::zip_writer::ZipWriter<std::fs::File>>::finish_file` |
+| 1824 | 1824 | std for emend | `<alloc::collections::btree::map::entry::Entry<emend::cells::CellRef, emend::package::CellEdit>>::or_default` |
+| 1754 | 1754 | emend | `<emend::package::Parts>::content_types` |
+| 1726 | 1726 | emend | `emend::package::rewrite_styles::{closure#0}` |
+| 1712 | 1712 | std for emend | `core::slice::sort::stable::quicksort::quicksort::<usize, <[usize]>::sort_by_key<u64, <emend::archive::Core>::open::{closure#1}>::{closure#0}>` |
+
+The 40 together: 234063 bytes; every symbol that is new or grew: 400366, 970 symbols.
+
+## Functions held more than once
+
+Two or more copies in the core probe, by what the copies add over the
+zip-xml probe, code and unwind records together, the 40 largest; the
+copies' arguments, largest first, at most three.
+
+| Added | Copies | Bytes | Copies in zip-xml | Function | Arguments |
+| --- | --- | --- | --- | --- | --- |
+| 26668 | 2 | 26668 | 0 | `emend::package::rewrite_worksheet_from` | 13312: `zip::read::ZipFile<alloc::boxed::Box<dyn emend::archive::ReadSeek>>`; 13244: `&[u8]` |
+| 16182 | 3 | 16182 | 0 | `<emend::xml::Stream>::next` | 5516: `zip::read::ZipFile<alloc::boxed::Box<dyn emend::archive::ReadSeek>>`; 5255: `&[u8]`; 5255: `alloc::boxed::Box<dyn std::io::Read>` |
+| 11603 | 181 | 21941 | 64 | `core::ptr::drop_glue` | 515: `gimli::read::abbrev::Abbreviations`; 431: `emend::package::Recorded`; 239: `(usize, std::backtrace_rs::symbolize::gimli::Mapping)` |
+| 7312 | 9 | 21327 | 5 | `core::slice::sort::stable::quicksort::quicksort` | 3035: `addr2line::unit::UnitRange, <[addr2line::unit::UnitRange]>::sort_by_key<u64, <addr2line...`; 2831: `addr2line::line::LineSequence, <[addr2line::line::LineSequence]>::sort_by_key<u64, <add...`; 2706: `addr2line::function::FunctionAddress, <[addr2line::function::FunctionAddress]>::sort_by...` |
+| 5533 | 9 | 13342 | 5 | `core::slice::sort::stable::drift::sort` | 1679: `addr2line::function::InlinedFunctionAddress, <[addr2line::function::InlinedFunctionAddr...`; 1555: `addr2line::unit::UnitRange, <[addr2line::unit::UnitRange]>::sort_by_key<u64, <addr2line...`; 1513: `addr2line::line::LineSequence, <[addr2line::line::LineSequence]>::sort_by_key<u64, <add...` |
+| 3004 | 2 | 6237 | 1 | `core::slice::sort::unstable::quicksort::quicksort` | 3153: `std::backtrace_rs::symbolize::gimli::elf::ParsedSym, <[std::backtrace_rs::symbolize::gi...`; 2952: `usize, <[usize]>::sort_unstable_by<emend::archive::refuse_duplicate_names::{closure#0}>...` |
+| 2430 | 4 | 2430 | 0 | `std::io::default_read_to_end` | 626: `&std::fs::File`; 536: `zip::compression::Decompressor<std::io::buffered::bufreader::BufReader<zip::read::reade...`; 536: `zip::zipcrypto::ZipCryptoReaderValid<core::io::util::Take<&mut alloc::boxed::Box<dyn em...` |
+| 2338 | 23 | 2338 | 0 | `<alloc::vec::Vec as core::ops::drop::Drop>::drop` | 78: `emend::archive::Entry`; 72: `emend::package::NamedAddition`; 70: `(emend::styles::elements::Fill, emend::styles::elements::Composed)` |
+| 1990 | 8 | 1990 | 0 | `<core::iter::adapters::flatten::FlatMap as core::iter::traits::iterator::Iterator>::next` | 384: `core::iter::adapters::zip::Zip<core::ops::range::RangeFrom<u64>, core::slice::iter::Ite...`; 361: `core::slice::iter::Iter<(u32, alloc::string::String)>, alloc::vec::Vec<u8>, emend::pack...`; 152: `core::slice::iter::Iter<(emend::styles::elements::Border, emend::styles::elements::Comp...` |
+| 1862 | 18 | 2225 | 3 | `<alloc::vec::Vec>::push` | 105: `emend::package::ColItem`; 99: `zip::extra_fields::ExtraField`; 92: `(alloc::vec::Vec<u8>, alloc::vec::Vec<u8>)` |
+| 1669 | 39 | 4557 | 22 | `<alloc::raw_vec::RawVec>::grow_one` | 94: `addr2line::unit::ResUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::Littl...`; 94: `addr2line::unit::SupUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::Littl...`; 91: `&addr2line::function::InlinedFunction<gimli::read::endian_slice::EndianSlice<gimli::end...` |
+| 1559 | 4 | 1559 | 0 | `core::slice::sort::shared::smallsort::bidirectional_merge` | 353: `alloc::vec::Vec<u8>, <alloc::vec::Vec<u8> as core::cmp::PartialOrd>::lt`; 350: `(usize, usize, &emend::styles::elements::Composed), <[(usize, usize, &emend::styles::el...`; 341: `(u32, alloc::string::String), <[(u32, alloc::string::String)]>::sort_by_key<u32, <emend...` |
+| 1477 | 2 | 1477 | 0 | `<emend::package::Package>::open` | 695: `core::io::cursor::Cursor<alloc::vec::Vec<u8>>`; 686: `std::io::buffered::bufreader::BufReader<std::fs::File>` |
+| 1361 | 8 | 2109 | 2 | `<alloc::collections::btree::node::Handle>::insert_fit` | 370: `alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, ...`; 282: `alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, ...`; 235: `alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut, ...` |
+| 1325 | 11 | 2985 | 6 | `core::slice::sort::shared::pivot::median3_rec` | 336: `addr2line::function::InlinedFunctionAddress, <[addr2line::function::InlinedFunctionAddr...`; 252: `alloc::vec::Vec<u8>, <alloc::vec::Vec<u8> as core::cmp::PartialOrd>::lt`; 240: `usize, <[usize]>::sort_by_key<u64, <emend::archive::Core>::open::{closure#1}>::{closure#0}` |
+| 1280 | 20 | 1509 | 3 | `<alloc::raw_vec::RawVec as core::ops::drop::Drop>::drop` | 38: `emend::package::NamedAddition`; 38: `zip::types::ZipFileData`; 36: `&emend::package::Relationship` |
+| 1212 | 5 | 1701 | 1 | `core::slice::sort::shared::smallsort::sort4_stable` | 441: `addr2line::function::InlinedFunctionAddress, <[addr2line::function::InlinedFunctionAddr...`; 347: `alloc::vec::Vec<u8>, <alloc::vec::Vec<u8> as core::cmp::PartialOrd>::lt`; 255: `usize, <[usize]>::sort_by_key<u64, <emend::archive::Core>::open::{closure#1}>::{closure#0}` |
+| 1136 | 2 | 1136 | 0 | `<core::iter::adapters::GenericShunt as core::iter::traits::iterator::Iterator>::next` | 639: `core::iter::adapters::map::Map<core::iter::adapters::filter::Filter<core::slice::iter::...`; 401: `core::iter::adapters::map::Map<core::slice::iter::Iter<(alloc::vec::Vec<u8>, alloc::vec...` |
+| 984 | 3 | 1617 | 1 | `<std::io::buffered::bufreader::BufReader as quick_xml::reader::XmlSource>::read_with` | 487: `emend::xml::Tee<core::io::util::Chain<core::io::cursor::Cursor<alloc::vec::Vec<u8>>, &[...`; 487: `emend::xml::Tee<core::io::util::Chain<core::io::cursor::Cursor<alloc::vec::Vec<u8>>, al...`; 487: `emend::xml::Tee<core::io::util::Chain<core::io::cursor::Cursor<alloc::vec::Vec<u8>>, zi...` |
+| 942 | 9 | 2494 | 5 | `core::slice::sort::stable::driftsort_main` | 264: `addr2line::line::LineSequence, <[addr2line::line::LineSequence]>::sort_by_key<u64, <add...`; 253: `(gimli::common::DebugInfoOffset, gimli::common::DebugArangesOffset), <[(gimli::common::...`; 253: `addr2line::function::FunctionAddress, <[addr2line::function::FunctionAddress]>::sort_by...` |
+| 879 | 5 | 879 | 0 | `<core::iter::adapters::map::Map as core::iter::traits::iterator::Iterator>::next` | 143: `core::iter::adapters::filter::Filter<core::iter::adapters::enumerate::Enumerate<core::s...`; 132: `core::iter::adapters::filter::Filter<core::iter::adapters::enumerate::Enumerate<core::s...`; 128: `core::iter::adapters::filter::Filter<core::slice::iter::Iter<(alloc::vec::Vec<u8>, emen...` |
+| 854 | 2 | 1723 | 1 | `<hashbrown::raw::RawTable>::reserve_rehash` | 817: `usize, indexmap::inner::get_hash<alloc::boxed::Box<[u8]>, zip::types::ZipFileData>::{cl...`; 802: `(u64, ()), hashbrown::map::make_hasher<u64, (), core::hash::BuildHasherDefault<quick_xm...` |
+| 766 | 7 | 766 | 0 | `alloc::collections::btree::node::move_to_slice` | 68: `alloc::vec::Vec<u8>`; 68: `core::ptr::non_null::NonNull<alloc::collections::btree::node::LeafNode<alloc::vec::Vec<...`; 68: `emend::cells::CellRef` |
+| 724 | 3 | 1191 | 1 | `<alloc::collections::btree::map::IntoIter>::dying_next` | 411: `u64, core::result::Result<alloc::sync::Arc<gimli::read::abbrev::Abbreviations>, gimli::...`; 310: `emend::cells::CellRef, emend::package::CellEdit`; 310: `u32, emend::package::LineFormat` |
+| 702 | 4 | 1018 | 1 | `std::io::default_read_to_end::small_probe_read` | 264: `&std::fs::File`; 182: `core::io::util::Take<&mut alloc::boxed::Box<dyn emend::archive::ReadSeek>>`; 182: `zip::compression::Decompressor<std::io::buffered::bufreader::BufReader<zip::read::reade...` |
+| 636 | 2 | 636 | 0 | `emend::package::skip_element` | 270: `&[u8]`; 270: `zip::read::ZipFile<alloc::boxed::Box<dyn emend::archive::ReadSeek>>` |
+| 610 | 2 | 610 | 0 | `<core::iter::adapters::filter_map::FilterMap as core::iter::traits::iterator::Iterator>::next` | 289: `core::iter::adapters::filter::Filter<core::slice::iter::Iter<emend::package::Relationsh...`; 221: `core::iter::adapters::filter::Filter<core::iter::adapters::filter_map::FilterMap<core::...` |
+| 593 | 4 | 593 | 0 | `core::slice::sort::shared::smallsort::insert_tail` | 142: `alloc::vec::Vec<u8>, <alloc::vec::Vec<u8> as core::cmp::PartialOrd>::lt`; 103: `usize, <[usize]>::sort_by_key<u64, <emend::archive::Core>::open::{closure#1}>::{closure#0}`; 92: `(u32, alloc::string::String), <[(u32, alloc::string::String)]>::sort_by_key<u32, <emend...` |
+| 582 | 8 | 778 | 2 | `<alloc::boxed::Box>::new_uninit_in` | 54: `alloc::collections::btree::node::InternalNode<u64, gimli::read::abbrev::Abbreviation>`; 54: `alloc::collections::btree::node::LeafNode<u64, gimli::read::abbrev::Abbreviation>`; 53: `alloc::collections::btree::node::InternalNode<alloc::vec::Vec<u8>, alloc::collections::...` |
+| 576 | 6 | 576 | 0 | `<alloc::vec::into_iter::IntoIter as core::ops::drop::Drop>::drop` | 63: `(alloc::vec::Vec<u8>, alloc::boxed::Box<dyn for<'a> core::ops::function::FnOnce<(&'a mu...`; 63: `(usize, alloc::boxed::Box<dyn for<'a> core::ops::function::FnOnce<(&'a mut dyn std::io:...`; 63: `alloc::vec::Vec<u8>` |
+| 562 | 3 | 562 | 0 | `<alloc::vec::Vec as core::clone::Clone>::clone` | 152: `alloc::vec::Vec<u8>`; 146: `emend::package::Sheet`; 116: `u8` |
+| 498 | 2 | 498 | 0 | `<zip::crc32::Crc32Reader as std::io::Read>::read` | 203: `zip::compression::Decompressor<std::io::buffered::bufreader::BufReader<zip::read::reade...`; 191: `zip::read::readers::CryptoReader<alloc::boxed::Box<dyn emend::archive::ReadSeek>>` |
+| 491 | 5 | 1460 | 1 | `core::slice::sort::shared::smallsort::sort8_stable` | 917: `(gimli::common::DebugInfoOffset, gimli::common::DebugArangesOffset), <[(gimli::common::...`; 92: `usize, <[usize]>::sort_by_key<u64, <emend::archive::Core>::open::{closure#1}>::{closure#0}`; 73: `(u32, alloc::string::String), <[(u32, alloc::string::String)]>::sort_by_key<u32, <emend...` |
+| 487 | 5 | 487 | 0 | `<alloc::vec::Vec>::retain::{closure#0}` | 83: `(alloc::vec::Vec<u8>, emend::package::Relationship), <emend::package::Parts>::drop_pend...`; 47: `(alloc::vec::Vec<u8>, alloc::boxed::Box<dyn for<'a> core::ops::function::FnOnce<(&'a mu...`; 47: `(alloc::vec::Vec<u8>, alloc::vec::Vec<u8>), <emend::package::Parts>::drop_pending_sheet...` |
+| 469 | 3 | 469 | 0 | `<core::option::Option as core::clone::Clone>::clone` | 161: `emend::styles::elements::Composed`; 123: `emend::cells::Value`; 49: `alloc::vec::Vec<u8>` |
+| 463 | 4 | 463 | 0 | `<core::option::Option>::ok_or` | 84: `alloc::vec::Vec<u8>, emend::archive::Error`; 80: `emend::cells::Area, emend::archive::Error`; 67: `emend::styles::ScannedTag, emend::archive::Error` |
+| 461 | 5 | 461 | 0 | `<&[u8] as core::cmp::PartialEq>::eq` | 54: `&[u8; 10: usize]`; 54: `&[u8; 11: usize]`; 54: `&[u8; 12: usize]` |
+| 459 | 3 | 459 | 0 | `alloc::collections::btree::node::slice_insert` | 114: `emend::package::CellEdit`; 105: `emend::package::LineFormat`; 96: `alloc::vec::Vec<u8>` |
+| 435 | 7 | 1301 | 4 | `<std::io::default_write_fmt::Adapter as core::fmt::Write>::write_str` | 230: `core::io::cursor::Cursor<&mut [u8]>`; 182: `std::io::stdio::StderrLock`; 120: `std::sys::stdio::unix::Stderr` |
+| 433 | 2 | 866 | 1 | `memchr::memchr::memchr3_raw` | 385: `(no arguments)`; 385: `(no arguments)` |
+
+133 functions are held more than once in the core probe, 206513 bytes
+together; all but the largest copy of each are 140907.
+
+## Formatting and panic machinery
+
+Code and unwind records, by the script's fixed name lists. What the
+zip-xml probe holds too, no trim in the core removes.
+
+| Machinery | Added | Core probe | zip-xml probe |
+| --- | --- | --- | --- |
+| formatting | 21071 | 40812 | 19741 |
+| panic | -1220 | 250799 | 252019 |
+
+Formatting, the 20 largest the core adds:
+
+| Added | Core probe | Owner | Function |
+| --- | --- | --- | --- |
+| 3189 | 3189 | std | `core::num::imp::flt2dec::strategy::dragon::format_shortest` |
+| 2780 | 2780 | std | `core::num::imp::flt2dec::strategy::dragon::format_exact` |
+| 2558 | 2558 | std | `core::num::imp::flt2dec::strategy::grisu::format_shortest_opt` |
+| 1294 | 1294 | std | `core::fmt::float::float_to_exponential_common_exact` |
+| 1280 | 1280 | std | `core::num::imp::flt2dec::strategy::grisu::format_exact_opt` |
+| 1080 | 1080 | std | `core::fmt::float::float_to_decimal_common_exact` |
+| 987 | 987 | std | `core::fmt::float::float_to_exponential_common_shortest` |
+| 799 | 799 | std | `core::num::imp::flt2dec::strategy::dragon::mul_pow10` |
+| 772 | 772 | std | `core::fmt::float::float_to_decimal_common_shortest` |
+| 628 | 628 | std | `<core::fmt::Formatter>::pad_formatted_parts` |
+| 493 | 493 | std | `core::num::imp::flt2dec::strategy::grisu::format_exact_opt::possibly_round` |
+| 460 | 460 | std | `<core::fmt::Formatter>::write_formatted_parts` |
+| 372 | 372 | std | `core::num::imp::flt2dec::digits_to_dec_str` |
+| 305 | 305 | zip | `<zip::result::ZipError as core::fmt::Display>::fmt` |
+| 290 | 290 | std for zip | `<std::io::default_write_fmt::Adapter as core::fmt::Write>::write_str` |
+| 289 | 289 | std | `<&u64 as core::fmt::Debug>::fmt` |
+| 264 | 264 | zip | `<zip::result::ZipError as core::fmt::Debug>::fmt` |
+| 206 | 206 | std | `<core::fmt::Formatter>::debug_struct_field1_finish` |
+| 198 | 198 | std for zip | `<std::io::default_write_fmt::Adapter as core::fmt::Write>::write_char` |
+| 172 | 172 | std for zip | `<std::io::default_write_fmt::Adapter as core::fmt::Write>::write_fmt` |
+
+Panic, the 20 largest the core adds:
+
+| Added | Core probe | Owner | Function |
+| --- | --- | --- | --- |
+| 96 | 323 | std | `core::panicking::assert_failed` |
+| 6 | 17196 | std for addr2line | `<core::cell::once::OnceCell>::try_init` |
+| 1 | 111 | std for zlib_rs | `core::panicking::assert_failed` |
+
+## The ladder of core probes
+
+Section bytes of the stripped build. The dates probe, which turns on
+a feature, is not on it (ruling A 4).
+
+| Probe | Section bytes | Growth over the row above |
+| --- | --- | --- |
+| `probe-emend-copy` | 579588 |  |
+| `probe-emend-edit` | 641964 | 62376 |
+| `probe-emend-edit-xml` | 658124 | 16160 |
+| `probe-emend-package-xml` | 857560 | 199436 |
+| `probe-emend-cells-xml` | 902848 | 45288 |
+| `probe-emend-cells-write-xml` | 906780 | 3932 |
+| `probe-emend-styles-write-xml` | 932876 | 26096 |
+| `probe-emend-formulas-write-xml` | 934084 | 1208 |
+| `probe-emend-sheets-write-xml` | 979900 | 45816 |
+| `probe-emend-fullstyles-write-xml` | 985476 | 5576 |
+| `probe-emend-format-write-xml` | 989576 | 4100 |
+
+# the script exits 0 with nothing on standard error: as-expected
+# both builds with symbols have the stripped builds' sections, by size and content: as-expected
+# every owner is in a group: as-expected
+# the record's budget line is the budget: as-expected
+# added again: owners by kind 978467 455847; no owner 11109 513 10596 (core probe, added)
+# the owners and the rows with no owner sum to 989576, and what they add to 456360: as-expected
+# no row with no owner is below 0 in either probe: as-expected
+# the pieces' list sums with those rows to the core probe: as-expected
+# ## the planted controls
+# control: the changed copies are written, each differing from its source: as-expected
+FINDING: the core probe: .text: the same size, another content
+# control: one byte changed in .text of the build with symbols is a finding, exit 1: as-expected
+size-attribution: the core probe: the map leaves out a symbol of .text
+# control: a map with one function's line removed is refused, exit 2: as-expected
+size-attribution: the core probe: the map is not this file's: .text is elsewhere in it
+# control: the other probe's map is refused, exit 2: as-expected
+FINDING: an owner in no group: emenx
+# control: functions renamed to an unknown crate are a finding, exit 1: as-expected
+size-attribution: the ladder ends at 989577, the core probe is 989576
+# control: a ladder that ends one byte off is refused, exit 2: as-expected
+# control: the scan for the home path finds a planted one: as-expected
+# the map, kept outside the tree, does hold it: as-expected
+$ CARGO_TARGET_DIR=<run>/t-host scripts/check.sh --only host
+PASS host
+# the gate's step host exits 0 and prints its PASS line: as-expected
+$ CARGO_TARGET_DIR=<run>/t-host scripts/check.sh --only doc
+PASS doc
+# the gate's step doc exits 0 and prints its PASS line: as-expected
+# lane host ended 2026-12-26T20:03:43Z
+# the lane host ran to its end: as-expected
+# lane host: as expected 2, not as expected 0
+$ CARGO_TARGET_DIR=<run>/t-i686 scripts/check.sh --only i686
+PASS i686
+# the gate's step i686 exits 0 and prints its PASS line: as-expected
+# lane i686 ended 2026-12-26T20:04:03Z
+# the lane i686 ran to its end: as-expected
+# lane i686: as expected 1, not as expected 0
+$ CARGO_TARGET_DIR=<run>/t-lint scripts/check.sh --only fmt
+PASS fmt
+# the gate's step fmt exits 0 and prints its PASS line: as-expected
+$ CARGO_TARGET_DIR=<run>/t-lint scripts/check.sh --only hygiene
+PASS hygiene
+# the gate's step hygiene exits 0 and prints its PASS line: as-expected
+$ CARGO_TARGET_DIR=<run>/t-lint scripts/check.sh --only native
+PASS native (allowlisted -sys: none)
+# the gate's step native exits 0 and prints its PASS line: as-expected
+$ CARGO_TARGET_DIR=<run>/t-lint scripts/check.sh --only licences
+PASS licences
+# the gate's step licences exits 0 and prints its PASS line: as-expected
+$ CARGO_TARGET_DIR=<run>/t-lint scripts/check.sh --only clippy
+PASS clippy
+# the gate's step clippy exits 0 and prints its PASS line: as-expected
+# lane lint ended 2026-12-26T20:02:18Z
+# the lane lint ran to its end: as-expected
+# lane lint: as expected 5, not as expected 0
+$ scripts/privacy.sh --range a887013..HEAD
+privacy: 4 commit(s), 3990 blob(s) scanned, 0 finding(s)
+PASS privacy
+# the range's scan exits 0 over 4 commits with 0 findings: as-expected
+$ CARGO_TARGET_DIR=<run>/t-privacy scripts/check.sh --only privacy
+PASS privacy
+# the gate's step privacy exits 0 and prints its PASS line: as-expected
+# lane privacy ended 2026-12-26T20:14:27Z
+# the lane privacy ran to its end: as-expected
+# lane privacy: as expected 2, not as expected 0
+# the gate printed PASS for each of its nine steps, once: as-expected
+# ## the text scans
+# record.md: no non-ASCII byte, no U+2014, no address, no home path: as-expected
+# units.txt: no non-ASCII byte, no U+2014, no address, no home path: as-expected
+# size-attribution.py: no non-ASCII byte, no U+2014, no address, no home path: as-expected
+# size-attribution-test.py: no non-ASCII byte, no U+2014, no address, no home path: as-expected
+# m13p1-p1-run.sh: no non-ASCII byte, no U+2014, no address, no home path: as-expected
+# control: the same pattern finds a planted address: as-expected
+$ python3 -I -B scripts/size-attribution.py --core <run>/core.stripped <run>/core.symbols <run>/core.map --base <run>/zipxml.stripped <run>/zipxml.symbols <run>/zipxml.map --ladder <run>/ladder --commit f3d0df2604184aae55cb48df438ed4b6f1945a18 --date <today> --units <run>/units.txt
+# the tree is clean at the end, HEAD has not moved: as-expected
+# the build directories are removed: yes
+# ## summary
+# FINDING lines: 0
+# checks and controls not as expected: 0
+# run ended 2026-12-26T20:14:29Z
+# run log checks all as expected: yes
+# script exit status: 0

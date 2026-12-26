@@ -1,0 +1,49 @@
+ok the script exits 0 on the fixture, with nothing on standard error
+ok a core function, two copies of a generic one and a std trait's impl for a core type are emend's
+ok their four unwind records, 8 bytes of the header with each, are emend's
+ok a std function for a core type is "std for emend"
+ok a crate's trait for u8 is that crate's
+ok a plain std function is std's
+ok a function of libc.a is musl's, by its object
+ok a function of libunwind.a is libunwind's, by its object
+ok a probe's function is the probe's
+ok a constant with no name that one owner's functions refer to is that owner's
+ok one that two owners refer to is shared
+ok one that nothing refers to is unreferenced
+ok one reached through a vtable is the vtable's referrer's
+ok one reached through the offset table is its referrer's
+ok a named constant is its name's, whoever refers to it
+ok merged strings are given one by one: 4 bytes to zip, 6 to emend, 3 to nobody
+FAIL a compiler's label is no name, in a merged section too: that constant is shared
+FAIL shared and unreferenced are the bytes that could not be attributed: 64
+ok the padding is measured from the addresses: 3 in the core probe, 0 in the other
+ok the common unwind records are the CIE, the end and the header's 12
+ok the last row is the two files' section bytes and their difference
+ok the budget line is that difference
+ok the probe's row is below 0
+ok main's bytes are stated for both probes
+ok no owner is in no group
+ok the two copies are one function, with their count, bytes and arguments
+ok a function with one copy is not in that list
+ok the largest symbols leave the probe's main out and hold no symbol that did not grow
+ok the core type's Display is formatting; panic is libunwind's and core::panicking's
+ok no path is printed, though the map holds them
+ok both files' sections are said to be equal
+ok the ladder gives each step's growth
+ok fold takes generic arguments and hashes away and keeps the qualified type
+ok a type's arguments do not own its function
+ok a byte changed in .text is a finding
+ok another build id is not
+ok a section of another size is a finding, with the bytes it is off by
+ok a crate in no group is a finding
+ok refused: a 64-bit ELF file
+ok refused: a file with no symbols
+ok refused: another probe's map
+ok refused: a map that is no GNU ld map
+ok refused: a map with a function's line removed
+ok refused: a map that gives a function another function's place
+ok refused: a missing section
+ok refused: a ladder that does not end at the core probe
+ok refused: a ladder's line with no bytes
+ok a piece one byte short does not close the sum
+size-attribution-test: FAIL
