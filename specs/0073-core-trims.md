@@ -111,7 +111,7 @@ sha256. A ruling's items in a message are the spec's.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the five trims, each proved | DONE 2026-12-26 (rulings A and B; trims afc4581, e7a5eb6, 5602138, 6eaee2d; 1b not kept; the logged run 154 and 0; budget 420120, 38632 under the ceiling; record 3157dc6 local) |
-| P2 | the size record and the attribution run again | ruled 2026-12-26 (ruling C) |
+| P2 | the size record and the attribution run again | dry run 125 and 0; word for the logged run 2026-12-26 (rulings C and D) |
 
 ## Out of scope
 
@@ -257,3 +257,36 @@ P1 is done. The target is met.
 5. No design note is needed: the forms exist. ONE dry run, a
    stop report, planning's word, one logged run, the
    independent check, the record commit local, then stop.
+
+## Planning ruling D: P2's dry run and the word (2026-12-26)
+
+Read from primaries at d3bdff9 (17 ahead of origin a887013,
+tree clean): 0aba9f5 holds the two documents with planning's
+hashes; d3bdff9 changes the attribution script's sentence and
+title and adds one test case. The dry run's log: 1873 lines,
+sha256 599d14b0..., 125 checks and controls as expected, 0
+not, 0 FINDING lines, exit 0, no home path.
+
+The draft's fault, found by the implementing session: it
+lists five costs as lower in the documents, and two of the
+five differ by 16 bytes the trims did not cause. A consumer
+built outside the workspace moves by up to 48 section bytes
+with the directory it is built in, and the run built the two
+trees in two directories.
+
+1. Accepted: the script's title reads "Milestone 13".
+2. The ASK, accepted: both trees' consumers are built in turn
+   at one and the same path; the record's text says so and
+   lists the three costs; the doc commit of this ruling joins
+   the driver's lists. The changed parts are tried outside
+   the tree first. No second dry run.
+3. The record states the limit: a consumer's cost built
+   outside the workspace can move by up to 48 bytes with the
+   build's directory, with the trial's figures, so a later
+   reader does not take such a difference for a change in the
+   code.
+4. The word: ONE logged run at the doc commit that holds this
+   ruling. Then the independent check, the record
+   `records/size-m13p2-<date>-<sha>.md` with the attribution
+   and the logs under records/logs/m13p2-p2, local. Then
+   stop.
