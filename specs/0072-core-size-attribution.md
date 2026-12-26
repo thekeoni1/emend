@@ -1,0 +1,116 @@
+# 0072: where the core's bytes go
+
+Status: written 2026-12-26 by planning under Milestone 13's
+decisions (the maintainer, 2026-12-26). Milestone 13, part 1.
+Follows `specs/0071-excel-check-and-release-0-4-0.md`. Working
+spec; rulings are appended below.
+
+## Goal
+
+Say where the core's 456360 section bytes go, and list what
+could be trimmed with an estimate for each. No core code
+changes in this part. Part 2 trims from this part's list.
+
+## Facts at drafting (HEAD a887013)
+
+- origin `main` is a887013, level with local. The tag `v0.4.0`
+  is on c819ec8. Both crates are published at 0.4.0 and read
+  back equal to the tag (`records/logs/m12p4-p5`).
+- The records' push of `specs/0071` ruling AG: one
+  `git push origin main` on 2026-12-26, c819ec8 to a887013,
+  six commits, the hook's scan 0 findings; the `ci` run
+  51991173428 and the `msrv` run 51991173426 ended in success.
+  Planning read the remote and both runs itself.
+- The budget is the core probe `probe-emend-format-write-xml`
+  over `probe-zip-xml`, in section bytes of the stripped
+  `i686-unknown-linux-musl` build under the `size` profile:
+  989576 less 533216, 456360, which is 2392 under the ceiling
+  of 458752 (`records/logs/m12p4-p4/README.md`).
+- The core probe turns on none of the crate's features.
+- The core's sources are 35384 lines; `package.rs` holds
+  25513 of them.
+- The last size record with the whole probe ladder is
+  `records/size-m8p2-2026-11-10-8065795.md`. There
+  `probe-zip-xml-write` is 72788 section bytes over
+  `probe-zip-xml`: the `zip` crate's writer and the deflate
+  compressor, which the budget counts and the core cannot
+  trim.
+
+## Decisions this part rests on
+
+Milestone 13's three, taken 2026-12-26:
+
+1. The goal is to trim. The ceiling of 458752 stays. The
+   target is at least 16000 bytes free, a budget of 442752 or
+   less, so a trim of 13608 or more. If this part shows the
+   target cannot be reached within decision 2, planning
+   returns to the maintainer with the figures.
+2. Trims are internal: no change to the public API and none
+   to behaviour.
+3. No release of its own. The trimmed core ships with the
+   next release.
+
+## The measurement (P1)
+
+1. The two probes are built for `i686-unknown-linux-musl`
+   under the `size` profile twice: stripped, as the budget is
+   measured, and with symbols kept. The build with symbols
+   must give the same section bytes for the sections the
+   budget counts; a difference is printed and the attribution
+   then says by how much it is off.
+2. Each symbol of the core probe is given to one owner: the
+   core by module and by type or function family, `zip`,
+   `quick-xml`, the compressor, the standard library, and
+   what is left. The same is done for `probe-zip-xml`, so the
+   record shows what the core adds in each owner, the
+   dependencies' and the standard library's bytes among
+   them.
+3. Read-only data is attributed as far as symbols allow. The
+   record says how many bytes it could not attribute.
+4. The record lists: the largest 40 symbols the core adds; a
+   generic function instantiated more than once, with the
+   count and the bytes together; formatting and panic
+   machinery the core pulls in; the ladder of core probes
+   from `probe-emend-copy` to the core probe, each step's
+   growth.
+5. The tool is a script under `scripts` with a test, reading
+   the symbol table with the toolchain's own tools or by
+   itself. No new crate, no installed program.
+6. From the lists the implementing session proposes trim
+   candidates in a note outside the tree: what, where, the
+   estimated bytes, and the risk to behaviour. It estimates
+   and does not try them in the tree.
+
+## Acceptance
+
+- The stripped budget reads 456360, unchanged, at the commit
+  measured.
+- The owners' bytes sum to the probe's section bytes, with
+  the unattributed part stated.
+- The gate passes on both targets. No file under
+  `crates/emend/src` changes.
+- The record is `records/size-attribution-m13-<date>-<sha>.md`
+  with the logs under `records/logs/m13p1-p1`. It names no
+  home path.
+
+## How each phase runs
+
+As `specs/0071`: a doc commit (rule GN), a design note, the
+script, ONE dry run, a stop report, planning's reading,
+planning's word, one logged run, the independent check, the
+record commit local, STOP. A failed dry run needs a named fix
+before another. A message check runs in its own command
+before a commit. A record commit's message lists each file's
+sha256. A ruling's items in a message are the spec's.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | the attribution script, the record, the candidates note | not started |
+
+## Out of scope
+
+Any change to the core's code; the features' sizes;
+`emend-calc`; the documents' size sentences, which stay at
+0.4.0's figures until the next release.
