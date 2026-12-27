@@ -110,7 +110,7 @@ use emend::cache::Cached as Written;
 use emend::cells::{CellRef, FormulaKind, Value as EditValue};
 use emend::package::Package;
 
-use crate::eval::functions::FUNCTIONS;
+use crate::eval::functions;
 use crate::eval::{
     self, Cell, Cells, Class as Refused, Epoch, RowState, Sheet, names, own_text, sheet_of,
 };
@@ -684,7 +684,7 @@ impl NameTexts {
         let feeds = parsed.as_ref().is_none_or(|f| {
             calls(f)
                 .iter()
-                .any(|n| RECALCULATED.contains(&n.as_str()) || READS_OUTSIDE.contains(&n.as_str()))
+                .any(|n| RECALCULATED.contains(&bare(n)) || READS_OUTSIDE.contains(&bare(n)))
                 || spans_by_range(f)
         });
         let i = self.parsed.len();
@@ -737,24 +737,34 @@ fn classify(f: &book::FormulaCell) -> (Option<Formula>, Option<&'static str>, bo
         return (None, Some(f.kept.unwrap_or("unparsed")), true);
     };
     let names = calls(&formula);
-    let listed = |n: &str| FUNCTIONS.iter().any(|(name, ..)| *name == n);
     let why = f.kept.or_else(|| {
         if other_workbook(&formula) {
             Some("other_workbook")
-        } else if names.iter().any(|n| !listed(n)) {
+        } else if names.iter().any(|n| !functions::known(n)) {
             Some("other_function")
         } else {
             None
         }
     });
-    let fed = names.iter().any(|n| RECALCULATED.contains(&n.as_str()))
+    let fed = names.iter().any(|n| RECALCULATED.contains(&bare(n)))
         || spans_by_range(&formula)
-        || (why.is_some() && names.iter().any(|n| READS_OUTSIDE.contains(&n.as_str())));
+        || (why.is_some() && names.iter().any(|n| READS_OUTSIDE.contains(&bare(n))));
     (Some(formula), why, fed)
 }
 
-/// The names of the functions a formula calls, in upper case, without the
-/// `_xlfn.` and `_xlws.` prefixes; a qualified call's name as written.
+/// A function's name in upper case without the `_XLFN.` and `_XLWS.`
+/// prefixes, as [`RECALCULATED`] and [`READS_OUTSIDE`] write theirs. Whether
+/// a function is in the set is asked of the whole name (`specs/0074` ruling
+/// A 6).
+fn bare(upper: &str) -> &str {
+    upper
+        .strip_prefix("_XLFN.")
+        .unwrap_or(upper)
+        .trim_start_matches("_XLWS.")
+}
+
+/// The names of the functions a formula calls, in upper case, each whole, a
+/// prefix included; a qualified call's name as written.
 fn calls(formula: &Formula) -> Vec<String> {
     let mut out = Vec::new();
     let mut waiting = vec![&formula.expr];
@@ -763,13 +773,7 @@ fn calls(formula: &Formula) -> Vec<String> {
             Expr::Call {
                 name, arguments, ..
             } => {
-                let upper = name.text.to_ascii_uppercase();
-                let bare = upper
-                    .strip_prefix("_XLFN.")
-                    .unwrap_or(&upper)
-                    .trim_start_matches("_XLWS.")
-                    .to_string();
-                out.push(bare);
+                out.push(name.text.to_ascii_uppercase());
                 waiting.extend(arguments.iter().filter_map(|a| a.value.as_ref()));
             }
             Expr::Group { inner, .. } => waiting.push(inner),

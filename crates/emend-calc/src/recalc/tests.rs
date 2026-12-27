@@ -1035,3 +1035,68 @@ fn a_cell_with_a_style_alone_keeps_its_row_in_use_for_a_database() {
         assert_eq!(written(&report)["J5"], Written::Number(records), "{styled}");
     }
 }
+
+#[test]
+fn a_newer_function_is_known_by_its_stored_name_alone() {
+    // specs/0074 ruling A: the 31 stored names are refused under
+    // `not_yet_computed`; their other forms, and a prefix on a name of the
+    // standard's list, are kept as `other_function`. Each reads A1.
+    use crate::eval::functions::NEWER;
+    let mut formulas: Vec<(String, Class)> = Vec::new();
+    for name in NEWER {
+        let other = match name.strip_prefix("_XLFN.") {
+            Some(n) => n.to_string(),
+            None => format!("_xlfn.{name}"),
+        };
+        let stored = name.replace("_XLFN.", "_xlfn.");
+        formulas.push((stored, Class::Refused(Refused::NotYetComputed)));
+        formulas.push((other, Class::Kept("other_function")));
+    }
+    formulas.push(("_xlfn.SUM".into(), Class::Kept("other_function")));
+    formulas.push(("_xlfn._xlws.SORT".into(), Class::Kept("other_function")));
+    let rows: String = formulas
+        .iter()
+        .enumerate()
+        .map(|(i, (name, _))| {
+            let r = i + 5;
+            format!("<row r=\"{r}\"><c r=\"A{r}\"><f>{name}(A1)</f><v>7</v></c></row>")
+        })
+        .collect();
+    let input = fixture(&rows, false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let expected: BTreeMap<String, Class> = formulas
+        .iter()
+        .enumerate()
+        .map(|(i, (_, class))| (format!("A{}", i + 5), *class))
+        .collect();
+    assert_eq!(expected.len(), 64);
+    assert_eq!(kept(&report), expected);
+    assert_eq!(report.flag, Flag::Set { not_computed: 64 });
+    // Each keeps its cached value.
+    let read = cells(&output);
+    for a1 in expected.keys() {
+        assert_eq!(read[a1].0.as_deref(), Some("7"), "{a1}");
+    }
+}
+
+#[test]
+fn a_prefixed_volatile_function_is_fed_by_every_edit() {
+    // `RANDARRAY` is stored with the prefix, and the list of the functions
+    // that read outside their arguments names it bare (specs/0074 ruling
+    // A 6), in a formula and in a name's text.
+    let input = fixture_with(
+        "<row r=\"5\">\
+         <c r=\"A5\"><f>_xlfn.RANDARRAY()*0+G2</f><v>10</v></c>\
+         <c r=\"B5\"><f>Noise+G2</f><v>10</v></c>\
+         <c r=\"C5\"><f>_xlfn.NOPE()*0+G2</f><v>10</v></c>\
+         </row>",
+        false,
+        &[("Noise", "_xlfn.RANDARRAY()*0")],
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let kept = kept(&report);
+    assert_eq!(kept["A5"], Class::Kept("other_function"));
+    assert!(kept.contains_key("B5"));
+    assert!(!kept.contains_key("C5"));
+    assert_eq!(kept.len(), 2);
+}

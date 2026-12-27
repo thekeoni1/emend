@@ -711,7 +711,12 @@ fn each_refusal_class() {
         ("1+NOPE(1)", Class::Function, 2, "NOPE"),
         ("1+nope(1)", Class::Function, 2, "NOPE"),
         ("[1]!Abs(1)", Class::Function, 0, "[1]!ABS"),
-        ("_xlfn.IFS(TRUE,1)", Class::Function, 0, "_XLFN.IFS"),
+        // The stored form is recognised, the bare name and a prefix on a
+        // name of the standard's list are not (specs/0074 ruling A).
+        ("_xlfn.IFS(TRUE,1)", Class::NotYetComputed, 0, "_XLFN.IFS"),
+        ("IFS(TRUE,1)", Class::Function, 0, "IFS"),
+        ("_xlfn.SUM(1)", Class::Function, 0, "_XLFN.SUM"),
+        ("[1]!Days(1)", Class::Function, 0, "[1]!DAYS"),
         ("1+ABS()", Class::ArgumentCount, 2, "ABS"),
         ("ABS(1,2)", Class::ArgumentCount, 0, "ABS"),
         ("IF(TRUE)", Class::ArgumentCount, 0, "IF"),
@@ -741,12 +746,12 @@ fn each_refusal_class() {
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
-    assert_eq!(keys.len(), 22);
+    assert_eq!(keys.len(), 23);
     // One list: part 2's nine in order, then part 3's (ruling L 3), then
     // part 4's (specs/0064 ruling A 4), then part 5's (specs/0065 ruling
     // I 5), then part 6's (specs/0066 ruling G 5), then specs/0069's
     // (rulings A 2 and G 4), then specs/0070's (rulings A 5 and F 3), then
-    // specs/0071's (ruling L 1).
+    // specs/0071's (ruling L 1), then specs/0074's (ruling A 4).
     assert_eq!(
         keys,
         [
@@ -771,12 +776,13 @@ fn each_refusal_class() {
             "reference_style_not_read",
             "iteration_not_settled",
             "computed_criterion",
-            "split_character"
+            "split_character",
+            "not_yet_computed"
         ]
     );
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 22);
+    assert_eq!(keys.len(), 23);
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

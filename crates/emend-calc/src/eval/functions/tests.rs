@@ -3,7 +3,7 @@
 //! as chosen. No corpus is read.
 
 use super::*;
-use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
+use crate::eval::tests::{Grid, NA, V, ev, eval_in, refused as refusal_of, show};
 
 /// A grid: A1 1, A2 the text "x", A3 TRUE, A4 empty, A5 #DIV/0!, A6 0,
 /// B1 the text "TRUE", B2 2.5; the formula at `own` if given.
@@ -47,6 +47,48 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     assert_eq!(find("BAHTTEXT"), None);
     assert_eq!(ev("true()"), "TRUE");
     assert_eq!(ev("Abs(-2)"), "2");
+}
+
+/// The other form of a name of [`NEWER`]: without the prefix, or with it
+/// for the two stored without one.
+fn other_form(stored: &str) -> String {
+    match stored.strip_prefix("_XLFN.") {
+        Some(name) => name.to_string(),
+        None => format!("_XLFN.{stored}"),
+    }
+}
+
+#[test]
+fn a_newer_function_is_recognised_by_its_stored_name_and_refused() {
+    // specs/0074 ruling A: twenty-nine with the prefix and two without.
+    assert_eq!(NEWER.len(), 31);
+    let bare: Vec<_> = NEWER.iter().filter(|n| !n.starts_with('_')).collect();
+    assert_eq!(bare, [&"NETWORKDAYS.INTL", &"WORKDAY.INTL"]);
+    let mut once = NEWER.to_vec();
+    once.sort_unstable();
+    once.dedup();
+    assert_eq!(once.len(), 31);
+    for name in NEWER {
+        assert_eq!(find(name), None, "{name}: in one table alone");
+        // Upper, lower and Excel's own case; refused before its arguments
+        // are counted or read.
+        let mixed = name.replace("_XLFN.", "_xlfn.");
+        for written in [name.to_string(), name.to_ascii_lowercase(), mixed] {
+            for arguments in ["", "1", "1/0,NOPE(1),3"] {
+                let r = refusal_of(&format!("1+{written}({arguments})"));
+                assert_eq!(
+                    (r.class, r.at, r.function.as_deref()),
+                    (Class::NotYetComputed, 2, Some(name)),
+                    "{written}({arguments})"
+                );
+            }
+        }
+        let other = other_form(name);
+        assert!(!known(&other), "{other}");
+        assert_eq!(refusal_of(&format!("{other}(1)")).class, Class::Function);
+    }
+    // The branch IF does not take is not reached.
+    assert_eq!(ev("IF(TRUE,1,_xlfn.IFS(TRUE,2))"), "1");
 }
 
 #[test]

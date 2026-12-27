@@ -27,7 +27,12 @@
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
-//! name with a qualifier (`[1]!F(...)`) is refused so. An argument count
+//! name with a qualifier (`[1]!F(...)`) is refused so. The whole name is
+//! compared, a prefix included: a function newer than the standard's list
+//! is known by the name a file stores, most often with `_xlfn.`, and
+//! `_xlfn.SUM` names no function (`specs/0074-calc-newer-functions.md`,
+//! "The stored names (P1)" and ruling A). A name of [`NEWER`] is refused as
+//! [`Class::NotYetComputed`], whatever its arguments. An argument count
 //! outside the function's limits is refused as [`Class::ArgumentCount`], as
 //! is an even count for `SUMIFS` and `AVERAGEIFS` and an odd one for
 //! `COUNTIFS`, whose arguments go in pairs.
@@ -262,6 +267,44 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 141] = [
     ("DCOUNT", Function::DCount, 3, 3),
     ("DMAX", Function::DMax, 3, 3),
     ("DMIN", Function::DMin, 3, 3),
+];
+
+/// The functions newer than the standard's list that are recognised and not
+/// yet computed, by the name a file stores, in upper case (`specs/0074`
+/// ruling A 4): a name leaves this list for [`FUNCTIONS`] when it is
+/// computed. The two without a prefix are stored so.
+pub const NEWER: [&str; 31] = [
+    "_XLFN.IFS",
+    "_XLFN.IFNA",
+    "_XLFN.XOR",
+    "_XLFN.SWITCH",
+    "_XLFN.CONCAT",
+    "_XLFN.TEXTJOIN",
+    "_XLFN.NUMBERVALUE",
+    "_XLFN.UNICHAR",
+    "_XLFN.UNICODE",
+    "_XLFN.MAXIFS",
+    "_XLFN.MINIFS",
+    "_XLFN.XLOOKUP",
+    "_XLFN.XMATCH",
+    "_XLFN.ISFORMULA",
+    "_XLFN.STDEV.S",
+    "_XLFN.STDEV.P",
+    "_XLFN.VAR.S",
+    "_XLFN.VAR.P",
+    "_XLFN.MODE.SNGL",
+    "_XLFN.PERCENTILE.INC",
+    "_XLFN.QUARTILE.INC",
+    "_XLFN.RANK.EQ",
+    "_XLFN.RANK.AVG",
+    "_XLFN.COVARIANCE.P",
+    "_XLFN.COVARIANCE.S",
+    "_XLFN.CEILING.MATH",
+    "_XLFN.FLOOR.MATH",
+    "_XLFN.ISOWEEKNUM",
+    "_XLFN.DAYS",
+    "NETWORKDAYS.INTL",
+    "WORKDAY.INTL",
 ];
 
 /// A function the evaluator knows.
@@ -560,6 +603,12 @@ pub(crate) fn fits(f: Function, count: usize) -> bool {
         Function::CountIfs => count.is_multiple_of(2),
         _ => true,
     }
+}
+
+/// Whether a name in ASCII upper case is a function's, computed or not: one
+/// of [`FUNCTIONS`] or of [`NEWER`].
+pub(crate) fn known(upper: &str) -> bool {
+    find(upper).is_some() || NEWER.contains(&upper)
 }
 
 /// The function a name in ASCII upper case names, and its limits.
