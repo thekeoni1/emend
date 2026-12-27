@@ -1,0 +1,15 @@
+The consumers' costs by where they are built (after the dry run, outside it).
+"dry run" and "first trial": each tree in a directory of its own, the path
+remapped to one name. "one place": both trees in turn at one and the same path.
+
+tree   where        numfmt  cache  calc    calc with recalculate
+start  dry run      52544   11404  332940  481428
+start  first trial  52528   11452  332940  481428
+start  one place    52544   11420  332956  481428
+start  one place 2  52544   11420  332956  481428
+HEAD   dry run      52544   9624   332956  463284
+HEAD   first trial  52544   9640   332940  463284
+HEAD   one place    52544   9640   332956  463284
+documents           52528   11420  332940  481428
+
+In one place the nine consumers' section bytes were equal in both runs of the start.
