@@ -213,3 +213,46 @@ The 71 functions of the standard's list and the limits to fix
 `UNIQUE` and `SEQUENCE` among them, and `XLOOKUP` where its
 result is more than one cell. Array formulas, which keep their
 cached values. Any change to the core's budget.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-27)
+
+Read by planning: the doc commit c667a48 (the two files at the
+hashes planning sent, the message under rule GN, tree clean), and
+the note `<home>/.cache/emend-build/m14p1-p1/design-note.md` (182
+lines, sha256 0faf68f1...), with its probe files. Planning's own
+spot checks: the saved [MS-XLSX] page holds `_xlfn.IFS`,
+`_xlfn.TEXTJOIN`, `_xlfn.STDEV.S` and `_xlfn.ISFORMULA`, holds
+`NETWORKDAYS.INTL` and no `_xlfn.NETWORKDAYS`; the probe's
+LibreOffice reading has 65 lines.
+
+Found by the note: all 31 names exist; 28 are stored with
+`_xlfn.` and sourced, `NETWORKDAYS.INTL` and `WORKDAY.INTL` are
+stored bare and sourced, and `XMATCH`'s stored form has no
+Microsoft source. The lexer and the parser read every form today.
+The pinned LibreOffice image computes all 31.
+
+1. ASK 1: `_xlfn.XMATCH` is taken. Part 4's Excel check confirms
+   it: the opener reads back the formula text Excel holds for an
+   `XMATCH` case. Until then no document names `XMATCH` as
+   computed in Excel's stored form.
+2. ASK 2: the two bare names are not a form the list did not
+   expect; the spec allowed for it. Recorded as found. Planning
+   tells the maintainer.
+3. ASK 3: accepted. P1's dry run counts the corpus calls of
+   `NETWORKDAYS.INTL` and `WORKDAY.INTL`, as two counts and
+   nothing else, under `specs/0073` ruling A 1. A count that is
+   not 0 stops the phase for planning's ruling on the expected
+   counts.
+4. ASK 4: the class `not_yet_computed` is accepted, 22 to 23,
+   with the table `NEWER`. Both are removed in P3 when the table
+   is empty; P3's acceptance includes 22 classes and no `NEWER`.
+5. ASK 5: yes. A prefix on a name of the standard's list
+   (`_xlfn.SUM`) moves from refused to kept as `other_function`.
+   Part 4's changelog names it, and part 4's Excel check asks
+   what Excel does with it and with a bare newer name.
+6. The note's section 3 change (the table under stored names,
+   `classify` on the whole written name, the stripped names kept
+   for the two lists that need them) and section 5 (the tests)
+   are accepted as written.
+7. The word: P1's code may be written as the note describes,
+   then ONE dry run, then the stop report. Nothing is pushed.
