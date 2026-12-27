@@ -295,3 +295,47 @@ each 0, and the corpus equal to its manifest before and after.
 5. `docs/calculation.md` says 22 classes while the code has 23
    until P3. It stays: part 1 writes no document sentence, and
    nothing is released between P1 and P3.
+
+## Planning ruling C: P1's second dry run and the word (2026-12-27)
+
+Read by planning: commit 8456dcc (ruling B, the spec alone
+differs from f920245), tree clean; the second dry run's log
+`<phase>/dry2/run.log` (1653 lines, sha256 049dfe2a...) and the
+second stop report (49 lines, sha256 2a0ca229...); the diff of
+f920245 in `eval.rs`, `eval/functions.rs` and `recalc.rs`.
+
+The log, counted by planning: 90 as expected, 0 not, 0 FINDING,
+exit 0. The corpus calls `NETWORKDAYS.INTL` 0 times and
+`WORKDAY.INTL` 0 times over the 39 copies. The planted workbook
+gives 2 and 2 and the first dry run's script fails on it. Tests
+on each target: emend-calc 356, calc-survey 149, ref-survey 31.
+The budget is 420120. The whole-workbook output equals the base
+but for the new class's six lines, each 0. The corpus equals its
+manifest before and after. The log holds no home path.
+
+The diff does what ruling A accepted: `NEWER` holds the 31 stored
+names; a call of one is refused as `not_yet_computed` before its
+arguments are counted; `classify` asks the whole written name;
+the two lists of functions fed by every edit read the name
+without its prefixes, as before.
+
+1. The corpus counts of the two bare names are 0, so the
+   acceptance line on the 39 stands for part 1 as written.
+2. The driver changed after the first stop report (the ruling B
+   commit in its chain, the check that the spec alone differs
+   from the code commit, the control on the old script). The
+   changes are accepted. The record names both drivers and both
+   counting scripts with their hashes.
+3. The word: ONE logged run of the driver at this ruling's doc
+   commit, code commit f920245, under `specs/0073` ruling A 1.
+   Then the independent check, given this spec, the diff, the
+   draft report and the logs, and this word as a file.
+4. The record, under `records/logs/m14p1-p1`: the logged run's
+   log, the driver and the counting script, the first dry run's
+   log, driver and script as superseded, the two stop reports,
+   the design note, the independent check's answer verbatim, and
+   a README. Its commit message lists each file's sha256. The
+   note's saved pages and probe workbooks are not committed.
+5. Before the commit the record's files are scanned for private
+   strings and for a home or temporary path. Then STOP. Nothing
+   is pushed.
