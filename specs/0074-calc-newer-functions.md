@@ -421,3 +421,60 @@ looks for a temporary path too.
 4. `tools/excel-set/src/m11/items.rs` describes a prefixed
    `CONCAT` as refused as a function. It is 0.3.0's Excel set and
    stays as written; part 4's set is new.
+
+## Planning ruling F: the second record, a branch not taken (2026-12-27)
+
+Read by planning: commit 2665186 (ruling E) and the record
+dc7824f (seven files new or changed, each file's sha256 equal to
+the commit message's, by planning's own command; 19 files in the
+folder; no home path or private string in them); the second
+logged run's log (127 as expected, 0 not, exit 0, counted by
+planning); the second independent check's answer in full.
+
+The second check found a second change that no ruling states.
+`IF`, `IFERROR` and `CHOOSE` evaluate only the branch they take,
+and `classify` decides before evaluation whether a formula is
+kept. So since f920245:
+
+- A formula with one of the 31, in its stored form, in a branch
+  that is not taken was kept as `other_function`. It is now
+  computed and written.
+- A formula with a prefixed name of the standard's list
+  (`_xlfn.SUM`) in a branch that is not taken was computed and
+  written. It is now kept as `other_function`, and the workbook
+  asks for a recalculation.
+- A cell that calls one of the 31 can now be stale or left on a
+  cycle, as a cell that calls any computed function can.
+
+The implementing session showed the first two on a fictional
+workbook at dd3c9f7 and at the tip.
+
+1. All three are accepted as they are. The first and the third
+   are how a computed function behaves, and what P2 and P3 give
+   in any case. The second follows from the stored-name rule: a
+   formula that calls a name the crate does not know is kept,
+   wherever the call stands.
+2. Ruling A 5 is widened. P1 changes 0.4.0's behaviour for a
+   formula that calls a prefixed name of the standard's list
+   anywhere in its text: it is kept as `other_function`, where
+   0.4.0 refused it if the call was reached and computed it if
+   not. Part 4's changelog says so.
+3. A test of `recalculate` holds each of the two forms and the
+   bare newer name in such a branch, with the result and whether
+   the workbook asks for a recalculation.
+4. The record's sentence that equal counts over the 39 show
+   nothing else moved was wrong and is corrected in the README:
+   the whole-workbook comparison has its own rule for a kept
+   cell and never calls `recalculate`. From P2 on, a behaviour
+   of `recalculate` is proved by a test of `recalculate`, and
+   the design note says for each rule which of the two paths
+   proves it.
+5. P1 closes with one more run. The commit of ruling 3 holds
+   tests alone, so no dry run goes before: ONE logged run of the
+   driver at it, under `specs/0073` ruling A 1. A run that fails
+   is a finding and the phase stops. Then the independent check,
+   given the corrected README, and a third record commit as
+   ruling E 3 describes. Then STOP.
+6. If the tests of ruling 3 show a result other than this
+   ruling states, nothing is changed to make them pass: the
+   phase stops with the result.
