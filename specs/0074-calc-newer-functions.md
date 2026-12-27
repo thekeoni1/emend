@@ -339,3 +339,48 @@ without its prefixes, as before.
 5. Before the commit the record's files are scanned for private
    strings and for a home or temporary path. Then STOP. Nothing
    is pushed.
+
+## Planning ruling D: P1's record, the check's finding, the fix (2026-12-27)
+
+Read by planning: commit e639435 (ruling C) and the record
+1792557 (13 files under `records/logs/m14p1-p1`, each file's
+sha256 equal to the commit message's, by planning's own
+command); the logged run's log (94 as expected, 0 not, exit 0,
+counted by planning); the independent check's answer in full;
+`recalc.rs` at the third reader of `calls`. Planning's scan of
+the 13 files: no home or temporary path, no private string; the
+three lines that hold "Claude-Session" are the driver's planted
+control.
+
+The independent check found what the note, both stop reports and
+planning's reading of the diff missed. `calls` has a third
+reader: a cell whose formula calls `SUBTOTAL` is marked so that
+an outer `SUBTOTAL` skips it. Since f920245 the names are whole
+there too, so a cell that calls `_xlfn.SUBTOTAL` is no longer
+marked and an outer `SUBTOTAL` counts its cached value. The
+implementing session showed it on a fictional workbook: 3 at
+dd3c9f7, 103 at f920245. No count over the 39 changed. Planning
+slipped here: it read the diff's three files and did not ask who
+else reads `calls`.
+
+1. The fix is accepted: the third reader takes the name without
+   its prefixes, as before f920245, so the result is 0.4.0's. A
+   test carries the fictional workbook. Ruling A 5 is unchanged:
+   the one behaviour change of P1 is that `_xlfn.SUM` is kept.
+2. What Excel gives for an outer `SUBTOTAL` over a cell that
+   calls a prefixed `SUBTOTAL` joins part 4's questions.
+3. A test names the 31 stored names written out and compares
+   them with `NEWER`, in the same commit.
+4. The driver's two weak checks are made what their words say:
+   the dependency check reads every feature, and the path check
+   looks for a temporary path as well as a home path. The
+   counting script's comment says what it can miss.
+5. P1 stays open. The order: the fix commit; ONE dry run of the
+   driver at it, under `specs/0073` ruling A 1; a stop report;
+   planning's word; one logged run; the independent check, given
+   the corrected README as well; the record commit, local. The
+   record keeps the first logged run, named as the run before
+   the fix.
+6. Every reader of a changed function is named in a design note
+   or stop report from here on, with what it does after the
+   change.
