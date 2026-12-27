@@ -528,3 +528,55 @@ Ruling G:
    test of `recalculate` proves it (ruling F 4); every reader of
    each function it changes (ruling D 6); and how a name leaves
    `NEWER` for `FUNCTIONS`. No code before planning's word.
+
+## Planning ruling H: P2's design note and the word to code (2026-12-27)
+
+Read by planning: the doc commit bbb5a8b (the two files at
+planning's hashes, tree clean) and the note
+`<home>/.cache/emend-build/m14p1-p2/design-note.md` (281 lines,
+sha256 435a786a...), in full.
+
+The note is accepted with the changes below. Its rules marked as
+choices stay choices: each gets a tagged case in P4 and goes to
+part 4's Excel check, and no document names a function as proved
+before that check.
+
+1. ASK 1, `XLOOKUP`'s shapes: accepted. The spec's sentence was
+   planning's slip. The lookup area is one row or one column and
+   the return area has the same rows and columns. Any other
+   shape, areas of unequal length among them, is refused.
+2. ASK 2, the class: accepted, with one change. Its key is
+   `lookup_not_computed`, since item 3 gives it a second use. The
+   classes are 24 in P2 and 23 after P3; ruling A 4's figure for
+   P3 is corrected to 23.
+3. ASK 3, the binary search modes: not as proposed. Microsoft's
+   page says an unsorted area gives invalid results, so a value
+   computed there by `MATCH`'s steps may not be Excel's.
+   `XLOOKUP` and `XMATCH` under search mode 2 or -2 read the
+   whole line first and are refused as `lookup_not_computed`
+   unless it is sorted. Sorted means: no error cell; empty cells
+   only after the last value; each value and the next in order,
+   by the order the comparison operators give, the kinds
+   included. On a sorted line the search is `MATCH`'s. Which of
+   several equal values is found stays a choice for part 4.
+   `MATCH` itself does not change.
+4. ASK 4, `ISFORMULA`: accepted, with the stated limit.
+5. ASK 5, `CONCAT` and `TEXTJOIN` over an expression on areas:
+   `SUM`'s rule is accepted as a choice. P4 gives it a tagged
+   case, and part 4 asks Excel with the formula stored as a
+   plain formula.
+6. ASK 6, `if_not_found` evaluated whether or not it is needed:
+   accepted as a stated limit. A refusal there can only keep a
+   cached value.
+7. The driver takes away the new functions' lines and the two
+   classes' lines from the whole-workbook output, checks each is
+   0 or `unproven`, and compares the rest with the base, as the
+   note's section 4 says.
+8. The tests are those of the note's section 5, with two more
+   for item 3: a sorted line and an unsorted one under each
+   binary mode, in the evaluator.
+9. The word: P2's code may be written as the note describes
+   with these changes, ruling G 2's test in the first code
+   commit, then ONE dry run under `specs/0073` ruling A 1, then
+   the stop report. The stop report names every reader of each
+   function changed. Nothing is pushed.
