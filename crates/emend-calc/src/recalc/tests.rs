@@ -1386,3 +1386,103 @@ fn isformula_of_another_sheets_cells() {
         }
     }
 }
+
+/// The value written at A5 for `formula`, its cached value 77, when A1
+/// becomes 4; `Pick` picks A1's cell of F1:F4 and `Far` is `Pick`.
+fn written_at_a5(formula: &str) -> Option<Written> {
+    let input = fixture_with(
+        &format!("<row r=\"5\"><c r=\"A5\"><f>{formula}</f><v>77</v></c></row>"),
+        false,
+        &[
+            ("Pick", "INDEX(Sheet1!$F$1:$F$4,Sheet1!$A$1)"),
+            ("Far", "Pick"),
+        ],
+    );
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(kept(&report), BTreeMap::new(), "{formula}");
+    written(&report).get("A5").cloned()
+}
+
+/// Each formula reads A1 only inside a call in the argument of one of the
+/// four functions that read no value (specs/0074 ruling I).
+fn assert_fed(formulas: &[(&str, f64)]) {
+    for (formula, expected) in formulas {
+        assert_eq!(
+            written_at_a5(formula),
+            Some(Written::Number(*expected)),
+            "{formula}"
+        );
+    }
+}
+
+#[test]
+fn an_edit_read_by_a_call_inside_row_is_not_missed() {
+    assert_fed(&[
+        ("ROW(INDEX(F1:F4,A1))", 4.0),
+        ("ROW((INDEX(F1:F4,A1)))", 4.0),
+        ("ROW(INDEX(F1:F9,ROW(INDEX(F1:F9,A1))))", 4.0),
+        ("ROW(CHOOSE(A1,F1,F2,F3,F9))", 9.0),
+        ("ROW(_xlfn.XLOOKUP(A1-1,F1:F4,G1:G4))", 4.0),
+        ("ROW(_xlfn.IFS(A1=4,F3,TRUE,F1))", 3.0),
+        ("ROW(_xlfn.SWITCH(A1,4,F2,F1))", 2.0),
+    ]);
+}
+
+#[test]
+fn an_edit_read_by_a_call_inside_column_is_not_missed() {
+    assert_fed(&[("COLUMN(INDEX(F1:I1,A1))", 9.0)]);
+}
+
+#[test]
+fn an_edit_read_by_a_call_inside_rows_is_not_missed() {
+    assert_fed(&[("ROWS(INDEX(F1:F4,A1-4,1))", 4.0)]);
+}
+
+#[test]
+fn an_edit_read_by_a_call_inside_columns_is_not_missed() {
+    assert_fed(&[("COLUMNS(INDEX(F1:I1,1,A1-4))", 4.0)]);
+}
+
+#[test]
+fn an_edit_read_by_a_call_in_a_names_text_inside_row_is_not_missed() {
+    assert_fed(&[("ROW(Pick)", 4.0), ("ROW(Far)", 4.0)]);
+}
+
+#[test]
+fn a_cell_that_reads_itself_through_row_is_computed_beside_a_call() {
+    // A5's own reference gives no edge (the graph's test); the call does.
+    assert_fed(&[
+        ("ROW(A5)+ROW(INDEX(F1:F4,A1))", 9.0),
+        ("ROWS(A1:A5)+ROW(INDEX(F1:F4,A1))", 9.0),
+    ]);
+}
+
+#[test]
+fn an_edit_read_by_a_call_in_offsets_first_argument_is_not_missed() {
+    // Ruling I 4: every edit feeds a formula that calls OFFSET.
+    assert_fed(&[
+        ("ROW(OFFSET(INDEX(F1:F4,A1),1,0))", 5.0),
+        ("OFFSET(INDEX(F1:F4,A1),0,0)", 3.0),
+    ]);
+}
+
+#[test]
+fn a_call_not_computed_inside_rows_and_columns_is_reported() {
+    // Refused as before the fix where it was reached; now it is reached.
+    for formula in [
+        "ROWS(IF(A1=4,F1:F2,F1:F4))",
+        "COLUMNS(IF(A1=4,F1:G1,F1:F1))",
+    ] {
+        let input = fixture(
+            &format!("<row r=\"5\"><c r=\"A5\"><f>{formula}</f><v>77</v></c></row>"),
+            false,
+        );
+        let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+        assert_eq!(
+            kept(&report),
+            BTreeMap::from([("A5".to_string(), Class::Refused(Refused::ArrayArgument))]),
+            "{formula}"
+        );
+        assert!(full_calc(&output), "{formula}");
+    }
+}

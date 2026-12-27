@@ -17,9 +17,13 @@
 //! A1 at the calling cell, a name on a cycle of names or past the depth
 //! giving nothing), a table reference by its form at the calling cell. An
 //! area gives an edge to each formula cell inside it, once per pair of
-//! cells. These give no edge, since no value is read: the arguments of
-//! `ROW` and `COLUMN`, the argument of `ROWS` and of `COLUMNS`, and the
-//! first argument of `OFFSET`. `INDEX`'s first argument gives an edge to
+//! cells. These give no edge, since no value is read: the first argument of
+//! `OFFSET`, and in the argument of `ROW`, `COLUMN`, `ROWS` and `COLUMNS` a
+//! reference or a table reference, in parentheses too, and one that is the
+//! whole text of a name there, at any depth of names. Anything else in
+//! those four's argument is read, so it gives its edges: a call's own
+//! arguments and an operator's operands, in a name's text too
+//! (`specs/0074` ruling I). `INDEX`'s first argument gives an edge to
 //! its whole area. A branch not taken still gives its edges: the graph is
 //! of the text, not of one evaluation. A cell `OFFSET` or `INDIRECT`
 //! reaches, or that the range operator spans between two operands, is not
@@ -445,6 +449,9 @@ struct Waiting<'e> {
     expr: &'e Expr,
     within: Option<usize>,
     call: Option<(&'static str, usize)>,
+    /// Whether it is the argument of `ROW`, `COLUMN`, `ROWS` or `COLUMNS`:
+    /// a reference there is not read (`specs/0074` ruling I 2).
+    unread: bool,
 }
 
 /// The caller's lookups as [`Cells`] at one cell, for [`Names::resolve`]
@@ -505,13 +512,14 @@ fn walk<B: Book + ?Sized>(
     // A relative component of a name's text moves by the calling cell
     // (ruling D 3); a cell at row or column 0 reads none (ruling E 4).
     let shift = node.row.checked_sub(1).zip(node.column.checked_sub(1));
-    // Each name's text is entered once for the cell: its areas are the
-    // same each time.
-    let mut entered: HashSet<usize> = HashSet::new();
+    // Each name's text is entered once for the cell as read, and once as
+    // unread: its areas are the same each time.
+    let mut entered: HashSet<(usize, bool)> = HashSet::new();
     let mut waiting = vec![Waiting {
         expr: &formula.expr,
         within: None,
         call: None,
+        unread: false,
     }];
     let mut area = |sheet: Option<&Sheet>, top, left, bottom, right, via, at: &mut At<'_, B>| {
         let Some(sheet) = at.book.sheet(node.sheet, sheet) else {
@@ -533,6 +541,7 @@ fn walk<B: Book + ?Sized>(
             call: w.call,
         };
         match w.expr {
+            Expr::Reference { .. } | Expr::Structured { .. } if w.unread => {}
             Expr::Reference {
                 token,
                 reference,
@@ -603,7 +612,7 @@ fn walk<B: Book + ?Sized>(
                 let Some(entry) = names.index(w.within, sheet.as_ref(), written) else {
                     continue;
                 };
-                if !entered.insert(entry) {
+                if !entered.insert((entry, w.unread)) {
                     continue;
                 }
                 match names.state(entry) {
@@ -611,8 +620,9 @@ fn walk<B: Book + ?Sized>(
                         expr: &formula.expr,
                         within: Some(entry),
                         call: w.call,
+                        unread: w.unread,
                     }),
-                    State::Missing if sheet.is_none() => {
+                    State::Missing if sheet.is_none() && !w.unread => {
                         // A table's name alone gives its data.
                         if let Some(t) = at.table(Some(written))
                             && !table_area(
@@ -642,18 +652,25 @@ fn walk<B: Book + ?Sized>(
                     functions::find(&name.text.to_ascii_uppercase()).map(|(f, ..)| f)
                 };
                 for (i, arg) in arguments.iter().enumerate() {
-                    let read = match f {
-                        Some(
-                            Function::Row | Function::Column | Function::Rows | Function::Columns,
-                        ) => false,
-                        Some(Function::Offset) => i != 0,
-                        _ => true,
-                    };
-                    if let (true, Some(expr)) = (read, arg.value.as_ref()) {
+                    // Every edit feeds a formula that calls OFFSET, so its
+                    // first argument needs no edge (ruling I 4).
+                    if f == Some(Function::Offset) && i == 0 {
+                        continue;
+                    }
+                    if let Some(expr) = arg.value.as_ref() {
                         waiting.push(Waiting {
                             expr,
                             within: w.within,
                             call: f.map(|f| (function_name(f), i)).or(w.call),
+                            unread: matches!(
+                                f,
+                                Some(
+                                    Function::Row
+                                        | Function::Column
+                                        | Function::Rows
+                                        | Function::Columns
+                                )
+                            ),
                         });
                     }
                 }
@@ -662,12 +679,14 @@ fn walk<B: Book + ?Sized>(
                 expr: inner,
                 within: w.within,
                 call: w.call,
+                unread: w.unread,
             }),
             Expr::Prefix { operand, .. } | Expr::Percent { operand, .. } => {
                 waiting.push(Waiting {
                     expr: operand,
                     within: w.within,
                     call: w.call,
+                    unread: false,
                 });
             }
             Expr::Chain { first, steps } => {
@@ -676,6 +695,7 @@ fn walk<B: Book + ?Sized>(
                         expr: e,
                         within: w.within,
                         call: w.call,
+                        unread: false,
                     });
                 }
             }

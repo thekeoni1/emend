@@ -145,6 +145,60 @@ fn row_column_rows_and_offsets_first_argument_give_no_edge() {
 }
 
 #[test]
+fn a_call_or_an_operand_inside_row_gives_its_edges_and_a_reference_none() {
+    // specs/0074 ruling I 2. A1 and A2 of Main and B1 of Data are nodes.
+    let mut b = book();
+    for (name, text) in [
+        ("Plain", "Main!$A$1"),
+        ("Far", "(Plain)"),
+        ("Pick", "INDEX(Main!$A$1:$A$1,Data!$B$1)"),
+        ("Deep", "Pick"),
+        ("Half", "ROW(Main!$A$1)+Main!$A$2"),
+    ] {
+        b.names.insert((None, name.to_uppercase()), text.into());
+    }
+    b.tables.push((
+        0,
+        "Sales".into(),
+        Table::new(None, (1, 1), (2, 1), true, false, vec!["Qty".into()]),
+    ));
+    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS"] {
+        for (argument, expected) in [
+            ("A1", vec![]),
+            ("((A1:A2))", vec![]),
+            ("Sales[Qty]", vec![]),
+            ("Sales", vec![]),
+            ("Plain", vec![]),
+            ("Far", vec![]),
+            ("INDEX(A1:A1,A2)", vec![0, 1]),
+            ("(INDEX(A1:A1,A2))", vec![0, 1]),
+            ("IF(A2,ROW(A1),2)", vec![1]),
+            ("INDEX(Data!C1:C9,ROW(INDEX(Data!C1:C9,A2)))", vec![1]),
+            ("Pick", vec![0, 2]),
+            ("Deep", vec![0, 2]),
+            ("Half", vec![1]),
+            ("A1+1", vec![0]),
+            ("-A1", vec![0]),
+            ("A2%", vec![1]),
+        ] {
+            let text = format!("{f}({argument})");
+            let cells = [
+                (0, 1, 1, "1"),
+                (0, 2, 1, "1"),
+                (1, 1, 2, "1"),
+                (0, 9, 9, &*text),
+            ];
+            assert_eq!(edges(&cells, &mut b)[3], expected, "{text}");
+        }
+    }
+    // A name both unread and read gives its edges, in either order.
+    for text in ["ROW(Plain)+Plain", "Plain+ROW(Plain)"] {
+        let cells = [(0, 1, 1, "1"), (0, 9, 9, text)];
+        assert_eq!(edges(&cells, &mut b)[1], [0], "{text}");
+    }
+}
+
+#[test]
 fn names_are_followed_as_the_evaluator_reads_them() {
     let mut b = book();
     for (name, text) in [
