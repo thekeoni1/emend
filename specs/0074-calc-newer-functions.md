@@ -580,3 +580,62 @@ before that check.
    commit, then ONE dry run under `specs/0073` ruling A 1, then
    the stop report. The stop report names every reader of each
    function changed. Nothing is pushed.
+
+## Planning ruling I: P2's dry run, a fault in the graph (2026-12-27)
+
+Read by planning: commits 49cbe83 (ruling H) and 2739c43 (23
+files of `crates/emend-calc/src`), tree clean; the dry run's log
+`<phase>/dry1/run.log` (2054 lines, sha256 6e4eeb87...) and the
+stop report (113 lines, sha256 e14e1a7c...); the module comment
+of `graph.rs`.
+
+The log, counted by planning: 243 as expected, 0 not, 0 FINDING,
+exit 0. Tests on each target: emend-calc 399, calc-survey 149,
+ref-survey 31. The budget is 420120. The corpus equals its
+manifest before and after. Planning has not yet read P2's diff;
+it does so before the word for the logged run.
+
+The implementing session found a fault outside the run, by a
+probe on a fictional workbook. `graph.rs` gives no edge for
+anything inside the arguments of `ROW`, `COLUMN`, `ROWS` and
+`COLUMNS`, since a reference there is not read. A call there
+reads its own arguments. With `ROW(INDEX(D1:D4,A1))`, an edit of
+A1 does not feed the cell: it keeps its cached value, is not
+reported, and the workbook does not ask for a recalculation. The
+fault is in 0.3.0 and 0.4.0 as published. Its rule is in the
+graph's own comment, so it was specified so, in `specs/0065`:
+the slip is planning's.
+
+1. The fault is fixed now, in `graph.rs`, in a commit of its
+   own, with P2 held open for it.
+2. The rule: inside the arguments of those four functions, a
+   written reference and a table reference give no edge, in
+   parentheses too. A call is walked as anywhere else, at any
+   depth. A defined name is walked by the same rule applied to
+   its text: its references give no edge, a call in it is
+   walked. Any other expression there, an operator's operands
+   among them, is walked as anywhere else.
+3. If the walk of a name cannot carry the rule into its text,
+   the phase stops and asks. A name there is not given its
+   edges as a whole: that could put a cell on a cycle that was
+   computed before.
+4. `OFFSET`'s first argument has the same form of rule. Every
+   edit feeds a formula that calls `OFFSET`, so no edit is
+   missed there; the stop report confirms it by a test or says
+   otherwise.
+5. Tests of `recalculate`: for each of the four functions, a
+   call inside whose argument is edited, fed and computed; a
+   name whose text holds such a call; a plain reference inside
+   that still gives no edge, by a cell that reads itself through
+   `ROW` and is computed, not left on a cycle. Each test fails
+   at 2739c43; the driver shows it.
+6. The graph's counts over the 39 may change. The dry run
+   prints each count that differs from the base, and a changed
+   count stops the phase for planning's reading. Nothing is
+   adjusted to make it equal.
+7. Then ONE dry run of the whole driver at the fix commit, under
+   `specs/0073` ruling A 1, and a stop report that names every
+   reader of what the fix changes.
+8. How the fault reaches users of 0.4.0 is the maintainer's
+   decision, which planning asks now. Until it is made nothing
+   is pushed and no document changes.
