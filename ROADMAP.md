@@ -1690,7 +1690,7 @@ recommended option:
 | 3 | functions, fifth set: financial and database (13) | `specs/0070-calc-functions-fifth-set.md` written 2026-12-18 under the milestone's decisions; P1 (the carry of `specs/0069` ruling M 1, then the 8 financial functions) DONE 2026-12-18 (code 8a23e23, fixes 2e580f1 and 3dad53b, record 78d127b local; 136 functions, 20 refusal classes); P2 (database) DONE 2026-12-18 (code 14ab172, record 6c760de local; 141 functions, 21 classes); P3 (reference run, size) DONE 2026-12-19 (code bf48dee, cases 38cb7ce and 17b35c5, record 6fd15ef local; 134 cases against LibreOffice: agree 79, differ 46, refused 9, all tagged; sizes 329936 and 478428); DONE and PUSHED 2026-12-19 (main 6f23cdd) |
 | 4 | the Excel check, the documents, the comparison with `ironcalc` rerun, the release of 0.4.0 | `specs/0071-excel-check-and-release-0-4-0.md` written 2026-12-19 under the milestone's decisions; P1 (the cases tool's carried points, the Excel set and stage) DONE 2026-12-19 (code 6a11143 and 41b23f4, record 1bcc254 local; 805 cases staged); P2 round 1 back 2026-12-22: 387 of 805 cases read, the workbooks of two cases files refused by Excel for one formula each (ruling F); the 387 read gave 8 differences, each changed to follow Excel (ruling G); round 2 staged 2026-12-22 (record adaa354 local; 462 cases) and back 2026-12-23, all 462 read; P3: the eight confirmed, round 2's differences ruled 2026-12-23 (ruling K: 14 changes to follow Excel, probes, and limits the maintainer decided: the financial last digits, the `IRR` and `RATE` refusals); round 3 staged 2026-12-23 (record 3eacd82 local; 72 cases) and back 2026-12-24, all 72 read; its differences ruled (ruling O: 7 changes to follow Excel, no further Excel round); P3 DONE 2026-12-24 (record a68d5d1 local); the Excel record `records/excel-check-m12-2026-12-24.md` committed 2026-12-24 (2069750 local); P4 DONE 2026-12-25 (the documents, the manifests at 0.4.0, the comparison with `ironcalc` run again; record fc5bfef local); the close-out DONE and PUSHED 2026-12-26 (main and the tag `v0.4.0` at c819ec8; record 6928fe0 local); P5 DONE 2026-12-26 (`emend` and `emend-calc` 0.4.0 published by the maintainer, read back equal to the tag; record b25a335 local); part 4 DONE |
 
-## Milestone 13: core headroom (APPROVED 2026-12-26; DONE 2026-12-27, the budget 420120, 38632 under the ceiling)
+## Milestone 13: core headroom (APPROVED 2026-12-26; DONE and PUSHED 2026-12-27, the budget 420120, 38632 under the ceiling)
 
 The core's budget is 456360 section bytes, 2392 under the
 ceiling of 458752 that Milestone 2 set. Any core work needs
@@ -1712,6 +1712,84 @@ recommended option:
 |---|---|---|
 | 1 | where the core's bytes go: attribution by owner, the trim candidates | `specs/0072-core-size-attribution.md` written 2026-12-26 under the milestone's decisions; DONE 2026-12-26 (record 5f48fdc local, `records/size-attribution-m13-2026-12-26-ac2758a.md`: of the budget 456360 the core's own 233054, the standard library 123325) |
 | 2 | the trims, from part 1's list; the size record | `specs/0073-core-trims.md` written 2026-12-26 under the milestone's decisions: five internal trims, each proved byte-identical; P1 DONE 2026-12-26 (four trims kept, afc4581 to 6eaee2d; budget 456360 to 420120, 38632 under the ceiling; record 3157dc6 local); P2 DONE 2026-12-27 (`records/size-m13p2-2026-12-26-531c777.md`, record 603c221 local); part 2 DONE |
+
+## Milestone 14: emend-calc coverage, round 3, 0.5.0 (APPROVED 2026-12-27)
+
+`emend-calc` computes 141 functions. Milestone 14 adds 102 and
+releases 0.5.0 of both crates. The corpus cannot choose them: its
+formula cells kept for a function are a user's own or an add-in's
+(`records/logs/m11p5-p3/README.md`: `other_function` 271), as
+Milestone 12 found.
+
+Decisions taken 2026-12-27 by the maintainer, each the
+recommended option:
+
+1. Scope: functions newer than the standard's list, more of the
+   standard's list, and the limits of 0.4.0 that can be fixed.
+   Array arithmetic is out and stays a candidate for a milestone
+   of its own.
+2. Proof and release as 0.4.0: a LibreOffice reference run in
+   each part, then a generated, fictional set the maintainer
+   opens in desktop Excel, then 0.5.0. Milestone 13's trims ship
+   with it.
+3. The lists, approved by name, 102 in all. A name the first
+   phase finds wrong, or stored in a form the list did not
+   expect, returns to the maintainer.
+
+Newer than the standard's list (31). This reverses Milestone 12's
+decision 1 for these names:
+
+- Logic (4): `IFS`, `IFNA`, `XOR`, `SWITCH`.
+- Text (5): `CONCAT`, `TEXTJOIN`, `NUMBERVALUE`, `UNICHAR`,
+  `UNICODE`.
+- By criteria (2): `MAXIFS`, `MINIFS`.
+- Lookup and information (3): `XLOOKUP` where the result is one
+  cell, `XMATCH`, `ISFORMULA`.
+- Statistics (11): `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`,
+  `MODE.SNGL`, `PERCENTILE.INC`, `QUARTILE.INC`, `RANK.EQ`,
+  `RANK.AVG`, `COVARIANCE.P`, `COVARIANCE.S`.
+- Rounding (2): `CEILING.MATH`, `FLOOR.MATH`.
+- Dates (4): `ISOWEEKNUM`, `DAYS`, `NETWORKDAYS.INTL`,
+  `WORKDAY.INTL`.
+
+From the standard's list (71 of the 214 not yet computed):
+
+- Math (24): `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN`,
+  `ATAN2`, `SINH`, `COSH`, `TANH`, `ASINH`, `ACOSH`, `ATANH`,
+  `DEGREES`, `RADIANS`, `EVEN`, `ODD`, `FACT`, `COMBIN`,
+  `PERMUT`, `QUOTIENT`, `GCD`, `LCM`, `SQRTPI`.
+- Statistics (23): `AVEDEV`, `DEVSQ`, `GEOMEAN`, `HARMEAN`,
+  `TRIMMEAN`, `STDEVA`, `STDEVPA`, `VARA`, `VARPA`, `COVAR`,
+  `PEARSON`, `RSQ`, `STEYX`, `FORECAST`, `SKEW`, `KURT`,
+  `PERCENTRANK`, `STANDARDIZE`, `FISHER`, `FISHERINV`,
+  `SUMX2MY2`, `SUMX2PY2`, `SUMXMY2`.
+- Financial (11): `SLN`, `SYD`, `DB`, `DDB`, `EFFECT`,
+  `NOMINAL`, `CUMIPMT`, `CUMPRINC`, `ISPMT`, `MIRR`, `XNPV`.
+- Database (7): `DCOUNTA`, `DGET`, `DPRODUCT`, `DSTDEV`,
+  `DSTDEVP`, `DVAR`, `DVARP`.
+- Information and reference (4): `TYPE`, `ERROR.TYPE`, `ISREF`,
+  `AREAS`.
+- Text (2): `FIXED`, `DOLLAR`.
+
+The limits to fix: a text that is a time, for `HOUR` and
+`TIMEVALUE`; `INDIRECT` to a sheet the workbook does not have, to
+another workbook and to two references joined by a comma, where
+Excel gave `#REF!`; `INDIRECT` in the R1C1 style.
+
+Left out of the standard's list: functions that return an array
+(`TRANSPOSE`, `MMULT`, `LINEST` and the like); the probability
+distributions; `XIRR`, which iterates as `IRR` does; `RAND` and
+`RANDBETWEEN`; the bond, engineering, complex-number, cube and
+byte-count functions; `CELL` and `INFO`. The limits of 0.4.0 the
+maintainer decided on 2026-12-23 stay: the financial last digits,
+the `IRR` and `RATE` refusals.
+
+| Part | Scope | Status |
+|---|---|---|
+| 1 | the stored form of the newer names, then the 31 newer functions | `specs/0074-calc-newer-functions.md` written 2026-12-27 under the milestone's decisions |
+| 2 | from the standard's list: math and statistics (47) | not yet specified |
+| 3 | from the standard's list: financial, database, information and text (24); the limits to fix | not yet specified |
+| 4 | the Excel check, the documents, the comparison with `ironcalc` run again, the release of 0.5.0 with Milestone 13's changelog line and size sentences | not yet specified |
 
 ## Unscoped
 

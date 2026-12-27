@@ -1,0 +1,215 @@
+# 0074: Milestone 14 part 1, the newer functions
+
+Status: written 2026-12-27 under the milestone's decisions (the
+maintainer, in the planning session, 2026-12-27: the scope, the
+proof and release, and the lists of 102 by name).
+Follows `specs/0070-calc-functions-fifth-set.md`.
+
+Part 1 gives `emend-calc` 31 functions that Excel added after the
+standard's list was written.
+
+## Goal
+
+1. Read the form a workbook stores these names in.
+2. Implement the 31 functions.
+3. Prove each against a second implementation where the pinned
+   LibreOffice image computes it: a generated, fictional workbook
+   of cases, compared with `emend-calc`'s values.
+4. Measure the size.
+
+Part 1 writes no document sentence and releases nothing. The
+Excel check of these functions is part 4's.
+
+## Facts at drafting
+
+- Milestone 13 is pushed: origin `main` at dd3c9f7, `ci`
+  52146208572 and `msrv` 52146208419 success, the tag `v0.4.0`
+  unchanged at c819ec8 (read by planning 2026-12-27). No record
+  commit followed that push; this line is its record.
+- `emend-calc` computes 141 functions, each in the standard's
+  list the tools hold (`tools/ref-survey/src/functions.rs`, 355
+  names; planning's count 2026-12-27: 141 computed, 214 not).
+- No corpus formula carries a prefixed function name
+  (`records/calc-survey-2026-12-12-674f51a.md`:
+  `function.prefixed` 0), so the corpus proves nothing here and
+  its counts must not move.
+- The core's budget is 420120
+  (`records/size-m13p2-2026-12-26-531c777.md`).
+
+## Decisions (the maintainer, 2026-12-27)
+
+1. Scope: functions newer than the standard's list, more of the
+   standard's list, and the limits of 0.4.0 that can be fixed.
+   Array arithmetic is out.
+2. Proof and release as 0.4.0.
+3. The lists, approved by name. A name the first phase finds
+   wrong, or stored in a form the list did not expect, returns
+   to the maintainer.
+
+## The 31
+
+- Logic (4): `IFS`, `IFNA`, `XOR`, `SWITCH`.
+- Text (5): `CONCAT`, `TEXTJOIN`, `NUMBERVALUE`, `UNICHAR`,
+  `UNICODE`.
+- By criteria (2): `MAXIFS`, `MINIFS`.
+- Lookup and information (3): `XLOOKUP` where the result is one
+  cell, `XMATCH`, `ISFORMULA`.
+- Statistics (11): `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`,
+  `MODE.SNGL`, `PERCENTILE.INC`, `QUARTILE.INC`, `RANK.EQ`,
+  `RANK.AVG`, `COVARIANCE.P`, `COVARIANCE.S`.
+- Rounding (2): `CEILING.MATH`, `FLOOR.MATH`.
+- Dates (4): `ISOWEEKNUM`, `DAYS`, `NETWORKDAYS.INTL`,
+  `WORKDAY.INTL`.
+
+Planning wrote this list from memory. P1 checks it.
+
+## The stored names (P1)
+
+A workbook stores a newer function's name with a prefix, most
+often `_xlfn.`. P1 settles the form of each of the 31 before any
+function is written.
+
+- The design note gives, for each of the 31: the name as the
+  file stores it, with the prefix or without; the Excel version
+  that added it; the source of both, which is Microsoft's own
+  documentation, named by page title. A name with no such source
+  is an ASK.
+- The note says whether the lexer and the parser read each
+  stored form today, shown by a test and not by reading the code
+  alone.
+- The rule planning proposes, for the note to confirm or
+  contest: a function is computed in its stored form alone. One
+  of the 31 written without the prefix its stored form has, and
+  a prefix on a name of the standard's list, stay kept as
+  `other_function`. What Excel does with either is asked in part
+  4's check.
+- The pinned LibreOffice image: the note lists which of the 31
+  it computes. A function it does not compute has no reference
+  run and is proved by part 4's Excel check alone.
+- If reading the stored form needs a change in emend's `refs`
+  feature, the note says so and it is an ASK. The core's budget
+  stays 420120.
+- P1's code: reading the stored form, the tests, and the 31
+  names recognised and refused under one counted class until
+  their phase computes them. The note proposes the class.
+
+## Logic, text, by criteria, lookup and information (P2)
+
+14 functions.
+
+- A function follows the rules the 141 follow: the coercion of
+  `specs/0062`, the array-argument rule of `specs/0063` ruling
+  I, an error argument returned, a refusal under a counted class
+  where a rule is not implemented.
+- `IFS` takes pairs and gives `#N/A` when no condition is true.
+  `SWITCH` gives its default, or `#N/A` with none. Both evaluate
+  only the branch they take, as `IF` does; the note states how.
+- `IFNA` catches `#N/A` alone. `XOR` reads its arguments as
+  `AND` does.
+- `CONCAT` and `TEXTJOIN` take areas. A result past 32767
+  UTF-16 units is an error, not a cut; the note states which.
+- `NUMBERVALUE` takes its two separators. `UNICHAR` and
+  `UNICODE` work in code points; the note states the result for
+  0, for a surrogate and for a number past U+10FFFF.
+- `MAXIFS` and `MINIFS` use the criteria reader of `SUMIFS` and
+  give 0 when no cell matches.
+- `XLOOKUP` is computed where its result is one cell: a lookup
+  value that is one value, a return area one row or one column
+  wide beside a lookup area of the other shape. Any other shape
+  is refused under a counted class. The note states the match
+  modes and the search modes, the binary ones included, and what
+  an unsorted area gives under them.
+- `XMATCH` shares `XLOOKUP`'s modes.
+- `ISFORMULA` needs to know that a cell holds a formula. The
+  note states where the evaluator learns it and what a caller of
+  the evaluator who does not give it receives.
+- Tests on both targets: each function, each argument rule, each
+  error it returns.
+
+## Statistics, rounding and dates (P3)
+
+17 functions.
+
+- `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`, `MODE.SNGL`,
+  `PERCENTILE.INC`, `QUARTILE.INC`, `RANK.EQ` and `COVARIANCE.P`
+  each have an older name. Where the older one is among the 141
+  the two share one implementation, and a test shows equal
+  results. `COVARIANCE.P`'s older name, `COVAR`, is part 2's;
+  it is written here and named there.
+- `RANK.AVG` gives tied values the mean of their ranks.
+  `COVARIANCE.S` divides by n - 1.
+- `CEILING.MATH` and `FLOOR.MATH` take a significance and a
+  mode. The note states the result for each pair of signs and
+  each mode, and for a significance of 0.
+- `ISOWEEKNUM` follows ISO 8601. `DAYS` reads a date text with
+  the one date reader.
+- `NETWORKDAYS.INTL` and `WORKDAY.INTL` take the weekend as a
+  number or as a text of seven digits. The note lists the
+  numbers and states the error for each bad form.
+- Tests on both targets, as P2.
+
+## The reference run and the size (P4)
+
+As `specs/0068` P3, over the 31:
+
+- A generator writes one fictional workbook of cases, at least
+  five a function, covering each argument rule and each error of
+  P2 and P3. No value comes from a real workbook.
+- The pinned LibreOffice image recalculates it; `emend-calc`
+  recalculates the same cells; the run counts agree, differ and
+  refused by function.
+- A difference has its cause found. It ends as a fix, or as a
+  recorded case for part 4's Excel check. No case is dropped to
+  make the count agree.
+- A function the image does not compute is counted apart, by
+  name, and its cases go to part 4 unread.
+- Controls: a case with a wrong expected value must be counted
+  as a difference; the count of cases read equals the count
+  written.
+- Size: the delta of the evaluator's consumer, beside the last
+  recorded figure, at the phase's commit.
+
+## Acceptance
+
+- P1 to P3: the tests pass on both targets; the gate passes;
+  `emend-calc` depends on emend alone and holds no `unsafe`; the
+  core budget is unchanged at 420120.
+- P4: every difference fixed or recorded for part 4; the table
+  by function in the record; the size with its commit.
+- The whole-workbook recalculation over the 39 gives the counts
+  of `records/logs/m12p4-p3/README.md`, since no corpus formula
+  calls a new function. A changed count is a finding.
+- Every corpus run follows `specs/0073` ruling A 1: the tools
+  read copies outside the tree, and the driver checks the corpus
+  against its manifest before and after and stops on a
+  difference.
+
+## How each phase runs
+
+As `specs/0068`: a doc commit (rule GN), a design note outside
+the tree, planning's word to code, the code, ONE dry run, a stop
+report, planning's reading, planning's word, one logged run, the
+independent check, the record commit local, STOP. A failed dry
+run needs a named fix before another. A fault in a commit is
+fixed by a new commit. A word given by message is handed to the
+independent check as a file. The close-out pushes main with no
+tag.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | design note awaited |
+| P2 | logic, text, by criteria, lookup and information (14) | |
+| P3 | statistics, rounding and dates (17) | |
+| P4 | the reference run, the size | |
+| Close | the close-out push, no tag | |
+
+## Out of scope
+
+The 71 functions of the standard's list and the limits to fix
+(parts 2 and 3). The documents, the Excel check and the release
+(part 4). Functions that return an array, `FILTER`, `SORT`,
+`UNIQUE` and `SEQUENCE` among them, and `XLOOKUP` where its
+result is more than one cell. Array formulas, which keep their
+cached values. Any change to the core's budget.
