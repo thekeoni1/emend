@@ -1129,3 +1129,46 @@ fn an_outer_subtotal_skips_a_cell_that_calls_a_prefixed_subtotal() {
         assert!(report.kept.is_empty(), "{inner}");
     }
 }
+
+#[test]
+fn a_name_in_a_branch_not_taken_is_kept_unless_the_set_or_newer_has_it() {
+    // specs/0074 ruling F: whether a formula is kept is asked before it is
+    // evaluated, of every name in it. One of the 31 in its stored form
+    // passes, so a branch that is not taken does not refuse it; a prefixed
+    // name of the standard's list and a newer name written bare are kept
+    // wherever they stand. Each formula is alone in its workbook, for the
+    // flag.
+    for (call, computed) in [
+        ("_xlfn.IFS(TRUE,2)", true),
+        ("_xlfn.SUM(1)", false),
+        ("IFS(TRUE,2)", false),
+    ] {
+        for formula in [
+            format!("IF(A1=4,A1,{call})"),
+            format!("IFERROR(A1,{call})"),
+            format!("CHOOSE(1,A1,{call})"),
+        ] {
+            let input = fixture(
+                &format!("<row r=\"5\"><c r=\"A5\"><f>{formula}</f><v>77</v></c></row>"),
+                false,
+            );
+            let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+            let read = cells(&output)["A5"].0.clone();
+            if computed {
+                assert_eq!(written(&report)["A5"], Written::Number(4.0), "{formula}");
+                assert_eq!(kept(&report), BTreeMap::new(), "{formula}");
+                assert_eq!(read.as_deref(), Some("4"), "{formula}");
+            } else {
+                assert!(!written(&report).contains_key("A5"), "{formula}");
+                assert_eq!(
+                    kept(&report),
+                    BTreeMap::from([("A5".to_string(), Class::Kept("other_function"))]),
+                    "{formula}"
+                );
+                assert_eq!(report.flag, Flag::Set { not_computed: 1 }, "{formula}");
+                assert_eq!(read.as_deref(), Some("77"), "{formula}");
+            }
+            assert_eq!(full_calc(&output), !computed, "{formula}");
+        }
+    }
+}
