@@ -22,6 +22,9 @@ pub(crate) struct Grid {
     pub(crate) unbounded: bool,
     /// The cells (sheet name, row, column) said to hold a `SUBTOTAL`.
     pub(crate) subtotals: Vec<(String, u32, u32)>,
+    /// The cells (sheet name, row, column) said to hold a formula, when the
+    /// grid says.
+    pub(crate) formulas: Option<Vec<(String, u32, u32)>>,
     /// The rows (sheet name, row) not shown, with their state.
     pub(crate) rows: Vec<(String, u32, RowState)>,
     /// The date system given; `None` leaves the default.
@@ -111,6 +114,15 @@ impl Cells for Grid {
             .as_ref()
             .map_or(String::new(), |s| s.name.clone());
         self.subtotals.contains(&(sheet, cell.row, cell.column))
+    }
+
+    fn holds_formula(&mut self, cell: &Cell) -> Option<bool> {
+        let sheet = cell
+            .sheet
+            .as_ref()
+            .map_or(String::new(), |s| s.name.clone());
+        let holding = self.formulas.as_ref()?;
+        Some(holding.contains(&(sheet, cell.row, cell.column)))
     }
 
     fn date_system(&self) -> Epoch {
@@ -713,7 +725,7 @@ fn each_refusal_class() {
         ("[1]!Abs(1)", Class::Function, 0, "[1]!ABS"),
         // The stored form is recognised, the bare name and a prefix on a
         // name of the standard's list are not (specs/0074 ruling A).
-        ("_xlfn.IFS(TRUE,1)", Class::NotYetComputed, 0, "_XLFN.IFS"),
+        ("_xlfn.DAYS(2,1)", Class::NotYetComputed, 0, "_XLFN.DAYS"),
         ("IFS(TRUE,1)", Class::Function, 0, "IFS"),
         ("_xlfn.SUM(1)", Class::Function, 0, "_XLFN.SUM"),
         ("[1]!Days(1)", Class::Function, 0, "[1]!DAYS"),
@@ -746,12 +758,12 @@ fn each_refusal_class() {
         })
     );
     let mut keys: Vec<&str> = Class::ALL.iter().map(|c| c.key()).collect();
-    assert_eq!(keys.len(), 23);
+    assert_eq!(keys.len(), 24);
     // One list: part 2's nine in order, then part 3's (ruling L 3), then
     // part 4's (specs/0064 ruling A 4), then part 5's (specs/0065 ruling
     // I 5), then part 6's (specs/0066 ruling G 5), then specs/0069's
     // (rulings A 2 and G 4), then specs/0070's (rulings A 5 and F 3), then
-    // specs/0071's (ruling L 1), then specs/0074's (ruling A 4).
+    // specs/0071's (ruling L 1), then specs/0074's (rulings A 4 and H 2).
     assert_eq!(
         keys,
         [
@@ -777,12 +789,13 @@ fn each_refusal_class() {
             "iteration_not_settled",
             "computed_criterion",
             "split_character",
-            "not_yet_computed"
+            "not_yet_computed",
+            "lookup_not_computed"
         ]
     );
     keys.sort_unstable();
     keys.dedup();
-    assert_eq!(keys.len(), 23);
+    assert_eq!(keys.len(), 24);
     assert_eq!(
         refused("NOPE(1)").to_string(),
         "a formula was not evaluated (function) at byte 0"

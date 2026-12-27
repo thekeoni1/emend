@@ -39,7 +39,8 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // of counting and statistics; P2's sixteen of math; specs/0069 P1's
     // fourteen of text, P2's eleven of date and time and P3's six of
     // lookup; specs/0070 P1's eight financial and P2's five database.
-    assert_eq!(FUNCTIONS.len(), 141);
+    // specs/0074 P2's fourteen newer ones.
+    assert_eq!(FUNCTIONS.len(), 155);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
@@ -62,7 +63,8 @@ fn other_form(stored: &str) -> String {
 fn the_newer_names_are_the_ones_the_design_note_gives() {
     // specs/0074 ruling D 3: written out as a file stores them, from the
     // note's table (its section 1), not taken from `NEWER`.
-    let stored = [
+    // P2 computes the first fourteen; the other seventeen are refused.
+    let computed = [
         "_xlfn.IFS",
         "_xlfn.IFNA",
         "_xlfn.XOR",
@@ -77,6 +79,8 @@ fn the_newer_names_are_the_ones_the_design_note_gives() {
         "_xlfn.XLOOKUP",
         "_xlfn.XMATCH",
         "_xlfn.ISFORMULA",
+    ];
+    let stored = [
         "_xlfn.STDEV.S",
         "_xlfn.STDEV.P",
         "_xlfn.VAR.S",
@@ -95,19 +99,28 @@ fn the_newer_names_are_the_ones_the_design_note_gives() {
         "NETWORKDAYS.INTL",
         "WORKDAY.INTL",
     ];
+    for name in computed.map(str::to_ascii_uppercase) {
+        assert!(find(&name).is_some(), "{name}");
+        assert!(!NEWER.contains(&name.as_str()), "{name}");
+        assert!(known(&name));
+        let other = other_form(&name);
+        assert!(!known(&other), "{other}");
+        assert_eq!(refusal_of(&format!("{other}(1)")).class, Class::Function);
+    }
     assert_eq!(NEWER.to_vec(), stored.map(str::to_ascii_uppercase));
 }
 
 #[test]
 fn a_newer_function_is_recognised_by_its_stored_name_and_refused() {
-    // specs/0074 ruling A: twenty-nine with the prefix and two without.
-    assert_eq!(NEWER.len(), 31);
+    // specs/0074 ruling A: those P2 left, fifteen with
+    // the prefix and two without.
+    assert_eq!(NEWER.len(), 17);
     let bare: Vec<_> = NEWER.iter().filter(|n| !n.starts_with('_')).collect();
     assert_eq!(bare, [&"NETWORKDAYS.INTL", &"WORKDAY.INTL"]);
     let mut once = NEWER.to_vec();
     once.sort_unstable();
     once.dedup();
-    assert_eq!(once.len(), 31);
+    assert_eq!(once.len(), 17);
     for name in NEWER {
         assert_eq!(find(name), None, "{name}: in one table alone");
         // Upper, lower and Excel's own case; refused before its arguments
@@ -128,7 +141,7 @@ fn a_newer_function_is_recognised_by_its_stored_name_and_refused() {
         assert_eq!(refusal_of(&format!("{other}(1)")).class, Class::Function);
     }
     // The branch IF does not take is not reached.
-    assert_eq!(ev("IF(TRUE,1,_xlfn.IFS(TRUE,2))"), "1");
+    assert_eq!(ev("IF(TRUE,1,_xlfn.DAYS(2,1))"), "1");
 }
 
 #[test]
@@ -417,4 +430,112 @@ fn or_over_areas_skips_texts_and_empty_cells() {
     assert_eq!(g("OR(A1:A6)"), "#DIV/0!");
     // An empty value a function gives is FALSE (as AND's, ruling J 6).
     assert_eq!(g("OR(IFERROR(A4,0))"), "FALSE");
+}
+
+#[test]
+fn ifs_takes_the_first_true_conditions_value() {
+    // specs/0074 P2. Each condition is read as IF's is.
+    assert_eq!(ev("_xlfn.IFS(FALSE,1,TRUE,2,TRUE,3)"), "2");
+    assert_eq!(ev("_xlfn.IFS(3,5)"), "5");
+    assert_eq!(ev("_xlfn.IFS(\"TRUE\",5)"), ev("IF(\"TRUE\",5)"));
+    assert_eq!(ev("_xlfn.IFS(\"a\",1,TRUE,2)"), V);
+    assert_eq!(ev("_xlfn.IFS(FALSE,1)"), NA);
+    assert_eq!(ev("_xlfn.IFS(,1,TRUE,2)"), "2");
+    assert_eq!(ev("_xlfn.IFS(TRUE,)"), "0");
+    assert_eq!(ev("_xlfn.IFS(FALSE,1,1/0,2,TRUE,3)"), "#DIV/0!");
+    // What is not taken is not reached.
+    assert_eq!(ev("_xlfn.IFS(FALSE,NOPE(1),TRUE,2,NOPE(1),1/0)"), "2");
+    assert_eq!(refusal_of("_xlfn.IFS(NOPE(1),1)").class, Class::Function);
+}
+
+#[test]
+fn switch_takes_the_first_equal_values_result() {
+    assert_eq!(ev("_xlfn.SWITCH(2,1,\"a\",2,\"b\",2,\"c\")"), "\"b\"");
+    // The default, or #N/A.
+    assert_eq!(ev("_xlfn.SWITCH(9,1,\"a\",2,\"b\",\"d\")"), "\"d\"");
+    assert_eq!(ev("_xlfn.SWITCH(9,1,\"a\",2,\"b\")"), NA);
+    assert_eq!(ev("_xlfn.SWITCH(9,1,\"a\",)"), "0");
+    assert_eq!(ev("_xlfn.SWITCH(1,1,,5)"), "0");
+    // Equal as `=` has it: case, no wildcard, kinds, an empty value.
+    assert_eq!(ev("_xlfn.SWITCH(\"ab\",\"AB\",1,2)"), "1");
+    assert_eq!(ev("_xlfn.SWITCH(\"ab\",\"a*\",1,2)"), "2");
+    assert_eq!(ev("_xlfn.SWITCH(1,\"1\",1,TRUE,2,3)"), "3");
+    assert_eq!(ev("_xlfn.SWITCH(Z99,0,1,2)"), "1");
+    assert_eq!(ev("_xlfn.SWITCH(Z99,\"\",1,2)"), "1");
+    assert_eq!(ev("_xlfn.SWITCH(Z99,FALSE,1,2)"), "1");
+    // An error in the expression, or in a value reached.
+    assert_eq!(ev("_xlfn.SWITCH(1/0,1,2,3)"), "#DIV/0!");
+    assert_eq!(ev("_xlfn.SWITCH(2,1/0,1,2,5)"), "#DIV/0!");
+    assert_eq!(ev("_xlfn.SWITCH(2,2,5,1/0,1)"), "5");
+    // What is not taken is not reached.
+    assert_eq!(ev("_xlfn.SWITCH(2,1,NOPE(1),2,5,NOPE(1),6,NOPE(1))"), "5");
+    assert_eq!(
+        refusal_of("_xlfn.SWITCH(2,NOPE(1),1)").class,
+        Class::Function
+    );
+}
+
+#[test]
+fn ifna_catches_na_alone() {
+    assert_eq!(ev("_xlfn.IFNA(NA(),5)"), "5");
+    assert_eq!(ev("_xlfn.IFNA(1/0,5)"), "#DIV/0!");
+    assert_eq!(ev("IFERROR(1/0,5)"), "5");
+    assert_eq!(ev("_xlfn.IFNA(3,NOPE(1))"), "3");
+    assert_eq!(ev("_xlfn.IFNA(NA(),)"), "0");
+    assert_eq!(ev("_xlfn.IFNA(,5)"), "0");
+    assert_eq!(ev("_xlfn.IFNA(Z99,5)&\"x\""), ev("IFERROR(Z99,5)&\"x\""));
+    assert_eq!(
+        refusal_of("_xlfn.IFNA(NA(),NOPE(1))").class,
+        Class::Function
+    );
+}
+
+#[test]
+fn xor_is_true_for_an_odd_number_of_trues() {
+    assert_eq!(ev("_xlfn.XOR(TRUE)"), "TRUE");
+    assert_eq!(ev("_xlfn.XOR(TRUE,1)"), "FALSE");
+    assert_eq!(ev("_xlfn.XOR(TRUE,TRUE,FALSE,3)"), "TRUE");
+    assert_eq!(ev("_xlfn.XOR(FALSE,0)"), "FALSE");
+    // Read as AND reads them.
+    for arguments in ["\"TRUE\"", "\"x\"", "Z99", "TRUE,1/0", "TRUE,Z99", ",TRUE"] {
+        let (xor, and) = (
+            ev(&format!("_xlfn.XOR({arguments})")),
+            ev(&format!("AND({arguments})")),
+        );
+        if arguments == ",TRUE" {
+            assert_eq!((xor.as_str(), and.as_str()), ("TRUE", "FALSE"));
+        } else {
+            assert_eq!(xor, and, "{arguments}");
+        }
+    }
+}
+
+#[test]
+fn the_newer_lazy_functions_argument_counts() {
+    for text in [
+        "_xlfn.IFS(TRUE)",
+        "_xlfn.IFS(TRUE,1,TRUE)",
+        "_xlfn.IFNA(1)",
+        "_xlfn.IFNA(1,2,3)",
+        "_xlfn.XOR()",
+        "_xlfn.SWITCH(1,2)",
+        "_xlfn.NUMBERVALUE()",
+        "_xlfn.NUMBERVALUE(1,2,3,4)",
+        "_xlfn.UNICHAR()",
+        "_xlfn.UNICODE(1,2)",
+        "_xlfn.ISFORMULA()",
+        "_xlfn.MAXIFS(A1,A1)",
+        "_xlfn.MAXIFS(A1,A1,1,A1)",
+        "_xlfn.MINIFS(A1,A1,1,A1)",
+    ] {
+        assert_eq!(refusal_of(text).class, Class::ArgumentCount, "{text}");
+    }
+    // The most arguments: 254 for IFS and SWITCH.
+    let many = |n: usize| vec!["0"; n].join(",");
+    assert_eq!(ev(&format!("_xlfn.IFS({})", many(254))), NA);
+    assert_eq!(ev(&format!("_xlfn.SWITCH(1,{})", many(253))), "0");
+    assert_eq!(
+        refusal_of(&format!("_xlfn.IFS({})", many(256))).class,
+        Class::ArgumentCount
+    );
 }

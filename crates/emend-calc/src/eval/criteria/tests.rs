@@ -313,3 +313,37 @@ fn averageifs_reads_as_sumifs_and_averages() {
     // does not match A7.
     assert_eq!(g("AVERAGEIFS(B1:B8,A1:A8,0)"), "#DIV/0!");
 }
+
+#[test]
+fn maxifs_and_minifs_over_the_numbers_matched() {
+    // specs/0074 P2. B1:B8 is 10 to 80; A4 "apple", A5 "Banana".
+    assert_eq!(g("_xlfn.MAXIFS(B1:B8,B1:B8,\"<45\")"), "40");
+    assert_eq!(g("_xlfn.MINIFS(B1:B8,B1:B8,\">45\")"), "50");
+    assert_eq!(g("_xlfn.MAXIFS(B1:B8,A1:A8,\"*a*\",B1:B8,\"<50\")"), "40");
+    assert_eq!(g("_xlfn.MINIFS(B:B,A:A,2)"), "20");
+    // Below 0, where a start at 0 would show.
+    let mut below =
+        Grid::default()
+            .with("", 1, 1, Value::Number(-5.0))
+            .with("", 2, 1, Value::Number(-3.0));
+    for (f, expected) in [("MAXIFS", "-3"), ("MINIFS", "-5")] {
+        let v = eval_in(&mut below, &format!("_xlfn.{f}(A1:A2,A1:A2,\"<0\")"));
+        assert_eq!(show(&v.unwrap()), expected);
+    }
+}
+
+#[test]
+fn maxifs_and_minifs_with_no_number_an_error_and_other_shapes() {
+    for f in ["MAXIFS", "MINIFS"] {
+        let call = |arguments: &str| g(&format!("_xlfn.{f}({arguments})"));
+        assert_eq!(call("B1:B8,B1:B8,\">99\""), "0", "{f}: none matched");
+        // A4:A8 matched is texts, a boolean and an empty cell: no number.
+        assert_eq!(call("A4:A8,B4:B8,\">0\""), "0", "{f}: no number");
+        assert_eq!(call("C1:C2,B1:B2,\">0\""), NA, "{f}: an error matched");
+        assert_eq!(call("C1:C2,B1:B2,20"), "5", "{f}: an error not matched");
+        assert_eq!(call("B1:B8,A1:A7,1"), V, "{f}: unequal shapes");
+        assert_eq!(call("5,A1:A8,1"), V, "{f}: no area");
+        // An empty criterion is 0.
+        assert_eq!(call("B1:B8,A1:A8,A7"), "0", "{f}");
+    }
+}

@@ -1038,7 +1038,7 @@ fn a_cell_with_a_style_alone_keeps_its_row_in_use_for_a_database() {
 
 #[test]
 fn a_newer_function_is_known_by_its_stored_name_alone() {
-    // specs/0074 ruling A: the 31 stored names are refused under
+    // specs/0074 ruling A: the 17 stored names P2 left are refused under
     // `not_yet_computed`; their other forms, and a prefix on a name of the
     // standard's list, are kept as `other_function`. Each reads A1.
     use crate::eval::functions::NEWER;
@@ -1069,9 +1069,9 @@ fn a_newer_function_is_known_by_its_stored_name_alone() {
         .enumerate()
         .map(|(i, (_, class))| (format!("A{}", i + 5), *class))
         .collect();
-    assert_eq!(expected.len(), 64);
+    assert_eq!(expected.len(), 36);
     assert_eq!(kept(&report), expected);
-    assert_eq!(report.flag, Flag::Set { not_computed: 64 });
+    assert_eq!(report.flag, Flag::Set { not_computed: 36 });
     // Each keeps its cached value.
     let read = cells(&output);
     for a1 in expected.keys() {
@@ -1133,13 +1133,16 @@ fn an_outer_subtotal_skips_a_cell_that_calls_a_prefixed_subtotal() {
 #[test]
 fn a_name_in_a_branch_not_taken_is_kept_unless_the_set_or_newer_has_it() {
     // specs/0074 ruling F: whether a formula is kept is asked before it is
-    // evaluated, of every name in it. One of the 31 in its stored form
-    // passes, so a branch that is not taken does not refuse it; a prefixed
-    // name of the standard's list and a newer name written bare are kept
-    // wherever they stand. Each formula is alone in its workbook, for the
-    // flag.
+    // evaluated, of every name in the formula's own text; the text of a
+    // defined name it reads is not looked into (ruling G 2, the test
+    // below). One of the 31 in its stored form passes, so a branch that is
+    // not taken does not refuse it; a prefixed name of the standard's list
+    // and a newer name written bare are kept wherever they stand in that
+    // text. Each formula is the one added to its workbook, and the others
+    // the edit feeds are computed, so the flag is its own.
     for (call, computed) in [
         ("_xlfn.IFS(TRUE,2)", true),
+        ("_xlfn.DAYS(2,1)", true),
         ("_xlfn.SUM(1)", false),
         ("IFS(TRUE,2)", false),
     ] {
@@ -1147,6 +1150,10 @@ fn a_name_in_a_branch_not_taken_is_kept_unless_the_set_or_newer_has_it() {
             format!("IF(A1=4,A1,{call})"),
             format!("IFERROR(A1,{call})"),
             format!("CHOOSE(1,A1,{call})"),
+            // P2's three.
+            format!("_xlfn.IFS(A1=4,A1,TRUE,{call})"),
+            format!("_xlfn.IFNA(A1,{call})"),
+            format!("_xlfn.SWITCH(A1,4,A1,{call})"),
         ] {
             let input = fixture(
                 &format!("<row r=\"5\"><c r=\"A5\"><f>{formula}</f><v>77</v></c></row>"),
@@ -1169,6 +1176,213 @@ fn a_name_in_a_branch_not_taken_is_kept_unless_the_set_or_newer_has_it() {
                 assert_eq!(read.as_deref(), Some("77"), "{formula}");
             }
             assert_eq!(full_calc(&output), !computed, "{formula}");
+        }
+    }
+}
+
+#[test]
+fn a_prefixed_name_in_a_defined_names_text_is_refused_where_it_is_reached() {
+    // specs/0074 ruling G 2: `Pre` is `_xlfn.SUM(1)`. Whether a formula is
+    // kept is asked of its own text, so one that reads the name is
+    // evaluated: refused where it reaches the call, written where not.
+    for (formula, computed) in [
+        ("Pre+A1", false),
+        ("IF(A1=4,Pre,A1)", false),
+        ("IF(A1=4,A1,Pre)", true),
+    ] {
+        let input = fixture_with(
+            &format!("<row r=\"5\"><c r=\"A5\"><f>{formula}</f><v>77</v></c></row>"),
+            false,
+            &[("Pre", "_xlfn.SUM(1)")],
+        );
+        let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+        let read = cells(&output)["A5"].0.clone();
+        if computed {
+            assert_eq!(written(&report)["A5"], Written::Number(4.0), "{formula}");
+            assert_eq!(kept(&report), BTreeMap::new(), "{formula}");
+            assert_eq!(read.as_deref(), Some("4"), "{formula}");
+        } else {
+            assert_eq!(
+                kept(&report),
+                BTreeMap::from([("A5".to_string(), Class::Refused(Refused::Function))]),
+                "{formula}"
+            );
+            assert_eq!(read.as_deref(), Some("77"), "{formula}");
+        }
+        assert_eq!(full_calc(&output), !computed, "{formula}");
+    }
+}
+
+#[test]
+fn the_fourteen_are_computed_in_their_stored_form_and_kept_bare() {
+    // specs/0074 P2: each reads A1, edited to 4, F2:F4 = 1, 2, 3 and
+    // G2:G4 = 10, 20, 30.
+    let n = Written::Number;
+    let t = |s: &str| Written::Text(s.into());
+    let calls = [
+        ("IFS(A1=2,1,A1=4,2)", n(2.0)),
+        ("IFNA(A1,1)", n(4.0)),
+        ("XOR(A1=4,FALSE)", Written::Boolean(true)),
+        ("SWITCH(A1,4,\"four\",\"other\")", t("four")),
+        ("CONCAT(A1,F2:F4)", t("4123")),
+        ("TEXTJOIN(\"-\",TRUE,A1,F2:F4)", t("4-1-2-3")),
+        ("NUMBERVALUE(A1&\",5\",\",\",\".\")", n(4.5)),
+        ("UNICHAR(A1+61)", t("A")),
+        ("UNICODE(A1)", n(52.0)),
+        ("MAXIFS(G2:G4,F2:F4,\"<\"&A1)", n(30.0)),
+        ("MINIFS(G2:G4,F2:F4,\"<\"&A1)", n(10.0)),
+        ("XLOOKUP(A1-1,F2:F4,G2:G4)", n(30.0)),
+        ("XMATCH(A1-1,F2:F4)", n(3.0)),
+        ("ISFORMULA(A1)", Written::Boolean(false)),
+    ];
+    let rows: String = (5..)
+        .zip(&calls)
+        .map(|(r, (call, _))| {
+            let call = call.replace('&', "&amp;").replace('<', "&lt;");
+            format!(
+                "<row r=\"{r}\"><c r=\"A{r}\"><f>_xlfn.{call}</f><v>77</v></c>\
+                 <c r=\"B{r}\"><f>{call}</f><v>77</v></c></row>"
+            )
+        })
+        .collect();
+    let input = fixture(&rows, false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let (written, kept) = (written(&report), kept(&report));
+    let read = cells(&output);
+    for (r, (call, expected)) in (5..).zip(&calls) {
+        assert_eq!(&written[&format!("A{r}")], expected, "{call}");
+        assert_eq!(
+            kept[&format!("B{r}")],
+            Class::Kept("other_function"),
+            "{call}"
+        );
+        assert_eq!(read[&format!("B{r}")].0.as_deref(), Some("77"), "{call}");
+    }
+    assert_eq!(kept.len(), 14);
+}
+
+#[test]
+fn isformula_follows_the_edits_and_the_arrays() {
+    // specs/0074 ruling H 4. D1 is a formula and A2 a value.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"A5\"><f>_xlfn.ISFORMULA(D1)</f><v>7</v></c>\
+         <c r=\"B5\"><f>_xlfn.ISFORMULA(A2)</f><v>7</v></c>\
+         <c r=\"C5\"><f>_xlfn.ISFORMULA(C5)+A1*0</f><v>7</v></c>\
+         <c r=\"D5\"><f>_xlfn.ISFORMULA(L7)+A1*0</f><v>7</v></c>\
+         <c r=\"E5\"><f>_xlfn.ISFORMULA(M7)+A1*0</f><v>7</v></c>\
+         <c r=\"F5\"><f>_xlfn.ISFORMULA(Nowhere!A1)+A1*0</f><v>7</v></c>\
+         <c r=\"G5\"><f>_xlfn.ISFORMULA(H5)+A1*0</f><v>7</v></c>\
+         <c r=\"H5\"><f>_xlfn.SUM(1)</f><v>7</v></c>\
+         </row><row r=\"7\">\
+         <c r=\"J7\"><f t=\"array\" ref=\"J7:L7\">G2*{1,2,3}</f><v>10</v></c>\
+         <c r=\"K7\"><v>20</v></c><c r=\"L7\"><v>30</v></c></row>",
+        false,
+    );
+    let (report, _) = recalculated(
+        &input,
+        &[
+            edit("D1", To::Number(3.0)),
+            edit("A2", To::Formula("1+1".into())),
+            edit("A1", To::Number(4.0)),
+        ],
+        None,
+    );
+    let w = written(&report);
+    assert_eq!(w["A5"], Written::Boolean(false));
+    assert_eq!(w["B5"], Written::Boolean(true));
+    // Its own cell, though the graph has it on a cycle.
+    assert_eq!(w["C5"], Written::Number(1.0));
+    // A cell the array formula fills, and the one beside it.
+    assert_eq!(w["D5"], Written::Number(1.0));
+    assert_eq!(w["E5"], Written::Number(0.0));
+    // A kept formula is one.
+    assert_eq!(w["G5"], Written::Number(1.0));
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([("F5".to_string(), Class::Refused(Refused::CellRefused))])
+    );
+}
+
+#[test]
+fn xlookup_reads_and_is_fed_by_cells_of_the_same_run() {
+    // B1 is A1*3. A5 finds it beside F1; B5 adds F2 to F4, of which F3, the
+    // one between, is edited.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"A5\"><f>_xlfn.XLOOKUP(\"Qty\",F1:G1,B1:C1)</f><v>7</v></c>\
+         <c r=\"B5\"><f>SUM(_xlfn.XLOOKUP(10,G2:G4,F2:F4):_xlfn.XLOOKUP(30,G2:G4,F2:F4))</f>\
+         <v>6</v></c></row>",
+        false,
+    );
+    let (report, _) = recalculated(
+        &input,
+        &[edit("A1", To::Number(4.0)), edit("F3", To::Number(9.0))],
+        None,
+    );
+    let w = written(&report);
+    assert_eq!(w["A5"], Written::Number(12.0));
+    assert_eq!(w["B5"], Written::Number(13.0));
+    assert!(report.kept.is_empty());
+}
+
+#[test]
+fn a_control_character_of_unichar_is_unwritable_as_chars_is() {
+    for call in ["_xlfn.UNICHAR(A1)", "CHAR(A1)"] {
+        let input = fixture(
+            &format!("<row r=\"5\"><c r=\"A5\"><f>{call}</f><v>7</v></c></row>"),
+            false,
+        );
+        let (report, output) = recalculated(&input, &[edit("A1", To::Number(5.0))], None);
+        assert_eq!(
+            kept(&report),
+            BTreeMap::from([("A5".to_string(), Class::Unwritable)]),
+            "{call}"
+        );
+        assert_eq!(cells(&output)["A5"].0.as_deref(), Some("7"), "{call}");
+    }
+}
+
+#[test]
+fn isformula_of_another_sheets_cells() {
+    // `Other` holds a formula at A1, a value at A2 and an array formula at
+    // C1. With no `ref` it may fill any cell of its sheet, so one with no
+    // formula of its own is not known, and the sheet's formulas are stale
+    // (specs/0065 ruling O 4), A5 with them. Each reads A1 too, so the edit
+    // feeds it.
+    for range in [" ref=\"C1:C2\"", ""] {
+        let made = fixture(
+            "<row r=\"5\">\
+             <c r=\"A5\"><f>_xlfn.ISFORMULA(Other!A1)+A1*0</f><v>7</v></c>\
+             <c r=\"B5\"><f>_xlfn.ISFORMULA(Other!C2)+A1*0</f><v>7</v></c>\
+             <c r=\"C5\"><f>_xlfn.ISFORMULA(Other!A2)+A1*0</f><v>7</v></c></row>",
+            false,
+        );
+        let mut package = Package::open(Cursor::new(made)).expect("it opens");
+        let part = package.add_sheet("Other").expect("a sheet");
+        let mut added = Vec::new();
+        package.write_to(&mut added).expect("written");
+        let mut package = Package::open(Cursor::new(added)).expect("it opens");
+        let sheet = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
+             <worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+             <sheetData><row r=\"1\"><c r=\"A1\"><f>1+1</f><v>2</v></c>\
+             <c r=\"C1\"><f t=\"array\"{range}>A2:A3*1</f><v>5</v></c></row>\
+             <row r=\"2\"><c r=\"A2\"><v>5</v></c></row></sheetData></worksheet>"
+        );
+        package.replace_part(&part, emend::replacement_from_reader(Cursor::new(sheet)));
+        let mut input = Vec::new();
+        package.write_to(&mut input).expect("written");
+        let (report, _) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+        let (w, k) = (written(&report), kept(&report));
+        if range.is_empty() {
+            let refused = Class::Refused(Refused::CellRefused);
+            assert_eq!(k["A5"], Class::Stale);
+            assert_eq!((k["B5"], k["C5"]), (refused, refused));
+        } else {
+            for (a1, n) in [("A5", 1.0), ("B5", 1.0), ("C5", 0.0)] {
+                assert_eq!(w[a1], Written::Number(n), "{a1}");
+            }
         }
     }
 }

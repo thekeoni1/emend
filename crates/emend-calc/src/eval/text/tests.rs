@@ -733,3 +733,92 @@ fn the_fourteens_argument_counts_at_each_side_of_their_limits() {
         "refused date_text_not_read at 0"
     );
 }
+
+#[test]
+fn numbervalue_reads_a_text_by_its_separators() {
+    // specs/0074 P2; Microsoft's two examples first.
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"2.500,27\",\",\",\".\")"), "2500.27");
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"3.5%\")"), "0.035");
+    for (text, expected) in [
+        ("", "0"),
+        ("  ", "0"),
+        (" 1 2 3 ", "123"),
+        ("1,234.5", "1234.5"),
+        ("1,2,3", "123"),
+        ("-1.5", "-1.5"),
+        ("1.5E2", "150"),
+        ("50%%", "0.005"),
+        ("1.2.3", V),
+        ("1.2,3", V),
+        ("1E2,3", V),
+        ("5%0", V),
+        ("%", V),
+        ("x", V),
+        ("$5", V),
+        ("(5)", V),
+        ("2020-01-15", V),
+        ("12:30", V),
+    ] {
+        let read = t(&format!("_xlfn.NUMBERVALUE({text:?},\".\",\",\")"));
+        assert_eq!(read, expected, "{text:?}");
+        assert_eq!(t(&format!("_xlfn.NUMBERVALUE({text:?})")), expected);
+    }
+}
+
+#[test]
+fn numbervalues_separators_and_other_values() {
+    // The first character alone; empty, or two alike, is #VALUE!.
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1.234,5\",\",x\",\".y\")"), "1234.5");
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1\",\"\")"), V);
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1\",\".\",\"\")"), V);
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1\",\".\",\".\")"), V);
+    // A decimal "," alone leaves no group separator, and "." is no digit.
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1,5\",\",\")"), "1.5");
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1.234,5\",\",\")"), V);
+    // A number is taken as its text, a boolean is none.
+    assert_eq!(t("_xlfn.NUMBERVALUE(2.5,\",\",\".\")"), "25");
+    assert_eq!(t("_xlfn.NUMBERVALUE(A1)"), "60");
+    assert_eq!(t("_xlfn.NUMBERVALUE(A7)"), "0");
+    assert_eq!(t("_xlfn.NUMBERVALUE(TRUE)"), V);
+    assert_eq!(t("_xlfn.NUMBERVALUE(A5)"), "#DIV/0!");
+    assert_eq!(t("_xlfn.NUMBERVALUE(\"1\",A5)"), "#DIV/0!");
+}
+
+#[test]
+fn unichar_at_each_boundary() {
+    for (code, expected) in [
+        ("-1", V.to_string()),
+        ("0", V.to_string()),
+        ("0.9", V.to_string()),
+        ("1", q("\u{1}")),
+        ("66", q("B")),
+        ("66.9", q("B")),
+        ("\"66\"", q("B")),
+        ("55295", q("\u{D7FF}")),
+        ("55296", NA.to_string()),
+        ("57343", NA.to_string()),
+        ("57344", q("\u{E000}")),
+        ("65533", q("\u{FFFD}")),
+        ("65534", NA.to_string()),
+        ("65535", NA.to_string()),
+        ("65536", q("\u{10000}")),
+        ("128512", q("\u{1F600}")),
+        ("1114111", q("\u{10FFFF}")),
+        ("1114112", V.to_string()),
+        ("\"x\"", V.to_string()),
+        ("A5", "#DIV/0!".to_string()),
+    ] {
+        assert_eq!(t(&format!("_xlfn.UNICHAR({code})")), expected, "{code}");
+    }
+}
+
+#[test]
+fn unicode_gives_the_first_code_point() {
+    assert_eq!(t("_xlfn.UNICODE(\"B\")"), "66");
+    assert_eq!(t("_xlfn.UNICODE(\"\u{1F600}x\")"), "128512");
+    assert_eq!(t("_xlfn.UNICODE(A1)"), "54");
+    assert_eq!(t("_xlfn.UNICODE(TRUE)"), "84");
+    assert_eq!(t("_xlfn.UNICODE(\"\")"), V);
+    assert_eq!(t("_xlfn.UNICODE(A7)"), V);
+    assert_eq!(t("_xlfn.UNICODE(A5)"), "#DIV/0!");
+}

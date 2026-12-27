@@ -87,6 +87,12 @@ pub(super) struct Book {
     pub epoch: Epoch,
     /// The cells whose formula calls `SUBTOTAL`, by (sheet, row, column).
     pub subtotals: HashSet<(usize, u32, u32)>,
+    /// The cells that hold a formula after the edits, those an array formula
+    /// or a data table fills included, by (sheet, row, column).
+    pub holding: HashSet<(usize, u32, u32)>,
+    /// The worksheets with an array formula or a data table whose range
+    /// cannot be read.
+    pub unread_fill: HashSet<usize>,
 }
 
 /// A shared master: its text, its cell, and why it is kept.
@@ -119,6 +125,8 @@ impl Book {
             tables: Vec::new(),
             epoch: Epoch::of(&workbook),
             subtotals: HashSet::new(),
+            holding: HashSet::new(),
+            unread_fill: HashSet::new(),
         };
         for (index, sheet) in workbook
             .sheets
@@ -338,6 +346,17 @@ impl Cells for Caller<'_> {
         self.book
             .sheet_of(self.own, cell.sheet.as_ref())
             .is_ok_and(|s| self.book.subtotals.contains(&(s, cell.row, cell.column)))
+    }
+
+    /// Not known for a sheet the workbook does not hold, nor for a cell with
+    /// no formula of its own on a sheet with an array formula or a data
+    /// table whose range cannot be read, which may fill it.
+    fn holds_formula(&mut self, cell: &Cell) -> Option<bool> {
+        let sheet = self.book.sheet_of(self.own, cell.sheet.as_ref()).ok()?;
+        if self.book.holding.contains(&(sheet, cell.row, cell.column)) {
+            return Some(true);
+        }
+        (!self.book.unread_fill.contains(&sheet)).then_some(false)
     }
 
     /// A hidden row is hidden by a filter when the sheet's first

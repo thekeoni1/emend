@@ -23,7 +23,13 @@
 //! eight financial functions in `super::financial`, which share `PMT`'s
 //! reader, type and shrink; its "Database (P2)" the five database
 //! functions in `super::database`, which read their criteria with the
-//! criteria's reader.
+//! criteria's reader. `specs/0074-calc-newer-functions.md`, "Logic, text,
+//! by criteria, lookup and information (P2)", adds fourteen newer than the
+//! standard's list: `XOR` here, `IFS`, `IFNA` and `SWITCH` in `super`,
+//! `CONCAT` and `TEXTJOIN` in `super::join`, `NUMBERVALUE`, `UNICHAR` and
+//! `UNICODE` in `super::text`, `MAXIFS` and `MINIFS` in `super::criteria`,
+//! `XLOOKUP` and `XMATCH` in `super::lookup`, and `ISFORMULA` in
+//! `super::information`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -34,11 +40,11 @@
 //! "The stored names (P1)" and ruling A). A name of [`NEWER`] is refused as
 //! [`Class::NotYetComputed`], whatever its arguments. An argument count
 //! outside the function's limits is refused as [`Class::ArgumentCount`], as
-//! is an even count for `SUMIFS` and `AVERAGEIFS` and an odd one for
-//! `COUNTIFS`, whose arguments go in pairs.
+//! is an even count for `SUMIFS`, `AVERAGEIFS`, `MAXIFS` and `MINIFS` and
+//! an odd one for `COUNTIFS` and `IFS`, whose arguments go in pairs.
 //!
-//! `IF`, `IFERROR` and `CHOOSE` evaluate only the argument they take; the
-//! evaluator does that (`super`). The others take their arguments read left
+//! `IF`, `IFERROR`, `CHOOSE`, `IFS`, `IFNA` and `SWITCH` evaluate only the
+//! arguments they take; the evaluator does that (`super`). The others take their arguments read left
 //! to right, and a function that reads a value from more than one argument
 //! takes the first argument's error first.
 //!
@@ -65,6 +71,16 @@
 //!   logical read at all the result is `#VALUE!`.
 //! - `OR(x, ...)`: `TRUE` when any logical read is `TRUE`; its arguments
 //!   are read as `AND` reads them, by the same reader (`specs/0068`).
+//! - `XOR(x, ...)`: `TRUE` when the logicals read that are `TRUE` are odd
+//!   in number; its arguments are read as `AND` reads them.
+//! - `IFS(x1, v1, x2, v2, ...)`: the conditions are read left to right, each
+//!   as `IF`'s is; the value of the first that is `TRUE` is the result, as
+//!   `IF`'s branch is, and `#N/A` when none is. A condition's error is the
+//!   result.
+//! - `SWITCH(x, v1, r1, v2, r2, ..., default)`: `x` is compared with the
+//!   values left to right, and the result beside the first equal one is
+//!   taken; with none, the default, or `#N/A` when none is written.
+//! - `IFNA(x, alternative)`: `IFERROR` for `#N/A` alone.
 //! - `IF(x, then, else)`: the logical of `x` takes `then` or `else`; the
 //!   one taken is the result as it is, a reference included.
 //! - `IFERROR(x, alternative)`: `x`'s value, or `alternative` when it is
@@ -115,6 +131,13 @@
 //!   that is `#VALUE!` the result is `FALSE`.
 //! - A text read as a logical is `TRUE` or `FALSE` only; `"1"` and `"yes"`
 //!   are `#VALUE!`.
+//! - `IFS` and `SWITCH`: a value or a result written empty is 0, as `IF`'s
+//!   branch is. `SWITCH` compares as the operator `=` does: case ignored, no
+//!   wildcard, a number never equal to a text, an empty cell equal to 0, the
+//!   empty text and `FALSE`; two numbers as doubles, without the operator's
+//!   rule near 0, which is the outermost operation's alone. An error in `x`,
+//!   or in a value reached, is the result.
+//! - `IFNA` of an empty cell follows `IFERROR`'s rule above.
 //! - An argument count outside the limits is refused here; Excel does not
 //!   let such a formula be entered, and what it does with one in a file is
 //!   not known.
@@ -124,8 +147,9 @@ use super::{Cells, Class, Item, Refusal, each, number, scalar};
 use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
-/// most.
-pub const FUNCTIONS: [(&str, Function, usize, usize); 141] = [
+/// most. One newer than the standard's list is under the name a file
+/// stores (`specs/0074` ruling A).
+pub const FUNCTIONS: [(&str, Function, usize, usize); 155] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -267,27 +291,27 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 141] = [
     ("DCOUNT", Function::DCount, 3, 3),
     ("DMAX", Function::DMax, 3, 3),
     ("DMIN", Function::DMin, 3, 3),
+    ("_XLFN.IFS", Function::Ifs, 2, 254),
+    ("_XLFN.IFNA", Function::IfNa, 2, 2),
+    ("_XLFN.XOR", Function::Xor, 1, 254),
+    ("_XLFN.SWITCH", Function::Switch, 3, 254),
+    ("_XLFN.CONCAT", Function::Concat, 1, 254),
+    ("_XLFN.TEXTJOIN", Function::TextJoin, 3, 254),
+    ("_XLFN.NUMBERVALUE", Function::NumberValue, 1, 3),
+    ("_XLFN.UNICHAR", Function::UniChar, 1, 1),
+    ("_XLFN.UNICODE", Function::Unicode, 1, 1),
+    ("_XLFN.MAXIFS", Function::MaxIfs, 3, 253),
+    ("_XLFN.MINIFS", Function::MinIfs, 3, 253),
+    ("_XLFN.XLOOKUP", Function::XLookup, 3, 6),
+    ("_XLFN.XMATCH", Function::XMatch, 2, 4),
+    ("_XLFN.ISFORMULA", Function::IsFormula, 1, 1),
 ];
 
 /// The functions newer than the standard's list that are recognised and not
 /// yet computed, by the name a file stores, in upper case (`specs/0074`
 /// ruling A 4): a name leaves this list for [`FUNCTIONS`] when it is
 /// computed. The two without a prefix are stored so.
-pub const NEWER: [&str; 31] = [
-    "_XLFN.IFS",
-    "_XLFN.IFNA",
-    "_XLFN.XOR",
-    "_XLFN.SWITCH",
-    "_XLFN.CONCAT",
-    "_XLFN.TEXTJOIN",
-    "_XLFN.NUMBERVALUE",
-    "_XLFN.UNICHAR",
-    "_XLFN.UNICODE",
-    "_XLFN.MAXIFS",
-    "_XLFN.MINIFS",
-    "_XLFN.XLOOKUP",
-    "_XLFN.XMATCH",
-    "_XLFN.ISFORMULA",
+pub const NEWER: [&str; 17] = [
     "_XLFN.STDEV.S",
     "_XLFN.STDEV.P",
     "_XLFN.VAR.S",
@@ -593,14 +617,45 @@ pub enum Function {
     DMax,
     /// `DMIN`
     DMin,
+    /// `IFS`, stored as `_xlfn.IFS`
+    Ifs,
+    /// `IFNA`, stored as `_xlfn.IFNA`
+    IfNa,
+    /// `XOR`, stored as `_xlfn.XOR`
+    Xor,
+    /// `SWITCH`, stored as `_xlfn.SWITCH`
+    Switch,
+    /// `CONCAT`, stored as `_xlfn.CONCAT`
+    Concat,
+    /// `TEXTJOIN`, stored as `_xlfn.TEXTJOIN`
+    TextJoin,
+    /// `NUMBERVALUE`, stored as `_xlfn.NUMBERVALUE`
+    NumberValue,
+    /// `UNICHAR`, stored as `_xlfn.UNICHAR`
+    UniChar,
+    /// `UNICODE`, stored as `_xlfn.UNICODE`
+    Unicode,
+    /// `MAXIFS`, stored as `_xlfn.MAXIFS`
+    MaxIfs,
+    /// `MINIFS`, stored as `_xlfn.MINIFS`
+    MinIfs,
+    /// `XLOOKUP`, stored as `_xlfn.XLOOKUP`
+    XLookup,
+    /// `XMATCH`, stored as `_xlfn.XMATCH`
+    XMatch,
+    /// `ISFORMULA`, stored as `_xlfn.ISFORMULA`
+    IsFormula,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
-/// `SUMIFS` and `AVERAGEIFS` take an area and pairs, `COUNTIFS` pairs.
+/// `SUMIFS`, `AVERAGEIFS`, `MAXIFS` and `MINIFS` take an area and pairs,
+/// `COUNTIFS` and `IFS` pairs.
 pub(crate) fn fits(f: Function, count: usize) -> bool {
     match f {
-        Function::SumIfs | Function::AverageIfs => !count.is_multiple_of(2),
-        Function::CountIfs => count.is_multiple_of(2),
+        Function::SumIfs | Function::AverageIfs | Function::MaxIfs | Function::MinIfs => {
+            !count.is_multiple_of(2)
+        }
+        Function::CountIfs | Function::Ifs => count.is_multiple_of(2),
         _ => true,
     }
 }
@@ -668,8 +723,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                 round(n, d)
             })
         }
-        Function::And => and(args.collect(), cells, true).map(Item::Value),
-        Function::Or => and(args.collect(), cells, false).map(Item::Value),
+        Function::And => and(args.collect(), cells, Join::All).map(Item::Value),
+        Function::Or => and(args.collect(), cells, Join::Any).map(Item::Value),
+        Function::Xor => and(args.collect(), cells, Join::Odd).map(Item::Value),
         Function::IsBlank
         | Function::IsText
         | Function::IsError
@@ -679,8 +735,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::IsNonText
         | Function::IsEven
         | Function::IsOdd
-        | Function::N => super::information::apply(f, args.collect(), at, cells).map(Item::Value),
-        // The evaluator takes these three itself, lazily.
+        | Function::N
+        | Function::IsFormula => {
+            super::information::apply(f, args.collect(), at, cells).map(Item::Value)
+        }
         Function::Sum
         | Function::Average
         | Function::Min
@@ -708,7 +766,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::CountIf
         | Function::CountIfs
         | Function::AverageIf
-        | Function::AverageIfs => {
+        | Function::AverageIfs
+        | Function::MaxIfs
+        | Function::MinIfs => {
             super::criteria::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::Index
@@ -722,7 +782,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Column
         | Function::Offset
         | Function::Address
-        | Function::Hyperlink => super::lookup::apply(f, args.collect(), at, cells),
+        | Function::Hyperlink
+        | Function::XLookup
+        | Function::XMatch => super::lookup::apply(f, args.collect(), at, cells),
         Function::Indirect => super::indirect(args.collect(), at, cells),
         Function::Date
         | Function::Day
@@ -765,7 +827,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Char
         | Function::Code
         | Function::Clean
-        | Function::T => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::T
+        | Function::NumberValue
+        | Function::UniChar
+        | Function::Unicode => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Concat | Function::TextJoin => {
+            super::join::apply(f, args.collect(), cells).map(Item::Value)
+        }
         Function::RoundUp
         | Function::RoundDown
         | Function::Int
@@ -801,25 +869,39 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::DCount
         | Function::DMax
         | Function::DMin => super::database::apply(f, args.collect(), at, cells).map(Item::Value),
-        Function::If | Function::IfError | Function::Choose => {
-            value(Value::Error(ErrorValue::Value))
-        }
+        // The evaluator takes these six itself, lazily.
+        Function::If
+        | Function::IfError
+        | Function::Choose
+        | Function::Ifs
+        | Function::IfNa
+        | Function::Switch => value(Value::Error(ErrorValue::Value)),
     }
 }
 
-/// `AND` (`all`) or `OR` (not `all`) over its arguments: one reader for
-/// both.
-fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C, all: bool) -> Result<Value, Refusal> {
+/// How [`and`] joins the logicals it reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Join {
+    /// `AND`: every one is true.
+    All,
+    /// `OR`: one is true.
+    Any,
+    /// `XOR`: those true are odd in number.
+    Odd,
+}
+
+/// `AND`, `OR` or `XOR` over its arguments: one reader for the three.
+fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C, join: Join) -> Result<Value, Refusal> {
     let mut any = false;
-    // AND: every logical so far true; OR: some logical so far true.
-    let mut result = all;
+    // Over the logicals so far.
+    let mut result = join == Join::All;
     let mut first_error: Option<ErrorValue> = None;
     let mut take = |b: bool| {
         any = true;
-        if all {
-            result &= b;
-        } else {
-            result |= b;
+        match join {
+            Join::All => result &= b,
+            Join::Any => result |= b,
+            Join::Odd => result ^= b,
         }
     };
     for arg in args {
@@ -846,7 +928,7 @@ fn and<C: Cells + ?Sized>(args: Vec<Item>, cells: &mut C, all: bool) -> Result<V
     })
 }
 
-/// `AND` or `OR` over one area's cells in use, row by row; its first
+/// `AND`, `OR` or `XOR` over one area's cells in use, row by row; its first
 /// error, if any.
 fn and_area<C: Cells + ?Sized>(
     area: &Area,

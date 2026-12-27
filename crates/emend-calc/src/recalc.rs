@@ -363,6 +363,9 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
     let mut texts = NameTexts::default();
     for f in &book.formulas {
         let key = (f.sheet, f.at.0, f.at.1);
+        if matches!(f.fills, Some(Err(()))) {
+            book.unread_fill.insert(f.sheet);
+        }
         if last
             .get(&key)
             .is_some_and(|e| !matches!(e.to, To::Formula(_)))
@@ -386,6 +389,7 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
         {
             book.subtotals.insert(key);
         }
+        book.holding.insert(key);
         nodes_at.push(key);
         formulas.push(formula);
         kept.push(why);
@@ -421,6 +425,8 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
         for row in r1..=r2 {
             for column in c1..=c2 {
                 if taken.insert((sheet, row, column)) {
+                    // Excel shows the formula in each (specs/0074 P2).
+                    book.holding.insert((sheet, row, column));
                     nodes_at.push((sheet, row, column));
                     formulas.push(None);
                     kept.push(None);
@@ -1061,6 +1067,10 @@ impl Cells for Evaluated<'_, '_> {
 
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
         self.inner.holds_subtotal(cell)
+    }
+
+    fn holds_formula(&mut self, cell: &Cell) -> Option<bool> {
+        self.inner.holds_formula(cell)
     }
 
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {

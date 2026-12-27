@@ -206,3 +206,64 @@ fn n_of_each_kind() {
     assert_eq!(g("N(B2)"), "-3.7");
     assert_eq!(ev("N(NA())"), NA);
 }
+
+/// The formula where A1 and `S`'s B2 hold a formula, itself at `own`;
+/// `known` is whether the caller says.
+fn formula_of(own: Option<(u32, u32)>, known: bool, text: &str) -> String {
+    let mut grid = grid(own)
+        .name("", "One", "S!$B$2")
+        .name("", "Two", "S!$B$2:$B$3")
+        .name("", "Inside", "_xlfn.ISFORMULA(S!$B$2:$B$3)");
+    grid.formulas = known.then(|| vec![(String::new(), 1, 1), ("S".into(), 2, 2)]);
+    match eval_in(&mut grid, text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    }
+}
+
+/// [`formula_of`] a call of `ISFORMULA`.
+fn formula(own: Option<(u32, u32)>, known: bool, argument: &str) -> String {
+    formula_of(own, known, &format!("_xlfn.ISFORMULA({argument})"))
+}
+
+#[test]
+fn isformula_is_what_the_caller_says() {
+    // specs/0074 ruling H 4.
+    for (text, expected) in [
+        ("A1", "TRUE"),
+        ("A2", "FALSE"),
+        // An error's cell and an empty one: the value is not read.
+        ("A5", "FALSE"),
+        ("Z99", "FALSE"),
+        ("S!B2", "TRUE"),
+        ("S!A1", "FALSE"),
+        ("One", "TRUE"),
+        ("OFFSET(A2,-1,0)", "TRUE"),
+        // No reference; an error is itself.
+        ("1", V),
+        ("\"A1\"", V),
+        ("NA()", NA),
+    ] {
+        assert_eq!(formula(None, true, text), expected, "{text:?}");
+    }
+    for text in ["A1", "A2", "S!B2"] {
+        assert_eq!(formula(None, false, text), "refused cell_refused");
+    }
+    assert_eq!(formula(None, false, "1"), V);
+}
+
+#[test]
+fn isformula_of_an_area_is_of_one_cell() {
+    assert_eq!(formula(Some((1, 5)), true, "A1:A3"), "TRUE");
+    assert_eq!(formula(Some((2, 5)), true, "A1:A3"), "FALSE");
+    assert_eq!(formula(Some((9, 5)), true, "A1:A3"), V);
+    assert_eq!(formula(None, true, "A1:A3"), "refused area");
+    // A name of an area is read as the area is; an area inside a name's own
+    // text is refused.
+    assert_eq!(formula(Some((2, 5)), true, "Two"), "TRUE");
+    assert_eq!(formula(Some((3, 5)), true, "Two"), "FALSE");
+    assert_eq!(
+        formula_of(Some((2, 5)), true, "Inside"),
+        "refused name_area"
+    );
+}

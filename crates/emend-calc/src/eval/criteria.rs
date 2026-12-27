@@ -8,7 +8,10 @@
 //! `#DIV/0!` when there is none. Microsoft's documentation of `AVERAGEIFS`
 //! says an empty cell in a criteria area is treated as 0; the reader here
 //! has no rule of its own for it, as ruling A 2 gives, and P3 and part 4
-//! hold a case for it.
+//! hold a case for it. `MAXIFS` and `MINIFS`
+//! (`specs/0074-calc-newer-functions.md`, "Logic, text, by criteria,
+//! lookup and information (P2)") are `SUMIFS` with the largest and the
+//! smallest of the numbers it would sum, 0 when there is none.
 //!
 //! Each reads its criteria areas and its sum area side by side, cell by
 //! cell over the cells in use ([`super::area`]), and keeps no copy.
@@ -28,7 +31,8 @@
 //!   documentation of `COUNTIFS`).
 //! - `SUMIF` and `AVERAGEIF` with a sum area of another shape take its top
 //!   left cell and the criteria area's shape (the documentation of
-//!   `SUMIF`); `SUMIFS`, `AVERAGEIFS` and `COUNTIFS` with areas of unequal
+//!   `SUMIF`); `SUMIFS`, `AVERAGEIFS`, `MAXIFS`, `MINIFS` and `COUNTIFS`
+//!   with areas of unequal
 //!   shape are `#VALUE!` (the documentation of `SUMIFS`).
 //! - `AVERAGEIF` with no number to average is `#DIV/0!`.
 //!
@@ -404,7 +408,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     // counts were checked when the call was reached.
     let starts: Vec<usize> = match f {
         Function::SumIf | Function::AverageIf | Function::CountIf => vec![0],
-        Function::SumIfs | Function::AverageIfs => (1..args.len()).step_by(2).collect(),
+        Function::SumIfs | Function::AverageIfs | Function::MaxIfs | Function::MinIfs => {
+            (1..args.len()).step_by(2).collect()
+        }
         _ => (0..args.len()).step_by(2).collect(),
     };
     for i in starts {
@@ -423,7 +429,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     };
     let shape = (range.rows(), range.columns());
     match f {
-        Function::SumIfs | Function::AverageIfs => {
+        Function::SumIfs | Function::AverageIfs | Function::MaxIfs | Function::MinIfs => {
             let Some((a, at)) = area(args.first()) else {
                 return Ok(Value::Error(ErrorValue::Value));
             };
@@ -451,7 +457,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     let same_shape = |a: &Area| (a.rows(), a.columns()) == shape;
     if matches!(
         f,
-        Function::SumIfs | Function::AverageIfs | Function::CountIfs
+        Function::SumIfs
+            | Function::AverageIfs
+            | Function::MaxIfs
+            | Function::MinIfs
+            | Function::CountIfs
     ) && (!pairs.iter().all(|(a, ..)| same_shape(a))
         || sum.as_ref().is_some_and(|(a, _)| !same_shape(a)))
     {
@@ -472,6 +482,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     let mut count = 0u64;
     let mut total = 0.0;
     let mut numbers = 0u64;
+    let (mut largest, mut smallest) = (f64::NEG_INFINITY, f64::INFINITY);
     for row in 1..=rows {
         for column in 1..=columns {
             let mut all = true;
@@ -498,6 +509,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
                     Value::Number(n) => {
                         total += n;
                         numbers += 1;
+                        largest = largest.max(n);
+                        smallest = smallest.min(n);
                     }
                     Value::Error(e) => return Ok(Value::Error(e)),
                     _ => {}
@@ -520,6 +533,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Value::Error(ErrorValue::Div0)
         }
         Function::AverageIf | Function::AverageIfs => Value::number(total / numbers as f64),
+        Function::MaxIfs | Function::MinIfs if numbers == 0 => Value::Number(0.0),
+        Function::MaxIfs => Value::number(largest),
+        Function::MinIfs => Value::number(smallest),
         _ => Value::number(total),
     })
 }

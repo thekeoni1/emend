@@ -5,7 +5,8 @@
 //! `specs/0069-calc-functions-fourth-set.md`, "Lookup (P3)", and its
 //! ruling G (`HLOOKUP`, `LOOKUP`, `COLUMNS`, `ADDRESS` and `HYPERLINK`;
 //! the sixth, `INDIRECT`, reads a text with the evaluator's own machine
-//! and is in `super`).
+//! and is in `super`). `XLOOKUP` and `XMATCH` (`specs/0074`) are in the
+//! module's own `xlookup`.
 //!
 //! `INDEX` and `OFFSET` give a reference, an area of cells made by
 //! [`Area::sub_area`], so `SUM(INDEX(...):A9)` and `ROW(OFFSET(...))` read
@@ -150,6 +151,8 @@ use super::functions::{Function, logical};
 use super::{Cells, Class, Item, Refusal, extent_of, number, refuse, refuse_cell, scalar};
 use crate::value::{ErrorValue, Value, compare};
 
+mod xlookup;
+
 /// One of the seven applied to its arguments, the byte offset of its name
 /// at `at`.
 pub(crate) fn apply<C: Cells + ?Sized>(
@@ -182,6 +185,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Some(Item::Missing) | None => Value::Error(ErrorValue::Value),
         }),
         Function::Offset => offset(args, at, cells),
+        Function::XLookup => xlookup::xlookup(args, at, cells),
+        Function::XMatch => value(xlookup::xmatch(args, at, cells)?),
         _ => value(Value::Error(ErrorValue::Value)),
     }
 }

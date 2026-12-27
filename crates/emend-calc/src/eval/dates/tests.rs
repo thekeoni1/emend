@@ -535,8 +535,8 @@ fn the_new_classes_are_in_the_one_list() {
     // iteration_not_settled (`specs/0070` ruling A 5), then
     // computed_criterion (its ruling F 3), then split_character
     // (`specs/0071` ruling L 1), then not_yet_computed (`specs/0074` ruling
-    // A 4).
-    assert_eq!(Class::ALL.len(), 23);
+    // A 4) and lookup_not_computed (its ruling H 2).
+    assert_eq!(Class::ALL.len(), 24);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
     assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }

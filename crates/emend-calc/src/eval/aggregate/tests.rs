@@ -203,11 +203,11 @@ fn every_argument_count_at_each_side_of_its_limits() {
             let refused = eval_in(&mut Grid::default(), &call(n))
                 .err()
                 .is_some_and(|r| r.class == Class::ArgumentCount);
-            // SUMIFS and AVERAGEIFS take an odd count and COUNTIFS an even
-            // one.
+            // SUMIFS, AVERAGEIFS, MAXIFS and MINIFS take an odd count,
+            // COUNTIFS and IFS an even one.
             let parity = match name {
-                "SUMIFS" | "AVERAGEIFS" => !n.is_multiple_of(2),
-                "COUNTIFS" => n.is_multiple_of(2),
+                "SUMIFS" | "AVERAGEIFS" | "_XLFN.MAXIFS" | "_XLFN.MINIFS" => !n.is_multiple_of(2),
+                "COUNTIFS" | "_XLFN.IFS" => n.is_multiple_of(2),
                 _ => true,
             };
             assert_eq!(

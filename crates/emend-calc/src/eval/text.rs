@@ -123,6 +123,31 @@
 //! 10. `CHAR` and `CODE` above 127 are refused.
 //! 11. `T` of an error is the error.
 //!
+//! # The three of `specs/0074`
+//!
+//! `specs/0074-calc-newer-functions.md`, "Logic, text, by criteria, lookup
+//! and information (P2)", stored with the prefix `_xlfn.`; `[C]` marks a
+//! choice, for its reference run and part 4's Excel check.
+//!
+//! - `NUMBERVALUE(text, decimal, group)`: the text's spaces (U+0020) are
+//!   removed, inside it too, and an empty text is 0; the `%` signs at its end
+//!   divide by 100 each; a second decimal separator, or a group separator
+//!   after the first, is `#VALUE!`; the other group separators are removed.
+//!   What is left is a number as criteria read one
+//!   ([`crate::value::text_to_number`]), else `#VALUE!`: a currency sign,
+//!   parentheses, a date, a time, a text with no digit and a group separator
+//!   in an exponent are so `[C]`. A separator is its text's first character.
+//!   Not given, they are `.` and `,`, those of the en-US texts this crate
+//!   reads; a decimal separator `,` alone leaves no group separator `[C]`.
+//!   An empty separator, and two alike, are `#VALUE!` `[C]`. A number is
+//!   taken as the text `&` writes `[C]`.
+//! - `UNICHAR(number)`: the character of the code point, truncated toward
+//!   0. Below 1 or above 1114111 is `#VALUE!`, and a surrogate, 55296 to
+//!   57343, `#N/A`, as Microsoft's page states; 65534 and 65535 are `#N/A`
+//!   `[C]`.
+//! - `UNICODE(text)`: the code point of the first character; the empty text
+//!   is `#VALUE!` `[C]`.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
@@ -149,7 +174,7 @@ use emend::dates::Epoch;
 use super::criteria::{Fold, Piece, fold_one, pattern_by};
 use super::{Cells, Class, Item, Refusal, cut_to_cell, number, refuse, scalar};
 use crate::eval::functions::Function;
-use crate::value::{ErrorValue, MAX_TEXT, Value};
+use crate::value::{ErrorValue, MAX_TEXT, Value, text_to_number};
 
 /// A text function applied to its arguments, all read.
 pub(crate) fn apply<C: Cells + ?Sized>(
@@ -279,6 +304,27 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Some(c) if u32::from(c) > 0x7F => return Err(refuse(Class::CodePageNotRead, at)),
             Some(c) => Value::Number(f64::from(u32::from(c))),
         },
+        Function::NumberValue => {
+            let separator = |i: usize| values.get(i).map(|v| as_text(v.clone()));
+            number_value(&as_text(arg(0)), separator(1), separator(2))
+                .map_or(Value::Error(ErrorValue::Value), Value::number)
+        }
+        Function::UniChar => {
+            let code = whole!(0, 0.0);
+            if !(1.0..=1_114_111.0).contains(&code) {
+                Value::Error(ErrorValue::Value)
+            } else {
+                // From 1 to 1114111 and whole, so the cast is exact.
+                match char::from_u32(code as u32) {
+                    None | Some('\u{FFFE}' | '\u{FFFF}') => Value::Error(ErrorValue::NA),
+                    Some(c) => Value::Text(c.to_string()),
+                }
+            }
+        }
+        Function::Unicode => match as_text(arg(0)).chars().next() {
+            None => Value::Error(ErrorValue::Value),
+            Some(c) => Value::Number(f64::from(u32::from(c))),
+        },
         Function::Clean => Value::Text(
             as_text(arg(0))
                 .chars()
@@ -323,6 +369,57 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         _ => Value::Error(ErrorValue::Value),
     })
+}
+
+/// `NUMBERVALUE(text, decimal, group)`, the separators' texts `None` when
+/// not given; `None` where the result is `#VALUE!`.
+fn number_value(text: &str, decimal: Option<String>, group: Option<String>) -> Option<f64> {
+    let point = match decimal {
+        None => '.',
+        Some(t) => t.chars().next()?,
+    };
+    let comma = match group {
+        None => (point != ',').then_some(','),
+        Some(t) => {
+            let c = t.chars().next()?;
+            if c == point {
+                return None;
+            }
+            Some(c)
+        }
+    };
+    let text: String = text.chars().filter(|c| *c != ' ').collect();
+    if text.is_empty() {
+        return Some(0.0);
+    }
+    let digits = text.trim_end_matches('%');
+    let percents = text.len() - digits.len();
+    let mut plain = String::with_capacity(digits.len());
+    // Whether the decimal separator, or an exponent, was passed.
+    let mut past = false;
+    for c in digits.chars() {
+        if c == point {
+            if past {
+                return None;
+            }
+            past = true;
+            plain.push('.');
+        } else if Some(c) == comma {
+            if past {
+                return None;
+            }
+        } else if c == '.' {
+            return None;
+        } else {
+            past |= matches!(c, 'e' | 'E');
+            plain.push(c);
+        }
+    }
+    let mut n = text_to_number(&plain)?;
+    for _ in 0..percents {
+        n /= 100.0;
+    }
+    Some(n)
 }
 
 /// The first `count` characters of `text`, a character outside the basic

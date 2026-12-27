@@ -104,7 +104,8 @@
 //! not `function`. A call outside the set, or with an argument count
 //! outside its limits, is refused when it is reached, before its
 //! arguments. A refused cell is found when its value is used. What an
-//! untaken branch of `IF`, `IFERROR` or `CHOOSE` holds is never reached.
+//! untaken branch of `IF`, `IFERROR`, `CHOOSE`, `IFS`, `IFNA` or `SWITCH`
+//! holds is never reached.
 //!
 //! # Limits
 //!
@@ -130,6 +131,7 @@ pub mod dates;
 mod financial;
 pub mod functions;
 mod information;
+mod join;
 mod lookup;
 mod math;
 pub mod names;
@@ -215,6 +217,15 @@ pub trait Cells {
     fn holds_subtotal(&mut self, cell: &Cell) -> bool {
         let _ = cell;
         false
+    }
+
+    /// Whether a cell holds a formula, which `ISFORMULA` gives
+    /// (`specs/0074` ruling H 4): asked of the cell alone, its value not
+    /// read. `None`, the default, when it is not known: then the call is
+    /// refused as [`Class::CellRefused`].
+    fn holds_formula(&mut self, cell: &Cell) -> Option<bool> {
+        let _ = cell;
+        None
     }
 
     /// Whether a row of a sheet (`None` for the formula's own) is shown,
@@ -325,7 +336,8 @@ pub enum Class {
     UnionOperator,
     /// The intersection operator (whitespace between two operands).
     IntersectionOperator,
-    /// The caller refused a cell.
+    /// The caller refused a cell, or does not say whether one that
+    /// `ISFORMULA` asks about holds a formula ([`Cells::holds_formula`]).
     CellRefused,
     /// A call of a function in the set with an argument count outside its
     /// limits ([`Refusal::function`] holds its name).
@@ -337,13 +349,13 @@ pub enum Class {
     /// `SLOPE`'s, `INTERCEPT`'s and `CORREL`'s, the first of `LARGE`,
     /// `SMALL`, `PERCENTILE`, `QUARTILE`, `INDEX`, `ROWS`, `COLUMNS` and
     /// `IRR`,
-    /// the second of `MATCH`, `VLOOKUP` and `HLOOKUP`, the second and
-    /// third of `LOOKUP`) that is not a reference, a name, a table
-    /// reference, those joined by the range operator, a literal, or one of
-    /// those in parentheses, and that holds a reference, a name, a table
-    /// reference or a call somewhere: the evaluator has no array arithmetic
-    /// ([`Refusal::function`] holds the function's name; planning's rulings
-    /// I 1 and K 2).
+    /// the second of `MATCH`, `VLOOKUP`, `HLOOKUP` and `XMATCH`, the second
+    /// and third of `LOOKUP` and `XLOOKUP`) that is not a reference, a name,
+    /// a table reference, those joined by the range operator, a literal, or
+    /// one of those in parentheses, and that holds a reference, a name, a
+    /// table reference or a call somewhere: the evaluator has no array
+    /// arithmetic ([`Refusal::function`] holds the function's name;
+    /// planning's rulings I 1 and K 2).
     ArrayArgument,
     /// An area of more than one cell inside a defined name's text that an
     /// operator or a function's one-value place would reduce to one value
@@ -397,6 +409,12 @@ pub enum Class {
     /// stored name and not yet computed ([`Refusal::function`] holds that
     /// name; `specs/0074` ruling A 4).
     NotYetComputed,
+    /// A call of `XLOOKUP` or `XMATCH` not computed (`specs/0074` rulings
+    /// H 1 to H 3): a value looked up that is an area of more than one
+    /// cell, a lookup area that is not one row or one column, a return area
+    /// of another shape than the lookup area's, or a binary search mode over
+    /// a line that is not sorted.
+    LookupNotComputed,
 }
 
 impl Class {
@@ -405,10 +423,10 @@ impl Class {
     /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
     /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`,
     /// and `specs/0071`'s `split_character`, and `specs/0074`'s
-    /// `not_yet_computed`.
+    /// `not_yet_computed` and `lookup_not_computed`.
     /// One list, so a count prints a key for each (planning's rulings E 5
     /// and L 3, `specs/0064` ruling A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 23] = [
+    pub const ALL: [Class; 24] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -432,6 +450,7 @@ impl Class {
         Class::ComputedCriterion,
         Class::SplitCharacter,
         Class::NotYetComputed,
+        Class::LookupNotComputed,
     ];
 
     /// The class's fixed key, lower case with `_`, as a count prints it.
@@ -460,6 +479,7 @@ impl Class {
             Class::ComputedCriterion => "computed_criterion",
             Class::SplitCharacter => "split_character",
             Class::NotYetComputed => "not_yet_computed",
+            Class::LookupNotComputed => "lookup_not_computed",
         }
     }
 }
@@ -531,8 +551,16 @@ enum Task<'a> {
     Apply(Function, usize, usize, bool),
     /// `IF`'s condition is on top: take a branch.
     If(&'a [Argument], Ctx),
-    /// `IFERROR`'s value is on top: keep it, or take the alternative.
-    IfError(&'a [Argument], Ctx),
+    /// `IFERROR`'s value is on top, or `IFNA`'s (the `bool`), which `#N/A`
+    /// alone gives up: keep it, or take the alternative.
+    IfError(&'a [Argument], bool, Ctx),
+    /// The condition of `IFS` at this argument is on top: take its value, or
+    /// read the next condition.
+    Ifs(&'a [Argument], usize, Ctx),
+    /// The argument of `SWITCH` at this place is on top: its expression (the
+    /// first, no value held), or a value to compare with the expression
+    /// held. Take its result, or read the next.
+    Switch(&'a [Argument], usize, Option<Value>, Ctx),
     /// `CHOOSE`'s index is on top: take a value; the byte offset of its
     /// name.
     Choose(&'a [Argument], usize, Ctx),
@@ -662,14 +690,60 @@ fn evaluate_item<C: Cells + ?Sized>(
                     }
                 }
             }
-            Task::IfError(args, ctx) => {
+            Task::IfError(args, na_alone, ctx) => {
                 let v = match pop(&mut items) {
                     Item::Missing => Value::Number(0.0),
                     item => scalar(item, cells)?,
                 };
                 match (&v, args.get(1)) {
-                    (Value::Error(_), Some(arg)) => branch(arg, ctx, &mut tasks, &mut items),
+                    (Value::Error(e), Some(arg)) if !na_alone || *e == ErrorValue::NA => {
+                        branch(arg, ctx, &mut tasks, &mut items);
+                    }
                     _ => items.push(Item::Value(v)),
+                }
+            }
+            Task::Ifs(args, i, ctx) => {
+                let condition = scalar(pop(&mut items), cells)?;
+                match (functions::logical(&condition), args.get(i + 1)) {
+                    (Err(e), _) => items.push(Item::Value(Value::Error(e))),
+                    (Ok(true), Some(value)) => branch(value, ctx, &mut tasks, &mut items),
+                    _ => match args.get(i + 2) {
+                        Some(next) => {
+                            tasks.push(Task::Ifs(args, i + 2, ctx));
+                            tasks.push(argument(next, ctx));
+                        }
+                        None => items.push(Item::Value(Value::Error(ErrorValue::NA))),
+                    },
+                }
+            }
+            Task::Switch(args, i, held, ctx) => {
+                let v = scalar(pop(&mut items), cells)?;
+                // The expression, and whether this value equals it.
+                let (expression, equal) = match held {
+                    None => match v {
+                        Value::Error(e) => (Value::Error(e), Err(e)),
+                        v => (v, Ok(false)),
+                    },
+                    Some(x) => {
+                        let equal = compare(&x, &v).map(|o| o == Ordering::Equal);
+                        (x, equal)
+                    }
+                };
+                // The value to compare next: the one after the expression,
+                // or after this value's result.
+                let next = if i == 0 { 1 } else { i + 2 };
+                match (equal, args.get(i + 1), args.get(next)) {
+                    (Err(e), ..) => items.push(Item::Value(Value::Error(e))),
+                    (Ok(true), Some(result), _) => branch(result, ctx, &mut tasks, &mut items),
+                    (_, _, None) => items.push(Item::Value(Value::Error(ErrorValue::NA))),
+                    // One left over is the default.
+                    (_, _, Some(default)) if next + 1 == args.len() => {
+                        branch(default, ctx, &mut tasks, &mut items);
+                    }
+                    (_, _, Some(value)) => {
+                        tasks.push(Task::Switch(args, next, Some(expression), ctx));
+                        tasks.push(argument(value, ctx));
+                    }
                 }
             }
             Task::Choose(args, at, ctx) => {
@@ -914,8 +988,16 @@ fn pop(items: &mut Vec<Item>) -> Item {
     items.pop().unwrap_or(Item::Value(Value::Empty))
 }
 
-/// A branch of `IF`, `IFERROR` or `CHOOSE` is taken: its expression is
-/// evaluated, or one written empty is 0.
+/// An argument read where one value is needed.
+fn argument(arg: &Argument, ctx: Ctx) -> Task<'_> {
+    match &arg.value {
+        Some(expr) => Task::Eval(expr, ctx, false),
+        None => Task::Missing,
+    }
+}
+
+/// A branch of `IF`, `IFERROR`, `CHOOSE`, `IFS`, `IFNA` or `SWITCH` is taken:
+/// its expression is evaluated, or one written empty is 0.
 fn branch<'a>(arg: &'a Argument, ctx: Ctx, tasks: &mut Vec<Task<'a>>, items: &mut Vec<Item>) {
     match &arg.value {
         Some(expr) => tasks.push(Task::Eval(expr, ctx, false)),
@@ -1253,7 +1335,8 @@ fn call<'a>(
         | Function::Small
         | Function::Percentile
         | Function::Quartile => i == 0,
-        Function::Match | Function::VLookup | Function::HLookup => i == 1,
+        Function::Match | Function::VLookup | Function::HLookup | Function::XMatch => i == 1,
+        Function::XLookup => i == 1 || i == 2,
         Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
         Function::Irr => i == 0,
@@ -1282,7 +1365,10 @@ fn call<'a>(
     };
     match f {
         Function::If => tasks.push(Task::If(arguments, ctx)),
-        Function::IfError => tasks.push(Task::IfError(arguments, ctx)),
+        Function::IfError => tasks.push(Task::IfError(arguments, false, ctx)),
+        Function::IfNa => tasks.push(Task::IfError(arguments, true, ctx)),
+        Function::Ifs => tasks.push(Task::Ifs(arguments, 0, ctx)),
+        Function::Switch => tasks.push(Task::Switch(arguments, 0, None, ctx)),
         Function::Choose => tasks.push(Task::Choose(arguments, at, ctx)),
         _ => {
             tasks.push(Task::Apply(f, arguments.len(), at, reference));
@@ -1292,7 +1378,7 @@ fn call<'a>(
             return Ok(());
         }
     }
-    // The lazy three: their first argument now, the rest when taken.
+    // The lazy six: their first argument now, the rest when taken.
     push(0, &arguments[0], tasks);
     Ok(())
 }

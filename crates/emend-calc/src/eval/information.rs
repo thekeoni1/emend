@@ -2,7 +2,9 @@
 //! "Logic, information, counting and statistics (P1)", and planning's ruling
 //! A): the seven that test a value's kind, `ISBLANK`, `ISTEXT`, `ISNONTEXT`,
 //! `ISERROR`, `ISERR`, `ISNA` and `ISLOGICAL`; and `ISEVEN`, `ISODD` and
-//! `N`.
+//! `N`. `ISFORMULA` (`specs/0074-calc-newer-functions.md`, "Logic, text, by
+//! criteria, lookup and information (P2)", and planning's ruling H 4) is
+//! the eleventh.
 //!
 //! Each takes one argument, one value: an area gives one cell by implicit
 //! intersection, as every one-value place does (`super::scalar`), to all
@@ -41,6 +43,15 @@
 //!   refused as [`super::Class::NameArea`], as in every one-value place
 //!   there (`specs/0071` ruling I 1).
 //!
+//! # `ISFORMULA`
+//!
+//! `ISFORMULA(reference)`: whether the cell holds a formula, as the caller
+//! says ([`super::Cells::holds_formula`]); its value is not read. An area
+//! gives one cell by implicit intersection. A value that is no reference,
+//! and an area that gives no cell, are `#VALUE!`; an error is itself, a
+//! choice. A caller that does not say is refused as
+//! [`super::Class::CellRefused`].
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, named in the P1 design note and given a
@@ -55,7 +66,8 @@
 //!   is whole and even, test the double as it is; a limit of Excel's there,
 //!   if it has one, is unread.
 
-use super::{Cells, Item, Refusal, number, refuse_cell, scalar};
+use super::area::Located;
+use super::{Cell, Cells, Class, Item, Refusal, number, refuse, refuse_cell, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
 
@@ -67,6 +79,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     cells: &mut C,
 ) -> Result<Value, Refusal> {
     let arg = args.into_iter().next().unwrap_or(Item::Missing);
+    if f == Function::IsFormula {
+        return is_formula(arg, cells);
+    }
     // Whether the argument is a cell (an area), before it is made one
     // value.
     let a_cell = matches!(arg, Item::Area(..));
@@ -104,6 +119,36 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Value::Text(_) | Value::Empty => Value::Number(0.0),
         }),
         _ => Ok(Value::Error(ErrorValue::Value)),
+    }
+}
+
+/// `ISFORMULA(reference)`.
+fn is_formula<C: Cells + ?Sized>(arg: Item, cells: &mut C) -> Result<Value, Refusal> {
+    let (area, at) = match arg {
+        Item::Area(area, at) => (area, at),
+        Item::Value(Value::Error(e)) => return Ok(Value::Error(e)),
+        Item::Value(_) | Item::Missing => return Ok(Value::Error(ErrorValue::Value)),
+    };
+    if area.in_name() && (area.rows() > 1 || area.columns() > 1) {
+        return Err(refuse(Class::NameArea, at));
+    }
+    let Some((sheet, top, left, ..)) = area.corners() else {
+        return Ok(Value::Error(ErrorValue::Value));
+    };
+    match area.locate(cells.own_cell()) {
+        Located::At(row, column) => {
+            let cell = Cell {
+                sheet: sheet.cloned(),
+                row: top + row - 1,
+                column: left + column - 1,
+            };
+            cells
+                .holds_formula(&cell)
+                .map(Value::Boolean)
+                .ok_or_else(|| refuse_cell(at))
+        }
+        Located::None => Ok(Value::Error(ErrorValue::Value)),
+        Located::Unknown => Err(refuse(Class::Area, at)),
     }
 }
 
