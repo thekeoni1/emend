@@ -384,3 +384,40 @@ else reads `calls`.
 6. Every reader of a changed function is named in a design note
    or stop report from here on, with what it does after the
    change.
+
+## Planning ruling E: the fix's dry run and the word (2026-12-27)
+
+Read by planning: commits 0b03da2 (ruling D) and 4e20965 (the
+fix: `recalc.rs` and two test files), tree clean; the diff of
+`recalc.rs`; the third dry run's log `<phase>/dry3/run.log` (1746
+lines, sha256 ac701753...) and the third stop report (78 lines,
+sha256 c63d9645...).
+
+The log, counted by planning: 123 as expected, 0 not, 0 FINDING,
+exit 0. The third reader of `calls` takes the name without its
+prefixes; planning's grep again finds three readers and no
+fourth. The new test gives 3, and with f920245's `recalc.rs` it
+fails with 103, as the control expects. Tests on each target:
+emend-calc 358, calc-survey 149, ref-survey 31. The budget is
+420120. Both bare names are called 0 times in the corpus. The
+whole-workbook output equals the base but for the new class's
+lines. The corpus equals its manifest before and after. The
+dependency check reads every feature and target; the path check
+looks for a temporary path too.
+
+1. The fix and the driver's changes are accepted.
+2. The word: ONE logged run of the driver at this ruling's doc
+   commit, code commit 4e20965, under `specs/0073` ruling A 1.
+   Then the independent check, given this spec, the diffs of
+   f920245 and 4e20965, the corrected README's draft, the logs
+   and this word as a file.
+3. The record is a second commit under `records/logs/m14p1-p1`:
+   the second logged run's log and driver, the third dry run's
+   log, the third stop report, the second independent check's
+   answer verbatim, and the README brought up to date. The first
+   logged run stays, named as the run before the fix. The commit
+   message lists each new or changed file's sha256. The files are
+   scanned before the commit. Then STOP. Nothing is pushed.
+4. `tools/excel-set/src/m11/items.rs` describes a prefixed
+   `CONCAT` as refused as a function. It is 0.3.0's Excel set and
+   stays as written; part 4's set is new.
