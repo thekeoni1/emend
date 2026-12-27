@@ -256,3 +256,42 @@ The pinned LibreOffice image computes all 31.
    are accepted as written.
 7. The word: P1's code may be written as the note describes,
    then ONE dry run, then the stop report. Nothing is pushed.
+
+## Planning ruling B: P1's failed dry run and the second (2026-12-27)
+
+Read by planning: commits 4e1e84e (ruling A, the spec at
+planning's hash) and f920245 (nine files of
+`crates/emend-calc/src`), tree clean; the dry run's log
+`<phase>/dry1/run.log` (1638 lines, sha256 f39cbd4d...) and the
+stop report (76 lines, sha256 21f112fe...).
+
+The dry run at f920245 ended 82 as expected, 2 not, 1 FINDING,
+exit 1. The two lines that failed are "39 workbooks read" and
+"both counts are 0". Their cause is the counting script: it read
+a part that begins with the bytes FF FE as UTF-16, one corpus
+part does not decode so, and the script stopped. The counts of
+ruling A 3 were not read. The FINDING line is false as worded:
+the driver wrote it for any output but two zeros. The rest of the
+run passed: the gate, the tests (emend-calc 356, calc-survey 149,
+ref-survey 31, each target), the budget 420120, the whole-workbook
+output equal to Milestone 12's but for the new class's six lines,
+each 0, and the corpus equal to its manifest before and after.
+
+1. The failure is a finding, recorded here. The dry run's log,
+   script and driver are kept and go into the phase's record as
+   superseded.
+2. The named fix is accepted: the script replaces what does not
+   decode and searches the part's bytes as well; the driver tells
+   a script that failed from a count that is not 0; the planted
+   workbook gains a UTF-16 part with a call and a part that
+   begins FF FE and does not decode. The control: the dry run's
+   script fails on the planted workbook, the fixed one gives the
+   planted counts.
+3. The word: ONE second dry run of the whole driver at f920245
+   with the fixed script and driver, under `specs/0073` ruling
+   A 1. No code changes before it.
+4. A count that is not 0 stops the phase, as ruling A 3. The
+   report then gives the two counts and nothing of the formulas.
+5. `docs/calculation.md` says 22 classes while the code has 23
+   until P3. It stays: part 1 writes no document sentence, and
+   nothing is released between P1 and P3.
