@@ -382,7 +382,7 @@ pub(crate) fn recalculate_capped<R: Read + Seek>(
             fed = true;
         }
         if let Some(parsed) = &formula
-            && calls(parsed).iter().any(|n| n == "SUBTOTAL")
+            && calls(parsed).iter().any(|n| bare(n) == "SUBTOTAL")
         {
             book.subtotals.insert(key);
         }
@@ -753,8 +753,9 @@ fn classify(f: &book::FormulaCell) -> (Option<Formula>, Option<&'static str>, bo
 }
 
 /// A function's name in upper case without the `_XLFN.` and `_XLWS.`
-/// prefixes, as [`RECALCULATED`] and [`READS_OUTSIDE`] write theirs. Whether
-/// a function is in the set is asked of the whole name (`specs/0074` ruling
+/// prefixes, as [`RECALCULATED`] and [`READS_OUTSIDE`] write theirs and as
+/// the cells an outer `SUBTOTAL` skips are marked (`specs/0074` ruling D 1).
+/// Whether a function is in the set is asked of the whole name (its ruling
 /// A 6).
 fn bare(upper: &str) -> &str {
     upper

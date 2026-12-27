@@ -59,6 +59,46 @@ fn other_form(stored: &str) -> String {
 }
 
 #[test]
+fn the_newer_names_are_the_ones_the_design_note_gives() {
+    // specs/0074 ruling D 3: written out as a file stores them, from the
+    // note's table (its section 1), not taken from `NEWER`.
+    let stored = [
+        "_xlfn.IFS",
+        "_xlfn.IFNA",
+        "_xlfn.XOR",
+        "_xlfn.SWITCH",
+        "_xlfn.CONCAT",
+        "_xlfn.TEXTJOIN",
+        "_xlfn.NUMBERVALUE",
+        "_xlfn.UNICHAR",
+        "_xlfn.UNICODE",
+        "_xlfn.MAXIFS",
+        "_xlfn.MINIFS",
+        "_xlfn.XLOOKUP",
+        "_xlfn.XMATCH",
+        "_xlfn.ISFORMULA",
+        "_xlfn.STDEV.S",
+        "_xlfn.STDEV.P",
+        "_xlfn.VAR.S",
+        "_xlfn.VAR.P",
+        "_xlfn.MODE.SNGL",
+        "_xlfn.PERCENTILE.INC",
+        "_xlfn.QUARTILE.INC",
+        "_xlfn.RANK.EQ",
+        "_xlfn.RANK.AVG",
+        "_xlfn.COVARIANCE.P",
+        "_xlfn.COVARIANCE.S",
+        "_xlfn.CEILING.MATH",
+        "_xlfn.FLOOR.MATH",
+        "_xlfn.ISOWEEKNUM",
+        "_xlfn.DAYS",
+        "NETWORKDAYS.INTL",
+        "WORKDAY.INTL",
+    ];
+    assert_eq!(NEWER.to_vec(), stored.map(str::to_ascii_uppercase));
+}
+
+#[test]
 fn a_newer_function_is_recognised_by_its_stored_name_and_refused() {
     // specs/0074 ruling A: twenty-nine with the prefix and two without.
     assert_eq!(NEWER.len(), 31);

@@ -1100,3 +1100,32 @@ fn a_prefixed_volatile_function_is_fed_by_every_edit() {
     assert!(!kept.contains_key("C5"));
     assert_eq!(kept.len(), 2);
 }
+
+#[test]
+fn an_outer_subtotal_skips_a_cell_that_calls_a_prefixed_subtotal() {
+    // specs/0074 ruling D 1: `_xlfn.SUBTOTAL` is kept as `other_function`,
+    // and its cell is marked as one that holds a SUBTOTAL, as before the
+    // names were read whole. T6 is not fed: its cached 100 would be counted.
+    for (inner, sum) in [
+        ("_xlfn.SUBTOTAL(9,V5:V6)", 3.0),
+        ("SUBTOTAL(9,V5:V6)", 3.0),
+        ("_xlfn.SUM(V5:V6)", 103.0),
+    ] {
+        let input = fixture(
+            &format!(
+                "<row r=\"5\"><c r=\"T5\"><v>7</v></c>\
+                 <c r=\"U5\"><f>SUBTOTAL(9,T5:T7)</f><v>0</v></c></row>\
+                 <row r=\"6\"><c r=\"T6\"><f>{inner}</f><v>100</v></c></row>\
+                 <row r=\"7\"><c r=\"T7\"><v>2</v></c></row>"
+            ),
+            false,
+        );
+        let (report, _) = recalculated(&input, &[edit("T5", To::Number(1.0))], None);
+        assert_eq!(
+            written(&report),
+            BTreeMap::from([("U5".to_string(), Written::Number(sum))]),
+            "{inner}"
+        );
+        assert!(report.kept.is_empty(), "{inner}");
+    }
+}
