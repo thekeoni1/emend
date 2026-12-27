@@ -1786,7 +1786,7 @@ the `IRR` and `RATE` refusals.
 
 | Part | Scope | Status |
 |---|---|---|
-| 1 | the stored form of the newer names, then the 31 newer functions | `specs/0074-calc-newer-functions.md` written 2026-12-27 under the milestone's decisions |
+| 1 | the stored form of the newer names, then the 31 newer functions | `specs/0074-calc-newer-functions.md` written 2026-12-27 under the milestone's decisions; P1 DONE 2026-12-27 (the 31 names recognised by stored name: 28 with `_xlfn.`, 2 bare; code f920245, fix 4e20965, test 17a38df; records 1792557, dc7824f, dcfd22f, local) |
 | 2 | from the standard's list: math and statistics (47) | not yet specified |
 | 3 | from the standard's list: financial, database, information and text (24); the limits to fix | not yet specified |
 | 4 | the Excel check, the documents, the comparison with `ironcalc` run again, the release of 0.5.0 with Milestone 13's changelog line and size sentences | not yet specified |

@@ -199,7 +199,7 @@ tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | design note awaited |
+| P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | DONE 2026-12-27 (code f920245, fix 4e20965, test 17a38df; records 1792557, dc7824f, dcfd22f, local; 28 stored with `_xlfn.`, 2 bare, `XMATCH` taken as prefixed; 23 classes until P3; tests 359 on both targets; budget 420120; `records/logs/m14p1-p1/`; rulings A to G) |
 | P2 | logic, text, by criteria, lookup and information (14) | |
 | P3 | statistics, rounding and dates (17) | |
 | P4 | the reference run, the size | |
@@ -478,3 +478,53 @@ workbook at dd3c9f7 and at the tip.
 6. If the tests of ruling 3 show a result other than this
    ruling states, nothing is changed to make them pass: the
    phase stops with the result.
+
+## Planning verification: P1, and ruling G (2026-12-27)
+
+Read by planning: commits cf5cb57 (ruling F), 17a38df (one test
+file, 43 lines) and the record dcfd22f (four files new or
+changed, each file's sha256 equal to the commit message's, by
+planning's own command; no home path or private string in the
+folder); the closing run's log `run-3.log` (1774 lines, sha256
+0e8693bd...); the third independent check's answer in full.
+
+The closing run, counted by planning: 145 as expected, 0 not, 0
+FINDING, exit 0, at 17a38df. Tests on each target: emend-calc
+359, calc-survey 149, ref-survey 31. The budget is 420120. The
+corpus calls each bare name 0 times, and equals its manifest
+before and after. The test of ruling F 3 gives the results that
+ruling states.
+
+The third check found no fault in the code. It found ruling F 2
+too broad: `classify` reads a formula's own text and does not
+look into a defined name's text. The implementing session ran a
+fictional workbook at dd3c9f7 and at 17a38df: a formula that
+reads a name whose text calls `_xlfn.SUM` is refused as
+`function` where the call is reached and computed where it is
+not, at both commits.
+
+P1 is DONE. Three logged runs stand in the record: the first
+before the fix, the second with it, the third with the tests of
+ruling F.
+
+Ruling G:
+
+1. Ruling F 2 is corrected: "anywhere in its text" means the
+   formula's own text. A prefixed name of the standard's list
+   inside a defined name's text behaves as in 0.4.0. The code
+   stays as it is. Part 4's changelog line states this limit.
+2. P2's first code commit adds a test of that case, with the
+   class, and corrects the comment of 17a38df's test.
+3. A cell that reads an affected cell follows it, computed or
+   stale. This is ruling F 1's consequence and is recorded.
+4. Carried to part 4's Excel questions, in one list: what Excel
+   gives for a prefixed name of the standard's list, for a bare
+   newer name, for an outer `SUBTOTAL` over a cell that calls a
+   prefixed `SUBTOTAL`; and the stored text of `XMATCH`.
+5. P2 begins with its design note, outside the tree, for the 14
+   functions of "Logic, text, by criteria, lookup and
+   information (P2)". Beside what that section asks, the note
+   gives: for each rule, whether a test of the evaluator or a
+   test of `recalculate` proves it (ruling F 4); every reader of
+   each function it changes (ruling D 6); and how a name leaves
+   `NEWER` for `FUNCTIONS`. No code before planning's word.
