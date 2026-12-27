@@ -111,7 +111,7 @@ sha256. A ruling's items in a message are the spec's.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the five trims, each proved | DONE 2026-12-26 (rulings A and B; trims afc4581, e7a5eb6, 5602138, 6eaee2d; 1b not kept; the logged run 154 and 0; budget 420120, 38632 under the ceiling; record 3157dc6 local) |
-| P2 | the size record and the attribution run again | dry run 125 and 0; word for the logged run 2026-12-26 (rulings C and D) |
+| P2 | the size record and the attribution run again | DONE 2026-12-27 (rulings C and D; the logged run 131 and 0; `records/size-m13p2-2026-12-26-531c777.md`; record 603c221 local) |
 
 ## Out of scope
 
@@ -290,3 +290,64 @@ trees in two directories.
    `records/size-m13p2-<date>-<sha>.md` with the attribution
    and the logs under records/logs/m13p2-p2, local. Then
    stop.
+
+## Planning verification: P2 (2026-12-27)
+
+Read from primaries at 603c221 (19 ahead of origin a887013,
+tree clean, nothing pushed).
+
+- 531c777 holds this spec alone with planning's hash. Since
+  d3bdff9 no file changed but this spec and the record's.
+- The record commit adds
+  `records/size-m13p2-2026-12-26-531c777.md` and sixteen
+  files under records/logs/m13p2-p2. Each file's sha256,
+  computed by planning, is in the commit's message, which is
+  ASCII with the trailer alone. The files hold no home, mount
+  or scratch path, no byte outside ASCII and no corpus
+  workbook's original name.
+- The logged run, at 531c777: 1917 lines, sha256 b6ca0eb4...,
+  131 checks and controls as expected, 0 not, 0 FINDING
+  lines, exit 0, ended 2026-12-27T00:05:28Z.
+- The record: the budget 420120, 36240 less than 456360,
+  38632 under the ceiling and 22632 under the target.
+- The corpus equals its manifest after the run, by planning's
+  own command.
+- The independent check finds every table figure right and no
+  required line missing. Its twelve points stay in the
+  record; the session's answers to them were read by no
+  check.
+
+P2 is done, and with it part 2 and Milestone 13: the core has
+38632 bytes free under the ceiling, the public API and every
+compared output unchanged. The trimmed core ships with the
+next release, whose changelog and size sentences take this
+record's figures.
+
+## Planning ruling E: the push (2026-12-27)
+
+Milestone 13's decision 3 has the trims pushed to `main`
+without a release.
+
+1. The range is a887013 to the doc commit that holds this
+   ruling, in a straight line. It holds the four trims, the
+   attribution script and its test, the records and
+   planning's documents.
+2. Before the push, at that tip, by command: the tree clean;
+   the remote's main at a887013; the commits listed, no
+   merge; the files changed since 531c777, where the gate
+   last passed in a logged run, listed and all under
+   `records`, `specs` or ROADMAP.md; each message ASCII with
+   the trailer alone and no session line; every author and
+   committer the public no-reply identity; the privacy scan
+   of the range with 0 findings; the gate's hygiene step.
+3. Planning runs its own scan of the range and gives its word
+   by message, naming the tip. The push needs the
+   maintainer's authorisation typed in the implementing
+   session, naming `main`. Planning's message is not that
+   authorisation.
+4. One `git push origin main`. No tag, no force. If any
+   reading of item 2 fails, nothing is pushed.
+5. After the push the session reads the remote's main and the
+   `ci` and `msrv` runs of the pushed head and reports by
+   message. No record commit follows; planning writes the
+   result into the next spec's facts.
