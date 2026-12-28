@@ -4,7 +4,10 @@
 //! the one reader of a text as a date, [`text_to_date`]; and the eleven of
 //! `specs/0069-calc-functions-fourth-set.md`, "Date and time (P2)", and
 //! its ruling D: `NOW`, `HOUR`, `MINUTE`, `SECOND`, `TIME`, `TIMEVALUE`,
-//! `DAYS360`, `WORKDAY`, `WEEKNUM`, `YEARFRAC` and `DATEDIF`.
+//! `DAYS360`, `WORKDAY`, `WEEKNUM`, `YEARFRAC` and `DATEDIF`; and the four
+//! of `specs/0074-calc-newer-functions.md`, "Statistics, rounding and dates
+//! (P3)", and its ruling L: `ISOWEEKNUM`, `DAYS`, `NETWORKDAYS.INTL` and
+//! `WORKDAY.INTL`.
 //!
 //! A date is a serial number in the workbook's date system, which the
 //! caller gives ([`Cells::date_system`], the 1900 system by default). The
@@ -138,6 +141,28 @@
 //!     February to 1 March in a year without one; the unit is read case
 //!     ignored, and an unknown unit is `#NUM!`.
 //! 11. `NOW` without a date and time is refused.
+//!
+//! # The four of `specs/0074`
+//!
+//! - `ISOWEEKNUM(serial)`: `WEEKNUM(serial, 21)`. A boolean is `#VALUE!`, a
+//!   choice.
+//! - `DAYS(end, start)`: the days from `start` to `end`. A text is read as
+//!   `DATEVALUE` reads it, as documented, so `"5"` is `#VALUE!`; a number
+//!   out of range is `#NUM!`, found after both arguments' errors. Choices:
+//!   each number is taken to its whole day, and a boolean is 1 or 0.
+//! - `NETWORKDAYS.INTL(start, end, weekend, holidays)` and
+//!   `WORKDAY.INTL(start, days, weekend, holidays)`: the older two, by their
+//!   code, with the days off given. A weekend of 1 to 7 is two days,
+//!   Saturday and Sunday for 1 and each next pair a day on; 11 to 17 is one
+//!   day, from Sunday; a text of seven `0`s and `1`s marks the days off from
+//!   Monday; any other text is `#VALUE!`, as documented. Seven days off give
+//!   0 to `NETWORKDAYS.INTL`, as documented, and `#VALUE!` to
+//!   `WORKDAY.INTL`, whose page calls the text invalid.
+//! - Choices for the weekend: any other number is `#NUM!` (documented for
+//!   `WORKDAY.INTL`'s 0 alone); a number is truncated toward 0; one written
+//!   empty is 1, and a reference to an empty cell 0; a boolean is
+//!   `#VALUE!`. The errors come in the order start, end or days, weekend, a
+//!   date out of range, holidays.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -532,14 +557,20 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         };
     }
     let mut args = args.into_iter();
-    if f == Function::NetworkDays || f == Function::WorkDay {
+    let intl = matches!(f, Function::NetworkDaysIntl | Function::WorkDayIntl);
+    if intl || f == Function::NetworkDays || f == Function::WorkDay {
         let start = scalar(args.next().unwrap_or(Item::Missing), cells)?;
         let end = scalar(args.next().unwrap_or(Item::Missing), cells)?;
+        let off = if intl {
+            days_off(args.next(), cells)?
+        } else {
+            Ok(SATURDAY_AND_SUNDAY)
+        };
         let holidays = args.next();
-        if f == Function::WorkDay {
-            return work_day(&start, &end, holidays, epoch, at, cells);
+        if matches!(f, Function::WorkDay | Function::WorkDayIntl) {
+            return work_day(&start, &end, off, holidays, epoch, at, cells);
         }
-        return network_days(&start, &end, holidays, epoch, at, cells);
+        return network_days(&start, &end, off, holidays, epoch, at, cells);
     }
     // WEEKNUM's type written empty is 1 (specs/0071 ruling K 7).
     let no_type = matches!(args.as_slice().get(1), None | Some(Item::Missing));
@@ -559,6 +590,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             },
             _ => Value::Error(ErrorValue::Value),
         });
+    }
+    if f == Function::Days {
+        return days(&arg(0), &arg(1), epoch, at, cells);
     }
     if f == Function::TimeValue {
         return Ok(match arg(0) {
@@ -588,10 +622,15 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     let mut numbers = Vec::new();
     for v in &values {
         // A boolean is #VALUE! to EDATE and EOMONTH (ruling J 7), and to
-        // WEEKNUM and YEARFRAC (specs/0071 ruling K 8).
+        // WEEKNUM and YEARFRAC (specs/0071 ruling K 8); to ISOWEEKNUM by
+        // choice (specs/0074 ruling L 4).
         if matches!(
             f,
-            Function::EDate | Function::EoMonth | Function::WeekNum | Function::YearFrac
+            Function::EDate
+                | Function::EoMonth
+                | Function::WeekNum
+                | Function::YearFrac
+                | Function::IsoWeekNum
         ) && matches!(v, Value::Boolean(_))
         {
             return Ok(Value::Error(ErrorValue::Value));
@@ -652,6 +691,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             let kind = n(1).filter(|_| !no_type).unwrap_or(1.0);
             week_num(n(0).unwrap_or(0.0), kind, epoch)
         }
+        Function::IsoWeekNum => week_num(n(0).unwrap_or(0.0), 21.0, epoch),
         Function::YearFrac => year_frac(
             n(0).unwrap_or(0.0),
             n(1).unwrap_or(0.0),
@@ -936,6 +976,99 @@ fn date_dif(start: f64, end: f64, unit: &str, epoch: Epoch) -> Value {
     got.map_or(Value::Error(ErrorValue::Num), |n| Value::Number(n as f64))
 }
 
+/// `DAYS(end, start)`.
+fn days<C: Cells + ?Sized>(
+    end: &Value,
+    start: &Value,
+    epoch: Epoch,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    let mut serials = [0.0; 2];
+    for (serial, v) in serials.iter_mut().zip([end, start]) {
+        let read = match v {
+            Value::Text(t) => match text_to_date(t, epoch, cells.today()) {
+                DateText::Serial(s) => Ok(s),
+                DateText::NotRead => return Err(refuse(Class::DateTextNotRead, at)),
+                DateText::TodayNotGiven => return Err(refuse(Class::TodayNotGiven, at)),
+                DateText::NotADate => Err(ErrorValue::Value),
+            },
+            v => number(v, at, cells)?,
+        };
+        match read {
+            Ok(n) => *serial = n,
+            Err(e) => return Ok(Value::Error(e)),
+        }
+    }
+    let [end, start] = serials.map(|n| whole_day(n, epoch));
+    Ok(match (end, start) {
+        (Some(end), Some(start)) => Value::Number((end - start) as f64),
+        _ => Value::Error(ErrorValue::Num),
+    })
+}
+
+/// The days of the week that do not work, by [`day_of_week`]: Sunday first.
+type DaysOff = [bool; 7];
+
+/// `NETWORKDAYS`' and `WORKDAY`'s days off.
+const SATURDAY_AND_SUNDAY: DaysOff = [true, false, false, false, false, false, true];
+
+/// How many days of a week work.
+fn working_days(off: &DaysOff) -> i64 {
+    off.iter().map(|&o| i64::from(!o)).sum()
+}
+
+/// Whether a whole day is a day off.
+fn is_off(day: i64, off: &DaysOff, epoch: Epoch) -> bool {
+    // day_of_week is 0 to 6.
+    off[day_of_week(day, epoch) as usize]
+}
+
+/// The weekend argument of `NETWORKDAYS.INTL` and `WORKDAY.INTL`, or its
+/// error.
+fn days_off<C: Cells + ?Sized>(
+    weekend: Option<Item>,
+    cells: &mut C,
+) -> Result<Result<DaysOff, ErrorValue>, Refusal> {
+    let weekend = match weekend {
+        None | Some(Item::Missing) => return Ok(Ok(SATURDAY_AND_SUNDAY)),
+        Some(item) => scalar(item, cells)?,
+    };
+    let kind = match weekend {
+        Value::Error(e) => return Ok(Err(e)),
+        Value::Boolean(_) => return Ok(Err(ErrorValue::Value)),
+        Value::Text(t) => {
+            // Seven marks from Monday, day 1 of `day_of_week`.
+            let mut off = [false; 7];
+            if t.len() != 7 {
+                return Ok(Err(ErrorValue::Value));
+            }
+            for (i, mark) in t.bytes().enumerate() {
+                off[(i + 1) % 7] = match mark {
+                    b'0' => false,
+                    b'1' => true,
+                    _ => return Ok(Err(ErrorValue::Value)),
+                };
+            }
+            return Ok(Ok(off));
+        }
+        Value::Empty => 0.0,
+        Value::Number(n) => n.trunc(),
+    };
+    let mut off = [false; 7];
+    if (1.0..=7.0).contains(&kind) {
+        // 1 is Saturday (6) and Sunday (0).
+        let k = kind as usize;
+        off[(k + 5) % 7] = true;
+        off[(k + 6) % 7] = true;
+    } else if (11.0..=17.0).contains(&kind) {
+        off[kind as usize - 11] = true;
+    } else {
+        return Ok(Err(ErrorValue::Num));
+    }
+    Ok(Ok(off))
+}
+
 /// The holidays of `NETWORKDAYS` and `WORKDAY`, each a whole day: an area
 /// or one value (choice 6).
 fn holiday_days<C: Cells + ?Sized>(
@@ -991,15 +1124,16 @@ fn holiday_days<C: Cells + ?Sized>(
 }
 
 /// The whole day `count` (1 or more) working days from `day` in direction
-/// `dir`, the start not counted: whole weeks jumped, the rest walked (at
-/// most nine days).
-fn add_working(day: i64, count: i64, dir: i64, epoch: Epoch) -> i64 {
-    let weeks = (count - 1) / 5;
+/// `dir`, the start not counted: whole weeks jumped, the rest walked (less
+/// than two weeks). At least one day of the week works.
+fn add_working(day: i64, count: i64, dir: i64, off: &DaysOff, epoch: Epoch) -> i64 {
+    let week = working_days(off);
+    let weeks = (count - 1) / week;
     let mut cur = day + dir * 7 * weeks;
-    let mut left = count - 5 * weeks;
+    let mut left = count - week * weeks;
     while left > 0 {
         cur += dir;
-        if !matches!(day_of_week(cur, epoch), 0 | 6) {
+        if !is_off(cur, off, epoch) {
             left -= 1;
         }
     }
@@ -1007,10 +1141,12 @@ fn add_working(day: i64, count: i64, dir: i64, epoch: Epoch) -> i64 {
 }
 
 /// `WORKDAY(start, days, holidays)` (`specs/0069` choice 7 and ruling
-/// D 4): never a walk a day at a time over `days`.
+/// D 4), and `WORKDAY.INTL` with its days off: never a walk a day at a time
+/// over `days`.
 fn work_day<C: Cells + ?Sized>(
     start: &Value,
     days: &Value,
+    off: Result<DaysOff, ErrorValue>,
     holidays: Option<Item>,
     epoch: Epoch,
     at: usize,
@@ -1024,6 +1160,12 @@ fn work_day<C: Cells + ?Sized>(
     let (start, days) = match (read(start, cells)?, read(days, cells)?) {
         (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
         (Ok(s), Ok(d)) => (s, d.trunc()),
+    };
+    let off = match off {
+        // No day works: "1111111" is an invalid text here.
+        Ok(off) if working_days(&off) == 0 => return Ok(Value::Error(ErrorValue::Value)),
+        Ok(off) => off,
+        Err(e) => return Ok(Value::Error(e)),
     };
     let Some(start) = whole_day(start, epoch) else {
         return Ok(Value::Error(ErrorValue::Num));
@@ -1042,10 +1184,10 @@ fn work_day<C: Cells + ?Sized>(
     }
     let dir = if days > 0.0 { 1 } else { -1 };
     // At most the system's days: exact.
-    let mut cur = add_working(start, days.abs() as i64, dir, epoch);
+    let mut cur = add_working(start, days.abs() as i64, dir, &off, epoch);
     let working: Vec<i64> = holidays
         .into_iter()
-        .filter(|&d| !matches!(day_of_week(d, epoch), 0 | 6))
+        .filter(|&d| !is_off(d, &off, epoch))
         .collect();
     // The holidays past the start in the direction, nearest first; each one
     // reached moves the result one working day on.
@@ -1066,7 +1208,7 @@ fn work_day<C: Cells + ?Sized>(
             break;
         }
         next += reached;
-        cur = add_working(cur, reached as i64, dir, epoch);
+        cur = add_working(cur, reached as i64, dir, &off, epoch);
     }
     Ok(if (0..=last).contains(&cur) {
         Value::Number(cur as f64)
@@ -1146,10 +1288,12 @@ fn months_on(f: Function, start: f64, months: f64, epoch: Epoch) -> Value {
         .map_or(Value::Error(ErrorValue::Num), |s| Value::Number(s as f64))
 }
 
-/// `NETWORKDAYS(start, end, holidays)`.
+/// `NETWORKDAYS(start, end, holidays)`, and `NETWORKDAYS.INTL` with its
+/// days off.
 fn network_days<C: Cells + ?Sized>(
     start: &Value,
     end: &Value,
+    off: Result<DaysOff, ErrorValue>,
     holidays: Option<Item>,
     epoch: Epoch,
     at: usize,
@@ -1164,6 +1308,10 @@ fn network_days<C: Cells + ?Sized>(
         (Err(e), _) | (_, Err(e)) => return Ok(Value::Error(e)),
         (Ok(s), Ok(e)) => (s, e),
     };
+    let off = match off {
+        Ok(off) => off,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     let (Some(start), Some(end)) = (whole_day(start, epoch), whole_day(end, epoch)) else {
         return Ok(Value::Error(ErrorValue::Num));
     };
@@ -1176,9 +1324,9 @@ fn network_days<C: Cells + ?Sized>(
     } else {
         (end, start, -1)
     };
-    let working = |d: i64| !matches!(day_of_week(d, epoch), 0 | 6);
+    let working = |d: i64| !is_off(d, &off, epoch);
     let span = high - low + 1;
-    let mut count = span / 7 * 5;
+    let mut count = span / 7 * working_days(&off);
     for d in low + span / 7 * 7..=high {
         count += i64::from(working(d));
     }

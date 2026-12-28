@@ -313,3 +313,41 @@ fn the_argument_counts() {
         assert_eq!(g(text), "refused argument_count", "{text}");
     }
 }
+
+#[test]
+fn p2_an_expression_over_an_area_is_refused_as_an_array_argument() {
+    // specs/0074 ruling K 2, P2's: the array places of the two.
+    for text in [
+        "_xlfn.XLOOKUP(20,A1:A5+0,B1:B5)",
+        "_xlfn.XLOOKUP(20,A1:A5,A1:A5+0)",
+        "_xlfn.XMATCH(20,A1:A5+0)",
+    ] {
+        assert_eq!(g(text), "refused array_argument", "{text}");
+    }
+}
+
+#[test]
+fn p2_one_value_is_a_line_of_one() {
+    // specs/0074 ruling K 2, P2's.
+    assert_eq!(m("3,3"), "1");
+    assert_eq!(m("3,4"), NA);
+}
+
+#[test]
+fn p2_xlookup_over_areas_of_another_sheet() {
+    // specs/0074 ruling K 2, P2's: this sheet's own cells differ.
+    let mut grid = grid()
+        .with("Data", 1, 1, Value::Number(7.0))
+        .with("Data", 2, 1, Value::Number(20.0))
+        .with("Data", 1, 2, Value::Text("p".into()))
+        .with("Data", 2, 2, Value::Text("q".into()));
+    for (text, expected) in [
+        ("_xlfn.XLOOKUP(20,Data!A1:A2,Data!B1:B2)", q("q")),
+        ("_xlfn.XLOOKUP(20,Data!A1:A2,B1:B2)", q("b")),
+        ("_xlfn.XLOOKUP(20,A1:A2,Data!B1:B2)", q("q")),
+        ("_xlfn.XLOOKUP(10,Data!A1:A2,Data!B1:B2)", NA.to_string()),
+        ("_xlfn.XMATCH(7,Data!A1:A2)", "1".to_string()),
+    ] {
+        assert_eq!(show(&eval_in(&mut grid, text).unwrap()), expected, "{text}");
+    }
+}

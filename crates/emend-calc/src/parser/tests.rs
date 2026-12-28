@@ -560,10 +560,9 @@ fn the_parser_print_and_drop_need_a_small_stack_at_the_limit() {
 
 #[test]
 fn a_newer_function_reads_as_one_call_of_its_stored_name() {
-    // specs/0074, "The stored names (P1)": those not computed yet as a
+    // specs/0074, "The stored names (P1)": each as a
     // file stores them, the prefix and the dots part of the one name.
-    for name in crate::eval::functions::NEWER {
-        let stored = name.replace("_XLFN.", "_xlfn.");
+    for stored in crate::eval::functions::tests::STORED {
         let text = format!("{stored}(A1:A3,\"x\",2)");
         let formula = parse(&text).unwrap();
         match &formula.expr {

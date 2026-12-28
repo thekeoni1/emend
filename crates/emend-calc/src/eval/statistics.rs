@@ -23,6 +23,10 @@
 //!   truncated toward 0; `#NUM!` when the truncated `quart` is below 0 or
 //!   above 4.
 //!
+//! `MODE.SNGL`, `PERCENTILE.INC` and `QUARTILE.INC` (`specs/0074`, stored
+//! with `_xlfn.`) are `MODE`, `PERCENTILE` and `QUARTILE` under a second
+//! name, so every rule here is theirs.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, named in the P1 design note and given a

@@ -595,3 +595,36 @@ fn subtotal_2_and_102_part_over_a_row_hidden_by_hand_and_skip_a_nested_one() {
     assert_eq!(v(&mut both, "SUBTOTAL(2,A1:A4)"), "3");
     assert_eq!(v(&mut both, "SUBTOTAL(102,A1:A4)"), "2");
 }
+
+#[test]
+fn rank_avg_is_the_mean_of_the_ranks_of_equal_numbers() {
+    // specs/0074 P3. C1:C4 = 5, 3, 5, 1.
+    for (arguments, expected) in [
+        ("5,C1:C4", "1.5"),
+        ("3,C1:C4", "3"),
+        ("1,C1:C4", "4"),
+        ("5,C1:C4,1", "3.5"),
+        ("1,C1:C4,1", "1"),
+        ("3,C1:C4,-1", "2"),
+        ("5,C1:C4,", "1.5"),
+        ("\"5\",C1:C4", "1.5"),
+        // RANK's errors.
+        ("4,C1:C4", NA),
+        ("5,5", V),
+        ("10,B1:B3", NA),
+        ("#DIV/0!,C1:C4", "#DIV/0!"),
+        ("5,C1:C4,\"x\"", V),
+    ] {
+        assert_eq!(
+            g(&format!("_xlfn.RANK.AVG({arguments})")),
+            expected,
+            "{arguments}"
+        );
+    }
+    let mut three = Grid::default();
+    for row in 1..=3 {
+        three = three.with("", row, 1, Value::Number(2.0));
+    }
+    let v = eval_in(&mut three, "_xlfn.RANK.AVG(2,A1:A3)").unwrap();
+    assert_eq!(show(&v), "2");
+}

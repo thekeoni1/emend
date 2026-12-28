@@ -81,6 +81,13 @@
 //!   `LARGE` reads its arguments but for the fraction of `k`, which `SMALL`
 //!   drops and `LARGE` rounds up.
 //!
+//! # `RANK.AVG` (`specs/0074`, "Statistics, rounding and dates (P3)")
+//!
+//! `RANK.AVG(number, ref, order)`: `RANK`'s rank, and for a number that is
+//! in `ref` more than once the mean of the ranks the equal numbers take, as
+//! the correction on Microsoft's page of `RANK.EQ` gives; its arguments are
+//! read and its errors given by `RANK`'s own pass.
+//!
 //! # Limits stated
 //!
 //! - `SUBTOTAL` skips the rows a filter hides, with every function number,
@@ -165,7 +172,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Min => over(args, at, cells, Kind::Min)?,
         Function::Max => over(args, at, cells, Kind::Max)?,
         Function::CountA => counta(args, cells)?,
-        Function::Rank => rank(args, at, cells)?,
+        Function::Rank => rank(args, at, cells, false)?,
+        Function::RankAvg => rank(args, at, cells, true)?,
         Function::Subtotal => subtotal(args, at, cells)?,
         Function::SumProduct => sumproduct(args, cells)?,
         Function::Product => {
@@ -498,8 +506,13 @@ fn large<C: Cells + ?Sized>(
     Ok(Value::number(*kth))
 }
 
-/// `RANK(number, ref, order)`.
-fn rank<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Value, Refusal> {
+/// `RANK(number, ref, order)`, or `RANK.AVG` when `average`.
+fn rank<C: Cells + ?Sized>(
+    args: &[Item],
+    at: usize,
+    cells: &mut C,
+    average: bool,
+) -> Result<Value, Refusal> {
     let sought = match number(
         &scalar(args.first().cloned().unwrap_or(Item::Missing), cells)?,
         at,
@@ -519,17 +532,19 @@ fn rank<C: Cells + ?Sized>(args: &[Item], at: usize, cells: &mut C) -> Result<Va
         return Ok(Value::Error(ErrorValue::Value));
     };
     let mut before = 0u64;
-    let mut found = false;
+    let mut equal = 0u64;
     let error = area_numbers(area, *at, cells, &mut |n| {
         if n == sought {
-            found = true;
+            equal += 1;
         } else if (ascending && n < sought) || (!ascending && n > sought) {
             before += 1;
         }
     })?;
     Ok(match error {
         Some(e) => Value::Error(e),
-        None if !found => Value::Error(ErrorValue::NA),
+        None if equal == 0 => Value::Error(ErrorValue::NA),
+        // The mean of the ranks before + 1 to before + equal.
+        None if average => Value::Number(before as f64 + (equal as f64 + 1.0) / 2.0),
         None => Value::Number(before as f64 + 1.0),
     })
 }

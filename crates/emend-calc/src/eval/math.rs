@@ -51,6 +51,13 @@
 //!   arithmetic reads it, a missing argument 0); the first error in reading
 //!   order is the result; no number gives 0.
 //!
+//! - `CEILING.MATH(n, s, mode)` and `FLOOR.MATH(n, s, mode)`
+//!   (`specs/0074`, "Statistics, rounding and dates (P3)"): n to a multiple
+//!   of the size of s (1 when not given), up or down. A mode that is not 0
+//!   turns the direction round for an n below 0: `CEILING.MATH(-5.5,2)` is
+//!   -4 and with a mode of -1 it is -6, as documented. The figures are
+//!   `CEILING`'s and `FLOOR`'s, by their code.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, named in the P2 design note and given a
@@ -84,6 +91,11 @@
 //!   `ROUNDUP(0.1+0.2,1)` is 0.3, not 0.4.
 //! - A base written empty (`LOG(8,)`) is 0, so `#NUM!`, as a missing
 //!   argument is 0 to arithmetic; whether Excel takes 10 there is unread.
+//! - `CEILING.MATH` and `FLOOR.MATH` (`specs/0074` ruling L): the sign of s
+//!   is not used; s 0 gives 0; s written empty is 1, and a reference to an
+//!   empty cell is 0. `FLOOR.MATH`'s page says both that a mode of 0 and
+//!   that one not 0 turns the direction; its default and its example say not
+//!   0, which is taken.
 
 use super::aggregate::numbers;
 use super::functions::{Function, Mode, decimal_round};
@@ -91,7 +103,7 @@ use super::{Cells, Item, Refusal, number, scalar};
 use crate::parser::Binary;
 use crate::value::{ErrorValue, Value};
 
-/// One of the sixteen applied to its arguments.
+/// One of the eighteen applied to its arguments.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: Vec<Item>,
@@ -110,6 +122,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     }
     // Whether a second argument is given at all (LOG's base).
     let given = args.len();
+    // CEILING.MATH's significance not given, or written empty.
+    let no_step = matches!(args.get(1), None | Some(Item::Missing));
     // Every argument read to a number, left to right, before any error is
     // returned; the first argument's error first.
     let mut read = Vec::with_capacity(given);
@@ -137,6 +151,22 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Ceiling => multiple(n, second, Function::Ceiling),
         Function::Floor => multiple(n, second, Function::Floor),
         Function::MRound => multiple(n, second, Function::MRound),
+        Function::CeilingMath | Function::FloorMath => {
+            let s = if no_step { 1.0 } else { second.abs() };
+            let turned = n < 0.0 && ns.get(2).is_some_and(|&mode| mode != 0.0);
+            let whole = if f == Function::CeilingMath {
+                Function::Ceiling
+            } else {
+                Function::Floor
+            };
+            if s == 0.0 {
+                // FLOOR's is #DIV/0!; a choice (specs/0074 ruling L 7).
+                Value::Number(0.0)
+            } else {
+                // Below 0, a step of n's own sign turns the direction.
+                multiple(n, if turned { -s } else { s }, whole)
+            }
+        }
         Function::Sqrt if n < 0.0 => Value::Error(ErrorValue::Num),
         Function::Sqrt => Value::number(n.sqrt()),
         Function::Power => super::arithmetic(Binary::Power, n, second),

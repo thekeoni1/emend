@@ -405,10 +405,6 @@ pub enum Class {
     /// two units and gives half of it, which no text here can hold
     /// (`specs/0071` rulings K 5 and L 1).
     SplitCharacter,
-    /// A call of a function of [`functions::NEWER`], recognised by its
-    /// stored name and not yet computed ([`Refusal::function`] holds that
-    /// name; `specs/0074` ruling A 4).
-    NotYetComputed,
     /// A call of `XLOOKUP` or `XMATCH` not computed (`specs/0074` rulings
     /// H 1 to H 3): a value looked up that is an area of more than one
     /// cell, a lookup area that is not one row or one column, a return area
@@ -423,10 +419,10 @@ impl Class {
     /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
     /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`,
     /// and `specs/0071`'s `split_character`, and `specs/0074`'s
-    /// `not_yet_computed` and `lookup_not_computed`.
+    /// `lookup_not_computed`.
     /// One list, so a count prints a key for each (planning's rulings E 5
     /// and L 3, `specs/0064` ruling A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 24] = [
+    pub const ALL: [Class; 23] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -449,7 +445,6 @@ impl Class {
         Class::IterationNotSettled,
         Class::ComputedCriterion,
         Class::SplitCharacter,
-        Class::NotYetComputed,
         Class::LookupNotComputed,
     ];
 
@@ -478,7 +473,6 @@ impl Class {
             Class::IterationNotSettled => "iteration_not_settled",
             Class::ComputedCriterion => "computed_criterion",
             Class::SplitCharacter => "split_character",
-            Class::NotYetComputed => "not_yet_computed",
             Class::LookupNotComputed => "lookup_not_computed",
         }
     }
@@ -1314,12 +1308,7 @@ fn call<'a>(
         functions::find(&upper)
     };
     let Some((f, fewest, most)) = found else {
-        let class = if !qualified && functions::NEWER.contains(&upper.as_str()) {
-            Class::NotYetComputed
-        } else {
-            Class::Function
-        };
-        return Err(functions::refused(class, at, &upper));
+        return Err(functions::refused(Class::Function, at, &upper));
     };
     if arguments.len() < fewest || arguments.len() > most || !functions::fits(f, arguments.len()) {
         return Err(functions::refused(Class::ArgumentCount, at, &upper));
@@ -1339,6 +1328,7 @@ fn call<'a>(
         Function::XLookup => i == 1 || i == 2,
         Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
+        Function::CovarianceP | Function::CovarianceS => true,
         Function::Irr => i == 0,
         Function::DAverage
         | Function::DSum

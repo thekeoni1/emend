@@ -715,3 +715,20 @@ fn the_tries_of_a_component_are_capped() {
     assert!(components[0].left >= 1);
     assert_eq!(got[&(5, 2)], Got::Cycle);
 }
+
+#[test]
+fn p2_a_ranges_corners_inside_rows_give_their_edges() {
+    // specs/0074 ruling K 2, P2's: `A1:A2` is one area and gives none; two
+    // references with their sheet joined by `:` are an operator's operands.
+    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS"] {
+        for (argument, expected) in [
+            ("A1:A2", vec![]),
+            ("Main!A1:Main!A2", vec![0, 1]),
+            ("A1:INDEX(A2:A2,1)", vec![0, 1]),
+        ] {
+            let text = format!("{f}({argument})");
+            let cells = [(0, 1, 1, "1"), (0, 2, 1, "1"), (0, 9, 9, &*text)];
+            assert_eq!(edges(&cells, &mut book())[2], expected, "{text}");
+        }
+    }
+}

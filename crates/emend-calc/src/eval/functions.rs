@@ -29,7 +29,14 @@
 //! `CONCAT` and `TEXTJOIN` in `super::join`, `NUMBERVALUE`, `UNICHAR` and
 //! `UNICODE` in `super::text`, `MAXIFS` and `MINIFS` in `super::criteria`,
 //! `XLOOKUP` and `XMATCH` in `super::lookup`, and `ISFORMULA` in
-//! `super::information`.
+//! `super::information`. Its "Statistics, rounding and dates (P3)" adds
+//! seventeen: `STDEV.S`, `STDEV.P`, `VAR.S`, `VAR.P`, `MODE.SNGL`,
+//! `PERCENTILE.INC`, `QUARTILE.INC` and `RANK.EQ` are second names of the
+//! older functions' values, with limits of their own; `RANK.AVG` is in
+//! `super::aggregate`, `COVARIANCE.P` and `COVARIANCE.S` in
+//! `super::numeric`, `CEILING.MATH` and `FLOOR.MATH` in `super::math`, and
+//! `ISOWEEKNUM`, `DAYS`, `NETWORKDAYS.INTL` and `WORKDAY.INTL` in
+//! `super::dates`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -37,9 +44,8 @@
 //! compared, a prefix included: a function newer than the standard's list
 //! is known by the name a file stores, most often with `_xlfn.`, and
 //! `_xlfn.SUM` names no function (`specs/0074-calc-newer-functions.md`,
-//! "The stored names (P1)" and ruling A). A name of [`NEWER`] is refused as
-//! [`Class::NotYetComputed`], whatever its arguments. An argument count
-//! outside the function's limits is refused as [`Class::ArgumentCount`], as
+//! "The stored names (P1)" and ruling A). An argument count outside the
+//! function's limits is refused as [`Class::ArgumentCount`], as
 //! is an even count for `SUMIFS`, `AVERAGEIFS`, `MAXIFS` and `MINIFS` and
 //! an odd one for `COUNTIFS` and `IFS`, whose arguments go in pairs.
 //!
@@ -148,8 +154,9 @@ use crate::value::{ErrorValue, Value};
 
 /// The functions, with their argument limits: name, function, fewest,
 /// most. One newer than the standard's list is under the name a file
-/// stores (`specs/0074` ruling A).
-pub const FUNCTIONS: [(&str, Function, usize, usize); 155] = [
+/// stores (`specs/0074` ruling A). A function under two names is one value,
+/// the older name first (its ruling L 1).
+pub const FUNCTIONS: [(&str, Function, usize, usize); 172] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -305,30 +312,23 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 155] = [
     ("_XLFN.XLOOKUP", Function::XLookup, 3, 6),
     ("_XLFN.XMATCH", Function::XMatch, 2, 4),
     ("_XLFN.ISFORMULA", Function::IsFormula, 1, 1),
-];
-
-/// The functions newer than the standard's list that are recognised and not
-/// yet computed, by the name a file stores, in upper case (`specs/0074`
-/// ruling A 4): a name leaves this list for [`FUNCTIONS`] when it is
-/// computed. The two without a prefix are stored so.
-pub const NEWER: [&str; 17] = [
-    "_XLFN.STDEV.S",
-    "_XLFN.STDEV.P",
-    "_XLFN.VAR.S",
-    "_XLFN.VAR.P",
-    "_XLFN.MODE.SNGL",
-    "_XLFN.PERCENTILE.INC",
-    "_XLFN.QUARTILE.INC",
-    "_XLFN.RANK.EQ",
-    "_XLFN.RANK.AVG",
-    "_XLFN.COVARIANCE.P",
-    "_XLFN.COVARIANCE.S",
-    "_XLFN.CEILING.MATH",
-    "_XLFN.FLOOR.MATH",
-    "_XLFN.ISOWEEKNUM",
-    "_XLFN.DAYS",
-    "NETWORKDAYS.INTL",
-    "WORKDAY.INTL",
+    ("_XLFN.STDEV.S", Function::Stdev, 1, 254),
+    ("_XLFN.STDEV.P", Function::StdevP, 1, 254),
+    ("_XLFN.VAR.S", Function::Var, 1, 254),
+    ("_XLFN.VAR.P", Function::VarP, 1, 254),
+    ("_XLFN.MODE.SNGL", Function::Mode, 1, 254),
+    ("_XLFN.PERCENTILE.INC", Function::Percentile, 2, 2),
+    ("_XLFN.QUARTILE.INC", Function::Quartile, 2, 2),
+    ("_XLFN.RANK.EQ", Function::Rank, 2, 3),
+    ("_XLFN.RANK.AVG", Function::RankAvg, 2, 3),
+    ("_XLFN.COVARIANCE.P", Function::CovarianceP, 2, 2),
+    ("_XLFN.COVARIANCE.S", Function::CovarianceS, 2, 2),
+    ("_XLFN.CEILING.MATH", Function::CeilingMath, 1, 3),
+    ("_XLFN.FLOOR.MATH", Function::FloorMath, 1, 3),
+    ("_XLFN.ISOWEEKNUM", Function::IsoWeekNum, 1, 1),
+    ("_XLFN.DAYS", Function::Days, 2, 2),
+    ("NETWORKDAYS.INTL", Function::NetworkDaysIntl, 2, 4),
+    ("WORKDAY.INTL", Function::WorkDayIntl, 2, 4),
 ];
 
 /// A function the evaluator knows.
@@ -645,6 +645,24 @@ pub enum Function {
     XMatch,
     /// `ISFORMULA`, stored as `_xlfn.ISFORMULA`
     IsFormula,
+    /// `RANK.AVG`, stored as `_xlfn.RANK.AVG`
+    RankAvg,
+    /// `COVARIANCE.P`, stored as `_xlfn.COVARIANCE.P`
+    CovarianceP,
+    /// `COVARIANCE.S`, stored as `_xlfn.COVARIANCE.S`
+    CovarianceS,
+    /// `CEILING.MATH`, stored as `_xlfn.CEILING.MATH`
+    CeilingMath,
+    /// `FLOOR.MATH`, stored as `_xlfn.FLOOR.MATH`
+    FloorMath,
+    /// `ISOWEEKNUM`, stored as `_xlfn.ISOWEEKNUM`
+    IsoWeekNum,
+    /// `DAYS`, stored as `_xlfn.DAYS`
+    Days,
+    /// `NETWORKDAYS.INTL`, stored without a prefix
+    NetworkDaysIntl,
+    /// `WORKDAY.INTL`, stored without a prefix
+    WorkDayIntl,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -660,10 +678,9 @@ pub(crate) fn fits(f: Function, count: usize) -> bool {
     }
 }
 
-/// Whether a name in ASCII upper case is a function's, computed or not: one
-/// of [`FUNCTIONS`] or of [`NEWER`].
+/// Whether a name in ASCII upper case is a function's of [`FUNCTIONS`].
 pub(crate) fn known(upper: &str) -> bool {
-    find(upper).is_some() || NEWER.contains(&upper)
+    find(upper).is_some()
 }
 
 /// The function a name in ASCII upper case names, and its limits.
@@ -746,6 +763,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::CountA
         | Function::Large
         | Function::Rank
+        | Function::RankAvg
         | Function::Subtotal
         | Function::SumProduct
         | Function::Count
@@ -806,7 +824,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::WorkDay
         | Function::WeekNum
         | Function::YearFrac
-        | Function::DateDif => super::dates::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::DateDif
+        | Function::IsoWeekNum
+        | Function::Days
+        | Function::NetworkDaysIntl
+        | Function::WorkDayIntl => {
+            super::dates::apply(f, args.collect(), at, cells).map(Item::Value)
+        }
         Function::Left
         | Function::Len
         | Function::Lower
@@ -849,11 +873,18 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Sign
         | Function::Pi
         | Function::MRound
-        | Function::SumSq => super::math::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::SumSq
+        | Function::CeilingMath
+        | Function::FloorMath => super::math::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Median | Function::Mode | Function::Percentile | Function::Quartile => {
             super::statistics::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
-        Function::Pmt | Function::Slope | Function::Intercept | Function::Correl => {
+        Function::Pmt
+        | Function::Slope
+        | Function::Intercept
+        | Function::Correl
+        | Function::CovarianceP
+        | Function::CovarianceS => {
             super::numeric::apply(f, args.collect(), at, cells).map(Item::Value)
         }
         Function::Pv
@@ -1059,4 +1090,4 @@ pub(crate) fn refused(class: Class, at: usize, name: &str) -> Refusal {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

@@ -456,3 +456,78 @@ fn sumsq_over_an_unbounded_area_is_refused() {
     let r = eval_in(&mut grid, "SUMSQ(A1:A100001)").unwrap_err();
     assert_eq!(r.class, Class::UnboundedArea);
 }
+
+#[test]
+fn ceiling_math_and_floor_math_by_sign_and_mode() {
+    // specs/0074 P3 and ruling L 6: n, s, the mode, then the two results.
+    // The sign of s is not used, and a mode that is not 0 turns the
+    // direction for an n below 0 alone.
+    for (arguments, ceiling, floor) in [
+        ("24.3,5", "25", "20"),
+        ("24.3,-5", "25", "20"),
+        ("24.3,5,0", "25", "20"),
+        ("24.3,5,1", "25", "20"),
+        ("24.3,-5,1", "25", "20"),
+        ("24.3,-5,-1", "25", "20"),
+        ("-8.1,2", "-8", "-10"),
+        ("-8.1,-2", "-8", "-10"),
+        ("-8.1,2,0", "-8", "-10"),
+        ("-8.1,2,", "-8", "-10"),
+        ("-8.1,2,A3", "-8", "-10"),
+        ("-8.1,2,1", "-10", "-8"),
+        ("-8.1,-2,1", "-10", "-8"),
+        ("-8.1,2,-1", "-10", "-8"),
+        ("-8.1,2,0.5", "-10", "-8"),
+        ("-8.1,2,TRUE", "-10", "-8"),
+        ("-5.5,2,-1", "-6", "-4"),
+        // One argument: a significance of 1, whatever n's sign.
+        ("6.3", "7", "6"),
+        ("-6.7", "-6", "-7"),
+        // n 0, and s 0 (ruling L 7).
+        ("0", "0", "0"),
+        ("0,5", "0", "0"),
+        ("0,-5,1", "0", "0"),
+        ("0,0", "0", "0"),
+        ("5,0", "0", "0"),
+        ("-5,0", "0", "0"),
+        ("-5,0,1", "0", "0"),
+        // s written empty is not given; an empty cell (A3) is 0.
+        ("6.3,", "7", "6"),
+        ("-6.3,,1", "-7", "-6"),
+        ("6.3,A3", "0", "0"),
+        // The 15-digit decimals of the quotient and the product.
+        ("0.3,0.1", "0.3", "0.3"),
+        ("-0.3,0.1", "-0.3", "-0.3"),
+        ("0.7,0.1", "0.7", "0.7"),
+        ("4.42,0.05", "4.45", "4.4"),
+        // Values that are no number, and the first error first.
+        ("TRUE,2", "2", "0"),
+        ("\"6.3\"", "7", "6"),
+        ("\"x\"", V, V),
+        ("1,2,\"x\"", V, V),
+        ("A6,\"x\"", NA, NA),
+        ("1,\"x\",A6", V, V),
+        ("1E300,1E-300", NUM, NUM),
+    ] {
+        assert_eq!(
+            g(&format!("_xlfn.CEILING.MATH({arguments})")),
+            ceiling,
+            "{arguments}"
+        );
+        assert_eq!(
+            g(&format!("_xlfn.FLOOR.MATH({arguments})")),
+            floor,
+            "{arguments}"
+        );
+    }
+    // A result of 0 is never -0.
+    for text in [
+        "_xlfn.CEILING.MATH(-0.5)",
+        "_xlfn.FLOOR.MATH(-0.5,1,1)",
+        "_xlfn.CEILING.MATH(-5,0)",
+    ] {
+        assert_eq!(double(text).to_bits(), 0, "{text}");
+    }
+    let r = eval_in(&mut grid(None), "_xlfn.CEILING.MATH(1,2,3,4)").unwrap_err();
+    assert_eq!(r.class, Class::ArgumentCount);
+}

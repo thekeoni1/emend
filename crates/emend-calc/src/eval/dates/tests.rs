@@ -534,9 +534,9 @@ fn the_new_classes_are_in_the_one_list() {
     // ruling A 2), then reference_style_not_read (its ruling G 4), then
     // iteration_not_settled (`specs/0070` ruling A 5), then
     // computed_criterion (its ruling F 3), then split_character
-    // (`specs/0071` ruling L 1), then not_yet_computed (`specs/0074` ruling
-    // A 4) and lookup_not_computed (its ruling H 2).
-    assert_eq!(Class::ALL.len(), 24);
+    // (`specs/0071` ruling L 1), then lookup_not_computed (`specs/0074`
+    // ruling H 2).
+    assert_eq!(Class::ALL.len(), 23);
     assert_eq!(Class::ALL[12], Class::TodayNotGiven);
     assert_eq!(Class::ALL[13], Class::DateTextNotRead);
 }
@@ -1063,4 +1063,292 @@ fn datedif_by_its_six_units() {
     assert_eq!(d("DATEDIF(1,2,#N/A)"), NA);
     assert_eq!(d4("DATEDIF(DATE(2020,1,15),DATE(2021,3,10),\"M\")"), "13");
     assert_eq!(d("DATEDIF(1,2)"), "refused argument_count");
+}
+
+#[test]
+fn isoweeknum_is_weeknums_type_21() {
+    // specs/0074 P3.
+    for (date, week) in [
+        ("2012,3,9", "10"),
+        ("2020,1,1", "1"),
+        ("2021,1,3", "53"),
+        ("2021,1,4", "1"),
+        ("2024,12,30", "1"),
+        ("2026,12,31", "53"),
+        ("2027,1,3", "53"),
+    ] {
+        for read in [d, d4] {
+            let own = read(&format!("_xlfn.ISOWEEKNUM(DATE({date}))"));
+            assert_eq!(own, week, "{date}");
+        }
+    }
+    for serial in (0..800).chain([2958465]) {
+        assert_eq!(
+            d(&format!("_xlfn.ISOWEEKNUM({serial})")),
+            d(&format!("WEEKNUM({serial},21)")),
+            "{serial}"
+        );
+    }
+    assert_eq!(d("_xlfn.ISOWEEKNUM(44200.9)"), "1");
+    assert_eq!(d("_xlfn.ISOWEEKNUM(\"2021-01-04\")"), "1");
+    assert_eq!(
+        d("_xlfn.ISOWEEKNUM(\"1/4/2021\")"),
+        "refused date_text_not_read"
+    );
+    assert_eq!(d("_xlfn.ISOWEEKNUM(-1)"), NUM);
+    assert_eq!(d("_xlfn.ISOWEEKNUM(2958466)"), NUM);
+    assert_eq!(d("_xlfn.ISOWEEKNUM(A2)"), V);
+    assert_eq!(d("_xlfn.ISOWEEKNUM(A5)"), D0);
+    // A boolean, in a cell and written (ruling L 4).
+    assert_eq!(d("_xlfn.ISOWEEKNUM(A6)"), V);
+    assert_eq!(d("_xlfn.ISOWEEKNUM(TRUE)"), V);
+    assert_eq!(d("_xlfn.ISOWEEKNUM()"), "refused argument_count");
+    assert_eq!(d("_xlfn.ISOWEEKNUM(1,21)"), "refused argument_count");
+}
+
+#[test]
+fn days_from_the_second_date_to_the_first() {
+    // specs/0074 P3 and rulings L 2 to L 4. A1 60, A2 "x", A3 43831, A5
+    // #DIV/0!, A6 TRUE, A7 empty.
+    for (arguments, expected) in [
+        ("\"15-MAR-2021\",\"1-FEB-2021\"", "42"),
+        ("\"2021-03-15\",DATE(2021,2,1)", "42"),
+        ("10,3", "7"),
+        ("3,10", "-7"),
+        ("A3,A1", "43771"),
+        ("61,59", "2"),
+        // The whole day of each number.
+        ("10.1,3.9", "7"),
+        ("10.9,3.1", "7"),
+        // A text by DATEVALUE: a number written as text is none.
+        ("\"5\",3", V),
+        ("3,\"5\"", V),
+        ("\"\",3", V),
+        ("A2,3", V),
+        ("\"1/2/2020\",3", "refused date_text_not_read"),
+        ("3,\"1/2/2020\"", "refused date_text_not_read"),
+        ("\"2021-03-15 18:00\",3", "refused date_text_not_read"),
+        // A boolean is 1 or 0; one missing and an empty cell are 0.
+        ("TRUE,FALSE", "1"),
+        ("A6,0", "1"),
+        ("A7,3", "-3"),
+        (",3", "-3"),
+        // Out of range, after both arguments' errors.
+        ("-1,3", NUM),
+        ("3,-1", NUM),
+        ("2958466,3", NUM),
+        ("-1,A2", V),
+        ("-1,A5", D0),
+        ("#N/A,A5", NA),
+        ("A5,#N/A", D0),
+        ("1", "refused argument_count"),
+        ("1,2,3", "refused argument_count"),
+    ] {
+        assert_eq!(
+            d(&format!("_xlfn.DAYS({arguments})")),
+            expected,
+            "{arguments}"
+        );
+    }
+    assert_eq!(d4("_xlfn.DAYS(\"2021-03-15\",\"2021-02-01\")"), "42");
+    assert_eq!(d4("_xlfn.DAYS(\"1904-01-02\",0)"), "1");
+}
+
+/// Each weekend number with its days off as a text, from Monday
+/// (`specs/0074` P3), written out from Microsoft's table.
+const WEEKENDS: [(u32, &str); 14] = [
+    (1, "0000011"),
+    (2, "1000001"),
+    (3, "1100000"),
+    (4, "0110000"),
+    (5, "0011000"),
+    (6, "0001100"),
+    (7, "0000110"),
+    (11, "0000001"),
+    (12, "1000000"),
+    (13, "0100000"),
+    (14, "0010000"),
+    (15, "0001000"),
+    (16, "0000100"),
+    (17, "0000010"),
+];
+
+/// Whether a serial of the 1900 system after February 1900 works; 43836 is
+/// Monday 6 January 2020.
+fn works(serial: i64, marks: &str) -> bool {
+    marks.as_bytes()[(serial - 43836).rem_euclid(7) as usize] == b'0'
+}
+
+#[test]
+fn each_weekend_number_and_text_gives_its_days_off() {
+    for (number, marks) in WEEKENDS {
+        for weekend in [
+            number.to_string(),
+            format!("{number}.9"),
+            format!("\"{marks}\""),
+        ] {
+            for day in 43836..43843 {
+                assert_eq!(
+                    d(&format!("NETWORKDAYS.INTL({day},{day},{weekend})")),
+                    if works(day, marks) { "1" } else { "0" },
+                    "{weekend} {day}"
+                );
+            }
+        }
+        // The same weekdays in the 1904 system.
+        assert_eq!(
+            d4(&format!(
+                "NETWORKDAYS.INTL(DATE(2020,1,6),DATE(2020,1,9),{number})"
+            )),
+            d(&format!("NETWORKDAYS.INTL(43836,43839,{number})")),
+            "{number}"
+        );
+        assert_eq!(
+            d4(&format!(
+                "WORKDAY.INTL(DATE(2020,1,6),9,{number})-DATE(2020,1,6)"
+            )),
+            d(&format!("WORKDAY.INTL(43836,9,{number})-43836")),
+            "{number}"
+        );
+    }
+}
+
+#[test]
+fn a_weekend_not_listed_and_the_order_of_errors() {
+    // specs/0074 rulings L 4 and L 5, for both functions.
+    for f in ["NETWORKDAYS.INTL", "WORKDAY.INTL"] {
+        let w = |weekend: &str| d(&format!("{f}(43836,3,{weekend})"));
+        for weekend in [
+            "0", "0.9", "8", "9", "10", "18", "-1", "1E308", "1111111", "A7",
+        ] {
+            assert_eq!(w(weekend), NUM, "{f} {weekend}");
+        }
+        for weekend in [
+            "\"1\"",
+            "\"11\"",
+            "\"\"",
+            "\"000001\"",
+            "\"00000011\"",
+            "\"000001x\"",
+            "\"0000012\"",
+            "\"000 011\"",
+            "A2",
+            "TRUE",
+            "FALSE",
+            "A6",
+        ] {
+            assert_eq!(w(weekend), V, "{f} {weekend}");
+        }
+        assert_eq!(w("A5"), D0, "{f}");
+        assert_eq!(w("NA()"), NA, "{f}");
+        // Not given, and written empty: 1.
+        let without = d(&format!("{f}(43836,3)"));
+        assert_eq!(w(""), without, "{f}");
+        assert_eq!(w("1"), without, "{f}");
+        // Start, the second, the weekend, a date out of range, a holiday.
+        let e = |arguments: &str| d(&format!("{f}({arguments})"));
+        assert_eq!(e("A5,NA(),A2,A2"), D0, "{f}");
+        assert_eq!(e("1,NA(),A5,A2"), NA, "{f}");
+        assert_eq!(e("-1,1,A2,A5"), V, "{f}");
+        assert_eq!(e("-1,1,1,A5"), NUM, "{f}");
+        assert_eq!(e("1,1,1,A5"), D0, "{f}");
+        assert_eq!(e("1,1,1,A2"), V, "{f}");
+        assert_eq!(e("1,1,1,-1"), NUM, "{f}");
+        // A boolean date or count.
+        assert_eq!(e("TRUE,3"), V, "{f}");
+        assert_eq!(e("1,A6"), V, "{f}");
+        assert_eq!(e("1"), "refused argument_count", "{f}");
+        assert_eq!(e("1,2,3,4,5"), "refused argument_count", "{f}");
+    }
+}
+
+#[test]
+fn networkdays_intl_counts_the_days_that_work() {
+    // January 2006: Microsoft's own examples.
+    assert_eq!(d("NETWORKDAYS.INTL(DATE(2006,1,1),DATE(2006,1,31))"), "22");
+    assert_eq!(
+        d("NETWORKDAYS.INTL(DATE(2006,2,28),DATE(2006,1,31))"),
+        "-21"
+    );
+    // Seven days off, and none.
+    assert_eq!(d("NETWORKDAYS.INTL(43831,43861,\"1111111\")"), "0");
+    assert_eq!(d("NETWORKDAYS.INTL(43831,43861,\"0000000\")"), "31");
+    for (number, marks) in WEEKENDS {
+        for (start, end) in [(43830, 43900), (61, 1000), (100, 107), (2958400, 2958465)] {
+            let by_hand = (start..=end).filter(|&s| works(s, marks)).count();
+            assert_eq!(
+                d(&format!("NETWORKDAYS.INTL({start},{end},{number})")),
+                by_hand.to_string(),
+                "{number} {start} {end}"
+            );
+        }
+    }
+    // Holidays A3 43831 (a Wednesday) and A4 43833 (a Friday): not counted
+    // on a day off, 7 being Friday and Saturday.
+    assert_eq!(d("NETWORKDAYS.INTL(43831,43861,1,A3:A4)"), "21");
+    assert_eq!(
+        d("NETWORKDAYS.INTL(43831,43861,7,A3:A4)"),
+        d("NETWORKDAYS.INTL(43831,43861,7)-1")
+    );
+    assert_eq!(d("NETWORKDAYS.INTL(1,2958466)"), NUM);
+}
+
+#[test]
+fn workday_intl_equals_a_walk_a_day_at_a_time() {
+    let one_day = [(0, "1111110"), (0, "0111111"), (0, "0000000")];
+    for (number, marks) in WEEKENDS.into_iter().chain(one_day) {
+        let weekend = match number {
+            0 => format!("\"{marks}\""),
+            n => n.to_string(),
+        };
+        for start in 43836..43843 {
+            for dir in [1, -1] {
+                let mut day = start;
+                for count in 1..=20 {
+                    day += dir;
+                    while !works(day, marks) {
+                        day += dir;
+                    }
+                    assert_eq!(
+                        d(&format!("WORKDAY.INTL({start},{},{weekend})", count * dir)),
+                        day.to_string(),
+                        "{start} {count} {dir} {weekend}"
+                    );
+                }
+            }
+        }
+        let mut day = 43836;
+        for _ in 0..100_000 {
+            day += 1;
+            while !works(day, marks) {
+                day += 1;
+            }
+        }
+        assert_eq!(
+            d(&format!("WORKDAY.INTL(43836,100000,{weekend})")),
+            day.to_string(),
+            "{weekend}"
+        );
+    }
+}
+
+#[test]
+fn workday_intls_other_rules() {
+    // Microsoft's own examples.
+    assert_eq!(d("WORKDAY.INTL(DATE(2012,1,1),30,0)"), NUM);
+    assert_eq!(d("WORKDAY.INTL(DATE(2012,1,1),90,11)"), "41013");
+    assert_eq!(d("WORKDAY.INTL(DATE(2012,1,1),30,17)"), "40944");
+    // No day works, for 0 days too.
+    assert_eq!(d("WORKDAY.INTL(43836,5,\"1111111\")"), V);
+    assert_eq!(d("WORKDAY.INTL(43836,0,\"1111111\")"), V);
+    // 0 days, days truncated, holidays on and off a day off.
+    assert_eq!(d("WORKDAY.INTL(43834,0,1)"), "43834");
+    assert_eq!(d("WORKDAY.INTL(43836,1.9,1)"), "43837");
+    assert_eq!(d("WORKDAY.INTL(43836,-1.9,1)"), "43833");
+    assert_eq!(d("WORKDAY.INTL(43830,3,1,A3:A4)"), "43837");
+    assert_eq!(d("WORKDAY.INTL(43830,2,7,A3:A4)"), "43835");
+    // Out of range.
+    assert_eq!(d("WORKDAY.INTL(2958465,1)"), NUM);
+    assert_eq!(d("WORKDAY.INTL(0,-1,11)"), NUM);
+    assert_eq!(d("WORKDAY.INTL(43836,1E308,11)"), NUM);
 }

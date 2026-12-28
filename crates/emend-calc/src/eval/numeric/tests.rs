@@ -205,3 +205,49 @@ fn intercept_and_correl_take_both_arguments_as_arrays() {
         assert_eq!(r.function.as_deref(), Some(name));
     }
 }
+
+#[test]
+fn covariance_over_the_count_and_over_one_less() {
+    // specs/0074 P3. x 1, 2, 3, 4 and y 2, 1, 4, 3: the products add to 3.
+    assert_eq!(scattered("_xlfn.COVARIANCE.P(J1:J4,K1:K4)"), "0.75");
+    assert_eq!(scattered("_xlfn.COVARIANCE.S(J1:J4,K1:K4)"), "1");
+    assert_eq!(scattered("_xlfn.COVARIANCE.P(K1:K4,J1:J4)"), "0.75");
+    // (1, 2), (2, 4), (3, 6): 4 over 3 and over 2.
+    assert_eq!(n("_xlfn.COVARIANCE.P(A1:A3,B1:B3)"), "1.33333333333333");
+    assert_eq!(n("_xlfn.COVARIANCE.S(A1:A3,B1:B3)"), "2");
+    assert_eq!(n("_xlfn.COVARIANCE.P(A1:A3,C1:C3)"), "0");
+    // A pair with a text, a boolean or an empty cell is left out whole: of
+    // G1:G4 = 1, "x", 2, TRUE and H1:H4 = 2 to 5, (1, 2) and (2, 4) stay.
+    assert_eq!(n("_xlfn.COVARIANCE.P(G1:G4,H1:H4)"), "0.5");
+    assert_eq!(n("_xlfn.COVARIANCE.S(H1:H4,G1:G4)"), "1");
+    assert_eq!(n("_xlfn.COVARIANCE.S(A1:A4,B1:B4)"), "2");
+    // Another shape pairs by place.
+    assert_eq!(n("_xlfn.COVARIANCE.S(A1:A3,D1:F1)"), "2");
+}
+
+#[test]
+fn covariances_errors() {
+    for f in ["_xlfn.COVARIANCE.P", "_xlfn.COVARIANCE.S"] {
+        let c = |arguments: &str| n(&format!("{f}({arguments})"));
+        // Different numbers of cells, no pair, an argument written empty.
+        assert_eq!(c("A1:A3,B1:B4"), NA, "{f}");
+        assert_eq!(c("A7:A9,B1:B3"), DIV0, "{f}");
+        assert_eq!(c("A1:A3,"), V, "{f}");
+        assert_eq!(c(",A1:A3"), V, "{f}");
+        // The first error by place, and one written.
+        assert_eq!(c("A4:A5,B4:B5"), DIV0, "{f}");
+        assert_eq!(c("B4:B5,A4:A5"), DIV0, "{f}");
+        assert_eq!(c("#N/A,A1:A3"), NA, "{f}");
+        for arguments in ["A1:A3*2,B1:B3", "A1:A3,ABS(B1:B3)"] {
+            let r = refused(&format!("{f}({arguments})"));
+            assert_eq!(r.class, Class::ArrayArgument, "{f}({arguments})");
+        }
+    }
+    // One pair: 0 over 1, and nothing over 0.
+    assert_eq!(n("_xlfn.COVARIANCE.P(3,4)"), "0");
+    assert_eq!(n("_xlfn.COVARIANCE.S(3,4)"), DIV0);
+    assert_eq!(n("_xlfn.COVARIANCE.P(A1,B1)"), "0");
+    assert_eq!(n("_xlfn.COVARIANCE.S(A1,B1)"), DIV0);
+    // Past the doubles.
+    assert_eq!(n("_xlfn.COVARIANCE.P(1E300,1E300)"), "0");
+}

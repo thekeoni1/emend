@@ -39,8 +39,8 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // of counting and statistics; P2's sixteen of math; specs/0069 P1's
     // fourteen of text, P2's eleven of date and time and P3's six of
     // lookup; specs/0070 P1's eight financial and P2's five database.
-    // specs/0074 P2's fourteen newer ones.
-    assert_eq!(FUNCTIONS.len(), 155);
+    // specs/0074 P2's fourteen newer ones and P3's seventeen.
+    assert_eq!(FUNCTIONS.len(), 172);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
@@ -50,98 +50,170 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     assert_eq!(ev("Abs(-2)"), "2");
 }
 
-/// The other form of a name of [`NEWER`]: without the prefix, or with it
+/// The 31 of `specs/0074` part 1 as a file stores them (its ruling D 3),
+/// written out from the design note's table: P2's fourteen, P3's seventeen.
+pub(crate) const STORED: [&str; 31] = [
+    "_xlfn.IFS",
+    "_xlfn.IFNA",
+    "_xlfn.XOR",
+    "_xlfn.SWITCH",
+    "_xlfn.CONCAT",
+    "_xlfn.TEXTJOIN",
+    "_xlfn.NUMBERVALUE",
+    "_xlfn.UNICHAR",
+    "_xlfn.UNICODE",
+    "_xlfn.MAXIFS",
+    "_xlfn.MINIFS",
+    "_xlfn.XLOOKUP",
+    "_xlfn.XMATCH",
+    "_xlfn.ISFORMULA",
+    "_xlfn.STDEV.S",
+    "_xlfn.STDEV.P",
+    "_xlfn.VAR.S",
+    "_xlfn.VAR.P",
+    "_xlfn.MODE.SNGL",
+    "_xlfn.PERCENTILE.INC",
+    "_xlfn.QUARTILE.INC",
+    "_xlfn.RANK.EQ",
+    "_xlfn.RANK.AVG",
+    "_xlfn.COVARIANCE.P",
+    "_xlfn.COVARIANCE.S",
+    "_xlfn.CEILING.MATH",
+    "_xlfn.FLOOR.MATH",
+    "_xlfn.ISOWEEKNUM",
+    "_xlfn.DAYS",
+    "NETWORKDAYS.INTL",
+    "WORKDAY.INTL",
+];
+
+/// The other form of a name of [`STORED`]: without the prefix, or with it
 /// for the two stored without one.
-fn other_form(stored: &str) -> String {
-    match stored.strip_prefix("_XLFN.") {
+pub(crate) fn other_form(stored: &str) -> String {
+    match stored.strip_prefix("_xlfn.") {
         Some(name) => name.to_string(),
-        None => format!("_XLFN.{stored}"),
+        None => format!("_xlfn.{stored}"),
     }
 }
 
 #[test]
-fn the_newer_names_are_the_ones_the_design_note_gives() {
-    // specs/0074 ruling D 3: written out as a file stores them, from the
-    // note's table (its section 1), not taken from `NEWER`.
-    // P2 computes the first fourteen; the other seventeen are refused.
-    let computed = [
-        "_xlfn.IFS",
-        "_xlfn.IFNA",
-        "_xlfn.XOR",
-        "_xlfn.SWITCH",
-        "_xlfn.CONCAT",
-        "_xlfn.TEXTJOIN",
-        "_xlfn.NUMBERVALUE",
-        "_xlfn.UNICHAR",
-        "_xlfn.UNICODE",
-        "_xlfn.MAXIFS",
-        "_xlfn.MINIFS",
-        "_xlfn.XLOOKUP",
-        "_xlfn.XMATCH",
-        "_xlfn.ISFORMULA",
-    ];
-    let stored = [
-        "_xlfn.STDEV.S",
-        "_xlfn.STDEV.P",
-        "_xlfn.VAR.S",
-        "_xlfn.VAR.P",
-        "_xlfn.MODE.SNGL",
-        "_xlfn.PERCENTILE.INC",
-        "_xlfn.QUARTILE.INC",
-        "_xlfn.RANK.EQ",
-        "_xlfn.RANK.AVG",
-        "_xlfn.COVARIANCE.P",
-        "_xlfn.COVARIANCE.S",
-        "_xlfn.CEILING.MATH",
-        "_xlfn.FLOOR.MATH",
-        "_xlfn.ISOWEEKNUM",
-        "_xlfn.DAYS",
-        "NETWORKDAYS.INTL",
-        "WORKDAY.INTL",
-    ];
-    for name in computed.map(str::to_ascii_uppercase) {
-        assert!(find(&name).is_some(), "{name}");
-        assert!(!NEWER.contains(&name.as_str()), "{name}");
-        assert!(known(&name));
-        let other = other_form(&name);
-        assert!(!known(&other), "{other}");
-        assert_eq!(refusal_of(&format!("{other}(1)")).class, Class::Function);
-    }
-    assert_eq!(NEWER.to_vec(), stored.map(str::to_ascii_uppercase));
-}
-
-#[test]
-fn a_newer_function_is_recognised_by_its_stored_name_and_refused() {
-    // specs/0074 ruling A: those P2 left, fifteen with
-    // the prefix and two without.
-    assert_eq!(NEWER.len(), 17);
-    let bare: Vec<_> = NEWER.iter().filter(|n| !n.starts_with('_')).collect();
-    assert_eq!(bare, [&"NETWORKDAYS.INTL", &"WORKDAY.INTL"]);
-    let mut once = NEWER.to_vec();
-    once.sort_unstable();
-    once.dedup();
-    assert_eq!(once.len(), 17);
-    for name in NEWER {
-        assert_eq!(find(name), None, "{name}: in one table alone");
-        // Upper, lower and Excel's own case; refused before its arguments
-        // are counted or read.
-        let mixed = name.replace("_XLFN.", "_xlfn.");
-        for written in [name.to_string(), name.to_ascii_lowercase(), mixed] {
-            for arguments in ["", "1", "1/0,NOPE(1),3"] {
-                let r = refusal_of(&format!("1+{written}({arguments})"));
-                assert_eq!(
-                    (r.class, r.at, r.function.as_deref()),
-                    (Class::NotYetComputed, 2, Some(name)),
-                    "{written}({arguments})"
-                );
-            }
+fn a_newer_function_is_found_by_its_stored_name_alone() {
+    // specs/0074 rulings A and L 8: in any case, and in one form.
+    for name in STORED {
+        let upper = name.to_ascii_uppercase();
+        let (_, fewest, most) = find(&upper).expect(name);
+        assert!(known(&upper), "{name}");
+        // One argument too many is the function's own refusal, by its name.
+        for written in [name.to_string(), upper.clone(), name.to_ascii_lowercase()] {
+            let many = vec!["1"; most + 1].join(",");
+            let r = refusal_of(&format!("1+{written}({many})"));
+            assert_eq!(
+                (r.class, r.at, r.function.as_deref()),
+                (Class::ArgumentCount, 2, Some(upper.as_str())),
+                "{written}"
+            );
+            assert!(fewest >= 1);
         }
         let other = other_form(name);
-        assert!(!known(&other), "{other}");
+        assert!(!known(&other.to_ascii_uppercase()), "{other}");
         assert_eq!(refusal_of(&format!("{other}(1)")).class, Class::Function);
     }
-    // The branch IF does not take is not reached.
-    assert_eq!(ev("IF(TRUE,1,_xlfn.DAYS(2,1))"), "1");
+}
+
+#[test]
+fn a_second_name_gives_what_the_older_one_gives() {
+    // specs/0074 ruling L 1: each of the eight over the same arguments, and
+    // the same value of `Function`. A1 is 1, A2 "x", A3 TRUE, A4 empty, A5
+    // #DIV/0!, A6 0.
+    let several = [
+        "",
+        "1",
+        "1,2",
+        "3,1,3,1",
+        "TRUE,\"3\",5",
+        "\"x\",1",
+        "1,",
+        "A1:A4",
+        "A1:A5",
+        "A1,B2,A1",
+        "A4",
+        "1/0",
+        "A1:A3+1",
+    ];
+    let array = [
+        "A1",
+        "A1:B2,0.3",
+        "A1:B2,1.1",
+        "A1:B2,1",
+        "A1:B2,-0.5",
+        "A1:B2,4.5",
+        "A1:B2,5",
+        "A1:B2,\"x\"",
+        "A4,0.5",
+        "A1:A5,0",
+        "A1:B2,1/0",
+        "5,0.5",
+        "A1:B2+1,0",
+        "A1:B2,1,1",
+    ];
+    let rank = [
+        "1",
+        "1,A1:B2",
+        "2.5,A1:B2,1",
+        "9,A1:B2",
+        "1,A1:B2,",
+        "1,A1:B2,\"x\"",
+        "5,5",
+        "\"1\",A1:B2",
+        "1,A1:A5",
+        "1/0,A1:A5",
+        "1,A1:B2,0,1",
+    ];
+    for (newer, older, sets) in [
+        ("_xlfn.STDEV.S", "STDEV", &several[..]),
+        ("_xlfn.STDEV.P", "STDEVP", &several),
+        ("_xlfn.VAR.S", "VAR", &several),
+        ("_xlfn.VAR.P", "VARP", &several),
+        ("_xlfn.MODE.SNGL", "MODE", &several),
+        ("_xlfn.PERCENTILE.INC", "PERCENTILE", &array),
+        ("_xlfn.QUARTILE.INC", "QUARTILE", &array),
+        ("_xlfn.RANK.EQ", "RANK", &rank),
+    ] {
+        let of = |name: &str| find(&name.to_ascii_uppercase()).expect(name).0;
+        assert_eq!(of(newer), of(older), "{newer}");
+        let mut computed = 0;
+        for arguments in sets {
+            let read = |name: &str| {
+                eval_in(&mut grid(None), &format!("{name}({arguments})"))
+                    .map(|v| show(&v))
+                    .map_err(|r| r.class)
+            };
+            assert_eq!(read(newer), read(older), "{newer}({arguments})");
+            computed += u32::from(read(newer).is_ok());
+        }
+        assert!(computed >= 7, "{newer}: {computed}");
+    }
+    // By a figure of their pages' form each.
+    for (text, expected) in [
+        ("_xlfn.STDEV.S(2,4,6)", "2"),
+        ("_xlfn.STDEV.P(1,3)", "1"),
+        ("_xlfn.VAR.S(2,4,6)", "4"),
+        ("_xlfn.VAR.P(1,3)", "1"),
+        ("_xlfn.MODE.SNGL(3,1,3)", "3"),
+        ("_xlfn.PERCENTILE.INC(5,0.5)", "5"),
+        ("_xlfn.QUARTILE.INC(5,1)", "5"),
+    ] {
+        assert_eq!(ev(text), expected, "{text}");
+    }
+    // The array place of the two that have one.
+    for call in ["PERCENTILE.INC(A1:B2+1,0)", "QUARTILE.INC(A1:B2+1,0)"] {
+        let text = format!("_xlfn.{call}");
+        let r = eval_in(&mut grid(None), &text).unwrap_err();
+        assert_eq!(r.class, Class::ArrayArgument, "{text}");
+    }
+    // An error in a cell is the result (ruling L 7).
+    for f in ["STDEV.S", "STDEV.P", "VAR.S", "VAR.P"] {
+        assert_eq!(g(&format!("_xlfn.{f}(A1:A5)")), "#DIV/0!", "{f}");
+    }
 }
 
 #[test]
@@ -473,6 +545,12 @@ fn switch_takes_the_first_equal_values_result() {
         refusal_of("_xlfn.SWITCH(2,NOPE(1),1)").class,
         Class::Function
     );
+}
+
+#[test]
+fn p2_switch_compares_its_values_exactly() {
+    // specs/0074 ruling K 2, P2's: 0.1+0.2 is not 0.3.
+    assert_eq!(ev("_xlfn.SWITCH(0.3,0.1+0.2,5,6)"), "6");
 }
 
 #[test]

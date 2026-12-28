@@ -40,6 +40,13 @@
 //!   `xs` place; its errors are `SLOPE`'s, and `#DIV/0!` also when `a`'s
 //!   numbers are all equal.
 //!
+//! - `COVARIANCE.P(a, b)` and `COVARIANCE.S(a, b)` (`specs/0074`,
+//!   "Statistics, rounding and dates (P3)"): the sum over the pairs of
+//!   `(a - mean a) * (b - mean b)`, over the count of pairs, or over that
+//!   count less one. Their arguments are read by `SLOPE`'s reader, with its
+//!   rules and errors: different numbers of cells are `#N/A`; no pair, and
+//!   to `COVARIANCE.S` one pair, is `#DIV/0!`, as documented.
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
@@ -50,13 +57,17 @@
 //! 2. `PMT`'s `type` is 0 when it reads as 0 and 1 otherwise.
 //! 3. `SLOPE` over two arguments of different shapes but as many cells
 //!    pairs the cells by their place row by row in each.
+//! 4. `COVARIANCE.P` and `COVARIANCE.S` follow `SLOPE` where their pages
+//!    are silent: a pair with a text, a boolean or an empty cell on either
+//!    side is left out whole, an argument written empty is `#VALUE!`, and
+//!    choice 3 holds.
 
 use super::area::Area;
 use super::{Cells, Item, Refusal, extent_of, financial, refuse_cell};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
 
-/// `PMT` or `SLOPE` applied to its arguments, all read.
+/// One of the six applied to its arguments, all read.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: Vec<Item>,
@@ -66,6 +77,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     match f {
         Function::Pmt => pmt(args, at, cells),
         Function::Slope | Function::Intercept | Function::Correl => line(f, args, cells),
+        Function::CovarianceP | Function::CovarianceS => covariance(f, args, cells),
         _ => Ok(Value::Error(ErrorValue::Value)),
     }
 }
@@ -213,6 +225,31 @@ fn line<C: Cells + ?Sized>(f: Function, args: Vec<Item>, cells: &mut C) -> Resul
         Function::Correl => across / (spread * spread_y).sqrt(),
         _ => slope,
     }))
+}
+
+/// `COVARIANCE.P(a, b)` or `COVARIANCE.S(a, b)`.
+fn covariance<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    let pairs = match pairs(args, cells)? {
+        Ok(pairs) => pairs,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let n = pairs.len() as f64;
+    let over = if f == Function::CovarianceS {
+        n - 1.0
+    } else {
+        n
+    };
+    if over <= 0.0 {
+        return Ok(Value::Error(ErrorValue::Div0));
+    }
+    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
+    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
+    let across: f64 = pairs.iter().map(|(x, y)| (x - mean_x) * (y - mean_y)).sum();
+    Ok(Value::number(across / over))
 }
 
 #[cfg(test)]

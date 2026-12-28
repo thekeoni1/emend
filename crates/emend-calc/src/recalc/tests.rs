@@ -1038,19 +1038,13 @@ fn a_cell_with_a_style_alone_keeps_its_row_in_use_for_a_database() {
 
 #[test]
 fn a_newer_function_is_known_by_its_stored_name_alone() {
-    // specs/0074 ruling A: the 17 stored names P2 left are refused under
-    // `not_yet_computed`; their other forms, and a prefix on a name of the
-    // standard's list, are kept as `other_function`. Each reads A1.
-    use crate::eval::functions::NEWER;
+    // specs/0074 ruling A: the other form of each of the 31, and a prefix on
+    // a name of the standard's list, are kept as `other_function`; no stored
+    // form is. Each reads A1.
+    use crate::eval::functions::tests::{STORED, other_form};
     let mut formulas: Vec<(String, Class)> = Vec::new();
-    for name in NEWER {
-        let other = match name.strip_prefix("_XLFN.") {
-            Some(n) => n.to_string(),
-            None => format!("_xlfn.{name}"),
-        };
-        let stored = name.replace("_XLFN.", "_xlfn.");
-        formulas.push((stored, Class::Refused(Refused::NotYetComputed)));
-        formulas.push((other, Class::Kept("other_function")));
+    for name in STORED {
+        formulas.push((other_form(name), Class::Kept("other_function")));
     }
     formulas.push(("_xlfn.SUM".into(), Class::Kept("other_function")));
     formulas.push(("_xlfn._xlws.SORT".into(), Class::Kept("other_function")));
@@ -1069,14 +1063,29 @@ fn a_newer_function_is_known_by_its_stored_name_alone() {
         .enumerate()
         .map(|(i, (_, class))| (format!("A{}", i + 5), *class))
         .collect();
-    assert_eq!(expected.len(), 36);
+    assert_eq!(expected.len(), 33);
     assert_eq!(kept(&report), expected);
-    assert_eq!(report.flag, Flag::Set { not_computed: 36 });
+    assert_eq!(report.flag, Flag::Set { not_computed: 33 });
     // Each keeps its cached value.
     let read = cells(&output);
     for a1 in expected.keys() {
         assert_eq!(read[a1].0.as_deref(), Some("7"), "{a1}");
     }
+    let rows: String = (5..)
+        .zip(STORED)
+        .map(|(r, name)| format!("<row r=\"{r}\"><c r=\"A{r}\"><f>{name}(A1)</f></c></row>"))
+        .collect();
+    let (report, _) = recalculated(&fixture(&rows, false), &[edit("A1", To::Number(4.0))], None);
+    // Computed, or refused for its count of arguments; UNICHAR(4) alone is
+    // computed and cannot be written.
+    let mut unwritable = 0;
+    for class in kept(&report).values() {
+        match class {
+            Class::Unwritable => unwritable += 1,
+            class => assert_eq!(*class, Class::Refused(Refused::ArgumentCount)),
+        }
+    }
+    assert_eq!(unwritable, 1);
 }
 
 #[test]
@@ -1485,4 +1494,173 @@ fn a_call_not_computed_inside_rows_and_columns_is_reported() {
         );
         assert!(full_calc(&output), "{formula}");
     }
+}
+
+#[test]
+fn p2_isformula_of_a_kept_formula_an_edit_feeds_is_stale() {
+    // specs/0074 ruling K 2, P2's: H5 is kept and reads A1. H6, which no
+    // edit feeds, is kept too, and what asks of it is computed.
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\"><f>_xlfn.ISFORMULA(H5)</f><v>7</v></c>\
+         <c r=\"B5\"><f>_xlfn.ISFORMULA(H6)+A1*0</f><v>7</v></c>\
+         <c r=\"H5\"><f>_xlfn.SUM(A1)</f><v>7</v></c></row>\
+         <row r=\"6\"><c r=\"H6\"><f>_xlfn.SUM(1)</f><v>7</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([
+            ("A5".to_string(), Class::Stale),
+            ("H5".to_string(), Class::Kept("other_function")),
+        ])
+    );
+    assert_eq!(written(&report)["B5"], Written::Number(1.0));
+    assert!(full_calc(&output));
+}
+
+#[test]
+fn the_seventeen_are_computed_in_their_stored_form_and_kept_in_the_other() {
+    // specs/0074 P3: each reads A1, edited from 2 to 4; A2 is 5, F2:F4 = 1,
+    // 2, 3. 43836 is Monday 6 January 2020.
+    let calls = [
+        ("STDEV.S(A1,2,6)", 2.0),
+        ("STDEV.P(A1,2)", 1.0),
+        ("VAR.S(A1,2,6)", 4.0),
+        ("VAR.P(A1,2)", 1.0),
+        ("MODE.SNGL(A1,3,3,4)", 4.0),
+        ("PERCENTILE.INC(F2:F4,A1/8)", 2.0),
+        ("QUARTILE.INC(F2:F4,A1)", 3.0),
+        ("RANK.EQ(A1,A1:A2)", 2.0),
+        ("RANK.AVG(A1,A1:A2)", 2.0),
+        ("COVARIANCE.P(A1:A2,F2:F3)", 0.25),
+        ("COVARIANCE.S(A1:A2,F2:F3)", 0.5),
+        ("CEILING.MATH(A1,3)", 6.0),
+        ("FLOOR.MATH(A1,3)", 3.0),
+        ("ISOWEEKNUM(A1+43832)", 2.0),
+        ("DAYS(A1,1)", 3.0),
+        ("NETWORKDAYS.INTL(43836,A1+43838,11)", 6.0),
+        ("WORKDAY.INTL(43836,A1+1,11)", 43841.0),
+    ];
+    let rows: String = (5..)
+        .zip(&calls)
+        .map(|(r, (call, _))| {
+            let (stored, other) = if call.contains(".INTL") {
+                ("", "_xlfn.")
+            } else {
+                ("_xlfn.", "")
+            };
+            format!(
+                "<row r=\"{r}\"><c r=\"C{r}\"><f>{stored}{call}</f><v>77</v></c>\
+                 <c r=\"D{r}\"><f>{other}{call}</f><v>77</v></c></row>"
+            )
+        })
+        .collect();
+    let input = fixture(&rows, false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let (written, kept) = (written(&report), kept(&report));
+    let read = cells(&output);
+    for (r, (call, expected)) in (5..).zip(&calls) {
+        assert_eq!(
+            written[&format!("C{r}")],
+            Written::Number(*expected),
+            "{call}"
+        );
+        assert_eq!(
+            kept[&format!("D{r}")],
+            Class::Kept("other_function"),
+            "{call}"
+        );
+        assert_eq!(read[&format!("D{r}")].0.as_deref(), Some("77"), "{call}");
+    }
+    assert_eq!(kept.len(), 17);
+}
+
+#[test]
+fn an_edit_read_by_each_argument_of_the_seventeen_is_not_missed() {
+    // specs/0074 P3: A1, edited to 4, is read by one argument of each.
+    assert_fed(&[
+        ("_xlfn.STDEV.S(2,6,A1)", 2.0),
+        ("_xlfn.STDEV.P(2,A1)", 1.0),
+        ("_xlfn.VAR.S(2,6,A1)", 4.0),
+        ("_xlfn.VAR.P(2,A1)", 1.0),
+        ("_xlfn.MODE.SNGL(4,3,3,A1)", 4.0),
+        ("_xlfn.PERCENTILE.INC(A1:A2,0)", 4.0),
+        ("_xlfn.PERCENTILE.INC(F2:F4,A1/8)", 2.0),
+        ("_xlfn.QUARTILE.INC(A1:A2,0)", 4.0),
+        ("_xlfn.QUARTILE.INC(F2:F4,A1)", 3.0),
+        ("_xlfn.RANK.EQ(A1-1,F2:F4)", 1.0),
+        ("_xlfn.RANK.EQ(4,A1:A2)", 2.0),
+        ("_xlfn.RANK.EQ(1,F2:F4,A1)", 1.0),
+        ("_xlfn.RANK.AVG(A1-1,F2:F4)", 1.0),
+        ("_xlfn.RANK.AVG(4,A1:A2)", 2.0),
+        ("_xlfn.RANK.AVG(1,F2:F4,A1)", 1.0),
+        ("_xlfn.COVARIANCE.P(A1:A2,F2:F3)", 0.25),
+        ("_xlfn.COVARIANCE.P(F2:F3,A1:A2)", 0.25),
+        ("_xlfn.COVARIANCE.S(A1:A2,F2:F3)", 0.5),
+        ("_xlfn.COVARIANCE.S(F2:F3,A1:A2)", 0.5),
+        ("_xlfn.CEILING.MATH(A1,3)", 6.0),
+        ("_xlfn.CEILING.MATH(5,A1)", 8.0),
+        ("_xlfn.CEILING.MATH(-5.5,2,A1)", -6.0),
+        ("_xlfn.FLOOR.MATH(A1,3)", 3.0),
+        ("_xlfn.FLOOR.MATH(5,A1)", 4.0),
+        ("_xlfn.FLOOR.MATH(-5.5,2,A1)", -4.0),
+        ("_xlfn.ISOWEEKNUM(A1+43832)", 2.0),
+        ("_xlfn.DAYS(A1,1)", 3.0),
+        ("_xlfn.DAYS(9,A1)", 5.0),
+        // 43836 is a Monday and 43842 the Sunday after it.
+        ("NETWORKDAYS.INTL(A1+43834,43842)", 3.0),
+        ("NETWORKDAYS.INTL(43836,A1+43834)", 3.0),
+        ("NETWORKDAYS.INTL(43836,43842,A1)", 5.0),
+        (
+            "NETWORKDAYS.INTL(43836,43842,REPT(\"0\",A1)&amp;\"001\")",
+            6.0,
+        ),
+        ("NETWORKDAYS.INTL(43836,43842,1,A1+43832)", 4.0),
+        ("WORKDAY.INTL(A1+43832,1)", 43837.0),
+        ("WORKDAY.INTL(43836,A1)", 43840.0),
+        ("WORKDAY.INTL(43836,1,A1)", 43839.0),
+        ("WORKDAY.INTL(43836,1,REPT(\"0\",A1)&amp;\"001\")", 43837.0),
+        ("WORKDAY.INTL(43836,1,1,A1+43833)", 43838.0),
+    ]);
+}
+
+#[test]
+fn a_weekend_text_and_a_holiday_in_cells_are_fed_by_their_edits() {
+    // specs/0074 P3: J5 is the weekend, K5 a holiday, both edited.
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\"><f>NETWORKDAYS.INTL(43836,43842,J5,K5:K6)</f><v>77</v></c>\
+         <c r=\"B5\"><f>WORKDAY.INTL(43836,1,J5,K5:K6)</f><v>77</v></c>\
+         <c r=\"J5\"><v>1</v></c><c r=\"K5\"><v>43840</v></c></row>",
+        false,
+    );
+    let edits = [
+        edit("J5", To::Text("0000001".into())),
+        edit("K5", To::Number(43837.0)),
+    ];
+    let (report, _) = recalculated(&input, &edits, None);
+    assert_eq!(
+        written(&report),
+        BTreeMap::from([
+            ("A5".to_string(), Written::Number(5.0)),
+            ("B5".to_string(), Written::Number(43838.0)),
+        ])
+    );
+    assert!(report.kept.is_empty());
+}
+
+#[test]
+fn days_of_a_text_not_read_is_reported() {
+    // specs/0074 P3: the text may be a date in Excel, so nothing is written.
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\"><f>_xlfn.DAYS(\"1/2/2020\",A1)</f><v>77</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([("A5".to_string(), Class::Refused(Refused::DateTextNotRead))])
+    );
+    assert_eq!(cells(&output)["A5"].0.as_deref(), Some("77"));
+    assert!(full_calc(&output));
 }
