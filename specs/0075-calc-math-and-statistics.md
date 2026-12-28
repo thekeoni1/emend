@@ -806,3 +806,52 @@ rows alone 475 as expected, 0 not.
    before the commit; its message lists each file's sha256. A
    wrong value found by the check stops the phase before the
    record. Then STOP. Nothing is pushed.
+
+## Planning ruling N: wrong values found by P2's check (2026-12-28)
+
+Read by planning: commits c0e4771 (ruling M) and 45ee742 (tests,
+no code), tree clean; the stop report (sha256 b6a324cf...). The
+logged run at 45ee742 is reported clean and the independent
+check then found wrong values, so no record was committed, as
+ruling M 7 says.
+
+The wrong values, as the session gave them again at both codes:
+where the true value is 0 over small whole numbers, `CORREL`,
+`SLOPE`, the covariances, `KURT` and `FORECAST` give a number of
+about 1E-32, and the first three gave 0 in 0.4.0; `TRIMMEAN`
+gives `#NUM!` for a mean from 2^997 up. The cause of the first:
+a distance from the mean is held after a division by the count.
+No reference list held a true 0 that needs a mean with a
+fraction.
+
+1. ASK 1: accepted. The list holds each distance times the
+   count and divides last, as the trial does; the plain mean
+   scales its numbers. With it:
+   - a test, by name, for each call of the stop report's table;
+   - a test that sweeps small whole numbers: every list or pair
+     of lists whose true value is 0 gives 0, and every other
+     the reference value, the range stated;
+   - reference lists of whole numbers, of numbers with two
+     decimals, and of numbers near the top and the bottom of
+     the doubles, beside the random ones;
+   - the module's limits rewritten to what is now so;
+   - rows for the new terms, and the list of every branch again.
+2. ASK 2: the control of the standard library's exponential in
+   `GEOMEAN` is added as a row on both targets. A control a note
+   promised and a report left out without a word is a slip the
+   record names.
+3. ASK 3: the moves of up to about 1E-12 of the value, where
+   products cancel, are accepted: 0.4.0's value lost those
+   digits. Excel has not answered such a case; part 4 asks one.
+   Planning names the move in the changelog's sentence.
+4. The figures the check found without a log (the largest rest
+   of `STEYX` on a line, the count of lists) get a log in the
+   record or leave the report.
+5. ASK 4, the word: the code commit with item 1's tests; the
+   rows alone, clean; ONE dry run; the stop report, with every
+   branch and what holds it, and STOP. Then planning's word,
+   one logged run, and a second independent check that reads
+   the diff since 45ee742, gives its own failing inputs again,
+   and tries whole numbers, exact zeros and both ends of the
+   doubles first. The logged run at 45ee742 is recorded as the
+   first, with what it did not see. Nothing is pushed.
