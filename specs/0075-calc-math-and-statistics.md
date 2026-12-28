@@ -276,3 +276,48 @@ items 1 to 8.
     its tests; ONE dry run, with the corpus lanes under
     `specs/0073` ruling A 1; the stop report, naming each test
     and each reader. Nothing is pushed.
+
+## Planning ruling B: P1's dry run, two changes, a second dry run (2026-12-28)
+
+Read by planning: commits d36eef0 (the counts test), b71577d
+(the 24) and 6216500 (four checks taken out), tree clean; the
+code of `eval/angles.rs` and `eval/whole.rs` in full, the change
+to `eval/math.rs`, and `eval/precise.rs` for any call of the
+standard library's routines (none; no `unsafe`); the callers of
+`one_value_each` and `fifteen`, by planning's grep (`math.rs`,
+`angles.rs`, `whole.rs`, no other); the dry run's log (sha256
+d4b72a7d...) and the stop report (sha256 fc90d248...).
+
+The log, counted by planning: 231 as expected, 1 not, 0 FINDING,
+exit 1. The one is control row 29: with the check for a count of
+1 taken out of `choices`, no test fails. It is recorded as a gap
+in a test. No result is read as wrong.
+
+1. ASK 1: accepted. The two cases of `<phase>/fix-1.diff`
+   (sha256 f3edd928...) are committed as they are.
+2. ASK 2: the 128-bit steps come out, in a commit of their own.
+   Code that no test holds does not stay. With it goes the
+   hand-written division. The conditions:
+   - a test in the tree holds `FACT`, `COMBIN` and `PERMUT` to
+     reference values made outside the tree, every whole result
+     below 2^53 exact, over a range the stop report states;
+   - the driver repeats the wider comparison the report cites
+     and logs its count, each value the nearest double;
+   - what is known stays stated in the module: shown for the
+     values compared, not proven for every number.
+3. The departures are accepted: `one_value_each` shared by
+   `math.rs` and the two new modules (the older functions read
+   as before, by planning's reading of the diff); two modules
+   for the note's one; the four checks of 6216500.
+4. The part of the range check that stops the loop at a factor
+   from 2^996 gets a row of the driver: the check changed in a
+   copy, a named test of the largest calls run under a time
+   limit, the row passing when the test fails or runs out of
+   time. If no such test can be written, the stop report says
+   why and the part is listed in the record as held by none.
+5. Every control row is tried against the last commit before
+   the run. The stop report says so by command, not by memory.
+6. The word: the two commits, then a SECOND dry run with both
+   changes named in its log, the corpus lanes as before under
+   `specs/0073` ruling A 1, and a stop report with the sizes
+   measured again. Nothing is pushed.
