@@ -855,3 +855,40 @@ fraction.
    and tries whole numbers, exact zeros and both ends of the
    doubles first. The logged run at 45ee742 is recorded as the
    first, with what it did not see. Nothing is pushed.
+
+## Planning ruling O: P2's dry run after the remedy, and the word (2026-12-28)
+
+Read by planning: commits 6e89dd2 (ruling N) and 7bacec2 (the
+remedy: `precise.rs`, four lines of `numeric.rs`, tests and
+reference lists), tree clean; the dry run's log (sha256
+828ada13...), the log of the rows alone (sha256 c767139c...) and
+the stop report (sha256 fbaf8cbf...).
+
+Counted by planning: the dry run 745 as expected, 0 not, 0
+FINDING, exit 0, at 7bacec2, ended 2026-12-28T18:27:20Z; the
+rows alone 526 as expected, 0 not; 505 tests of `emend-calc`
+pass on each target.
+
+1. Ruling N's items are met as the stop report says them.
+2. The ASK. Over numbers with decimals, a result that is 0 as
+   the numbers are written can be a tiny number, since such a
+   number is no double; the report counts, of 300 pairs of one
+   decimal to `CORREL`, 36 that were 0 at 39461a2 and are not
+   now, and 5 the other way. It is accepted for P2, with this:
+   the aim is Excel's value (ruling L 1), and Excel has not
+   answered such a case. Part 4 asks at least ten of them, of
+   one and of two decimals and both ways, for `CORREL`, `SLOPE`
+   and a covariance. If Excel gives 0 where this code does not,
+   that is a finding ruled before the release. Planning names
+   the change in the changelog's sentence.
+3. The word: ONE logged run of the driver at the tip that holds
+   this ruling, the code being 7bacec2's. A run that fails is a
+   finding and the phase stops.
+4. Then the second independent check, as ruling N 5 and ruling
+   J 4 say, with the diffs since ad69a36 and this word as a
+   file. It also counts item 2's cases itself.
+5. The record, as ruling M 7 lists it, with both logged runs'
+   logs (the first with what it did not see), stop reports 1 to
+   4, both checks' answers verbatim, and the slips of ruling N
+   2. A wrong value found by the check stops the phase before
+   the record. Then STOP. Nothing is pushed.
