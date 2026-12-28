@@ -355,3 +355,48 @@ double, and its control found 254920.
    committed. The files are scanned before the commit; its
    message lists each file's sha256. Then STOP. Nothing is
    pushed.
+
+## Planning ruling D: P1's record and the check's findings (2026-12-28)
+
+Read by planning: commits 96ab708 (ruling C) and the record
+0f32ae5 (11 files under `records/logs/m14p2-p1`, each file's
+sha256 equal to the commit message's by planning's command, no
+home path or private string in them); the logged run's log
+(sha256 ebd981b4...); the independent check's answer.
+
+The logged run, counted by planning: 255 as expected, 0 not, 0
+FINDING, exit 0, at 96ab708, ended 2026-12-28T06:39:35Z. The 24
+add 13196 bytes with `recalculate` not linked and 11772 linked.
+
+The check found no wrong value but in `ATAN2`: 124 of 2100
+inputs built to fail are one unit in the last place off, the
+same on both targets. It found rules and branches no test holds.
+P1 stays open.
+
+1. `ATAN2` is not always the nearest double. The module says so,
+   and no document says otherwise. The claim of ruling A 1
+   stands: the same bits on both targets.
+2. Four rules get a test each and a row of the driver: `ATANH`
+   below -1; the one factor of `RADIANS`; `COMBIN` by the
+   smaller of the count and the rest; the exact difference for
+   numbers past 2^53. Planning's ruling C accepted a stop report
+   that said none was known.
+3. The branches of `precise.rs` the check names, each by one of
+   two ways, the stop report saying which and why:
+   - a branch that changes a result gets a reference value that
+     fails without it, and a row of the driver;
+   - a branch that changes no result over the reference inputs
+     and the check's comes out, unless it guards something a
+     value cannot show (a time, a panic), which then gets its
+     row as the loop's stop did.
+4. The two comments are corrected: the digits of the reference
+   values, and the bound of the factor, which ruling B 4 and
+   both stop reports repeated as 2^996.
+5. The message of 6216500 leaves out two changes: a floor of 0
+   in `ODD`, and the step that makes -0 a 0 moved to the result.
+   They are recorded here. The commit is not rewritten.
+6. The word: the commits of items 1 to 4, every control row
+   tried by the driver's own mode at the last commit, then ONE
+   dry run and a stop report. The stop report lists every branch
+   of `precise.rs`, `angles.rs` and `whole.rs` with the test or
+   row that holds it. Nothing is pushed.
