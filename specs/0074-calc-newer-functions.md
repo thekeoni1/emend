@@ -795,3 +795,43 @@ Excel check.
     stop report. The stop report names every reader of each
     function changed, and for each new argument place and check
     the test that fails without it. Nothing is pushed.
+
+## Planning ruling M: P3's dry run and the word (2026-12-28)
+
+Read by planning: commits d95e6a7 (ruling L) and d9a3a62 (18
+files of `crates/emend-calc/src`), tree clean; the dry run's log
+`<phase>/dry1/run.log` (2498 lines, sha256 8f65a36f...) and the
+stop report (88 lines, sha256 9bd3e96b...); P3's diff in every
+file that is not a test: `eval.rs`, `aggregate.rs`, `dates.rs`,
+`math.rs`, `numeric.rs`, `statistics.rs`, and the table of
+`functions.rs`.
+
+The log, counted by planning: 282 as expected, 0 not, 0 FINDING,
+exit 0. Tests on each target: emend-calc 429, calc-survey 149,
+ref-survey 31. The budget is 420120. The corpus equals its
+manifest before and after. Planning's grep finds neither `NEWER`
+nor the class `not_yet_computed` in the crate or the tools.
+
+The diff does what ruling L accepted. Planning worked the
+weekend numbers 1, 2, 7, 11 and 17 and the seven-mark text
+through `days_off` by hand, and the four rows of the note's
+table of signs and modes through the `CEILING.MATH` arm; each
+gives the note's result.
+
+1. The diff and the driver's 21 removals are accepted. What was
+   not tried by removal (the argument limits, the order of
+   errors, `COVARIANCE.P` of no pair) has an assertion each, as
+   the stop report says.
+2. `WORKDAY.INTL` with a count of days that has a fraction
+   truncates toward 0, as `WORKDAY` does; LibreOffice rounds
+   down. It is a choice, with a tagged case in P4.
+3. The word: ONE logged run of the driver at this ruling's doc
+   commit, code commit d9a3a62, under `specs/0073` ruling A 1.
+   Then the independent check, given this spec, the diff, the
+   draft report, the logs and this word as a file.
+4. The record, under `records/logs/m14p1-p3`: the logged run's
+   log and driver, the dry run's log, the stop report, the
+   design note, the check's answer verbatim, a README. The
+   note's saved pages and probe workbooks are not committed.
+   The files are scanned before the commit; its message lists
+   each file's sha256. Then STOP. Nothing is pushed.
