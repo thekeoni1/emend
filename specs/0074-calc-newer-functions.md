@@ -3,6 +3,8 @@
 Status: written 2026-12-27 under the milestone's decisions (the
 maintainer, in the planning session, 2026-12-27: the scope, the
 proof and release, and the lists of 102 by name).
+DONE and PUSHED 2026-12-28 (main 39461a2; ruling R and the
+close-out verification below).
 Follows `specs/0070-calc-functions-fifth-set.md`.
 
 Part 1 gives `emend-calc` 31 functions that Excel added after the
@@ -203,7 +205,7 @@ tag.
 | P2 | logic, text, by criteria, lookup and information (14) | DONE 2026-12-28 (code 2739c43, the graph fix 78d14a9; record ddf642c, local; 155 functions, 24 classes until P3; tests 408 on both targets; budget 420120; `records/logs/m14p1-p2/`; rulings G to K; six tests carried to P3) |
 | P3 | statistics, rounding and dates (17) | DONE 2026-12-28 (code d9a3a62; record 1b77485, local; 172 names, 23 classes; tests 429 on both targets; budget 420120; one logged run failed on the temporary disk and is kept, the second passed; `records/logs/m14p1-p3/`; rulings K to O; four tests carried to P4) |
 | P4 | the reference run, the size | DONE 2026-12-28 (tests 76a2f23, cases 27d51b7, tags 87c826f; record 7d29d84, local; 375 cases against LibreOffice: agree 265, differ 99 each tagged, refused 11 tagged; size 353152 and 488320, a change of 20196 and of 25052; tests 434 on both targets; `records/logs/m14p1-p4/`; rulings O to R) |
-| Close | the close-out push, no tag | |
+| Close | the close-out push, no tag | DONE 2026-12-28 (the maintainer typed "push main at 39461a2" in the implementing session after planning's word; dd3c9f7..39461a2, 34 commits, 4178 blobs, 0 findings; `ci` 52229267074 and `msrv` 52229267063 success; no tag) |
 
 ## Out of scope
 
@@ -1067,3 +1069,17 @@ Ruling R:
    authorisation in the implementing session naming main. The
    push carries the fix of the graph's fault and its statement
    in the changelog and `docs/calculation.md`.
+
+## Planning verification: the close-out (2026-12-28)
+
+Read by planning, by its own commands, after the implementing
+session's report: the remote's main is
+39461a29bf166e33a75d9925752fe9ae2fd5e560 and the local main is
+level with it, the tree clean; the tag `v0.4.0` is unchanged at
+c819ec8; the runs of that head, `ci` 52229267074 and `msrv`
+52229267063, both ended in success. Planning's word was the file
+`<home>/.cache/emend-planning/push-word-m14p1-2026-12-28.md`
+(sha256 b84ec8c5...); the maintainer typed the authorisation in
+the implementing session. No record commit follows.
+
+Part 1 is DONE and PUSHED.
