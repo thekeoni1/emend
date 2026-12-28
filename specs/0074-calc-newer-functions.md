@@ -755,3 +755,43 @@ Ruling K:
    of P2's, and how `NEWER` and `not_yet_computed` are removed
    (23 classes after, ruling H 2). No code before planning's
    word.
+
+## Planning ruling L: P3's design note and the word to code (2026-12-28)
+
+Read by planning: the doc commit 986fb58 (the four files at
+planning's hashes, tree clean) and the note
+`<home>/.cache/emend-build/m14p1-p3/design-note.md` (254 lines,
+sha256 e05bd9cd...), in full.
+
+The note is accepted as written. Its rules marked as choices
+stay choices: each gets a tagged case in P4 and goes to part 4's
+Excel check.
+
+1. ASK 1: accepted. The eight are second names of the older
+   function's value. An edge under one is labelled by the older
+   name in the tools' counts; the record says so.
+2. ASK 2: accepted as a choice. `DAYS` takes the whole day of
+   each number.
+3. ASK 3: accepted. `DAYS` reads a text as `DATEVALUE` does.
+4. ASK 4: accepted as choices. A boolean is `#VALUE!` in the two
+   `.INTL` functions, the weekend included, and in `ISOWEEKNUM`;
+   it is 1 or 0 in `DAYS`.
+5. ASK 5: accepted as a choice. A weekend number not listed is
+   `#NUM!` in both functions.
+6. ASK 6: accepted, with a case for part 4. `FLOOR.MATH`'s mode
+   follows the page's default and example.
+7. The two points the note asks planning to read closely are
+   accepted. An error cell in a reference is the result of
+   `STDEV.S` and its three siblings, as Excel gave for the older
+   names. `FLOOR.MATH` and `CEILING.MATH` with a significance of
+   0 give 0, by LibreOffice alone; part 4 asks Excel.
+8. `NEWER` and `not_yet_computed` are removed as the note's
+   section 3 says: 172 names, 23 classes.
+9. The tests are those of the note's section 5, with P2's six of
+   ruling K 2 in the first code commit, and the removals of
+   ruling K 3 shown by the driver.
+10. The word: P3's code may be written as the note describes,
+    then ONE dry run under `specs/0073` ruling A 1, then the
+    stop report. The stop report names every reader of each
+    function changed, and for each new argument place and check
+    the test that fails without it. Nothing is pushed.
