@@ -714,3 +714,41 @@ items 1 to 9.
     last commit, clean; ONE dry run with the corpus lanes under
     `specs/0073` ruling A 1; the stop report with every branch
     of the new code and what holds it. Nothing is pushed.
+
+## Planning ruling L: INTERCEPT, and Excel's answers as the aim (2026-12-28)
+
+Read by planning: commits bf26eef (ruling K) and 24f7331 (two
+comments), tree clean; the stop report (sha256 09cd770b...);
+the case intercept-2 in `tools/calc-survey/cases/0068.txt` and
+Excel's answer for it, 0.19999999999999996, in
+`records/logs/m12p4-excel/round1-results-cases12.txt` line 188.
+
+The session stopped as ruling K 1 says: the draft of the fix
+moves intercept-2 from Excel's answer to 0.2, the double nearest
+the true value. The draft is not committed.
+
+1. The aim of `emend-calc` is the value Excel gives. Ruling K
+   2's nearest double is the aim where Excel has not answered;
+   where a record holds Excel's answer, the answer decides.
+2. The ASK: way A. `INTERCEPT` takes the slope and the two means
+   from the list, each the nearest double, and the last step in
+   plain doubles. It is an exception to ruling K 2, made for
+   Excel's three recorded answers, and the module says so.
+3. `FORECAST` stays as the note has it. That it may differ from
+   `INTERCEPT` in the last digits at an x of 0 is a case for
+   Excel in part 4.
+4. The two cases of the covariances that move in a last digit
+   are accepted. Excel has not answered them; they are among
+   part 4's cases.
+5. The three answers of Excel that 0.4.0 and the draft both
+   miss in a last digit (stdev-4, var-4, correl-1) are listed
+   in P2's record. The fix is not asked to reach them.
+6. `STDEV` and `STDEVP` keep 0.4.0's results at the two ends:
+   `#NUM!` where the variance passes the doubles, and 0 where
+   it falls below them. The maintainer's decision covers the
+   two faults, and this is neither. Each end gets a case for
+   Excel.
+7. The word stands as ruling K 12, the fix with items 2 and 6
+   and its tests: among them intercept-2's value by name, and
+   the 44 answers of Excel for the functions the fix touches,
+   compared by the driver, the count that agrees not below 41.
