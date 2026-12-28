@@ -1664,3 +1664,19 @@ fn days_of_a_text_not_read_is_reported() {
     assert_eq!(cells(&output)["A5"].0.as_deref(), Some("77"));
     assert!(full_calc(&output));
 }
+
+#[test]
+fn p3_days_of_a_text_with_no_year_and_no_date_given_is_reported() {
+    // specs/0074 ruling O 1.
+    let input = fixture(
+        "<row r=\"5\"><c r=\"A5\"><f>_xlfn.DAYS(\"15-MAR\",A1)</f><v>77</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(
+        kept(&report),
+        BTreeMap::from([("A5".to_string(), Class::Refused(Refused::TodayNotGiven))])
+    );
+    assert_eq!(cells(&output)["A5"].0.as_deref(), Some("77"));
+    assert!(full_calc(&output));
+}

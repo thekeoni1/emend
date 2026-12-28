@@ -248,6 +248,21 @@ fn covariances_errors() {
     assert_eq!(n("_xlfn.COVARIANCE.S(3,4)"), DIV0);
     assert_eq!(n("_xlfn.COVARIANCE.P(A1,B1)"), "0");
     assert_eq!(n("_xlfn.COVARIANCE.S(A1,B1)"), DIV0);
-    // Past the doubles.
+    // One pair of large numbers: 0, as for any one pair.
     assert_eq!(n("_xlfn.COVARIANCE.P(1E300,1E300)"), "0");
+}
+
+#[test]
+fn p3_a_covariance_past_the_doubles_is_num() {
+    // specs/0074 ruling O 1: the products are 1E400.
+    let mut grid = Grid::default();
+    for (row, x) in [(1, 1E200), (2, -1E200)] {
+        grid = grid
+            .with("", row, 1, Value::Number(x))
+            .with("", row, 2, Value::Number(x));
+    }
+    for f in ["_xlfn.COVARIANCE.P", "_xlfn.COVARIANCE.S"] {
+        let v = eval_in(&mut grid, &format!("{f}(A1:A2,B1:B2)")).expect("evaluated");
+        assert_eq!(show(&v), NUM, "{f}");
+    }
 }

@@ -1154,6 +1154,16 @@ fn days_from_the_second_date_to_the_first() {
     assert_eq!(d4("_xlfn.DAYS(\"1904-01-02\",0)"), "1");
 }
 
+#[test]
+fn p3_days_of_a_text_with_no_year_and_no_today_is_refused() {
+    // specs/0074 ruling O 1.
+    assert_eq!(d("_xlfn.DAYS(\"15-MAR\",3)"), "refused today_not_given");
+    assert_eq!(d("_xlfn.DAYS(3,\"15-MAR\")"), "refused today_not_given");
+    // Read once a date is given: 45000 is in 2023.
+    let read = eval_in(&mut on(45000.0), "_xlfn.DAYS(\"15-MAR\",DATE(2023,3,1))");
+    assert_eq!(show(&read.expect("evaluated")), "14");
+}
+
 /// Each weekend number with its days off as a text, from Monday
 /// (`specs/0074` P3), written out from Microsoft's table.
 const WEEKENDS: [(u32, &str); 14] = [
@@ -1351,4 +1361,12 @@ fn workday_intls_other_rules() {
     assert_eq!(d("WORKDAY.INTL(2958465,1)"), NUM);
     assert_eq!(d("WORKDAY.INTL(0,-1,11)"), NUM);
     assert_eq!(d("WORKDAY.INTL(43836,1E308,11)"), NUM);
+}
+
+#[test]
+fn p3_workday_intl_judges_seven_days_off_before_the_start() {
+    // specs/0074 ruling O 1: a start out of range alone is #NUM!.
+    assert_eq!(d("WORKDAY.INTL(-1,5,\"0000011\")"), NUM);
+    assert_eq!(d("WORKDAY.INTL(-1,5,\"1111111\")"), V);
+    assert_eq!(d("WORKDAY.INTL(2958466,5,\"1111111\")"), V);
 }

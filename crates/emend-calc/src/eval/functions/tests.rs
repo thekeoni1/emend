@@ -120,6 +120,66 @@ fn a_newer_function_is_found_by_its_stored_name_alone() {
 }
 
 #[test]
+fn p3_the_newer_functions_take_the_counts_written_here() {
+    // specs/0074 ruling O 1: fewest, most and step, from the P2 and P3 design
+    // notes and not from the table. Every fault is gathered before the panic.
+    let limits: [(&str, usize, usize, usize); 31] = [
+        ("_xlfn.IFS", 2, 254, 2),
+        ("_xlfn.IFNA", 2, 2, 1),
+        ("_xlfn.XOR", 1, 254, 1),
+        ("_xlfn.SWITCH", 3, 254, 1),
+        ("_xlfn.CONCAT", 1, 254, 1),
+        ("_xlfn.TEXTJOIN", 3, 254, 1),
+        ("_xlfn.NUMBERVALUE", 1, 3, 1),
+        ("_xlfn.UNICHAR", 1, 1, 1),
+        ("_xlfn.UNICODE", 1, 1, 1),
+        ("_xlfn.MAXIFS", 3, 253, 2),
+        ("_xlfn.MINIFS", 3, 253, 2),
+        ("_xlfn.XLOOKUP", 3, 6, 1),
+        ("_xlfn.XMATCH", 2, 4, 1),
+        ("_xlfn.ISFORMULA", 1, 1, 1),
+        ("_xlfn.STDEV.S", 1, 254, 1),
+        ("_xlfn.STDEV.P", 1, 254, 1),
+        ("_xlfn.VAR.S", 1, 254, 1),
+        ("_xlfn.VAR.P", 1, 254, 1),
+        ("_xlfn.MODE.SNGL", 1, 254, 1),
+        ("_xlfn.PERCENTILE.INC", 2, 2, 1),
+        ("_xlfn.QUARTILE.INC", 2, 2, 1),
+        ("_xlfn.RANK.EQ", 2, 3, 1),
+        ("_xlfn.RANK.AVG", 2, 3, 1),
+        ("_xlfn.COVARIANCE.P", 2, 2, 1),
+        ("_xlfn.COVARIANCE.S", 2, 2, 1),
+        ("_xlfn.CEILING.MATH", 1, 3, 1),
+        ("_xlfn.FLOOR.MATH", 1, 3, 1),
+        ("_xlfn.ISOWEEKNUM", 1, 1, 1),
+        ("_xlfn.DAYS", 2, 2, 1),
+        ("NETWORKDAYS.INTL", 2, 4, 1),
+        ("WORKDAY.INTL", 2, 4, 1),
+    ];
+    assert_eq!(limits.map(|(name, ..)| name), STORED);
+    let mut wrong = Vec::new();
+    for (name, fewest, most, step) in limits {
+        for count in (0..=fewest + 1).chain(most - 1..=most + 2) {
+            let text = format!("{name}({})", vec!["1"; count].join(","));
+            // A count the table lets through by mistake may panic in the
+            // function: that is a fault of the count, gathered as one.
+            let refused = std::panic::catch_unwind(|| {
+                matches!(
+                    eval_in(&mut Grid::default(), &text),
+                    Err(r) if r.class == Class::ArgumentCount
+                )
+            })
+            .unwrap_or(false);
+            let fits = (fewest..=most).contains(&count) && (count - fewest).is_multiple_of(step);
+            if refused == fits {
+                wrong.push(format!("<{name}> {count}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "wrong counts: {}", wrong.join(", "));
+}
+
+#[test]
 fn a_second_name_gives_what_the_older_one_gives() {
     // specs/0074 ruling L 1: each of the eight over the same arguments, and
     // the same value of `Function`. A1 is 1, A2 "x", A3 TRUE, A4 empty, A5
