@@ -473,3 +473,34 @@ nothing.
    beyond item 4's list, the logged run, the independent check
    and the second record commit, as ruling E 6 says. Else STOP.
    Nothing is pushed.
+
+## Planning ruling G: P1's fifth dry run and the word (2026-12-28)
+
+Read by planning: commits 8f4ec17 (ruling F) and 5ba4bab, tree
+clean; the diff of `whole.rs`; the fifth dry run's log (sha256
+81e4b676...), the log of the rows alone at 5ba4bab (sha256
+d758e732...) and the stop report (sha256 e7eec8dd...).
+
+Counted by planning: the dry run 342 as expected, 0 not, 0
+FINDING, exit 0; the rows alone 218 as expected, 0 not; the 24
+add 12748 bytes with `recalculate` not linked and 11356 linked.
+
+1. ASK 1: the closing step of the pairs' sum, product, quotient
+   and root stays. It keeps the form in which a pair's first
+   double is the nearest to its sum, which the reading of every
+   result relies on. The record lists the four as held by no
+   test, with that reason.
+2. ASK 2: the two defaults no call reaches stay, listed the same
+   way.
+3. ASK 3: accepted. `COMBIN(1040,690)` goes into the tests, with
+   a row that moves the limit.
+4. The sweep ends here. A step found later to be held by no
+   test, its code being right, is added to the record's list and
+   does not stop the phase. A wrong value stops it.
+5. The word. Item 3 changes a test and no code, so no dry run
+   goes before: the commit, the rows alone at it, clean, then
+   the ONE logged run, the independent check as ruling C 3 says
+   with the diffs since 0f32ae5 added, and the second record
+   commit as ruling E 6 says, with the list of items 1 and 2 and
+   of ruling F 4 in its README. A run that fails is a finding
+   and the phase stops. Then STOP. Nothing is pushed.
