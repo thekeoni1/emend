@@ -400,3 +400,43 @@ P1 stays open.
    dry run and a stop report. The stop report lists every branch
    of `precise.rs`, `angles.rs` and `whole.rs` with the test or
    row that holds it. Nothing is pushed.
+
+## Planning ruling E: P1's third dry run, the last terms (2026-12-28)
+
+Read by planning: commits a4ca8b9 (ruling D), c058210, 868ca17
+and dbd7493, tree clean; the third dry run's log (sha256
+235f9250...) and stop report (sha256 56ec6ec0...) with its list
+of every branch; the log of the rows run alone (sha256
+16ca8855...).
+
+Counted by planning: the dry run 325 as expected, 0 not, 0
+FINDING, exit 0, ended 2026-12-28T07:38:39Z; the 24 add 13020
+bytes with `recalculate` not linked and 11644 linked. The rows
+run alone: 201 as expected and 1 not, the reading of origin's
+main, which the session reports as a failure to reach the host.
+It is recorded; no row of a rule failed, and the dry run read
+origin at 39461a2.
+
+1. Ruling D's items are met.
+2. ASK 1, `LCM`: the `past` half of the condition comes out. By
+   planning's reading the next step gives 0 without it: the
+   result held is 0, and 0 over any divisor, times the number,
+   is 0.
+3. ASK 1, `COMBIN`: the order of the factors STAYS. It makes
+   every product a whole number, which is the reason a whole
+   result is exact; a comparison of values does not replace a
+   reason. The record lists it as held by no test, with that
+   reason.
+4. ASK 2: the third quotient of the pairs' division gets a
+   reference value and a row. The two cubes, which change no
+   result over the inputs compared, come out.
+5. The driver's mode for the rows alone reads no remote.
+6. The word: the commits of items 2, 4 and 5; the rows alone at
+   the last commit, clean; ONE dry run; then, if it is clean and
+   the stop report has no ASK and names no branch or term held
+   by nothing beyond item 3's, the ONE logged run at once, the
+   independent check as ruling C 3 says with the diffs since
+   0f32ae5 added, and a second record commit that adds to
+   `records/logs/m14p2-p1` without changing a file of 0f32ae5
+   but the README. Else STOP after the dry run. Nothing is
+   pushed.
