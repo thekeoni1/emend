@@ -752,3 +752,57 @@ the true value. The draft is not committed.
    and its tests: among them intercept-2's value by name, and
    the 44 answers of Excel for the functions the fix touches,
    compared by the driver, the count that agrees not below 41.
+
+## Planning ruling M: P2's dry run and the word (2026-12-28)
+
+Read by planning: commits 967b482 (ruling L), ec8b926 (the fix
+of the two faults) and d85c312 (the 23), tree clean; the changed
+lines of `eval/aggregate.rs` and `eval/numeric.rs`; a grep of
+the five changed modules for a call of the standard library's
+routines (none), for a 128-bit number and for `unsafe` (none);
+the dry run's log (sha256 d0e6633a...), the log of the rows
+alone (sha256 8a8774a9...) and the stop report (sha256
+b1ca5df5..., 268 lines) with its list of every branch.
+
+Counted by planning: the dry run 664 as expected, 0 not, 0
+FINDING, exit 0, at d85c312, ended 2026-12-28T17:01:17Z; the
+rows alone 475 as expected, 0 not.
+
+1. Rulings K and L are met as the stop report says them: two
+   older case values move, both ruling L 4's; Excel's 44
+   answers agree in 41 before and after; intercept-2 is Excel's
+   value.
+2. ASK 1: accepted. `<phase>/fix-1.diff` (sha256 f0a32d71...)
+   is committed as it is, a test and no code, with a row for
+   each of the two terms.
+3. The list of what no row holds is accepted with its reasons,
+   but for one: the two roots of `CORREL` taken apart. "The
+   same in every test" is no reason. The same commit gives it a
+   value that fails with one root of the product, or the list
+   gives the worked reason it is there.
+4. What the functions of spread and of pairs now keep in memory
+   is accepted: 24 bytes a number and 64 a pair, a list of
+   every row of a column held by a test on both targets. Part 4
+   states it.
+5. The word. Items 2 and 3 change tests and no code, so no dry
+   run goes before: the commit, the rows alone at it, clean,
+   then ONE logged run. A run that fails is a finding and the
+   phase stops.
+6. Then the independent check, briefed as ruling J 4 says, with
+   this spec, the diffs since ad69a36, the draft report, the
+   logs and this word as a file. Beside the three questions it
+   tries, by inputs of its own and a tool that rounds correctly:
+   the routines of the list and `GEOMEAN`, in every power of 2;
+   and the functions the fix touches against the code of
+   39461a2 over ordinary numbers, where a difference past the
+   last two digits that is not one of the two faults is a
+   finding.
+7. The record, under `records/logs/m14p2-p2`: the logged run's
+   log and driver, the dry run's and the rows' logs, both stop
+   reports, the design note, the two diffs, the list of values
+   that moved, the comparison with Excel's 44 answers, the
+   sizes, the lists of what is held and what is not, the cases
+   for part 4, the check's answer verbatim, a README. Scanned
+   before the commit; its message lists each file's sha256. A
+   wrong value found by the check stops the phase before the
+   record. Then STOP. Nothing is pushed.
