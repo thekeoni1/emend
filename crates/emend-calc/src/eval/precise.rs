@@ -12,7 +12,12 @@
 //!
 //! A number is held as the unevaluated sum of two doubles, about 32 digits
 //! ([`Pair`]), and rounded once at the end. The tests compare each result
-//! with a value of 60 digits made by another tool.
+//! with a value of 90 digits made by another tool.
+//!
+//! The result is the nearest double for the inputs the tests hold, not for
+//! every input. For `atan2` some are known where it is the next one, on both
+//! targets: a quotient y / x within some 2^-107 of the middle of two
+//! doubles, and one that is such a middle among the subnormal doubles.
 //!
 //! # The methods
 //!
@@ -24,8 +29,8 @@
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The rest by their identities from these.
 //!
-//! Below 2^-27 in size every odd function here gives its argument back: the
-//! next term of its series is less than a quarter of the last bit.
+//! Near 0 the hyperbolic sine and tangent take their series, and the inverse
+//! sine gives its argument back below 2^-27: their identities would lose it.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
 #[derive(Clone, Copy, Debug)]
@@ -43,7 +48,8 @@ const LN_2: [f64; 3] = [
     5.707708438416212e-34,
 ];
 
-/// 2^-27: below it an odd function's argument is its result.
+/// 2^-27: below it the inverse hyperbolic sine's argument is its result, the
+/// next term of the series being less than a quarter of the last bit.
 const SMALL: f64 = 1.0 / 134_217_728.0;
 
 /// The exact sum of two doubles, the first the larger in size.
@@ -59,7 +65,8 @@ fn halves(a: f64) -> (f64, f64) {
     (high, a - high)
 }
 
-/// The exact product of two doubles, each below 2^996 in size.
+/// The exact product of two doubles, each below 2^996.9 in size: from about
+/// 2^997 `halves` passes the doubles.
 fn product(a: f64, b: f64) -> Pair {
     let p = a * b;
     let (ah, al) = halves(a);
@@ -252,9 +259,6 @@ fn angle(y: Pair, x: Pair) -> f64 {
 }
 
 pub(super) fn sin(x: f64) -> f64 {
-    if x.abs() < SMALL {
-        return x;
-    }
     sine_cosine(x).0.double()
 }
 
@@ -263,9 +267,6 @@ pub(super) fn cos(x: f64) -> f64 {
 }
 
 pub(super) fn tan(x: f64) -> f64 {
-    if x.abs() < SMALL {
-        return x;
-    }
     let (sine, cosine) = sine_cosine(x);
     sine.div(cosine).double()
 }
@@ -276,9 +277,6 @@ fn other_side(x: f64) -> Pair {
 }
 
 pub(super) fn asin(x: f64) -> f64 {
-    if x.abs() < SMALL {
-        return x;
-    }
     angle(Pair::new(x), other_side(x))
 }
 
@@ -314,9 +312,7 @@ fn raised(x: Pair, k: i32) -> f64 {
 /// Past the doubles, infinite.
 pub(super) fn sinh(x: f64) -> f64 {
     let size = x.abs();
-    let result = if size < SMALL {
-        size
-    } else if size < 0.3 {
+    let result = if size < 0.3 {
         series(Pair::new(size), product(size, size), 2.0).double()
     } else if size < 1000.0 {
         let (sine, _, k) = half_sums(size);
@@ -338,9 +334,7 @@ pub(super) fn cosh(x: f64) -> f64 {
 
 pub(super) fn tanh(x: f64) -> f64 {
     let size = x.abs();
-    let result = if size < SMALL {
-        size
-    } else if size < 0.3 {
+    let result = if size < 0.3 {
         let square = product(size, size);
         series(Pair::new(size), square, 2.0)
             .div(series(Pair::new(1.0), square, 1.0))
@@ -381,9 +375,6 @@ pub(super) fn acosh(x: f64) -> f64 {
 
 /// x between -1 and 1.
 pub(super) fn atanh(x: f64) -> f64 {
-    if x.abs() < SMALL {
-        return x;
-    }
     let size = Pair::new(x.abs());
     let one = Pair::new(1.0);
     logarithm(one.add(size).div(one.sub(size)))

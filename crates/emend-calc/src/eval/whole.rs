@@ -138,7 +138,8 @@ fn choices(n: f64, k: f64, divide: bool) -> Value {
         // COMBIN goes up to n, so that each product is a COMBIN itself.
         let back = if divide { k - 1.0 - done } else { done };
         done += 1.0;
-        // A factor from 2^996 leaves no number in the pair: not within either.
+        // A factor from about 2^997 leaves no number in the pair: not within
+        // either.
         let most = f64::MAX * DOWN * 2.0 * if divide { done } else { 1.0 };
         let within = wide.double() * (n - back) <= most;
         if !within {

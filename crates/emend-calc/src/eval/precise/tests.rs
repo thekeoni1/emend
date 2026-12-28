@@ -48,7 +48,7 @@ fn the_precise_routines_give_the_nearest_double() {
         }
         read += 1;
     }
-    assert_eq!(read, 504);
+    assert_eq!(read, 510);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
