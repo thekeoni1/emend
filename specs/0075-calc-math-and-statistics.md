@@ -202,7 +202,7 @@ tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
-| P2 | statistics (23) | design note awaited (ruling J 5) |
+| P2 | statistics (23), and two faults of 0.4.0 | note accepted and the word to code given 2026-12-28 (ruling K) |
 | P3 | the reference run, the size | |
 | Close | the close-out push, no tag | |
 
@@ -652,3 +652,65 @@ Ruling J:
      what holds it, before the first dry run is read;
    - reference values come from a tool outside the tree, with
      inputs in every power of 2 a routine's domain has.
+
+## Planning ruling K: P2's design note and the word to code (2026-12-28)
+
+Read by planning: the doc commit ad69a36 (two files at
+planning's hashes, tree clean) and the note
+`<home>/.cache/emend-build/m14p2-p2/design-note.md` (344 lines,
+sha256 1b779e39...), in full.
+
+The note reports two faults of the published 0.4.0, found with
+fictional numbers. `VAR`, `VARP`, `STDEV`, `STDEVP` and
+`SUBTOTAL` 7, 8, 10 and 11 lose digits for numbers far from 0
+and close together. `CORREL` gives a wrong value for some very
+large and very small numbers, and `SLOPE` and `INTERCEPT` give a
+value for equal xs where their own rule gives `#DIV/0!`.
+
+The maintainer decided on 2026-12-28, in the planning session:
+the two faults are fixed now, in P2, and stated in the changelog
+and `docs/calculation.md`; and part 3 moves the older functions
+of ruling A 2 to the crate's own routines. Both are in ROADMAP.
+
+The note is accepted with the points below. Its nine ASKs are
+items 1 to 9.
+
+1. ASK 1: by the maintainer's decision, P2 mends the two
+   faults in a code commit of its own before the 23. With it:
+   - a test for each case of the note's section 2, by name, and
+     a test of `recalculate` for one of each fault;
+   - every value of the older case files that moves, listed one
+     by one with both values, and read against Excel's answer
+     where a record holds one. A value that moves away from
+     Excel's answer stops the phase;
+   - the corpus comparison's counts, each line that moves named
+     with its cause. A count of agreement that falls stops the
+     phase;
+   - the stop report states what the functions of spread now
+     keep in memory for a list, and the largest list a test
+     holds.
+   Planning writes the changelog's and the document's sentences
+   when the fix is verified, citing P2's record.
+2. ASK 2: accepted. The aim is the nearest double; the claim is
+   the same bits on both targets, as ruling A 1.
+3. ASK 3: accepted, with a case for Excel near a perfect line.
+4. ASK 4: no change in P2. `SLOPE` and `INTERCEPT` over no pair
+   are asked of Excel in part 4.
+5. ASK 5: accepted as a choice.
+6. ASK 6: `TRIMMEAN` refuses a percent of 1, against its page,
+   which refuses only above 1. A choice, marked as against the
+   page, with a case for Excel.
+7. ASK 7: accepted as a choice.
+8. ASK 8: accepted as a choice.
+9. ASK 9: accepted as choices, both.
+10. `PEARSON` is not a second name of `CORREL`: accepted.
+11. `PERCENTRANK`'s cut in whole numbers of 128 bits: the stop
+    report says whether a 128-bit division is linked, what it
+    adds on i686, and the test that fails without it. Ruling H
+    holds: it has a test, or it is not written.
+12. The word: the first code commit holds ruling J 2's
+    comments; the second the fix of the two faults and its
+    tests; then the 23 and their tests; the rows alone at the
+    last commit, clean; ONE dry run with the corpus lanes under
+    `specs/0073` ruling A 1; the stop report with every branch
+    of the new code and what holds it. Nothing is pushed.

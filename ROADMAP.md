@@ -1736,6 +1736,23 @@ recommended option:
    phase finds wrong, or stored in a form the list did not
    expect, returns to the maintainer.
 
+Decisions taken 2026-12-28 by the maintainer, each the
+recommended option, on findings of part 2
+(`specs/0075-calc-math-and-statistics.md`, rulings A 2 and K):
+
+4. Two faults of 0.4.0 are fixed in part 2's P2, in a code
+   commit of their own, and stated in the changelog and
+   `docs/calculation.md` when the fix is verified: `VAR`, `VARP`,
+   `STDEV`, `STDEVP` and their `SUBTOTAL` forms lose digits for
+   numbers far from 0 and close together; `CORREL`, `SLOPE` and
+   `INTERCEPT` give a wrong value, or a value where their own
+   rule gives an error, for some numbers.
+5. Part 3 moves `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, the
+   operator `^` and the financial functions to the crate's own
+   routines, so that both targets give the same bits. Published
+   last digits change, and Excel's answers held for them are
+   read again.
+
 Newer than the standard's list (31). This reverses Milestone 12's
 decision 1 for these names:
 
