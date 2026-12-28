@@ -23,9 +23,10 @@
 //!   2^53, and for a least common multiple from 2^53 (as documented, but for
 //!   a number from 2^53 to `LCM`). An argument's error comes before these.
 //!
-//! `FACT`, `COMBIN` and `PERMUT` multiply in whole numbers of 128 bits while
-//! they hold the product, each step of `COMBIN` a whole number, and then in
-//! `super::precise`'s pairs of doubles.
+//! `FACT`, `COMBIN` and `PERMUT` multiply in `super::precise`'s pairs of
+//! doubles. The tests show a whole result below 2^53 exact, and a larger one
+//! the nearest double, for the values they compare; it is not proven for
+//! every number.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -55,9 +56,6 @@ const NUM: Value = Value::Error(ErrorValue::Num);
 
 /// 2^53: from it `GCD` and `LCM` are `#NUM!`.
 const LIMIT: u64 = 1 << 53;
-
-/// 2^64: below it a factor is multiplied as a whole number.
-const WORD: f64 = f64::from_bits((64 + 1023) << 52);
 
 /// 2^-100: the pairs hold a product times this, so that no step before the
 /// last passes the doubles.
@@ -134,27 +132,12 @@ fn choices(n: f64, k: f64, divide: bool) -> Value {
     if k == 1.0 {
         return Value::number(n);
     }
-    let mut exact = (n < WORD).then_some(1u128);
     let mut wide = Pair::new(DOWN);
     let mut done = 0.0;
     while done < k {
         // COMBIN goes up to n, so that each product is a COMBIN itself.
         let back = if divide { k - 1.0 - done } else { done };
         done += 1.0;
-        if let Some(so_far) = exact {
-            if let Some(next) = so_far.checked_mul(n as u128 - back as u128) {
-                exact = Some(if divide {
-                    over(next, done as u32)
-                } else {
-                    next
-                });
-                continue;
-            }
-            exact = None;
-            let near = so_far as f64;
-            let left = so_far.wrapping_sub(near as u128) as i128 as f64;
-            wide = Pair::sum(near, left).scale(DOWN);
-        }
         // A factor from 2^996 leaves no number in the pair: not within either.
         let most = f64::MAX * DOWN * 2.0 * if divide { done } else { 1.0 };
         let within = wide.double() * (n - back) <= most;
@@ -166,22 +149,7 @@ fn choices(n: f64, k: f64, divide: bool) -> Value {
             wide = wide.div(Pair::new(done));
         }
     }
-    Value::number(match exact {
-        Some(product) => product as f64,
-        None => wide.double() / DOWN,
-    })
-}
-
-/// A whole number of 128 bits over a small one, 32 bits at a time.
-fn over(n: u128, by: u32) -> u128 {
-    let mut quotient = 0u128;
-    let mut left = 0u64;
-    for at in [96, 64, 32, 0] {
-        let part = left << 32 | u64::from((n >> at) as u32);
-        quotient |= u128::from(part / u64::from(by)) << at;
-        left = part % u64::from(by);
-    }
-    quotient
+    Value::number(wide.double() / DOWN)
 }
 
 /// `GCD` or `LCM`.

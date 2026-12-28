@@ -92,7 +92,7 @@ fn even_and_odd_go_away_from_0() {
 
 #[test]
 fn factorials_combin_and_permut_are_the_nearest_double() {
-    // Every factorial, and COMBIN and PERMUT in 128 bits, past them, past
+    // Every factorial, and COMBIN and PERMUT below 2^128, past it, past
     // 2^64 and at the last double.
     let mut read = 0;
     let mut wrong = Vec::new();
@@ -118,6 +118,33 @@ fn factorials_combin_and_permut_are_the_nearest_double() {
     }
     assert_eq!(read, 215);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn every_result_below_2_53_is_exact() {
+    // Up to n = 100, COMBIN's by n - k too; a PERMUT(n,n) is a FACT.
+    let mut read = 0;
+    let lines = include_str!("exact.txt").lines();
+    for line in lines.filter(|l| !l.starts_with('#')) {
+        let mut parts = line.split(' ');
+        let (name, n) = (parts.next().unwrap(), parts.next().unwrap());
+        let n: usize = n.parse().unwrap();
+        for (k, want) in parts.enumerate() {
+            let want = Value::Number(want.parse::<u64>().unwrap() as f64);
+            assert_eq!(
+                of(&format!("{name}({n},{k})"), 0.0),
+                want,
+                "{name}({n},{k})"
+            );
+            if name == "COMBIN" {
+                assert_eq!(of(&format!("COMBIN({n},{})", n - k), 0.0), want, "{n}, {k}");
+            } else if k == n {
+                assert_eq!(of(&format!("FACT({n})"), 0.0), want, "{n}");
+            }
+            read += 1;
+        }
+    }
+    assert_eq!(read, 2611);
 }
 
 #[test]
