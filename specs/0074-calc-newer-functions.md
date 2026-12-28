@@ -201,7 +201,7 @@ tag.
 |---|---|---|
 | P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | DONE 2026-12-27 (code f920245, fix 4e20965, test 17a38df; records 1792557, dc7824f, dcfd22f, local; 28 stored with `_xlfn.`, 2 bare, `XMATCH` taken as prefixed; 23 classes until P3; tests 359 on both targets; budget 420120; `records/logs/m14p1-p1/`; rulings A to G) |
 | P2 | logic, text, by criteria, lookup and information (14) | DONE 2026-12-28 (code 2739c43, the graph fix 78d14a9; record ddf642c, local; 155 functions, 24 classes until P3; tests 408 on both targets; budget 420120; `records/logs/m14p1-p2/`; rulings G to K; six tests carried to P3) |
-| P3 | statistics, rounding and dates (17) | |
+| P3 | statistics, rounding and dates (17) | DONE 2026-12-28 (code d9a3a62; record 1b77485, local; 172 names, 23 classes; tests 429 on both targets; budget 420120; one logged run failed on the temporary disk and is kept, the second passed; `records/logs/m14p1-p3/`; rulings K to O; four tests carried to P4) |
 | P4 | the reference run, the size | |
 | Close | the close-out push, no tag | |
 
@@ -868,3 +868,54 @@ diagnosis and replaces nothing.
 4. Then ruling M 3's independent check and ruling M 4's record,
    with both logged runs' logs and drivers. Then STOP. Nothing
    is pushed.
+
+## Planning verification: P3, and ruling O (2026-12-28)
+
+Read by planning: commit 118820d (ruling N) and the record
+1b77485 (nine files under `records/logs/m14p1-p3`, each file's
+sha256 equal to the commit message's, by planning's own command;
+no home path or private string in them); the second logged run's
+log (sha256 ef8512a3...); the independent check's answer in
+full.
+
+The second logged run, counted by planning: 294 as expected, 0
+not, 0 FINDING, exit 0, at 118820d with code d9a3a62, ended
+2026-12-28T03:54:21Z. The failed run is in the record with 285
+and 1. Tests on each target: emend-calc 429, calc-survey 149,
+ref-survey 31. The budget is 420120.
+
+The check found no wrong value. It changed the code in a copy,
+one rule at a time, and for seven changes no test failed. Ruling
+M 1 said that the argument limits and the order of errors each
+have an assertion; planning took that from the stop report and
+did not test it. It is corrected here: they do not all have one.
+
+P3 is DONE, with the points below carried.
+
+Ruling O:
+
+1. Tests for the four gaps go into P4's first commit, named as
+   P3's: the argument limits of all 31, written out in the test
+   and not read from the table; `WORKDAY.INTL`'s seven days off
+   judged before a start out of range; a `COVARIANCE` past the
+   doubles as `#NUM!`, with the false comment corrected;
+   `DAYS` of a text with a day and a month and no year, refused
+   as `today_not_given` when no date is given. P4's driver shows
+   each fails with its rule changed.
+2. The whole-workbook comparison over the 39 shows nothing older
+   moved only for what the corpus reads. The record's README
+   says which older functions the corpus does not read. From P4
+   on, a claim that older behaviour is unchanged names the test
+   or the corpus count that shows it.
+3. A stop report's sentence that a rule has a test names the
+   test. Planning accepts no such sentence without the name.
+4. P4 begins with its design note, outside the tree, for "The
+   reference run and the size (P4)": the generator's cases for
+   the 31, at least five a function, with a tagged case for each
+   choice recorded in the P2 and P3 notes and in rulings H, L
+   and M 2; the comparison with the pinned LibreOffice image as
+   `specs/0068` P3 ran it; the controls; the size of the
+   evaluator's consumer beside the last recorded figure. The
+   note lists, for part 4, every choice and every question for
+   Excel gathered in rulings G 4, J 2 and K 1 and in the notes.
+   No code before planning's word.
