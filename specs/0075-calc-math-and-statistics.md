@@ -201,7 +201,7 @@ tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | math (24) | design note awaited |
+| P1 | math (24) | note accepted and the word to code given 2026-12-28 (ruling A) |
 | P2 | statistics (23) | |
 | P3 | the reference run, the size | |
 | Close | the close-out push, no tag | |
@@ -212,3 +212,67 @@ The other 24 of the standard's list and the limits to fix (part
 3). The documents, the Excel check and the release (part 4). The
 probability distributions and the functions that return an
 array. Any change to the core's budget.
+
+## Planning ruling A: P1's design note and the word to code (2026-12-28)
+
+Read by planning: the doc commit dcaa102 (three files at
+planning's hashes, tree clean, one commit over origin) and the
+note `<home>/.cache/emend-build/m14p2-p1/design-note.md` (261
+lines, sha256 5b4b1a2f...), in full. Checked by planning in the
+primaries: `records/calc-survey-2026-12-12-674f51a.md` names
+none of the 47 among its 5665 calls; the saved page of `PERMUT`
+gives `#NUM!` for a number at or below 0; the saved pages of
+`COT`, `SEC` and `CSC` state the limit 2^27.
+
+The note is accepted with the points below. Its eight ASKs are
+items 1 to 8.
+
+1. ASK 1: accepted. The twelve trigonometric and hyperbolic
+   functions and `ATAN2` are computed by routines of the crate,
+   made of the four operations, the square root, rounding and a
+   double's bits. No crate is added, no `unsafe`, and no code is
+   copied from any project. The claim the code may make is the
+   one its tests show: the same bits on the host and on i686
+   musl. "The nearest double" is said only of the inputs a test
+   holds. The claim holds for targets that compute in SSE2
+   doubles; another target is a limit part 4 states.
+2. ASK 2: accepted for P1. `EXP`, `LN`, `LOG`, `LOG10`, `POWER`,
+   the operator `^` and the financial functions keep the
+   standard library's routines here. That their last digits can
+   differ between the two targets, in 0.4.0 too, is a finding of
+   this note. Whether part 3 moves them is the maintainer's
+   decision, since it adds to the milestone's list of limits and
+   changes published digits; planning asks before part 3's spec.
+3. ASK 3: accepted. `PERMUT` gives `#NUM!` for a number at or
+   below 0, as its page says. This corrects the spec's "below
+   0" for `PERMUT`'s number; `COMBIN` stays as written. The
+   case `PERMUT(0,0)` goes to Excel.
+4. ASK 4: accepted as a choice. A boolean written, or in a cell
+   read as one value, is `#VALUE!` in `QUOTIENT`, `GCD`, `LCM`
+   and `SQRTPI`. That the four share an origin with the six
+   Excel answered for is the note's belief, not a source.
+5. ASK 5: accepted as a choice. A text, a boolean or an empty
+   cell in an area of `GCD` or `LCM` is passed over. The stop
+   report says how the reader shared with `SUMSQ` gives item 4's
+   `#VALUE!` for a boolean written, and names the test.
+6. ASK 6: accepted as a choice: the whole part is taken before
+   the range is judged. It joins `QUARTILE`'s question for
+   Excel (`specs/0074` ruling R 1).
+7. ASK 7: accepted as a choice. `SIN`, `COS` and `TAN` give
+   `#NUM!` from 2^27 in size. Their own pages do not state it.
+8. ASK 8: accepted as a choice: the 15-digit decimal in `EVEN`,
+   `ODD`, `QUOTIENT` and every whole part.
+9. The reference values of the tests (the 60-digit values, the
+   171 factorials) are made outside the tree by a tool the stop
+   report names with its version, and are not made by the code
+   under test. The checksum test covers `ATAN2` as it covers
+   the twelve.
+10. The new module is named for what it holds, not `math2`.
+11. The stop report gives the size the 128-bit arithmetic and
+    the routines add on i686, as measured, and says whether any
+    128-bit division is linked.
+12. The word: the first code commit makes a panic a failure in
+    the test of the 31's counts; then the code of the 24 and
+    its tests; ONE dry run, with the corpus lanes under
+    `specs/0073` ruling A 1; the stop report, naming each test
+    and each reader. Nothing is pushed.
