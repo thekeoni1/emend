@@ -221,7 +221,7 @@ fn small_angle(t: Pair) -> Pair {
     Pair::new(y).add(d.sub(cube))
 }
 
-/// The angle of the point (x, y), not both 0, neither -0.
+/// The angle of the point (x, y), not both 0; -0 is taken as 0.
 fn angle(y: Pair, x: Pair) -> f64 {
     let quarter = Pair(HALF_PI[0], HALF_PI[1]);
     let steep = y.0.abs() > x.0.abs();
@@ -290,7 +290,7 @@ pub(super) fn atan(x: f64) -> f64 {
     atan2(x, 1.0)
 }
 
-/// The angle of the point (x, y), not both 0, neither -0.
+/// The angle of the point (x, y), not both 0; -0 is taken as 0.
 pub(super) fn atan2(y: f64, x: f64) -> f64 {
     angle(Pair::new(y), Pair::new(x))
 }

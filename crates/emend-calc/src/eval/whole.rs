@@ -56,9 +56,6 @@ const NUM: Value = Value::Error(ErrorValue::Num);
 /// 2^53: from it `GCD` and `LCM` are `#NUM!`.
 const LIMIT: u64 = 1 << 53;
 
-/// 2^520: from it two factors pass the doubles.
-const TWO_PASS: f64 = f64::from_bits((520 + 1023) << 52);
-
 /// 2^64: below it a factor is multiplied as a whole number.
 const WORD: f64 = f64::from_bits((64 + 1023) << 52);
 
@@ -86,7 +83,7 @@ pub(super) fn apply<C: Cells + ?Sized>(
     Ok(match f {
         Function::Even | Function::Odd => Value::number(away(n, f == Function::Odd)),
         Function::Fact => match whole(n) {
-            n if n < 0.0 || n > 170.0 => NUM,
+            n if n < 0.0 => NUM,
             n => choices(n, n, false),
         },
         Function::Combin => match whole(n) {
@@ -122,7 +119,7 @@ fn away(n: f64, odd: bool) -> f64 {
         return n;
     }
     let size = if odd {
-        2.0 * ((size - 1.0) / 2.0).ceil().max(0.0) + 1.0
+        2.0 * ((size - 1.0) / 2.0).ceil() + 1.0
     } else {
         2.0 * (size / 2.0).ceil()
     };
@@ -134,14 +131,8 @@ fn away(n: f64, odd: bool) -> f64 {
 /// each step of `COMBIN` and passes k! in `PERMUT`, so one past the doubles
 /// is found within some 1100 steps.
 fn choices(n: f64, k: f64, divide: bool) -> Value {
-    if k == 0.0 {
-        return Value::Number(1.0);
-    }
     if k == 1.0 {
         return Value::number(n);
-    }
-    if n >= TWO_PASS {
-        return NUM;
     }
     let mut exact = (n < WORD).then_some(1u128);
     let mut wide = Pair::new(DOWN);
@@ -164,7 +155,10 @@ fn choices(n: f64, k: f64, divide: bool) -> Value {
             let left = so_far.wrapping_sub(near as u128) as i128 as f64;
             wide = Pair::sum(near, left).scale(DOWN);
         }
-        if wide.double() * (n - back) > f64::MAX * DOWN * 2.0 * if divide { done } else { 1.0 } {
+        // A factor from 2^996 leaves no number in the pair: not within either.
+        let most = f64::MAX * DOWN * 2.0 * if divide { done } else { 1.0 };
+        let within = wide.double() * (n - back) <= most;
+        if !within {
             return NUM;
         }
         wide = wide.mul(Pair::sum(n, -back));

@@ -47,15 +47,13 @@ pub(super) fn apply<C: Cells + ?Sized>(
         Ok(ns) => ns,
         Err(e) => return Ok(Value::Error(e)),
     };
-    // Adding 0 makes a -0 a 0.
-    let x = ns.first().copied().unwrap_or(0.0) + 0.0;
-    let y = ns.get(1).copied().unwrap_or(0.0) + 0.0;
+    let x = ns.first().copied().unwrap_or(0.0);
+    let y = ns.get(1).copied().unwrap_or(0.0);
     let outside = match f {
         Function::Sin | Function::Cos | Function::Tan => x.abs() >= LARGEST_ANGLE,
         Function::Asin | Function::Acos => x.abs() > 1.0,
         Function::Acosh => x < 1.0,
         Function::Atanh => x.abs() >= 1.0,
-        Function::SqrtPi => x < 0.0,
         _ => false,
     };
     if outside {
@@ -80,9 +78,11 @@ pub(super) fn apply<C: Cells + ?Sized>(
         Function::Atanh => precise::atanh(x),
         Function::Degrees => x * (180.0 / PI),
         Function::Radians => x * (PI / 180.0),
+        // Below 0 no number, which is #NUM!.
         Function::SqrtPi => (x * PI).sqrt(),
         _ => return Ok(Value::Error(ErrorValue::Value)),
     };
+    // Adding 0 makes a -0 a 0.
     Ok(Value::number(result + 0.0))
 }
 

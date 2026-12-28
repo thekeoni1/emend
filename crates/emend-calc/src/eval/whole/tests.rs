@@ -77,7 +77,12 @@ fn even_and_odd_go_away_from_0() {
         Value::Number(1_234_567_890_123_458.0)
     );
     // From 2^53 the number itself.
-    for n in [9_007_199_254_740_992.0, -1e16, 1e300] {
+    for n in [
+        9_007_199_254_740_992.0,
+        9_007_199_254_740_994.0,
+        -1e16,
+        1e300,
+    ] {
         assert_eq!(of("EVEN(A1)", n), Value::Number(n));
         assert_eq!(of("ODD(A1)", n), Value::Number(n));
     }
@@ -145,6 +150,9 @@ fn fact_combin_and_permut_and_their_limits() {
         ("COMBIN(1E150,2)", "5E+299"),
         ("COMBIN(1E15,5E14)", NUM),
         ("COMBIN(1E300,5E299)", NUM),
+        ("COMBIN(1E305,2)", NUM),
+        ("COMBIN(1E305,5E304)", NUM),
+        ("PERMUT(1E305,1E305)", NUM),
         ("PERMUT(5.9,2.9)", "20"),
         ("PERMUT(5,0)", "1"),
         ("PERMUT(3,4)", NUM),
@@ -202,6 +210,7 @@ fn gcd_and_lcm_numbers_areas_and_limits() {
         ("LCM(5.9,2.9)", "10"),
         ("LCM(A1:A3)", "60"),
         ("LCM(5,0)", "0"),
+        ("LCM(0,0)", "0"),
         ("LCM(0,5)", "0"),
         ("LCM(4,)", "0"),
         // A text, an empty cell and a boolean in an area are passed over.
