@@ -161,18 +161,19 @@ fn p3_the_newer_functions_take_the_counts_written_here() {
     for (name, fewest, most, step) in limits {
         for count in (0..=fewest + 1).chain(most - 1..=most + 2) {
             let text = format!("{name}({})", vec!["1"; count].join(","));
-            // A count the table lets through by mistake may panic in the
-            // function: that is a fault of the count, gathered as one.
+            // A panic is a fault at any count, one the table lets through
+            // by mistake included (specs/0074 ruling R 4).
             let refused = std::panic::catch_unwind(|| {
                 matches!(
                     eval_in(&mut Grid::default(), &text),
                     Err(r) if r.class == Class::ArgumentCount
                 )
-            })
-            .unwrap_or(false);
+            });
             let fits = (fewest..=most).contains(&count) && (count - fewest).is_multiple_of(step);
-            if refused == fits {
-                wrong.push(format!("<{name}> {count}"));
+            match refused {
+                Ok(refused) if refused != fits => {}
+                Ok(_) => wrong.push(format!("<{name}> {count}")),
+                Err(_) => wrong.push(format!("<{name}> {count} panics")),
             }
         }
     }
