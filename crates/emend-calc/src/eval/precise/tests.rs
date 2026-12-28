@@ -48,7 +48,7 @@ fn the_precise_routines_give_the_nearest_double() {
         }
         read += 1;
     }
-    assert_eq!(read, 513);
+    assert_eq!(read, 515);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -93,6 +93,40 @@ fn the_precise_routines_give_one_checksum() {
         }
     }
     assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
+}
+
+#[test]
+fn an_odd_routine_gives_a_small_argument_back() {
+    // Below 2^-27 the cubic term is less than a quarter of the last bit. 2000
+    // numbers, half of them below 0, in each power of 2 down to the least
+    // double: `atanh` once missed in one power of 2 alone.
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut wrong = Vec::new();
+    for name in [
+        "sin", "tan", "asin", "atan", "sinh", "tanh", "asinh", "atanh",
+    ] {
+        let f = routine(name);
+        for power in 1..=1047 {
+            // The bits of 2^(power - 1075), and those that vary above it.
+            let (first, below) = if power <= 52 {
+                (1 << (power - 1), (1 << (power - 1)) - 1)
+            } else {
+                ((power - 52) << 52, (1 << 52) - 1)
+            };
+            let mut off = 0;
+            for i in 0..2000 {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let x = f64::from_bits(i << 63 | first | (state >> 12 & below));
+                off += usize::from(f(black_box(x), 0.0).to_bits() != x.to_bits());
+            }
+            if off != 0 {
+                wrong.push(format!("{name} from 2^{}: {off}", power as i64 - 1075));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join(", "));
 }
 
 #[test]

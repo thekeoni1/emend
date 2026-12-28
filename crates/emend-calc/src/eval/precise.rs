@@ -15,9 +15,9 @@
 //! with a value of 90 digits made by another tool.
 //!
 //! The result is the nearest double for the inputs the tests hold, not for
-//! every input. For `atan2` some are known where it is the next one, on both
-//! targets: a quotient y / x within some 2^-107 of the middle of two
-//! doubles, and one that is such a middle among the subnormal doubles.
+//! every input. In any of the thirteen an input built so that the true value
+//! lies near the middle of two doubles can give the other of the two, one
+//! unit in the last place off. It is the same one on both targets.
 //!
 //! # The methods
 //!
@@ -29,8 +29,8 @@
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The rest by their identities from these.
 //!
-//! Near 0 `sinh` and `tanh` take their series, and `asinh` gives its argument
-//! back below 2^-27: their identities would lose it.
+//! Near 0 `sinh` and `tanh` take their series, and `asinh` and `atanh` give
+//! their argument back below 2^-27: their identities would lose it.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
 #[derive(Clone, Copy, Debug)]
@@ -41,7 +41,7 @@ const HALF_PI: Pair = Pair(std::f64::consts::FRAC_PI_2, 6.123233995736766e-17);
 const HALF_PI_THIRD: f64 = -1.4973849048591698e-33;
 const LN_2: Pair = Pair(std::f64::consts::LN_2, 2.3190468138462996e-17);
 
-/// 2^-27: below it the inverse hyperbolic sine's argument is its result, the
+/// 2^-27: below it the argument of `asinh` and `atanh` is the result, the
 /// next term of the series being less than a quarter of the last bit.
 const SMALL: f64 = 1.0 / 134_217_728.0;
 
@@ -366,6 +366,9 @@ pub(super) fn acosh(x: f64) -> f64 {
 
 /// x between -1 and 1.
 pub(super) fn atanh(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
     let size = Pair::new(x.abs());
     let one = Pair::new(1.0);
     logarithm(one.add(size).div(one.sub(size)))

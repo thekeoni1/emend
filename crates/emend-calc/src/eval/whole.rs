@@ -26,7 +26,9 @@
 //! `FACT`, `COMBIN` and `PERMUT` multiply in `super::precise`'s pairs of
 //! doubles. The tests show a whole result below 2^53 exact, and a larger one
 //! the nearest double, for the values they compare; it is not proven for
-//! every number.
+//! every number. Past 2^100 a number built so that the true value lies near
+//! the middle of two doubles can give the other of the two, one unit in the
+//! last place off, the same one on both targets.
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
