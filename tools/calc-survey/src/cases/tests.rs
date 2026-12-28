@@ -672,6 +672,111 @@ fn the_file_of_specs_0070_reads_and_covers_the_13_and_each_tag() {
     assert!(FILE_0070.is_ascii());
 }
 
+/// The case file of specs/0074 P4.
+const FILE_0074: &str = include_str!("../../cases/0074.txt");
+
+/// The 31 functions of specs/0074 part 1, by their stored names.
+const THIRTY_ONE_NEWER: [&str; 31] = [
+    "_xlfn.IFS",
+    "_xlfn.IFNA",
+    "_xlfn.XOR",
+    "_xlfn.SWITCH",
+    "_xlfn.CONCAT",
+    "_xlfn.TEXTJOIN",
+    "_xlfn.NUMBERVALUE",
+    "_xlfn.UNICHAR",
+    "_xlfn.UNICODE",
+    "_xlfn.MAXIFS",
+    "_xlfn.MINIFS",
+    "_xlfn.XLOOKUP",
+    "_xlfn.XMATCH",
+    "_xlfn.ISFORMULA",
+    "_xlfn.STDEV.S",
+    "_xlfn.STDEV.P",
+    "_xlfn.VAR.S",
+    "_xlfn.VAR.P",
+    "_xlfn.MODE.SNGL",
+    "_xlfn.PERCENTILE.INC",
+    "_xlfn.QUARTILE.INC",
+    "_xlfn.RANK.EQ",
+    "_xlfn.RANK.AVG",
+    "_xlfn.COVARIANCE.P",
+    "_xlfn.COVARIANCE.S",
+    "_xlfn.CEILING.MATH",
+    "_xlfn.FLOOR.MATH",
+    "_xlfn.ISOWEEKNUM",
+    "_xlfn.DAYS",
+    "NETWORKDAYS.INTL",
+    "WORKDAY.INTL",
+];
+
+/// The causes in LibreOffice that a saved probe of specs/0074 P2 or P3
+/// showed for the same form (its ruling P 1).
+const RULING_P_CAUSES: [&str; 15] = [
+    "LO-boolean-cell",
+    "LO-boolean-text",
+    "LO-date-range",
+    "LO-direct-argument",
+    "LO-empty-argument",
+    "LO-empty-text-cell",
+    "LO-error-kind",
+    "LO-error-order",
+    "LO-isformula-value",
+    "LO-long-text",
+    "LO-quart-negative",
+    "LO-rank-value",
+    "LO-separators",
+    "LO-unichar",
+    "LO-xmatch-value",
+];
+
+#[test]
+fn the_file_of_specs_0074_reads_and_covers_the_31_and_each_tag() {
+    // specs/0074 rulings O 4 and P.
+    let file = parse(FILE_0074).expect("the case file reads");
+    assert_eq!(file.cases.len(), 377);
+    // Ruling P 4: a written value where Excel wants a reference.
+    let (sent, left) = file.for_excel();
+    assert_eq!(sent.cases.len(), 373);
+    assert_eq!(
+        left.iter().map(|c| c.formula.as_str()).collect::<Vec<_>>(),
+        [
+            "_xlfn.ISFORMULA(5)",
+            "_xlfn.ISFORMULA(1/0)",
+            "_xlfn.RANK.EQ(5,5)",
+            "_xlfn.RANK.AVG(5,5)",
+        ]
+    );
+    let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &file.cases {
+        *by_function.entry(c.function.as_str()).or_default() += 1;
+    }
+    for f in THIRTY_ONE_NEWER {
+        assert!(by_function.get(f).copied().unwrap_or(0) >= 5, "{f}");
+    }
+    for f in by_function.keys() {
+        assert!(THIRTY_ONE_NEWER.contains(f) || *f == CONTROL, "{f}");
+    }
+    assert_eq!(by_function.get(CONTROL), Some(&2));
+    // B1, which isformula-4 names, is ctl-1's formula cell in both workbooks.
+    assert_eq!((file.cases[0].id.as_str(), row_of(0)), ("ctl-1", 1));
+    for t in &file.tags {
+        assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
+        assert!(
+            !t.starts_with(CAUSE_PREFIX) || RULING_P_CAUSES.contains(&t.as_str()),
+            "{t}"
+        );
+    }
+    for c in &file.cases {
+        if c.function != CONTROL {
+            assert!(calls(&c.formula, &c.function), "{}", c.id);
+        }
+        assert!(!marker_in_literal(&c.formula), "{}", c.id);
+        assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
+    }
+    assert!(FILE_0074.is_ascii());
+}
+
 /// Whether `formula` calls `name`: `name(` at the start or after a
 /// character that is no letter, digit, `.` or `_`, outside a text literal
 /// (specs/0068 ruling J 2: the name read whole).
