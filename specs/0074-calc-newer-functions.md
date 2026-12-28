@@ -919,3 +919,44 @@ Ruling O:
    note lists, for part 4, every choice and every question for
    Excel gathered in rulings G 4, J 2 and K 1 and in the notes.
    No code before planning's word.
+
+## Planning ruling P: P4's design note and the word to code (2026-12-28)
+
+Read by planning: the doc commit 0ff86cd (the two files at
+planning's hashes, tree clean) and the note
+`<home>/.cache/emend-build/m14p1-p4/design-note.md` (235 lines,
+sha256 a746d15b...), in full.
+
+The note is accepted with the points below.
+
+1. ASK 1: accepted. A LibreOffice cause may be tagged in the
+   first commit of the cases where a saved probe of P2 or P3
+   shows that same form's difference. The stop report lists each
+   such tag with its probe line. Every other case stays
+   untagged, and an untagged difference is a FINDING, as is a
+   case tagged with a LibreOffice cause that agrees.
+2. ASK 2: accepted. P4 makes no corpus run while no code outside
+   tests and the case file changes from d9a3a62; the driver
+   checks it. A fix brings the corpus run back, under
+   `specs/0073` ruling A 1.
+3. ASK 3: accepted. The three questions that are no case of the
+   31 go into part 4's own lines.
+4. ASK 4: accepted for this file. The four formulas are listed
+   as not sent, and the two the note names are asked in their
+   place. That Excel refuses the four is an expectation, not a
+   reading: part 4 sends each in a workbook of its own, so that
+   a refusal cannot keep another case from being read.
+5. The comparison of the older case files at dd3c9f7 and at the
+   code commit is a lane of the driver, as the note's section 4
+   says, with its stated limits. A control: one value changed in
+   a copy of one output makes the comparison fail.
+6. The size is measured as the note's section 5 says: both
+   commits in one run at one path, the figures of dd3c9f7 within
+   48 bytes of the recorded 332940 and 463316 or the run stops.
+7. The list for part 4 in the note's section 6 is accepted as
+   the start of part 4's spec.
+8. The word: the first commit holds ruling O 1's four tests; the
+   case file and its test follow in a commit of their own; then
+   ONE dry run and the stop report. The stop report names, for
+   each difference, its tag and cause, and for each test its
+   name. Nothing is pushed.
