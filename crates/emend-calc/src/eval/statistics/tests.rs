@@ -443,3 +443,16 @@ fn trimmean_is_the_double_nearest_the_mean() {
     let got = of_column(&[0.1; 10], "TRIMMEAN(A1:A10,0)");
     assert_eq!(got, Value::Number(0.1));
 }
+
+/// specs/0075 ruling N 1: this was `#NUM!`.
+#[test]
+fn trimmean_near_the_largest_double_is_a_number() {
+    let got = of_column(&[1e301, 2e301, 3e301], "TRIMMEAN(A1:A3,0)");
+    assert_eq!(got, Value::Number(2e301));
+}
+
+/// specs/0075 ruling N 1: this was 6.010368801683899E-32.
+#[test]
+fn kurt_of_six_2_and_two_6_is_0() {
+    assert_eq!(ev("KURT(2,2,2,2,2,2,6,6)"), "0");
+}

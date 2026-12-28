@@ -392,26 +392,31 @@ pub(super) fn atanh(x: f64) -> f64 {
 }
 
 /// A list of numbers for the functions of spread: each number less the first,
-/// over a power of 2 near the widest distance from the first, less the mean
-/// of these, as a pair.
+/// over a power of 2 near the widest distance from the first; then times how
+/// many there are, less the sum of these, as a pair. That is the distance from
+/// the mean times the count, and the count is divided out last (ruling N 1).
 ///
 /// Taking the first away loses nothing, so numbers far from 0 and close
 /// together keep their digits, and equal numbers have a spread of 0. The
 /// power of 2 keeps every product of two or more inside the doubles.
 ///
-/// Three limits. A value halfway between two doubles can give either, as the
-/// pair is a hair to one side of it. Where the products or cubes summed cancel
-/// to less than about 10^-15 of their size, the last digits can be wrong, and
-/// to less than 10^-30 all of them. A result below 2^-1021 can be rounded
-/// twice, and be the other of two doubles; a mean or a line's value can from
-/// 2^-968 down, where the second double of a pair leaves the doubles.
+/// Whole numbers stay whole: while the sums stay below 2^53 nothing is rounded
+/// before the last division or root, so a result that is truly 0 is 0.
+///
+/// Three limits. A value halfway between two doubles can give either, where
+/// the pair is a hair to one side of it. Where the terms summed cancel to less
+/// than about 10^-14 of their size, the last digits can be wrong, and to less
+/// than 10^-30 all of them: over numbers such as 0.7, which no double holds,
+/// a result that is truly 0 can be a number of that size. A result below
+/// 2^-1021 can be rounded twice, and be the other of two doubles.
 pub(super) struct List {
     first: f64,
     /// The power of 2: 2^k.
     k: i32,
-    /// The mean, less the first and over 2^k.
-    mean: Pair,
-    /// Each number less the mean, over 2^k.
+    /// The sum of the numbers less the first, over 2^k.
+    sum: Pair,
+    /// Each number less the mean, over 2^k and times how many there are: whole
+    /// numbers stay whole.
     from_mean: Vec<Pair>,
     equal: bool,
 }
@@ -435,17 +440,15 @@ impl List {
             .iter()
             .map(|&x| Pair::sum(x, -first).scale(a).scale(b))
             .collect();
-        let mean = from_mean
-            .iter()
-            .fold(Pair::new(0.0), |sum, &d| sum.add(d))
-            .div(Pair::new(numbers.len() as f64));
+        let sum = from_mean.iter().fold(Pair::new(0.0), |sum, &d| sum.add(d));
+        let count = Pair::new(numbers.len() as f64);
         for d in &mut from_mean {
-            *d = d.sub(mean);
+            *d = d.mul(count).sub(sum);
         }
         Some(List {
             first,
             k,
-            mean,
+            sum,
             from_mean,
             equal: wide == 0.0,
         })
@@ -482,7 +485,8 @@ impl List {
         if variance == 0.0 || variance.is_infinite() {
             return variance;
         }
-        raised(self.with(self).div(Pair::new(count)).sqrt(), self.k)
+        let over = self.count().mul(self.count()).mul(Pair::new(count));
+        raised(self.with(self).div(over).sqrt(), self.k)
     }
 
     /// The mean of the distances from the mean, each taken as above 0.
@@ -490,7 +494,7 @@ impl List {
         let sum = self.from_mean.iter().fold(Pair::new(0.0), |sum, &d| {
             sum.add(if d.0 < 0.0 { d.scale(-1.0) } else { d })
         });
-        raised(sum.div(self.count()), self.k)
+        raised(sum.div(self.count().mul(self.count())), self.k)
     }
 
     /// `SKEW`: n / ((n - 1) (n - 2)) times the sum of the cubed distances
@@ -516,16 +520,17 @@ impl List {
     pub(super) fn kurtosis(&self) -> f64 {
         let n = self.count();
         let less = |by: f64| n.sub(Pair::new(by));
-        let variance = self.with(self).div(less(1.0));
+        let squares = self.with(self);
+        let squares = squares.mul(squares);
         let fourths = self.from_mean.iter().fold(Pair::new(0.0), |sum, &d| {
             let square = d.mul(d);
             sum.add(square.mul(square))
         });
         fourths
-            .div(variance.mul(variance))
             .mul(n.mul(less(-1.0)))
-            .div(less(1.0))
-            .sub(less(1.0).mul(less(1.0)).scale(3.0))
+            .sub(squares.mul(less(1.0)).mul(Pair::new(3.0)))
+            .div(squares)
+            .mul(less(1.0))
             .div(less(2.0).mul(less(3.0)))
             .double()
     }
@@ -537,16 +542,26 @@ impl List {
 
     /// The mean of the numbers.
     pub(super) fn mean(&self) -> f64 {
-        let (a, b) = (power_of_two(self.k / 2), power_of_two(self.k - self.k / 2));
-        Pair::new(self.first)
-            .add(self.mean.scale(a).scale(b))
-            .double()
+        if self.equal {
+            return self.first;
+        }
+        raised(self.start().add(self.sum.div(self.count())), self.k)
+    }
+
+    /// The first number over 2^k; the numbers not equal.
+    fn start(&self) -> Pair {
+        let (a, b) = (
+            power_of_two(-(self.k / 2)),
+            power_of_two(-(self.k - self.k / 2)),
+        );
+        Pair::new(self.first).scale(a).scale(b)
     }
 }
 
 /// The sum of the products of the distances from the means, over `count`.
 pub(super) fn covariance(x: &List, y: &List, count: f64) -> f64 {
-    raised(x.with(y).div(Pair::new(count)), x.k + y.k)
+    let over = x.count().mul(x.count()).mul(Pair::new(count));
+    raised(x.with(y).div(over), x.k + y.k)
 }
 
 /// The correlation of two lists, neither of equal numbers.
@@ -568,22 +583,34 @@ pub(super) fn determination(x: &List, y: &List) -> f64 {
 
 /// `STEYX`: the root of what the least-squares line leaves of the squared
 /// distances of `y`, over the count less 2; the `x` not equal. For points very
-/// near a line what is left has few right digits, and below 0 it is 0.
+/// near a line what is left can have few right digits, and below 0 it is 0.
 pub(super) fn error_of_line(x: &List, y: &List) -> f64 {
-    let across = x.with(y);
-    let left = y.with(y).sub(across.mul(across.div(x.with(x))));
-    raised(left.div(x.count().sub(Pair::new(2.0))).sqrt(), y.k)
+    let (across, squares) = (x.with(y), x.with(x));
+    let left = y.with(y).mul(squares).sub(across.mul(across));
+    let n = x.count();
+    let over = squares.mul(n).mul(n).mul(n.sub(Pair::new(2.0)));
+    raised(left.div(over).sqrt(), y.k)
 }
 
 /// The least-squares line's value at `at`, the `x` not equal: the mean of `y`
-/// and the slope times the distance of `at` from the mean of `x`. No number
-/// where `at` is some 2^996 times the widest distance of `x` away.
+/// and the slope times the distance of `at` from the mean of `x`, over one
+/// divisor. It can be no number where `at` is more than about 2^950 times the
+/// widest distance of `x` away.
 pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
+    if y.equal {
+        return y.first;
+    }
     let (a, b) = (power_of_two(-(x.k / 2)), power_of_two(-(x.k - x.k / 2)));
-    let from = Pair::sum(at, -x.first).scale(a).scale(b).sub(x.mean);
-    let above = y.mean.add(x.with(y).div(x.with(x)).mul(from));
-    let (a, b) = (power_of_two(y.k / 2), power_of_two(y.k - y.k / 2));
-    Pair::new(y.first).add(above.scale(a).scale(b)).double()
+    let n = x.count();
+    let from = Pair::sum(at, -x.first).scale(a).scale(b).mul(n).sub(x.sum);
+    let squares = x.with(x);
+    let above = y
+        .start()
+        .mul(n)
+        .add(y.sum)
+        .mul(squares)
+        .add(x.with(y).mul(from));
+    raised(above.div(squares.mul(n)), y.k)
 }
 
 /// The product of numbers above 0, as a pair from 1 to below 2 and a power of
@@ -635,13 +662,17 @@ impl Product {
     }
 }
 
-/// The mean of numbers whose sum is held as a pair.
+/// The mean of numbers whose sum is held as a pair, over a power of 2 near the
+/// largest, so that it never passes the doubles. The limits of [`List`] on
+/// terms that cancel and on a result below 2^-1021 are its limits too.
 pub(super) fn plain_mean(numbers: &[f64]) -> f64 {
-    numbers
+    let size = numbers.iter().fold(0.0_f64, |size, x| size.max(x.abs()));
+    let k = ((size.to_bits() >> 52) as i32 - 1023).max(-1022);
+    let (a, b) = (power_of_two(-(k / 2)), power_of_two(-(k - k / 2)));
+    let sum = numbers
         .iter()
-        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x)))
-        .div(Pair::new(numbers.len() as f64))
-        .double()
+        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x * a * b)));
+    raised(sum.div(Pair::new(numbers.len() as f64)), k)
 }
 
 #[cfg(test)]

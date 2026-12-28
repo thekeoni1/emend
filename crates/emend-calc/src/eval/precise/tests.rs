@@ -144,7 +144,7 @@ fn past_the_doubles_is_infinite() {
 /// A function of spread by its name, over the xs and the ys; `None` where
 /// equal numbers give it no value.
 fn spread(name: &str, x: &[f64], y: &[f64], at: f64) -> Option<f64> {
-    let count = x.len() as f64;
+    let (count, numbers) = (x.len() as f64, x);
     let (x, y) = (List::new(black_box(x))?, List::new(black_box(y))?);
     let result = match name {
         "variance" => x.variance(count - 1.0),
@@ -156,9 +156,12 @@ fn spread(name: &str, x: &[f64], y: &[f64], at: f64) -> Option<f64> {
         "covariance_p" => covariance(&x, &y, count),
         "squares" => x.squares(),
         "distance" => x.distance(),
+        "plain" => plain_mean(black_box(numbers)),
         "correlation" | "determination" if x.equal() || y.equal() => return None,
         "correlation" => correlation(&x, &y),
         "determination" => determination(&x, &y),
+        "skewness" | "error" if count < 3.0 => return None,
+        "kurtosis" if count < 4.0 => return None,
         "slope" | "skewness" | "kurtosis" | "line_at" | "error" if x.equal() => return None,
         "slope" => slope(&x, &y),
         "skewness" => x.skewness(),
@@ -195,7 +198,7 @@ fn the_list_gives_the_nearest_double() {
         }
         read += 1;
     }
-    assert_eq!(read, 538);
+    assert_eq!(read, 573);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -205,7 +208,7 @@ fn the_statistics_give_one_checksum() {
     // numbers in that power, two of numbers within 2^20 last bits of one of
     // them. How many results count, and their checksum, are those of the
     // doubles nearest the exact values. A result below 2^-1021 can be rounded
-    // twice, a line's value below 2^-968, and stands as 0, one not given as 1, one past the doubles as 2.
+    // twice, and stands as 0, one not given as 1, one past the doubles as 2.
     let sums = [
         ("variance", 4090, 0xb5ad_9f6b_37f0_436b_u64),
         ("variance_p", 4089, 0x9a34_bbdd_01f3_951c_u64),
@@ -221,7 +224,9 @@ fn the_statistics_give_one_checksum() {
         ("skewness", 8392, 0x0bfb_59a4_b30a_871c),
         ("kurtosis", 8392, 0xb482_33e9_592b_9a4b),
         ("determination", 8392, 0x2247_e8f9_daaa_7b73),
-        ("line_at", 7963, 0x32d9_9919_6a5a_b5db),
+        ("line_at", 8174, 0x7b98_3b43_ae8a_bc50),
+        ("error", 8179, 0x450f_c24a_dcda_0915),
+        ("plain", 8178, 0x8334_6b13_807f_4285),
     ];
     let mut state = 0x9e37_79b9_7f4a_7c15_u64;
     let mut next = || {
@@ -256,11 +261,10 @@ fn the_statistics_give_one_checksum() {
                 .map(|_| f64::from_bits(number(next(), power * 1009 % 2098 + 1)))
                 .collect();
             for ((name, ..), (count, sum)) in sums.iter().zip(&mut found) {
-                let least = if *name == "line_at" { -968 } else { -1021 };
                 let bits = match spread(name, &x, &y, x[1] * 0.75) {
                     None => 1,
                     Some(r) if !r.is_finite() => 2,
-                    Some(r) if r.abs() < power_of_two(least) => 0,
+                    Some(r) if r.abs() < power_of_two(-1021) => 0,
                     Some(r) => r.to_bits(),
                 };
                 *count += u32::from(bits > 2);
@@ -344,6 +348,105 @@ fn geomean_fisher_and_fisherinv_give_one_checksum() {
     assert_eq!(means, (12323, 0xb1b1_84ee_9f7c_972b), "geomean");
     assert_eq!(tanhs, (4204, 0xb984_228f_7303_7ec3), "tanh");
     assert_eq!(atanhs, (316, 0x71a4_4c4c_f9a3_58ad), "atanh");
+}
+
+/// Holds each function over the lists of these kinds against `kinds.txt`: how
+/// many results are truly 0, how many others count, and their checksum.
+fn holds_kinds(kinds: &[&str]) {
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut wrong = Vec::new();
+    let table: Vec<Vec<&str>> = include_str!("kinds.txt")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| line.split(' ').collect())
+        .collect();
+    assert_eq!(table.len(), 7 * 17);
+    for kind in [
+        "threes", "fives", "small", "whole", "cents", "top", "bottom",
+    ] {
+        let rows: Vec<_> = table.iter().filter(|row| row[0] == kind).collect();
+        let mut found = vec![(0_u32, 0_u32, 0xcbf2_9ce4_8422_2325_u64); rows.len()];
+        let lists = match kind {
+            "threes" => 216 * 216,
+            "fives" | "small" => 20_000,
+            _ => 2000,
+        };
+        for i in 0..lists {
+            // Every list of three numbers from 1 to 6 beside every other; then
+            // lists of 3 to 12 numbers.
+            let three = |i: usize| [i / 36, i / 6 % 6, i % 6].map(|n| n as f64 + 1.0).to_vec();
+            let mut list = || -> Vec<f64> {
+                let number = |_| match kind {
+                    "fives" => (next() % 5) as f64 + 1.0,
+                    "small" => (next() % 134) as f64 - 33.0,
+                    "whole" => (next() % 1_000_001) as f64,
+                    "cents" => (next() % 1_000_001) as f64 / 100.0,
+                    "top" => f64::from_bits(2046 << 52 | next() >> 12),
+                    _ => {
+                        let bits = next();
+                        f64::from_bits(bits << 63 | bits >> 10)
+                    }
+                };
+                (0..3 + i % 10).map(number).collect()
+            };
+            let (x, y) = match kind {
+                "threes" => (three(i / 216), three(i % 216)),
+                _ => (list(), list()),
+            };
+            let at = match kind {
+                "threes" => 0.0,
+                "fives" | "small" => (i % 3) as f64,
+                _ => x[1],
+            };
+            // The numbers of a kind not asked for are taken from the generator alone.
+            if !kinds.contains(&kind) {
+                continue;
+            }
+            for (row, (zeros, count, sum)) in rows.iter().zip(&mut found) {
+                let bits = match spread(row[1], &x, &y, at) {
+                    None => 1,
+                    Some(r) if !r.is_finite() => 2,
+                    Some(r) if r.abs() < power_of_two(-1021) => {
+                        *zeros += u32::from(r == 0.0);
+                        0
+                    }
+                    Some(r) => r.to_bits(),
+                };
+                *count += u32::from(bits > 2);
+                *sum = (*sum ^ bits).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+        if !kinds.contains(&kind) {
+            continue;
+        }
+        for (row, (zeros, count, sum)) in rows.iter().zip(&found) {
+            let found = [zeros.to_string(), count.to_string(), format!("{sum:016x}")];
+            if row[2..] != found {
+                wrong.push(format!("{kind} {}: {found:?}", row[1]));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
+}
+
+#[test]
+fn small_whole_numbers_give_0_where_it_is_true_and_the_nearest_double() {
+    // Three numbers from 1 to 6, every list beside every other; and twice
+    // 20000 pairs of lists of 3 to 12 numbers, from 1 to 5 and from -33 to 100.
+    holds_kinds(&["threes", "fives", "small"]);
+}
+
+#[test]
+fn whole_numbers_cents_and_both_ends_of_the_doubles_give_the_nearest_double() {
+    // Whole numbers to a million, numbers of two decimals to 10000, numbers
+    // from 2^1023, and numbers of either sign below 2^-1020.
+    holds_kinds(&["whole", "cents", "top", "bottom"]);
 }
 
 #[test]

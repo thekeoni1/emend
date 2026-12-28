@@ -436,9 +436,45 @@ fn steyx_at_three_pairs_and_on_a_line() {
     let (x, y) = ([4.0, 7.0, 2.0], [1.0, 5.0, 3.0]);
     let got = of_pairs(&x, &y, "STEYX(B1:B3,A1:A3)");
     assert_eq!(show(&got), "2.27109989583068");
-    // What the line leaves is -2.5E-32 here by rounding.
-    let got = of_pairs(&[1.0, 2.0, 4.0], &[7.0, 14.0, 28.0], "STEYX(B1:B3,A1:A3)");
-    assert_eq!(got, Value::Number(0.0));
+    // Over whole numbers a line leaves nothing; here -2E-31 by rounding.
+    for (x, y) in [
+        ([1.0, 2.0, 4.0], [7.0, 14.0, 28.0]),
+        ([0.1, 0.2, 0.4], [0.4, 0.5, 0.7]),
+    ] {
+        let got = of_pairs(&x, &y, "STEYX(B1:B3,A1:A3)");
+        assert_eq!(got, Value::Number(0.0), "{y:?}");
+    }
+}
+
+/// specs/0075 ruling N 1: each gave some 10^-32 before, where the true value
+/// is 0.
+fn is_0(x: &[f64], y: &[f64], text: &str) {
+    assert_eq!(of_pairs(x, y, text), Value::Number(0.0), "{text}");
+}
+
+#[test]
+fn correl_of_1_3_4_and_2_6_1_is_0() {
+    let (x, y) = ([1.0, 3.0, 4.0], [2.0, 6.0, 1.0]);
+    is_0(&x, &y, "CORREL(A1:A3,B1:B3)");
+    let got = of_pairs(&x, &y, "CORREL(A1:A3,B1:B3)=0");
+    assert_eq!(got, Value::Boolean(true));
+}
+
+#[test]
+fn slope_over_1_3_4_and_2_6_1_is_0() {
+    is_0(&[1.0, 3.0, 4.0], &[2.0, 6.0, 1.0], "SLOPE(B1:B3,A1:A3)");
+}
+
+#[test]
+fn covariance_p_of_1_3_4_and_2_6_1_is_0() {
+    let text = "_xlfn.COVARIANCE.P(A1:A3,B1:B3)";
+    is_0(&[1.0, 3.0, 4.0], &[2.0, 6.0, 1.0], text);
+}
+
+#[test]
+fn forecast_at_0_of_a_line_through_0_is_0() {
+    let y = [5.0, 10.0, 20.0];
+    is_0(&[1.0, 2.0, 4.0], &y, "FORECAST(0,B1:B3,A1:A3)");
 }
 
 #[test]

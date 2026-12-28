@@ -56,8 +56,8 @@
 //!   and one is `#DIV/0!`, as documented; so is no variance on either side.
 //! - `STEYX(ys, xs)`: the standard error of the line's ys, by its page's
 //!   formula. Fewer than three pairs are `#DIV/0!`, as documented; so are `xs`
-//!   all equal. Points on a line give 0, or by rounding a number of some
-//!   10^-15 of the ys; a remainder below 0 is 0.
+//!   all equal. Points on a line give 0 over whole numbers, and over others 0
+//!   or, by rounding, less than 10^-15 of the ys; a remainder below 0 is 0.
 //! - `FORECAST(x, ys, xs)`: the line's value at `x`. No pair is `#N/A` and
 //!   `xs` all equal `#DIV/0!`, as documented. In its last digits
 //!   `FORECAST(0, ys, xs)` can differ from `INTERCEPT(ys, xs)` (ruling L 3).
