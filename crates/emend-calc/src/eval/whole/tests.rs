@@ -150,6 +150,8 @@ fn fact_combin_and_permut_and_their_limits() {
         ("COMBIN(1E150,2)", "5E+299"),
         ("COMBIN(1E15,5E14)", NUM),
         ("COMBIN(1E300,5E299)", NUM),
+        ("COMBIN(1E305,1)", "1E+305"),
+        ("PERMUT(1E305,1)", "1E+305"),
         ("COMBIN(1E305,2)", NUM),
         ("COMBIN(1E305,5E304)", NUM),
         ("PERMUT(1E305,1E305)", NUM),
