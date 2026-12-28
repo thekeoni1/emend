@@ -557,3 +557,39 @@ in the ruling, as ruling G 2's was.
    second, with what it did not see; the next is the third.
 7. The slips the check lists in stop reports 3 to 5 are named in
    the record's README. The reports are recorded as read.
+
+## Planning ruling I: the dry run after the fix, and the word (2026-12-28)
+
+Read by planning: commits d10eec8 (ruling H) and 8d3fd18, tree
+clean; the diff of `precise.rs`; the dry run's log (sha256
+900edb85...), the log of the rows alone at 8d3fd18 (sha256
+35b1ea2d...) and the stop report (sha256 f2a76704...).
+
+Counted by planning: the dry run 367 as expected, 0 not, 0
+FINDING, exit 0; the rows alone 235 as expected, 0 not. In the
+log: the lane of ruling H 3 read 607840909 inputs of the
+thirteen routines, as at f277c20 and as at 8d3fd18, and no
+result differs; its control, without `ATANH`'s branch, differs
+in 28919. The 24 add 12748 bytes with `recalculate` not linked
+and 11372 linked.
+
+1. Ruling H's items 1 to 4 are met. Nothing else comes back.
+   The lane is a sample, as the stop report says, and the record
+   says so with its counts.
+2. The word: ONE logged run of the driver at the tip that holds
+   this ruling, the code being 8d3fd18's. A run that fails is a
+   finding and the phase stops.
+3. Then the third independent check, given this spec, the diffs
+   since 0f32ae5, the draft report, the logs and this word as a
+   file. Beside the three questions it tries the thirteen
+   routines by inputs of its own choosing, in the ranges the
+   lane tried thinly first.
+4. The second record commit adds to `records/logs/m14p2-p1`
+   without changing a file of 0f32ae5 but the README: the three
+   logged runs' logs as ruling H 6 says, the later dry runs'
+   logs, stop reports 3 to 7, the checks' answers verbatim, the
+   sizes, the list of what no test holds (rulings F 4, G 1 and
+   G 2), and the slips of ruling H 7. Scanned before the commit;
+   its message lists each file's sha256. Then STOP. A wrong
+   value found by the check stops the phase before the record.
+   Nothing is pushed.
