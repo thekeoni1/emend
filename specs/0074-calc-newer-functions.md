@@ -835,3 +835,36 @@ gives the note's result.
    note's saved pages and probe workbooks are not committed.
    The files are scanned before the commit; its message lists
    each file's sha256. Then STOP. Nothing is pushed.
+
+## Planning ruling N: P3's failed logged run and the second (2026-12-28)
+
+Read by planning: commit fc11ba0 (ruling M), tree clean; the
+logged run's log `<phase>/logged/run.log` (2501 lines, sha256
+968de0d8...).
+
+The logged run at fc11ba0, code d9a3a62, ended 285 as expected,
+1 not, 0 FINDING, exit 1. The line that failed is the gate's
+step 9: the privacy scan exited 2, which is an error of the scan
+and not a finding, and printed nothing. The implementing session
+infers that the temporary disk, shared with other sessions, was
+full during the scan; no log shows it. Its own run of the scan
+alone afterwards, with its temporary files on the main disk,
+passed: 1507 commits, 6768 blobs, 0 findings. That run is a
+diagnosis and replaces nothing.
+
+1. The failure is a finding, recorded here. The failed run's log
+   and driver go into the record, named as the failed run. The
+   cause stays written as inferred.
+2. The named fix is accepted: the driver sets its temporary
+   directory to one under the run's own directory for every
+   lane, and checks before the lanes that the disk has the
+   space. The gate and the privacy script do not change. The log
+   writes that path as `<run>`.
+3. The word: ONE second logged run of the whole driver at this
+   ruling's doc commit, code commit d9a3a62, under `specs/0073`
+   ruling A 1. The changed driver may be tried first with its
+   lanes stubbed, on fictional files. A run that fails again is
+   a finding and the phase stops.
+4. Then ruling M 3's independent check and ruling M 4's record,
+   with both logged runs' logs and drivers. Then STOP. Nothing
+   is pushed.
