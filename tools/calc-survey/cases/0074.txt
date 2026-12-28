@@ -9,11 +9,12 @@
 # recalculation: they are written caching 999 and must come back 6.
 #
 # A tag that starts with a ruling's letter is a choice that ruling accepted
-# (H, L and M of specs/0074), with a case here for Excel to answer. A tag LO-
-# names a cause in LibreOffice that a saved probe of P2 or P3 showed for the
-# same form (ruling P 1). D11-now-no-date is the tool's: a case given no date.
+# (H, L, M and Q of specs/0074), with a case here for Excel to answer. A tag
+# LO- names a cause in LibreOffice that a saved probe of P2 or P3 showed for
+# the same form (ruling P 1), or P4's dry run (numbervalue-11 and isformula-6,
+# ruling Q 2). D11-now-no-date is the tool's: a case given no date.
 # B1 in a formula is ctl-1's own formula cell.
-# tags: D11-now-no-date H-empty-result H-isformula-error H-join-delimiter H-join-ignore-empty H-join-limit H-lookup-empty H-lookup-kind H-lookup-mode H-lookup-optional H-lookup-tie H-numbervalue-form H-numbervalue-separator H-numbervalue-value H-switch-equal H-switch-error H-switch-near H-unichar-control H-unichar-invalid H-unicode-empty H1-shape H3-binary-equal H3-unsorted H5-join-expression H6-not-found L-days-empty L-days-order L-intl-order L-math-default L-math-sign L-pair-empty L-pair-left-out L-pair-shape L-weekend-all-off L-weekend-default L-weekend-fraction L2-days-fraction L3-days-text L4-boolean L5-weekend-number L6-floor-mode L7-error-cell L7-math-zero LO-boolean-cell LO-boolean-text LO-date-range LO-direct-argument LO-empty-argument LO-empty-text-cell LO-error-kind LO-error-order LO-isformula-value LO-long-text LO-quart-negative LO-rank-value LO-separators LO-unichar LO-xmatch-value M2-days-toward-0
+# tags: D11-now-no-date H-empty-result H-isformula-error H-join-delimiter H-join-ignore-empty H-join-limit H-lookup-empty H-lookup-kind H-lookup-mode H-lookup-optional H-lookup-tie H-numbervalue-form H-numbervalue-separator H-numbervalue-value H-switch-equal H-switch-error H-switch-near H-unichar-control H-unichar-invalid H-unicode-empty H1-shape H3-binary-equal H3-unsorted H5-join-expression H6-not-found L-days-empty L-days-order L-intl-order L-math-default L-math-sign L-pair-empty L-pair-left-out L-pair-shape L-weekend-all-off L-weekend-default L-weekend-fraction L2-days-fraction L3-days-text L4-boolean L5-weekend-number L6-floor-mode L7-error-cell L7-math-zero LO-boolean-cell LO-boolean-text LO-date-range LO-direct-argument LO-empty-argument LO-empty-text-cell LO-error-kind LO-error-order LO-isformula-value LO-long-text LO-numbervalue-empty LO-quart-negative LO-rank-value LO-separators LO-unichar LO-xmatch-value M2-days-toward-0 Q-numbervalue-empty-cell
 # A written value where Excel wants a reference: not sent in this file; part
 # 4 sends each in a workbook of its own (ruling P 4).
 # not-sent: isformula-3 isformula-7 rank-eq-6 rank-avg-8
@@ -89,7 +90,7 @@ numbervalue-7	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1.5",",")	-	H-numbervalue-sep
 numbervalue-8	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("a",NA())	-	-
 numbervalue-9	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("3.5%")	-	LO-separators
 numbervalue-10	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1,234.5")	-	LO-separators
-numbervalue-11	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("",".",",")	-	-
+numbervalue-11	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("",".",",")	-	LO-numbervalue-empty
 numbervalue-12	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE(" ",".",",")	-	-
 numbervalue-13	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1,234.5",".",",")	-	-
 numbervalue-14	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1 2 . 5",".",",")	-	-
@@ -97,7 +98,7 @@ numbervalue-15	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("9%%",".",",")	-	-
 numbervalue-16	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1.2.3",".",",")	-	-
 numbervalue-17	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1.2,3",".",",")	-	-
 numbervalue-18	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("1e3",".",",")	-	-
-numbervalue-19	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE($1,".",",")		-
+numbervalue-19	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE($1,".",",")		Q-numbervalue-empty-cell
 numbervalue-20	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE(TRUE,".",",")	-	H-numbervalue-value
 numbervalue-21	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("5%5",".",",")	-	H-numbervalue-form
 numbervalue-22	_xlfn.NUMBERVALUE	_xlfn.NUMBERVALUE("%",".",",")	-	H-numbervalue-form
@@ -191,7 +192,7 @@ isformula-2	_xlfn.ISFORMULA	_xlfn.ISFORMULA(#1.1)	-^;;;;	-
 isformula-3	_xlfn.ISFORMULA	_xlfn.ISFORMULA(5)	-	LO-isformula-value
 isformula-4	_xlfn.ISFORMULA	_xlfn.ISFORMULA(B1)	-	-
 isformula-5	_xlfn.ISFORMULA	_xlfn.ISFORMULA(OFFSET($1,0,-1))	1	-
-isformula-6	_xlfn.ISFORMULA	_xlfn.ISFORMULA(IF(TRUE,5))	-	-
+isformula-6	_xlfn.ISFORMULA	_xlfn.ISFORMULA(IF(TRUE,5))	-	LO-isformula-value
 isformula-7	_xlfn.ISFORMULA	_xlfn.ISFORMULA(1/0)	-	H-isformula-error
 isformula-8	_xlfn.ISFORMULA	_xlfn.ISFORMULA(IF(TRUE,1/0))	-	H-isformula-error
 stdev-s-1	_xlfn.STDEV.S	_xlfn.STDEV.S(#1:1.5)	-^1;2;3;4;5	-

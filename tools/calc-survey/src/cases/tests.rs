@@ -711,8 +711,9 @@ const THIRTY_ONE_NEWER: [&str; 31] = [
 ];
 
 /// The causes in LibreOffice that a saved probe of specs/0074 P2 or P3
-/// showed for the same form (its ruling P 1).
-const RULING_P_CAUSES: [&str; 15] = [
+/// showed for the same form (its ruling P 1), and the one P4's dry run
+/// showed (ruling Q 2).
+const RULING_P_CAUSES: [&str; 16] = [
     "LO-boolean-cell",
     "LO-boolean-text",
     "LO-date-range",
@@ -723,6 +724,7 @@ const RULING_P_CAUSES: [&str; 15] = [
     "LO-error-order",
     "LO-isformula-value",
     "LO-long-text",
+    "LO-numbervalue-empty",
     "LO-quart-negative",
     "LO-rank-value",
     "LO-separators",
