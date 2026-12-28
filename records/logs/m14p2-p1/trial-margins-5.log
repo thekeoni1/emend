@@ -1,0 +1,12 @@
+1 whole.rs | s/DOWN \* 2.0 \*/DOWN */ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+2 whole.rs | s/(1023 - 100) << 52/(1023 - 60) << 52/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+3 whole.rs | s/(1023 - 100) << 52/1023 << 52/ | rc 101 test result: FAILED. 16 passed; 2 failed; 0 i 
+4 whole.rs | s/if size >= LIMIT as f64/if size >= 1e17/ | rc 101 test result: FAILED. 17 passed; 1 failed; 0 i 
+5 whole.rs | s/ns.first().copied().unwrap_or(0.0)/ns[0]/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+6 whole.rs | s/k > n \/ 2.0/k > n \/ 1.5/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+7 angles.rs | s/ns.first().copied().unwrap_or(0.0)/ns[0]/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+8 whole.rs | s/(r \/ common(r, n)).checked_mul(n)/(r).checked_mul(n)/ | rc 101 test result: FAILED. 17 passed; 1 failed; 0 i 
+9 whole.rs | s/None if outside || (past \&\& !zero)/None if (past \&\& !zero)/ | rc 101 test result: FAILED. 17 passed; 1 failed; 0 i 
+10 whole.rs | s/if zero => 0/if n == 0 => 0/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+11 whole.rs | s/None => n,/None => n + 0 * n,/ | rc 0 test result: ok. 18 passed; 0 failed; 0 ignor 
+12 whole.rs | s/while done < k/while done <= k/ | rc 101 test result: FAILED. 15 passed; 3 failed; 0 i 

@@ -1,0 +1,48 @@
+change | table values that fail | of the inputs, results that differ
+code | 0 | 0 {}
+number: a sixteenth and 4 doublings to an eighth and 3 | 0 | 0 {}
+number: two halvings to one, times 2 | 0 | 0 {}
+pi/2 third | 2 | 2276 {'tan': 1133, 'sin': 624, 'cos': 519}
+pi/2 second | 82 | 39473 {'tan': 12083, 'sin': 9228, 'cos': 9115, 'atan2': 4541}
+ln 2 second | 43 | 27535 {'sinh': 11179, 'cosh': 11153, 'acosh': 1760, 'asinh': 1705}
+add: both low parts | 174 | 99185 {'cosh': 14438, 'tan': 12168, 'sinh': 10138, 'acosh': 8874}
+add: t.1 | 2 | 6 {'atan2': 6}
+add: middle step | 2 | 6 {'atan2': 6}
+add: last step | 0 | 0 {}
+sum: low part | 140 | 64845 {'acosh': 8785, 'cosh': 8021, 'atan2': 7459, 'atanh': 7152}
+ordered: low part | 137 | 59916 {'acosh': 8820, 'cosh': 8022, 'atanh': 7783, 'tan': 6497}
+product: low part | 85 | 76029 {'cosh': 13354, 'tan': 11225, 'sinh': 9721, 'acosh': 8081}
+product: its last term | 55 | 30263 {'acosh': 6471, 'cosh': 4569, 'atanh': 3877, 'tan': 3020}
+mul: cross terms | 66 | 24766 {'atanh': 6065, 'cosh': 3665, 'tan': 2994, 'tanh': 2518}
+mul: last step | 0 | 0 {}
+div: second quotient | 53 | 21745 {'atanh': 6510, 'tan': 3998, 'cosh': 3674, 'tanh': 2534}
+div: third quotient | 1 | 3 {'cosh': 3}
+div: step on q and r | 0 | 0 {}
+sqrt: correction | 18 | 7097 {'asinh': 3147, 'acosh': 1944, 'asin': 1201, 'acos': 805}
+sqrt: last step | 0 | 0 {}
+less: second | 99 | 53509 {'tan': 12083, 'sinh': 11179, 'cosh': 11153, 'sin': 9228}
+number: series stop 1e-33 to 1e-20 | 0 | 0 {}
+number: exponential stop 1e-33 to 1e-20 | 0 | 0 {}
+number: 21 first terms to 6 | 0 | 0 {}
+number: 17 first terms to 5 | 0 | 0 {}
+exponential: square in the doublings | 113 | 63285 {'cosh': 19751, 'acosh': 12840, 'atanh': 11175, 'asinh': 9520}
+logarithm: correction | 41 | 16685 {'acosh': 6755, 'atanh': 6514, 'asinh': 3416}
+logarithm: exponent in one step | 3 | 125 {'asinh': 63, 'acosh': 62}
+angle: correction | 38 | 13095 {'atan2': 4816, 'asin': 4030, 'acos': 2175, 'atan': 2074}
+angle: t in the denominator | 9 | 3102 {'atan2': 1827, 'asin': 767, 'acos': 434, 'atan': 74}
+number: 2^500 to 2^900 | 0 | 0 {}
+number: 2^-400 to 2^-900 | 0 | 0 {}
+number: 2^-600 to 2^-300 | 0 | 0 {}
+number: 2^600 to 2^900 | 0 | 0 {}
+number: 2^-60 to 2^-54 | 0 | 0 {}
+number: 2^-60 to 2^-70 | 0 | 0 {}
+number: 1e8 to 1e6 | 0 | 0 {}
+number: 1e8 to 1e12 | 0 | 0 {}
+number: 0.3 to 0.1 | 0 | 0 {}
+number: 2^-27 to 2^-30 | 0 | 0 {}
+number: -1000 to -500 | 0 | 0 {}
+number: sinh 1000 to 720 | 0 | 0 {}
+number: cosh 1000 to 720 | 0 | 0 {}
+number: tanh 1000 to 50 | 0 | 0 {}
+half_sums: the smaller half | 44 | 19972 {'cosh': 16475, 'tanh': 2252, 'sinh': 1245}
+inverse: second term | 3 | 2 {'acosh': 1, 'asinh': 1}

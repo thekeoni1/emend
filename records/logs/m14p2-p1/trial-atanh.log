@@ -1,0 +1,3 @@
+a7ccac9 | 236000 inputs, not the nearest 859 {'b-54': 859}
+f277c20 | 236000 inputs, not the nearest 0 {}
+a7ccac9 with x back below 2^-27 | 236000 inputs, not the nearest 0 {}

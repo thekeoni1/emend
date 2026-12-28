@@ -1,0 +1,12 @@
+t1 atan2 3ff168dd96aaa73f 43357fac23f3a031 built: near a midpoint | code 3ca9e9de822c2397 changed 3ca9e9de822c2398 nearest 3ca9e9de822c2398: code off, changed right
+t1 atan2 3ff4120b9f9126fb 433b353f02c6d537 built: near a midpoint | code 3ca79afbcb1887bd changed 3ca79afbcb1887bc nearest 3ca79afbcb1887bd: code right, changed off
+t1 atan2 3ff5af377d0679b9 433a13b5aeae08dd built: near a midpoint | code 3caa9c1847ed7845 changed 3caa9c1847ed7846 nearest 3caa9c1847ed7845: code right, changed off
+t1 atan2 3ff0b2db9ad1cde4 433609a23797928f built: near a midpoint | code 3ca83f5b71ca59c9 changed 3ca83f5b71ca59c8 nearest 3ca83f5b71ca59c9: code right, changed off
+t1 atan2 3ff2992bf97db330 4338d229c4bd47c3 built: near a midpoint | code 3ca7fa431c06cf8b changed 3ca7fa431c06cf8a nearest 3ca7fa431c06cf8b: code right, changed off
+t1 atan2 3ff83a574e6c2d12 433dcb291cf4f289 built: near a midpoint | code 3caa05a9dee5ee23 changed 3caa05a9dee5ee24 nearest 3caa05a9dee5ee23: code right, changed off
+mid atan2 3ff168dd96aaa73f 43357fac23f3a031 built: near a midpoint | code 3ca9e9de822c2397 changed 3ca9e9de822c2398 nearest 3ca9e9de822c2398: code off, changed right
+mid atan2 3ff4120b9f9126fb 433b353f02c6d537 built: near a midpoint | code 3ca79afbcb1887bd changed 3ca79afbcb1887bc nearest 3ca79afbcb1887bd: code right, changed off
+mid atan2 3ff5af377d0679b9 433a13b5aeae08dd built: near a midpoint | code 3caa9c1847ed7845 changed 3caa9c1847ed7846 nearest 3caa9c1847ed7845: code right, changed off
+mid atan2 3ff0b2db9ad1cde4 433609a23797928f built: near a midpoint | code 3ca83f5b71ca59c9 changed 3ca83f5b71ca59c8 nearest 3ca83f5b71ca59c9: code right, changed off
+mid atan2 3ff2992bf97db330 4338d229c4bd47c3 built: near a midpoint | code 3ca7fa431c06cf8b changed 3ca7fa431c06cf8a nearest 3ca7fa431c06cf8b: code right, changed off
+mid atan2 3ff83a574e6c2d12 433dcb291cf4f289 built: near a midpoint | code 3caa05a9dee5ee23 changed 3caa05a9dee5ee24 nearest 3caa05a9dee5ee23: code right, changed off

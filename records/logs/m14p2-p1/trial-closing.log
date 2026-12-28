@@ -1,0 +1,17 @@
+change | table values that fail | of the inputs, results that differ
+code | 0 | 0 {}
+closing out: add | 0 | 0 {}
+closing out: mul | 0 | 0 {}
+closing out: add mul | 0 | 0 {}
+closing out: div | 0 | 0 {}
+closing out: add div | 0 | 0 {}
+closing out: mul div | 0 | 0 {}
+closing out: add mul div | 0 | 0 {}
+closing out: sqrt | 0 | 0 {}
+closing out: add sqrt | 0 | 0 {}
+closing out: mul sqrt | 0 | 0 {}
+closing out: add mul sqrt | 0 | 0 {}
+closing out: div sqrt | 0 | 0 {}
+closing out: add div sqrt | 0 | 0 {}
+closing out: mul div sqrt | 0 | 0 {}
+closing out: add mul div sqrt | 0 | 0 {}

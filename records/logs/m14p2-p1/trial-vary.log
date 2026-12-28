@@ -1,0 +1,26 @@
+base 0 {}
+small-sin 0 {}
+small-tan 0 {}
+small-asin 0 {}
+small-asinh 288 {('asinh', 'subnormal'): 285, ('asinh', 'reference'): 2, ('asinh', 'tiny'): 1}
+small-atanh 0 {}
+small-sinh 0 {}
+small-tanh 0 {}
+A-all-small-but-asinh 0 {}
+A+asinh 288 {('asinh', 'subnormal'): 285, ('asinh', 'reference'): 2, ('asinh', 'tiny'): 1}
+A+no-series-sinh 481 {('sinh', 'subnormal'): 476, ('sinh', 'tiny'): 3, ('sinh', 'reference'): 2}
+A+no-series-tanh 490 {('tanh', 'subnormal'): 484, ('tanh', 'tiny'): 4, ('tanh', 'reference'): 2}
+no-2^-60 201 {('atan2', 'any ratio'): 181, ('atan2', 'subnormal'): 18, ('atan2', 'extremes'): 2}
+2^-60-to-2^-30 487 {('atan2', 'built: near a midpoint'): 487}
+no-second-term 2 {('acosh', 'large'): 1, ('asinh', 'large'): 1}
+second-term-sign 2 {('acosh', 'large'): 2}
+large-off 3906 {('acosh', 'large'): 1954, ('asinh', 'large'): 1949, ('asinh', 'reference'): 2, ('acosh', 'reference'): 1}
+by-large-off 479 {('atan2', 'ratio near 2^-60..2^-20'): 332, ('atan2', 'near diagonal'): 136, ('atan2', 'any ratio'): 5, ('atan2', 'extremes'): 4, ('atan2', 'reference'): 2}
+by-small-off 422 {('atan2', 'subnormal'): 420, ('atan2', 'any ratio'): 1, ('atan2', 'reference'): 1}
+down-floor 14519 {('cosh', 'overflow edge'): 5204, ('sinh', 'overflow edge'): 3204, ('sinh', 'k edge'): 1541, ('cosh', 'k edge'): 1541, ('cosh', 'ordinary'): 1523, ('sinh', 'ordinary'): 1498}
+sqrt0 10 {('asin', 'near 1'): 2, ('acos', 'near 1'): 2, ('asin', 'reference'): 2, ('acos', 'reference'): 2, ('acosh', 'near 1'): 1, ('acosh', 'reference'): 1}
+third-constant 2276 {('tan', 'near k pi/2'): 591, ('tan', 'closest to k pi/2'): 542, ('sin', 'closest to k pi/2'): 332, ('cos', 'near k pi/2'): 319, ('sin', 'near k pi/2'): 290, ('cos', 'closest to k pi/2'): 200}
+third-quotient 3 {('cosh', 'near 2^-27'): 2, ('cosh', 'built: cosh above a midpoint'): 1}
+tanh-1000 0 {}
+log-cube 0 {}
+angle-cube 0 {}

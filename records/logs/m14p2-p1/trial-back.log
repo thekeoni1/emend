@@ -1,0 +1,7 @@
+at dbd74933f28d01e2961139a47ae3baf3b6f60cc2
+code: lines changed in whole.rs: 0
+read 423600, not the nearest 0
+test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.33s
+down: lines changed in whole.rs: 2
+read 423600, not the nearest 0
+test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s

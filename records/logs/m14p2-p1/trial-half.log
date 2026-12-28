@@ -1,0 +1,18 @@
+== s/a/a/
+TRIAL 1030 531 Number(1.7402197121066564e308)
+TRIAL 1030 499 Number(1.7402197121066564e308)
+TRIAL 1040 690 Number(7.995246393366281e286)
+TRIAL 1040 350 Number(7.995246393366281e286)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 446 filtered out; finished in 0.10s
+== s#k > n / 2.0#k > n / 1.5#
+TRIAL 1030 531 Number(1.7402197121066564e308)
+TRIAL 1030 499 Number(1.7402197121066564e308)
+TRIAL 1040 690 Error(Num)
+TRIAL 1040 350 Number(7.995246393366281e286)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 446 filtered out; finished in 0.10s
+== s#k > n / 2.0#k > n / 1.9#
+TRIAL 1030 531 Number(1.7402197121066564e308)
+TRIAL 1030 499 Number(1.7402197121066564e308)
+TRIAL 1040 690 Number(7.995246393366281e286)
+TRIAL 1040 350 Number(7.995246393366281e286)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 446 filtered out; finished in 0.10s

@@ -1,0 +1,10 @@
+1 whole.rs | s/DOWN \* 2.0 \*/DOWN */ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+2 whole.rs | s/(1023 - 100) << 52/(1023 - 60) << 52/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+3 whole.rs | s/ns.first().copied().unwrap_or(0.0)/ns[0]/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+4 angles.rs | s/ns.first().copied().unwrap_or(0.0)/ns[0]/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+5 precise.rs | s/1.0 \/ 134_217_728.0/1.0 \/ 1_073_741_824.0/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+6 precise.rs | s/1e-33/1e-20/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+7 precise.rs | s/(1u64 << 60)/(1u64 << 54)/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+8 precise.rs | s/size < 0.3/size < 0.1/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+9 precise.rs | s/for i in (0..=20)/for i in (0..=5)/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
+10 precise.rs | s/for i in (0..=16)/for i in (0..=4)/ | rc 0 test result: ok. 456 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi 
