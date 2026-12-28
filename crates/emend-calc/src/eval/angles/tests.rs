@@ -103,6 +103,8 @@ fn the_hyperbolic_and_their_limits() {
     assert_eq!(ev("ATANH(1)"), NUM);
     assert_eq!(ev("ATANH(-1)"), NUM);
     assert_eq!(ev("ATANH(2)"), NUM);
+    assert_eq!(ev("ATANH(-1.5)"), NUM);
+    assert_eq!(show(&of("ATANH(A1)", (-1_f64).next_down())), NUM);
 }
 
 #[test]
@@ -110,6 +112,11 @@ fn degrees_radians_and_sqrtpi() {
     assert_eq!(ev("DEGREES(PI())"), "180");
     assert_eq!(double("RADIANS(A1)", 180.0), PI);
     assert_eq!(ev("ROUND(RADIANS(270),6)"), "4.712389");
+    // One factor: the product with pi and then the division is another double.
+    for x in [3.0, 6.0, 12.0] {
+        assert_eq!(double("RADIANS(A1)", x), x * (PI / 180.0));
+        assert_ne!(x * (PI / 180.0), x * PI / 180.0);
+    }
     assert_eq!(double("DEGREES(A1)", 3e306), 3e306 * (180.0 / PI));
     assert_eq!(ev("DEGREES(1E307)"), NUM);
     assert_eq!(ev("ROUND(SQRTPI(1),6)"), "1.772454");

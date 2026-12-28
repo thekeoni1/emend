@@ -93,7 +93,8 @@ fn even_and_odd_go_away_from_0() {
 #[test]
 fn factorials_combin_and_permut_are_the_nearest_double() {
     // Every factorial, and COMBIN and PERMUT below 2^128, past it, past
-    // 2^64 and at the last double.
+    // 2^64 and at the last double. In the last two numbers, past 2^53, a
+    // factor is no double, and a product of rounded factors is another one.
     let mut read = 0;
     let mut wrong = Vec::new();
     for line in include_str!("reference.txt").lines() {
@@ -116,7 +117,7 @@ fn factorials_combin_and_permut_are_the_nearest_double() {
         }
         read += 1;
     }
-    assert_eq!(read, 215);
+    assert_eq!(read, 219);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -177,6 +178,8 @@ fn fact_combin_and_permut_and_their_limits() {
         ("COMBIN(1E150,2)", "5E+299"),
         ("COMBIN(1E15,5E14)", NUM),
         ("COMBIN(1E300,5E299)", NUM),
+        // By the count left out, 1, and not in 9999999999 steps.
+        ("COMBIN(1E10,9999999999)", "10000000000"),
         ("COMBIN(1E305,1)", "1E+305"),
         ("PERMUT(1E305,1)", "1E+305"),
         ("COMBIN(1E305,2)", NUM),
