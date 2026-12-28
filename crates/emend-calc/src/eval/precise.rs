@@ -199,14 +199,14 @@ fn logarithm(x: Pair) -> Pair {
         y = y * z * z + 2.0 / f64::from(2 * i + 1);
     }
     y *= z;
-    // Then y + 2 (q + q^3/3), q = (m - e^y) / (m + e^y).
+    // Then y + 2q, q = (m - e^y) / (m + e^y), so small that q^3 is past the
+    // pair's last digit.
     let (p, k) = exponential(y);
     let p = p.scale(power_of_two(k));
     let q = m.sub(p).div(m.add(p));
-    let cube = q.mul(q).mul(q).div(Pair::new(3.0));
     Pair(LN_2[0], LN_2[1])
         .mul(Pair::new(f64::from(e)))
-        .add(Pair::new(y).add(q.add(cube).scale(2.0)))
+        .add(Pair::new(y).add(q.scale(2.0)))
 }
 
 /// The angle whose tangent is t, t from -1 to 1.
@@ -221,11 +221,11 @@ fn small_angle(t: Pair) -> Pair {
         y = 1.0 / f64::from(2 * i + 1) - y * u * u;
     }
     y *= 4.0 * u;
-    // Then y + d - d^3/3, d the tangent of what is left.
+    // Then y + d, d the tangent of what is left, so small that d^3 is past
+    // the pair's last digit.
     let (sine, cosine) = sine_cosine(y);
     let d = t.mul(cosine).sub(sine).div(cosine.add(t.mul(sine)));
-    let cube = d.mul(d).mul(d).div(Pair::new(3.0));
-    Pair::new(y).add(d.sub(cube))
+    Pair::new(y).add(d)
 }
 
 /// The angle of the point (x, y), not both 0; -0 is taken as 0.

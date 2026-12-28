@@ -183,7 +183,7 @@ fn divisors<C: Cells + ?Sized>(
             None => n,
             Some(r) if f == Function::Gcd => common(r, n),
             // A 0 decides LCM whatever the others are.
-            Some(_) if zero || past => 0,
+            Some(_) if zero => 0,
             Some(r) => match (r / common(r, n)).checked_mul(n) {
                 Some(multiple) if multiple < LIMIT => multiple,
                 _ => {
