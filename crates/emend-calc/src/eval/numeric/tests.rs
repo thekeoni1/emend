@@ -436,7 +436,8 @@ fn steyx_at_three_pairs_and_on_a_line() {
     let (x, y) = ([4.0, 7.0, 2.0], [1.0, 5.0, 3.0]);
     let got = of_pairs(&x, &y, "STEYX(B1:B3,A1:A3)");
     assert_eq!(show(&got), "2.27109989583068");
-    // Over whole numbers a line leaves nothing; here -2E-31 by rounding.
+    // Over whole numbers a line leaves nothing; over the others here -2E-31 of
+    // the terms, which is below the bound of its error.
     for (x, y) in [
         ([1.0, 2.0, 4.0], [7.0, 14.0, 28.0]),
         ([0.1, 0.2, 0.4], [0.4, 0.5, 0.7]),
@@ -458,6 +459,31 @@ fn correl_of_1_3_4_and_2_6_1_is_0() {
     is_0(&x, &y, "CORREL(A1:A3,B1:B3)");
     let got = of_pairs(&x, &y, "CORREL(A1:A3,B1:B3)=0");
     assert_eq!(got, Value::Boolean(true));
+}
+
+/// specs/0075 ruling P 1: this was 6.90101989079145E-9, on y = 3x + 584581.
+#[test]
+fn steyx_of_large_whole_numbers_on_a_line_is_0() {
+    let x = [34_485_754.0, 33_335_965.0, -5_515_018.0];
+    let y = [104_041_843.0, 100_592_476.0, -15_960_473.0];
+    is_0(&x, &y, "STEYX(B1:B3,A1:A3)");
+}
+
+/// specs/0075 ruling P 1: this was -2.5261492308782018E-33; the doubles' own
+/// covariance is 0.
+#[test]
+fn correl_of_decimals_without_a_covariance_is_0() {
+    let (x, y) = ([0.8, 0.0, 0.4, 0.1], [0.2, 0.2, 0.8, 0.4]);
+    is_0(&x, &y, "CORREL(A1:A4,B1:B4)");
+}
+
+/// specs/0075 ruling P 1: a slope below its bound is 0 wherever x is, so the
+/// line's value is the mean of the ys.
+#[test]
+fn forecast_far_away_on_a_flat_line_is_the_mean() {
+    let (x, y) = ([0.8, 0.0, 0.4, 0.1], [0.2, 0.2, 0.8, 0.4]);
+    let got = of_pairs(&x, &y, "FORECAST(1E35,B1:B4,A1:A4)");
+    assert_eq!(got, Value::Number(0.4));
 }
 
 #[test]

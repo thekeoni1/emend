@@ -142,6 +142,87 @@ impl Pair {
     }
 }
 
+/// A pair and a bound of its error: how far it can be from the value it stands
+/// for (ruling P 1).
+///
+/// The bound is worked from the operations. With u = 2^-53, a pair's second
+/// double is at most u times its first, and a double's `+` or `*` is off by at
+/// most u times its result.
+///
+/// - [`Pair::add`] of a and b rounds twice: a sum of two parts, each at most
+///   u (|a| + |b|), and one of at most u (|a| + |b|). Off by 3 u^2 (|a| + |b|).
+/// - [`Pair::mul`] leaves out the product of the second doubles, u^2 |a b|. It
+///   rounds two products of at most u |a b|, their sum of at most 2 u |a b|,
+///   and a sum of at most 3 u |a b|. Off by (1 + 2 + 2 + 3) u^2 |a b|.
+///
+/// The constants below are one more each. That covers the terms in u^3, and the
+/// rounding of the bound itself, a sum of doubles above 0. To these come the
+/// errors the operands bring.
+#[derive(Clone, Copy)]
+struct Held {
+    value: Pair,
+    off: f64,
+}
+
+/// u^2.
+const SQUARE_OF_U: f64 = 1.0 / (9_007_199_254_740_992.0 * 9_007_199_254_740_992.0);
+const OFF_ADD: f64 = 4.0 * SQUARE_OF_U;
+const OFF_MUL: f64 = 9.0 * SQUARE_OF_U;
+
+impl Held {
+    /// A pair that is exact.
+    fn exact(value: Pair) -> Held {
+        Held { value, off: 0.0 }
+    }
+
+    fn size(self) -> f64 {
+        self.value.0.abs()
+    }
+
+    fn add(self, o: Held) -> Held {
+        Held {
+            value: self.value.add(o.value),
+            off: self.off + o.off + OFF_ADD * (self.size() + o.size()),
+        }
+    }
+
+    fn sub(self, o: Held) -> Held {
+        self.add(Held {
+            value: o.value.scale(-1.0),
+            off: o.off,
+        })
+    }
+
+    fn mul(self, o: Held) -> Held {
+        Held {
+            value: self.value.mul(o.value),
+            off: self.off * o.size()
+                + self.size() * o.off
+                + self.off * o.off
+                + OFF_MUL * (self.size() * o.size()),
+        }
+    }
+
+    /// 0 for a value no larger than its error can be: it may be nothing else.
+    fn or_0(self) -> Pair {
+        self.or_exact_0().value
+    }
+
+    /// The same, for more work: that 0 is then exact, and another value keeps
+    /// its bound.
+    fn or_exact_0(self) -> Held {
+        if self.size().is_finite() && self.size() <= self.off + BELOW {
+            return Held::exact(Pair::new(0.0));
+        }
+        self
+    }
+}
+
+/// More than the operations on a [`List`] of up to 2^23 numbers can lose where a
+/// part of a number or of a product falls below the doubles: each loses less
+/// than 2^-1070, and the cube of the count bounds how often it is counted.
+const BELOW: f64 = f64::from_bits((1023 - 900) << 52);
+
 /// 2^k, k from -1022 to 1023.
 fn power_of_two(k: i32) -> f64 {
     f64::from_bits(((k + 1023) as u64) << 52)
@@ -400,21 +481,26 @@ pub(super) fn atanh(x: f64) -> f64 {
 /// together keep their digits, and equal numbers have a spread of 0. The
 /// power of 2 keeps every product of two or more inside the doubles.
 ///
-/// Whole numbers stay whole: while the sums stay below 2^53 nothing is rounded
-/// before the last division or root, so a result that is truly 0 is 0.
+/// Where a sum of products, or a difference of two, is no larger than the error
+/// its own arithmetic can have made ([`Held`]), the result is 0 (ruling P 1).
+/// So a covariance, a slope, a correlation, a skewness, a kurtosis, what a line
+/// leaves and a line's value are 0 wherever the numbers' own value is 0.
 ///
-/// Three limits. A value halfway between two doubles can give either, where
-/// the pair is a hair to one side of it. Where the terms summed cancel to less
-/// than about 10^-14 of their size, the last digits can be wrong, and to less
-/// than 10^-30 all of them: over numbers such as 0.7, which no double holds,
-/// a result that is truly 0 can be a number of that size. A result below
-/// 2^-1021 can be rounded twice, and be the other of two doubles.
+/// The limits. A value that is not 0 and lies below that bound is given as 0:
+/// for a short list, one below some 10^-30 of the terms it is the sum of; the
+/// bound grows as the count. Above it, where the terms cancel to less than
+/// about 10^-14 of their size, the last digits can be wrong. A value halfway
+/// between two doubles can give either, where the pair is a hair to one side
+/// of it. A result below 2^-1021 can be rounded twice, and be the other of
+/// two doubles.
 pub(super) struct List {
     first: f64,
     /// The power of 2: 2^k.
     k: i32,
     /// The sum of the numbers less the first, over 2^k.
     sum: Pair,
+    /// The sum of the sizes of the same.
+    sizes: f64,
     /// Each number less the mean, over 2^k and times how many there are: whole
     /// numbers stay whole.
     from_mean: Vec<Pair>,
@@ -441,6 +527,7 @@ impl List {
             .map(|&x| Pair::sum(x, -first).scale(a).scale(b))
             .collect();
         let sum = from_mean.iter().fold(Pair::new(0.0), |sum, &d| sum.add(d));
+        let sizes = from_mean.iter().map(|d| d.0.abs()).sum();
         let count = Pair::new(numbers.len() as f64);
         for d in &mut from_mean {
             *d = d.mul(count).sub(sum);
@@ -449,6 +536,7 @@ impl List {
             first,
             k,
             sum,
+            sizes,
             from_mean,
             equal: wide == 0.0,
         })
@@ -459,13 +547,55 @@ impl List {
         self.equal
     }
 
+    /// How far the sum can be off: an addition for each number, none of more
+    /// than all the sizes.
+    fn sum_off(&self) -> f64 {
+        self.from_mean.len() as f64 * OFF_ADD * self.sizes
+    }
+
+    /// A distance times the count, n d - sum, with the bound of its own error:
+    /// the product's and the difference's, n |d| being at most the distance's
+    /// size and the sum's. The error of the sum, one and the same in every
+    /// distance, is not in it.
+    fn held(&self, distance: Pair) -> Held {
+        let (size, sum) = (distance.0.abs(), self.sum.0.abs());
+        Held {
+            value: distance,
+            off: (OFF_MUL + OFF_ADD) * (size + sum) + OFF_ADD * sum,
+        }
+    }
+
+    /// The same, the error of the sum in it.
+    fn held_all(&self, distance: Pair) -> Held {
+        let held = self.held(distance);
+        Held {
+            off: held.off + self.sum_off(),
+            ..held
+        }
+    }
+
     /// The sum of the products of the two lists' distances from their means,
     /// over 2^(k + the other's k); the lists have one length.
-    fn with(&self, other: &List) -> Pair {
-        self.from_mean
+    ///
+    /// The error of a list's sum moves all its distances alike. Times the
+    /// other's distances, which add up to 0, it is nothing, but for its product
+    /// with the errors of these: at most three times the count times the
+    /// largest error of each list.
+    fn with(&self, other: &List) -> Held {
+        let sum = self
+            .from_mean
             .iter()
             .zip(&other.from_mean)
-            .fold(Pair::new(0.0), |sum, (&a, &b)| sum.add(a.mul(b)))
+            .fold(Held::exact(Pair::new(0.0)), |sum, (&a, &b)| {
+                sum.add(self.held(a).mul(other.held(b)))
+            });
+        // No distance times the count is larger than all the sizes and 2 n.
+        let n = self.from_mean.len() as f64;
+        let most = |list: &List| list.held_all(Pair::new(2.0 * n + list.sizes)).off;
+        Held {
+            off: sum.off + 3.0 * n * most(self) * most(other),
+            ..sum
+        }
     }
 
     /// The sum of the squared distances from the mean, over `count`.
@@ -486,7 +616,7 @@ impl List {
             return variance;
         }
         let over = self.count().mul(self.count()).mul(Pair::new(count));
-        raised(self.with(self).div(over).sqrt(), self.k)
+        raised(self.with(self).value.div(over).sqrt(), self.k)
     }
 
     /// The mean of the distances from the mean, each taken as above 0.
@@ -502,12 +632,16 @@ impl List {
     pub(super) fn skewness(&self) -> f64 {
         let n = self.count();
         let (one, two) = (n.sub(Pair::new(1.0)), n.sub(Pair::new(2.0)));
-        let variance = self.with(self).div(one);
+        let variance = self.with(self).value.div(one);
         let cubes = self
             .from_mean
             .iter()
-            .fold(Pair::new(0.0), |sum, &d| sum.add(d.mul(d).mul(d)));
+            .fold(Held::exact(Pair::new(0.0)), |sum, &d| {
+                let d = self.held_all(d);
+                sum.add(d.mul(d).mul(d))
+            });
         cubes
+            .or_0()
             .div(variance.mul(variance.sqrt()))
             .mul(n)
             .div(one.mul(two))
@@ -522,14 +656,20 @@ impl List {
         let less = |by: f64| n.sub(Pair::new(by));
         let squares = self.with(self);
         let squares = squares.mul(squares);
-        let fourths = self.from_mean.iter().fold(Pair::new(0.0), |sum, &d| {
-            let square = d.mul(d);
-            sum.add(square.mul(square))
-        });
+        let fourths = self
+            .from_mean
+            .iter()
+            .fold(Held::exact(Pair::new(0.0)), |sum, &d| {
+                let d = self.held_all(d);
+                let square = d.mul(d);
+                sum.add(square.mul(square))
+            });
+        let three = Held::exact(less(1.0).mul(Pair::new(3.0)));
         fourths
-            .mul(n.mul(less(-1.0)))
-            .sub(squares.mul(less(1.0)).mul(Pair::new(3.0)))
-            .div(squares)
+            .mul(Held::exact(n.mul(less(-1.0))))
+            .sub(squares.mul(three))
+            .or_0()
+            .div(squares.value)
             .mul(less(1.0))
             .div(less(2.0).mul(less(3.0)))
             .double()
@@ -561,60 +701,70 @@ impl List {
 /// The sum of the products of the distances from the means, over `count`.
 pub(super) fn covariance(x: &List, y: &List, count: f64) -> f64 {
     let over = x.count().mul(x.count()).mul(Pair::new(count));
-    raised(x.with(y).div(over), x.k + y.k)
+    raised(x.with(y).or_0().div(over), x.k + y.k)
 }
 
 /// The correlation of two lists, neither of equal numbers.
 pub(super) fn correlation(x: &List, y: &List) -> f64 {
-    let spreads = x.with(x).sqrt().mul(y.with(y).sqrt());
-    x.with(y).div(spreads).double()
+    let spreads = x.with(x).value.sqrt().mul(y.with(y).value.sqrt());
+    x.with(y).or_0().div(spreads).double()
 }
 
 /// The slope of the least-squares line of `y` over `x`, the `x` not equal.
 pub(super) fn slope(x: &List, y: &List) -> f64 {
-    raised(x.with(y).div(x.with(x)), y.k - x.k)
+    raised(x.with(y).or_0().div(x.with(x).value), y.k - x.k)
 }
 
 /// The square of the correlation, rounded once.
 pub(super) fn determination(x: &List, y: &List) -> f64 {
-    let across = x.with(y);
-    across.div(x.with(x)).mul(across.div(y.with(y))).double()
+    let across = x.with(y).or_0();
+    across
+        .div(x.with(x).value)
+        .mul(across.div(y.with(y).value))
+        .double()
 }
 
 /// `STEYX`: the root of what the least-squares line leaves of the squared
-/// distances of `y`, over the count less 2; the `x` not equal. For points very
-/// near a line what is left can have few right digits, and below 0 it is 0.
+/// distances of `y`, over the count less 2; the `x` not equal. For points on a
+/// line it is 0, and for points very near one it can have few right digits.
 pub(super) fn error_of_line(x: &List, y: &List) -> f64 {
     let (across, squares) = (x.with(y), x.with(x));
     let left = y.with(y).mul(squares).sub(across.mul(across));
     let n = x.count();
-    let over = squares.mul(n).mul(n).mul(n.sub(Pair::new(2.0)));
-    raised(left.div(over).sqrt(), y.k)
+    let over = squares.value.mul(n).mul(n).mul(n.sub(Pair::new(2.0)));
+    raised(left.or_0().div(over).sqrt(), y.k)
 }
 
 /// The least-squares line's value at `at`, the `x` not equal: the mean of `y`
 /// and the slope times the distance of `at` from the mean of `x`, over one
-/// divisor. It can be no number where `at` is more than about 2^950 times the
+/// divisor. A slope below its bound is 0 here too, and the value then the mean
+/// wherever `at` is. It can be no number where `at` is more than about 2^950 times the
 /// widest distance of `x` away.
 pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
     if y.equal {
         return y.first;
     }
     let (a, b) = (power_of_two(-(x.k / 2)), power_of_two(-(x.k - x.k / 2)));
-    let n = x.count();
-    let from = Pair::sum(at, -x.first).scale(a).scale(b).mul(n).sub(x.sum);
+    let n = Held::exact(x.count());
+    let sum = |list: &List| Held {
+        value: list.sum,
+        off: list.sum_off(),
+    };
+    let from = Held::exact(Pair::sum(at, -x.first).scale(a).scale(b));
+    let from = from.mul(n).sub(sum(x));
     let squares = x.with(x);
-    let above = y
-        .start()
+    let above = Held::exact(y.start())
         .mul(n)
-        .add(y.sum)
+        .add(sum(y))
         .mul(squares)
-        .add(x.with(y).mul(from));
-    raised(above.div(squares.mul(n)), y.k)
+        .add(x.with(y).or_exact_0().mul(from));
+    raised(above.or_0().div(squares.value.mul(n.value)), y.k)
 }
 
 /// The product of numbers above 0, as a pair from 1 to below 2 and a power of
-/// 2, so that it never passes the doubles.
+/// 2, so that it never passes the doubles. A mean halfway between two doubles
+/// can give either, and one below 2^-1021 can be rounded twice, and be the
+/// other of two doubles.
 pub(super) struct Product {
     m: Pair,
     /// The power of 2.
@@ -662,16 +812,24 @@ impl Product {
     }
 }
 
-/// The mean of numbers whose sum is held as a pair, over a power of 2 near the
-/// largest, so that it never passes the doubles. The limits of [`List`] on
-/// terms that cancel and on a result below 2^-1021 are its limits too.
+/// The mean of numbers whose sum is held as a pair, over a power of 2 where the
+/// largest is near an end of the doubles, so that it never passes them. Where
+/// the numbers cancel to less than about 10^-14 of their size, the last digits
+/// can be wrong, and to less than 10^-30 all of them. A result below 2^-1021
+/// can be rounded twice, and be the other of two doubles.
 pub(super) fn plain_mean(numbers: &[f64]) -> f64 {
     let size = numbers.iter().fold(0.0_f64, |size, x| size.max(x.abs()));
-    let k = ((size.to_bits() >> 52) as i32 - 1023).max(-1022);
-    let (a, b) = (power_of_two(-(k / 2)), power_of_two(-(k - k / 2)));
+    // Only near an end of the doubles, and by no more than keeps a small
+    // number beside a large one.
+    let k = match (size.to_bits() >> 52) as i32 - 1023 {
+        900.. => 100,
+        ..=-900 => -100,
+        _ => 0,
+    };
+    let scale = power_of_two(-k);
     let sum = numbers
         .iter()
-        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x * a * b)));
+        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x * scale)));
     raised(sum.div(Pair::new(numbers.len() as f64)), k)
 }
 

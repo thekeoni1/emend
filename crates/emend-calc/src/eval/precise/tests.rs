@@ -450,6 +450,111 @@ fn whole_numbers_cents_and_both_ends_of_the_doubles_give_the_nearest_double() {
 }
 
 #[test]
+fn a_true_0_over_decimals_is_0() {
+    // 30000 pairs of lists of 3 to 6 numbers from 0 to 1, of one decimal and
+    // then of two, by steps of 0.05: `zeros.txt` has those over which the doubles' own value is 0.
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut read = 0;
+    for (kind, top) in [("tenths", 10), ("hundredths", 20)] {
+        let lists: Vec<[Vec<f64>; 2]> = (0..30_000)
+            .map(|i| {
+                [(); 2].map(|()| {
+                    (0..3 + i % 4)
+                        .map(|_| (next() % (top + 1)) as f64 / top as f64)
+                        .collect()
+                })
+            })
+            .collect();
+        for line in include_str!("zeros.txt").lines() {
+            let mut fields = line.split(' ');
+            if fields.next() != Some(kind) {
+                continue;
+            }
+            let name = fields.next().unwrap();
+            for i in fields {
+                let [x, y] = &lists[i.parse::<usize>().unwrap()];
+                assert_eq!(spread(name, x, y, x[0]), Some(0.0), "{name} {x:?} {y:?}");
+                read += 1;
+            }
+        }
+    }
+    assert_eq!(read, 3013);
+}
+
+#[test]
+fn whole_numbers_on_a_line_leave_nothing() {
+    // 6000 lines for each size of the xs, to 10^8.
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next = |top: i64| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state % (2 * top as u64 + 1)) as i64 - top
+    };
+    for power in 1..=8 {
+        let top = 10_i64.pow(power);
+        for i in 0..6000 {
+            let (a, b) = (next(12), next(top));
+            let x: Vec<i64> = (0..3 + i % 10).map(|_| next(top)).collect();
+            let y: Vec<f64> = x.iter().map(|x| (a * x + b) as f64).collect();
+            let x: Vec<f64> = x.iter().map(|&x| x as f64).collect();
+            let left = spread("error", &x, &y, 0.0);
+            assert!(matches!(left, None | Some(0.0)), "{x:?} {y:?}: {left:?}");
+        }
+    }
+}
+
+#[test]
+fn the_bound_of_an_error_is_the_one_worked() {
+    // By hand, as the docs of `Held` and `List` have it: 4 u^2 (|a| + |b|) for
+    // a sum, 9 u^2 |a b| for a product, and what the operands bring.
+    let u2 = power_of_two(-106);
+    let held = |value: f64, off: f64| Held {
+        value: Pair::new(value),
+        off,
+    };
+    assert_eq!(held(3.0, 0.0).add(held(-5.0, 0.0)).off, 32.0 * u2);
+    assert_eq!(held(3.0, 0.0).sub(held(5.0, 0.0)).off, 32.0 * u2);
+    assert_eq!(held(3.0, 0.0).mul(held(-5.0, 0.0)).off, 135.0 * u2);
+    let (a, b) = (held(3.0, 1024.0 * u2), held(-5.0, 4096.0 * u2));
+    assert_eq!(a.add(b).off, (1024.0 + 4096.0 + 32.0) * u2);
+    let first_order = (5.0 * 1024.0 + 3.0 * 4096.0 + 135.0) * u2;
+    assert_eq!(a.mul(b).off, first_order);
+    assert_eq!(held(0.0, 2.0).mul(held(0.0, 3.0)).off, 6.0);
+    // The numbers less the first are 0, 1 and -1.5: a sum of -0.5 of sizes 2.5.
+    let list = List::new(&[4.0, 5.0, 2.5]).unwrap();
+    assert_eq!((list.k, list.sum.0, list.sizes), (0, -0.5, 2.5));
+    assert_eq!(list.sum_off(), 3.0 * 4.0 * 2.5 * u2);
+    let distance = Pair::new(-4.0);
+    assert_eq!(list.held(distance).off, (13.0 * 4.5 + 4.0 * 0.5) * u2);
+    assert_eq!(list.held_all(distance).off, (13.0 * 4.5 + 2.0 + 30.0) * u2);
+    // At the bound a value is 0.
+    assert_eq!(held(2.0, 2.0).or_0().0, 0.0);
+    assert_eq!(held(2.0, 1.5).or_0().0, 2.0);
+    // For more work it is an exact 0, and any other value keeps its bound.
+    assert_eq!(held(2.0, 2.0).or_exact_0().off, 0.0);
+    assert_eq!(held(2.0, 1.5).or_exact_0().off, 1.5);
+    assert_eq!(held(f64::INFINITY, f64::INFINITY).or_0().0, f64::INFINITY);
+}
+
+#[test]
+fn a_value_below_the_bound_of_its_error_is_0_and_one_above_it_stays() {
+    // The covariance is 2^-52 / 3, beside terms of 2^40 and of 2^50: 2^-92 of
+    // them, and 2^-102, where the bound for three numbers is near 2^-100.
+    for (middle, want) in [(40, f64::EPSILON / 3.0), (50, 0.0)] {
+        let y = [1.0, power_of_two(middle), 1.0 + f64::EPSILON];
+        let got = spread("covariance_p", &[0.0, 1.0, 2.0], &y, 0.0);
+        assert_eq!(got, Some(want), "2^{middle}");
+    }
+}
+
+#[test]
 fn a_geometric_mean_gives_equal_numbers_back() {
     for x in [5e-324, 1e-310, 2.5, 3.0, 1e300, f64::MAX] {
         for count in [1, 2, 3, 100] {

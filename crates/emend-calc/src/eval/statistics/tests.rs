@@ -451,8 +451,16 @@ fn trimmean_near_the_largest_double_is_a_number() {
     assert_eq!(got, Value::Number(2e301));
 }
 
+/// specs/0075 ruling P 2: this was 3.33333360913457E-11.
+#[test]
+fn trimmean_keeps_a_small_number_beside_large_ones_that_cancel() {
+    let got = of_column(&[1e308, -1e308, 1e-10], "TRIMMEAN(A1:A3,0)");
+    assert_eq!(got, Value::Number(3.3333333333333335e-11));
+}
+
 /// specs/0075 ruling N 1: this was 6.010368801683899E-32.
 #[test]
 fn kurt_of_six_2_and_two_6_is_0() {
     assert_eq!(ev("KURT(2,2,2,2,2,2,6,6)"), "0");
+    assert_eq!(ev("KURT(0.2,0.2,0.2,0.2,0.2,0.2,0.7,0.7)"), "0");
 }
