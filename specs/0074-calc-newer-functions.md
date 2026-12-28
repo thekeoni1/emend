@@ -202,7 +202,7 @@ tag.
 | P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | DONE 2026-12-27 (code f920245, fix 4e20965, test 17a38df; records 1792557, dc7824f, dcfd22f, local; 28 stored with `_xlfn.`, 2 bare, `XMATCH` taken as prefixed; 23 classes until P3; tests 359 on both targets; budget 420120; `records/logs/m14p1-p1/`; rulings A to G) |
 | P2 | logic, text, by criteria, lookup and information (14) | DONE 2026-12-28 (code 2739c43, the graph fix 78d14a9; record ddf642c, local; 155 functions, 24 classes until P3; tests 408 on both targets; budget 420120; `records/logs/m14p1-p2/`; rulings G to K; six tests carried to P3) |
 | P3 | statistics, rounding and dates (17) | DONE 2026-12-28 (code d9a3a62; record 1b77485, local; 172 names, 23 classes; tests 429 on both targets; budget 420120; one logged run failed on the temporary disk and is kept, the second passed; `records/logs/m14p1-p3/`; rulings K to O; four tests carried to P4) |
-| P4 | the reference run, the size | |
+| P4 | the reference run, the size | DONE 2026-12-28 (tests 76a2f23, cases 27d51b7, tags 87c826f; record 7d29d84, local; 375 cases against LibreOffice: agree 265, differ 99 each tagged, refused 11 tagged; size 353152 and 488320, a change of 20196 and of 25052; tests 434 on both targets; `records/logs/m14p1-p4/`; rulings O to R) |
 | Close | the close-out push, no tag | |
 
 ## Out of scope
@@ -1010,3 +1010,60 @@ read.
    figures, the check's answer verbatim, a README. The files
    are scanned before the commit; its message lists each file's
    sha256. Then STOP. Nothing is pushed.
+
+## Planning verification: P4, and ruling R (2026-12-28)
+
+Read by planning: commits fb5a808 (ruling Q), 87c826f (three
+case lines' tags, the header's lists and the test's list) and
+the record 7d29d84 (nine files under `records/logs/m14p1-p4`,
+each file's sha256 equal to the commit message's, by planning's
+own command; no home path or private string in them); the logged
+run's log (3095 lines, sha256 6ea01656...); the independent
+check's answer.
+
+The logged run, counted by planning: 308 as expected, 0 not, 0
+FINDING, exit 0, at 87c826f, ended 2026-12-28T04:45:50Z. The
+reference run: 375 cases, 265 agree, 99 differ, 11 refused, none
+untagged. The size inside the run: with `recalculate` not linked
+332956 at dd3c9f7 and 353152 at 87c826f, a change of 20196; with
+it linked 463268 and 488320, a change of 25052. The linked start
+is 48 from the recorded 463316, the most ruling P 6 allows; the
+dry run's start was 463284 with the same end. The budget is
+420120.
+
+P4 is DONE. Part 1's four phases are done.
+
+Ruling R:
+
+1. The check's points go to part 4, and no code changes before
+   Excel answers. `QUARTILE.INC` and `QUARTILE` with a quart
+   between -1 and 0 give the smallest value, since the quart is
+   truncated before its range is judged; Microsoft's page states
+   both rules and not their order. 0.4.0 publishes the same for
+   `QUARTILE`. Part 4 asks Excel for both names and for
+   `PERCENTILE`'s like case.
+2. Part 4's first phase corrects the tags before the cases are
+   staged for Excel: quartile-inc-3, xmatch-4, xmatch-8 and
+   xor-8 become choices; the sentence of the cause
+   `LO-separators` is corrected.
+3. Part 4's first phase adds the cases the check found missing:
+   `NUMBERVALUE` with `,` alone as the decimal separator and of
+   a time; a `COVARIANCE` with two different errors; the two
+   `.INTL` functions' other orders of errors; a tie under match
+   mode 1; a lookup value of more than one cell; `XMATCH`'s
+   modes. `ISFORMULA` of a cell that an array formula fills
+   cannot be planted by the case file and joins part 4's own
+   lines.
+4. The test of the 31's argument counts takes a panic for a
+   count let through. The next code commit of the milestone
+   makes a panic a failure of the test.
+5. The size is recorded as measured. The linked start at the
+   limit of 48 is a note for part 4's size record, which
+   measures again.
+6. Part 1 closes with a push of main, no tag: the doc commit of
+   this ruling, then the pre-push readings of `specs/0073`
+   ruling E items 2 to 5 over the range from dd3c9f7, planning's
+   own scan and word naming the tip, and the maintainer's typed
+   authorisation in the implementing session naming main. The
+   push carries the fix of the graph's fault and its statement
+   in the changelog and `docs/calculation.md`.
