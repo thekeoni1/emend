@@ -125,9 +125,9 @@ fn away(n: f64, odd: bool) -> f64 {
 }
 
 /// n (n - 1) ... over k factors, and with `divide` over k!: `PERMUT` and
-/// `COMBIN` of whole numbers, k from 0 to n. The product at least doubles at
-/// each step of `COMBIN` and passes k! in `PERMUT`, so one past the doubles
-/// is found within some 1100 steps.
+/// `COMBIN` of whole numbers, k from 0 to n, and to n / 2 for `COMBIN`. After
+/// j factors the product is `PERMUT(n, j)` or `COMBIN(n, j)`, at least j! or
+/// `COMBIN(2 k, j)`, so one past the doubles is found within some 520 steps.
 fn choices(n: f64, k: f64, divide: bool) -> Value {
     if k == 1.0 {
         return Value::number(n);
@@ -135,17 +135,16 @@ fn choices(n: f64, k: f64, divide: bool) -> Value {
     let mut wide = Pair::new(DOWN);
     let mut done = 0.0;
     while done < k {
-        // COMBIN goes up to n, so that each product is a COMBIN itself.
-        let back = if divide { k - 1.0 - done } else { done };
+        let factor = Pair::sum(n, -done);
         done += 1.0;
         // A factor from about 2^997 leaves no number in the pair: not within
         // either.
         let most = f64::MAX * DOWN * 2.0 * if divide { done } else { 1.0 };
-        let within = wide.double() * (n - back) <= most;
+        let within = wide.double() * factor.double() <= most;
         if !within {
             return NUM;
         }
-        wide = wide.mul(Pair::sum(n, -back));
+        wide = wide.mul(factor);
         if divide {
             wide = wide.div(Pair::new(done));
         }

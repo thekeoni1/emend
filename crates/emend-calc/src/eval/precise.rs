@@ -36,17 +36,10 @@
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Pair(f64, f64);
 
-/// pi/2, ln 2, each as the sum of three doubles.
-const HALF_PI: [f64; 3] = [
-    std::f64::consts::FRAC_PI_2,
-    6.123233995736766e-17,
-    -1.4973849048591698e-33,
-];
-const LN_2: [f64; 3] = [
-    std::f64::consts::LN_2,
-    2.3190468138462996e-17,
-    5.707708438416212e-34,
-];
+/// pi/2 is the sum of the pair and of a third double.
+const HALF_PI: Pair = Pair(std::f64::consts::FRAC_PI_2, 6.123233995736766e-17);
+const HALF_PI_THIRD: f64 = -1.4973849048591698e-33;
+const LN_2: Pair = Pair(std::f64::consts::LN_2, 2.3190468138462996e-17);
 
 /// 2^-27: below it the inverse hyperbolic sine's argument is its result, the
 /// next term of the series being less than a quarter of the last bit.
@@ -130,11 +123,9 @@ impl Pair {
         Pair(self.0 * by, self.1 * by)
     }
 
-    /// Less `k` times a constant of three doubles.
-    fn less(self, k: f64, constant: [f64; 3]) -> Pair {
-        self.sub(product(k, constant[0]))
-            .sub(product(k, constant[1]))
-            .sub(Pair::new(k * constant[2]))
+    /// Less `k` times a constant.
+    fn less(self, k: f64, constant: Pair) -> Pair {
+        self.sub(product(k, constant.0)).sub(product(k, constant.1))
     }
 }
 
@@ -157,8 +148,10 @@ fn series(first: Pair, square: Pair, mut n: f64) -> Pair {
 
 /// The sine and the cosine of an angle below 2^27 in size.
 fn sine_cosine(x: f64) -> (Pair, Pair) {
-    let k = (x / HALF_PI[0]).round();
-    let r = Pair::new(x).less(k, HALF_PI);
+    let k = (x / HALF_PI.0).round();
+    let r = Pair::new(x)
+        .less(k, HALF_PI)
+        .sub(Pair::new(k * HALF_PI_THIRD));
     let square = r.mul(r).scale(-1.0);
     let sine = series(r, square, 2.0);
     let cosine = series(Pair::new(1.0), square, 1.0);
@@ -172,7 +165,7 @@ fn sine_cosine(x: f64) -> (Pair, Pair) {
 
 /// e^x as m and k, the value m times 2^k; x below 1000 in size.
 fn exponential(x: f64) -> (Pair, i32) {
-    let k = (x / LN_2[0]).round();
+    let k = (x / LN_2.0).round();
     let r = Pair::new(x).less(k, LN_2).scale(1.0 / 16.0);
     let (mut term, mut total, mut n) = (r, r, 2.0);
     while term.0.abs() > total.0.abs() * 1e-33 {
@@ -204,8 +197,7 @@ fn logarithm(x: Pair) -> Pair {
     let (p, k) = exponential(y);
     let p = p.scale(power_of_two(k));
     let q = m.sub(p).div(m.add(p));
-    Pair(LN_2[0], LN_2[1])
-        .mul(Pair::new(f64::from(e)))
+    LN_2.mul(Pair::new(f64::from(e)))
         .add(Pair::new(y).add(q.scale(2.0)))
 }
 
@@ -230,7 +222,6 @@ fn small_angle(t: Pair) -> Pair {
 
 /// The angle of the point (x, y), not both 0; -0 is taken as 0.
 fn angle(y: Pair, x: Pair) -> f64 {
-    let quarter = Pair(HALF_PI[0], HALF_PI[1]);
     let steep = y.0.abs() > x.0.abs();
     let (a, b) = if steep { (x, y) } else { (y, x) };
     let q = a.0 / b.0;
@@ -250,9 +241,9 @@ fn angle(y: Pair, x: Pair) -> f64 {
     };
     let turn = |from: Pair| if y.0 < 0.0 { from.scale(-1.0) } else { from };
     if steep {
-        turn(quarter).sub(from_axis).double()
+        turn(HALF_PI).sub(from_axis).double()
     } else if x.0 < 0.0 {
-        turn(quarter.scale(2.0)).add(from_axis).double()
+        turn(HALF_PI.scale(2.0)).add(from_axis).double()
     } else {
         from_axis.double()
     }
@@ -353,7 +344,7 @@ fn inverse(x: f64, one: f64) -> f64 {
     if x > 1e8 {
         // ln 2x + one / 4x^2, the next term below 1e-32.
         return logarithm(Pair::new(x))
-            .add(Pair(LN_2[0], LN_2[1]))
+            .add(LN_2)
             .add(Pair::new(0.25 * one / x / x))
             .double();
     }
