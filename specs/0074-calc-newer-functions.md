@@ -639,3 +639,67 @@ the slip is planning's.
 8. How the fault reaches users of 0.4.0 is the maintainer's
    decision, which planning asks now. Until it is made nothing
    is pushed and no document changes.
+
+## Planning ruling J: the fix's dry run, P2's diff, the word (2026-12-27)
+
+Read by planning: commits f99d61b (ruling I) and 78d14a9
+(`graph.rs` and two test files), tree clean; the second dry
+run's log `<phase>/dry2/run.log` (sha256 163f1edb...) and the
+second stop report (sha256 611e555e...); the diff of `graph.rs`
+in full; P2's diff of 2739c43 in every file that is not a test:
+`eval.rs`, `functions.rs`, `criteria.rs`, `information.rs`,
+`aggregate.rs`, `lookup.rs`, `text.rs`, `recalc.rs`,
+`recalc/book.rs`, and the new `join.rs` and `lookup/xlookup.rs`
+whole.
+
+The log, counted by planning: 280 as expected, 0 not, 0 FINDING,
+exit 0, at 78d14a9. Tests on each target: emend-calc 408,
+calc-survey 149, ref-survey 31. Eight of the nine new tests fail
+with 2739c43's `graph.rs`, as the control expects; the ninth
+(`OFFSET`) passes on both, as ruling I 4 asked it to show. The
+budget is 420120. The whole-workbook output over the 39 is the
+first dry run's byte for byte. The corpus equals its manifest
+before and after.
+
+The diffs do what rulings H and I say. In the graph a reference
+or a table reference in those four functions' argument gives no
+edge, as a name's whole text too; a call, a prefix and an
+operator's operands are walked. `sorted` in `xlookup.rs` is
+ruling H 3's definition.
+
+The maintainer decided on 2026-12-27, in the planning session,
+how the fault of ruling I reaches users: the fix ships with
+0.5.0, and the fault of 0.4.0 is stated on main now.
+
+1. The two points of the stop report are accepted. The corners
+   of a range written with the range operator give edges inside
+   those arguments. `ROWS` and `COLUMNS` over `IF`, refused as
+   `array_argument` when reached, are now reported where the
+   edit was missed before.
+2. The limit the stop report gives for `OFFSET`'s first argument
+   (a call there that reads a cell computed later in the run is
+   refused as `cell_refused`, reported) is recorded for part 4's
+   documents.
+3. The word: ONE logged run of the driver at this ruling's doc
+   commit, code commit 78d14a9, under `specs/0073` ruling A 1.
+   Then the independent check, given this spec, the diffs of
+   2739c43 and 78d14a9, the draft report, the logs and this word
+   as a file. Its third question covers the README's sentences
+   about `recalculate` as ruling F 4 asks.
+4. The record, under `records/logs/m14p1-p2`: the logged run's
+   log and driver, the two dry runs' logs, the two stop reports,
+   the design note, the check's answer verbatim, a README. The
+   note's saved pages and probe workbooks are not committed. The
+   files are scanned before the commit; its message lists each
+   file's sha256. Then STOP. Nothing is pushed.
+5. The statement of the fault, by the maintainer's decision, is
+   an exception to "part 1 writes no document sentence". After
+   P2's record, one commit adds to `docs/calculation.md`, under
+   "Other limits", and to the changelog's unreleased section, a
+   statement that 0.3.0 and 0.4.0 miss an edit read only through
+   a call inside `ROW`, `COLUMN`, `ROWS` or `COLUMNS`, with the
+   form `ROW(INDEX(D1:D4,A1))`, what the caller sees (the cached
+   value kept, nothing reported, no recalculation asked), and
+   that the fix is on main for 0.5.0. Planning drafts the two
+   texts and sends them; the implementing session does not write
+   them. They go out with part 1's close-out push.
