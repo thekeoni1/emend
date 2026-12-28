@@ -197,6 +197,11 @@ fn fact_combin_and_permut_and_their_limits() {
         ("PERMUT(0,0)", NUM),
         ("PERMUT(0.5,0)", NUM),
     ]);
+    // 1040 numbers taken 690 at a time from 1040 down pass the doubles midway.
+    assert_eq!(
+        of("COMBIN(1040,690)", 0.0),
+        Value::Number(7.995246393366281e286)
+    );
     // The whole part is the 15-digit decimal's.
     assert_eq!(of("FACT(A1)", 3_f64.next_down()), Value::Number(6.0));
 }
