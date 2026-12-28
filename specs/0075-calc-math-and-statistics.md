@@ -321,3 +321,37 @@ in a test. No result is read as wrong.
    changes named in its log, the corpus lanes as before under
    `specs/0073` ruling A 1, and a stop report with the sizes
    measured again. Nothing is pushed.
+
+## Planning ruling C: P1's second dry run and the word (2026-12-28)
+
+Read by planning: commits b00c772 (ruling B), e7d3a7d (the two
+cases of fix-1) and f277c20 (the 128-bit steps out: `whole.rs`,
+its tests and a table of exact values), tree clean; the diff of
+`whole.rs`, which takes out the steps and the division and
+changes nothing else; no 128-bit number and no `unsafe` left in
+`eval`, by planning's grep; the second dry run's log (sha256
+b862f590...) and stop report (sha256 07db5d2d...).
+
+The log, counted by planning: 251 as expected, 0 not, 0 FINDING,
+exit 0, ended 2026-12-28T06:23:04Z. In it: control row 44 (the
+loop's stop) as expected; the 24 add 13180 bytes with
+`recalculate` not linked and 11788 linked, over 39461a2; the
+wider comparison read 349634 values, none not the nearest
+double, and its control found 254920.
+
+1. Ruling B's items are met. The second dry run is accepted.
+2. The word: ONE logged run of the driver at the tip that holds
+   this ruling, the code being f277c20's. A run that fails is a
+   finding and the phase stops.
+3. Then the independent check, given this spec, the diffs of
+   d36eef0, b71577d, 6216500, e7d3a7d and f277c20, the draft
+   report, the logs and this word as a file. It is asked, beside
+   the three questions, to try the routines of `precise.rs`
+   itself at the edges of each domain.
+4. The record, under `records/logs/m14p2-p1`: the logged run's
+   log and driver, both dry runs' logs, both stop reports, the
+   design note, the fix's diff, the sizes, the check's answer
+   verbatim, a README. The saved pages of Microsoft are not
+   committed. The files are scanned before the commit; its
+   message lists each file's sha256. Then STOP. Nothing is
+   pushed.
