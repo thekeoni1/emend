@@ -440,3 +440,36 @@ origin at 39461a2.
    `records/logs/m14p2-p1` without changing a file of 0f32ae5
    but the README. Else STOP after the dry run. Nothing is
    pushed.
+
+## Planning ruling F: P1's fourth dry run, three terms (2026-12-28)
+
+Read by planning: commits 1b37501 (ruling E) and 6608788, tree
+clean; the fourth dry run's log (sha256 b4d21644...), the log of
+the rows alone at 6608788 (sha256 f7f3b49c...) and the stop
+report (sha256 83cd6348...).
+
+Counted by planning: the dry run 333 as expected, 0 not, 0
+FINDING, exit 0; the rows alone 209 as expected, 0 not. The
+session stopped before the logged run, as ruling E 6 asks: it
+changed every term of `precise.rs` and found three held by
+nothing.
+
+1. Ruling E 3's reason was wrong, and planning's: the products
+   are whole numbers in either order of `COMBIN`'s factors,
+   since n (n - 1) ... (n - j + 1) over j! is itself a `COMBIN`.
+   The order is no reason for exactness. The branch comes out,
+   as the session first recommended; `COMBIN` and `PERMUT` then
+   take their factors in one order.
+2. ASK 1: the third part of ln 2 comes out.
+3. ASK 2: two of the `ATAN2` inputs go into the reference table,
+   with a row each for the last low part of the sum and for the
+   step before it.
+4. ASK 3: the numbers with room to spare stay. The record lists
+   them as numbers whose exact size no test holds, with the
+   reason each has room.
+5. The word: the commits of items 1 to 3; the rows alone at the
+   last commit, clean; ONE dry run; then, if it is clean and the
+   stop report has no ASK and names nothing held by nothing
+   beyond item 4's list, the logged run, the independent check
+   and the second record commit, as ruling E 6 says. Else STOP.
+   Nothing is pushed.
