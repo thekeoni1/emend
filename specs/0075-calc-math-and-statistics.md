@@ -504,3 +504,56 @@ add 12748 bytes with `recalculate` not linked and 11356 linked.
    commit as ruling E 6 says, with the list of items 1 and 2 and
    of ruling F 4 in its README. A run that fails is a finding
    and the phase stops. Then STOP. Nothing is pushed.
+
+## Planning ruling H: a wrong value of ATANH, and its cause (2026-12-28)
+
+Read by planning: commits b5834d6 (ruling G) and a7ccac9, tree
+clean; the logged run's log at a7ccac9 (sha256 ec9e54de...),
+counted by planning: 350 as expected, 0 not, 0 FINDING, exit 0;
+the stop report (sha256 f77e5a00...); the second independent
+check's answer (sha256 723519be..., outside the tree).
+
+The check found a wrong value. `ATANH` of a number from 2^-54 to
+2^-53 in size is one unit in the last place off for about a
+seventh of the numbers there; the number itself is the right
+result. The code of f277c20 gave none. The logged run is clean
+over it, since no test held a number in that range. No record
+commit was made.
+
+The cause is planning's rule in ruling D 3: a branch that
+changed no result over the inputs compared came out. The inputs
+held two numbers in that range. A sample cannot show that a
+branch is not needed. The rule is withdrawn: from here a branch
+or a term of these routines comes out only for a reason worked
+in the ruling, as ruling G 2's was.
+
+1. ASK 1: `ATANH`'s branch below 2^-27 comes back, with two
+   reference values from 2^-54 to 2^-53, one of each sign, and a
+   row that takes it out.
+2. ASK 2: accepted. A test holds that each of the eight odd
+   routines gives its argument back for some thousand numbers in
+   each power of 2 below 2^-27.
+3. What else came out under the withdrawn rule is tried against
+   f277c20: the branch below 2^-27 in `SIN`, `TAN`, `ASIN`,
+   `SINH` and `TANH`, the two cubes, the third part of ln 2.
+   The driver runs every routine as at f277c20 and as at the
+   last commit over inputs dense in every power of 2 of its
+   domain, and logs each input where the two differ, with the
+   60-digit value. A result that f277c20 had as the nearest
+   double and the last commit has not is a wrong value, and what
+   was taken out comes back.
+4. ASK 3: a result one unit off for an input built so that the
+   true value lies near the middle of two doubles is not a
+   wrong value in ruling G 4's sense, where f277c20 gave the
+   same. The modules and the record say it of every routine and
+   of the whole-number functions past 2^100, not of `ATAN2`
+   alone. The claim stays ruling A 1's: the same bits on both
+   targets.
+5. ASK 4: accepted: the commits, the rows alone, ONE dry run,
+   the stop report and STOP; planning's word; one logged run; a
+   third independent check of the diffs since 0f32ae5 and of
+   the final record.
+6. ASK 5: accepted. The logged run at a7ccac9 is recorded as the
+   second, with what it did not see; the next is the third.
+7. The slips the check lists in stop reports 3 to 5 are named in
+   the record's README. The reports are recorded as read.
