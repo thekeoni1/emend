@@ -29,8 +29,8 @@
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The rest by their identities from these.
 //!
-//! Near 0 the hyperbolic sine and tangent take their series, and the inverse
-//! sine gives its argument back below 2^-27: their identities would lose it.
+//! Near 0 `sinh` and `tanh` take their series, and `asinh` gives its argument
+//! back below 2^-27: their identities would lose it.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
 #[derive(Clone, Copy, Debug)]
