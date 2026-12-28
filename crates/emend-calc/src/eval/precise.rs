@@ -1,6 +1,7 @@
 //! The routines under `SIN`, `COS`, `TAN`, their inverses, `ATAN2` and the
 //! hyperbolic six (`specs/0075-calc-math-and-statistics.md`, "Math (P1)",
-//! and planning's ruling A 1).
+//! and planning's ruling A 1), and under the functions of spread (its
+//! rulings K 1 and K 2).
 //!
 //! The standard library's `f64::sin` and its like call the target's C
 //! library, whose last digits differ from one target to the next. These use
@@ -35,6 +36,9 @@
 //! - The logarithm and the angle of a tangent: a first value in doubles,
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The rest by their identities from these.
+//!
+//! - The functions of spread of a list of numbers, or of two
+//!   (`VAR`, `CORREL`, `SLOPE` and their like; ruling K 1): [`List`].
 //!
 //! Near 0 `sinh` and `tanh` take their series, and `asinh` and `atanh` give
 //! their argument back below 2^-27: their identities would lose it.
@@ -303,7 +307,7 @@ fn half_sums(x: f64) -> (Pair, Pair, i32) {
     (up.sub(down).scale(0.5), up.add(down).scale(0.5), k)
 }
 
-/// A pair times 2^k, k from 0 to 1500, past the doubles infinite.
+/// A pair times 2^k, k from -2045 to 2046, past the doubles infinite.
 fn raised(x: Pair, k: i32) -> f64 {
     x.double() * power_of_two(k / 2) * power_of_two(k - k / 2)
 }
@@ -383,6 +387,117 @@ pub(super) fn atanh(x: f64) -> f64 {
         .scale(0.5)
         .double()
         .copysign(x)
+}
+
+/// A list of numbers for the functions of spread: each number less the first,
+/// over a power of 2 near the widest distance from the first, less the mean
+/// of these, as a pair.
+///
+/// Taking the first away loses nothing, so numbers far from 0 and close
+/// together keep their digits, and equal numbers have a spread of 0. The
+/// power of 2 keeps every product of two or more inside the doubles.
+///
+/// Two limits. Where the products of two lists cancel to less than about
+/// 10^-30 of their size, the sum has fewer right digits, or none. A result
+/// below 2^-1021 can be rounded twice, and be the other of two doubles.
+pub(super) struct List {
+    first: f64,
+    /// The power of 2: 2^k.
+    k: i32,
+    /// The mean, less the first and over 2^k.
+    mean: Pair,
+    /// Each number less the mean, over 2^k.
+    from_mean: Vec<Pair>,
+    equal: bool,
+}
+
+impl List {
+    /// `None` when a number is further from the first than the largest double.
+    /// The mean of no number is no number.
+    pub(super) fn new(numbers: &[f64]) -> Option<List> {
+        let first = numbers.first().copied().unwrap_or(0.0);
+        let wide = numbers
+            .iter()
+            .fold(0.0_f64, |wide, x| wide.max((x - first).abs()));
+        if !wide.is_finite() {
+            return None;
+        }
+        // The widest distance over 2^k is from 1 to below 2, or below 1 where
+        // it is subnormal.
+        let k = ((wide.to_bits() >> 52) as i32 - 1023).max(-1022);
+        let (a, b) = (power_of_two(-(k / 2)), power_of_two(-(k - k / 2)));
+        let mut from_mean: Vec<Pair> = numbers
+            .iter()
+            .map(|&x| Pair::sum(x, -first).scale(a).scale(b))
+            .collect();
+        let mean = from_mean
+            .iter()
+            .fold(Pair::new(0.0), |sum, &d| sum.add(d))
+            .div(Pair::new(numbers.len() as f64));
+        for d in &mut from_mean {
+            *d = d.sub(mean);
+        }
+        Some(List {
+            first,
+            k,
+            mean,
+            from_mean,
+            equal: wide == 0.0,
+        })
+    }
+
+    /// Whether the numbers are all equal.
+    pub(super) fn equal(&self) -> bool {
+        self.equal
+    }
+
+    /// The sum of the products of the two lists' distances from their means,
+    /// over 2^(k + the other's k); the lists have one length.
+    fn with(&self, other: &List) -> Pair {
+        self.from_mean
+            .iter()
+            .zip(&other.from_mean)
+            .fold(Pair::new(0.0), |sum, (&a, &b)| sum.add(a.mul(b)))
+    }
+
+    /// The sum of the squared distances from the mean, over `count`.
+    pub(super) fn variance(&self, count: f64) -> f64 {
+        covariance(self, self, count)
+    }
+
+    /// The square root of [`List::variance`]; infinite or 0 where that is,
+    /// though the root alone could be inside the doubles (ruling L 6).
+    pub(super) fn deviation(&self, count: f64) -> f64 {
+        let variance = self.variance(count);
+        if variance == 0.0 || variance.is_infinite() {
+            return variance;
+        }
+        raised(self.with(self).div(Pair::new(count)).sqrt(), self.k)
+    }
+
+    /// The mean of the numbers.
+    pub(super) fn mean(&self) -> f64 {
+        let (a, b) = (power_of_two(self.k / 2), power_of_two(self.k - self.k / 2));
+        Pair::new(self.first)
+            .add(self.mean.scale(a).scale(b))
+            .double()
+    }
+}
+
+/// The sum of the products of the distances from the means, over `count`.
+pub(super) fn covariance(x: &List, y: &List, count: f64) -> f64 {
+    raised(x.with(y).div(Pair::new(count)), x.k + y.k)
+}
+
+/// The correlation of two lists, neither of equal numbers.
+pub(super) fn correlation(x: &List, y: &List) -> f64 {
+    let spreads = x.with(x).sqrt().mul(y.with(y).sqrt());
+    x.with(y).div(spreads).double()
+}
+
+/// The slope of the least-squares line of `y` over `x`, the `x` not equal.
+pub(super) fn slope(x: &List, y: &List) -> f64 {
+    raised(x.with(y).div(x.with(x)), y.k - x.k)
 }
 
 #[cfg(test)]

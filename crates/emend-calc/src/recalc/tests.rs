@@ -1747,3 +1747,24 @@ fn p1_each_argument_feeds_its_call() {
         ("LCM(3,A1:A2)", 60.0),
     ]);
 }
+
+#[test]
+fn the_two_faults_of_0_4_0_are_mended_in_recalculate() {
+    // specs/0075 ruling K 1: a spread of numbers far from 0, and xs that an
+    // edit makes equal without an exact sum.
+    let rows = "<row r=\"5\"><c r=\"C5\"><f>VAR(A1,100000000.2,100000000.4)</f><v>77</v></c></row>\
+        <row r=\"6\"><c r=\"A6\"><v>9</v></c><c r=\"B6\"><v>1</v></c>\
+        <c r=\"C6\"><f>SLOPE(B6:B8,A6:A8)</f><v>77</v></c></row>\
+        <row r=\"7\"><c r=\"A7\"><v>0.1</v></c><c r=\"B7\"><v>2</v></c></row>\
+        <row r=\"8\"><c r=\"A8\"><v>0.1</v></c><c r=\"B8\"><v>3</v></c></row>";
+    let edits = [
+        edit("A1", To::Number(100_000_000.1)),
+        edit("A6", To::Number(0.1)),
+    ];
+    let (report, output) = recalculated(&fixture(rows, false), &edits, None);
+    assert_eq!(kept(&report), BTreeMap::new());
+    let (written, read) = (written(&report), cells(&output));
+    assert_eq!(written["C5"], Written::Number(0.023_333_335_022_131_64));
+    assert_eq!(read["C5"].0.as_deref(), Some("0.02333333502213164"));
+    assert_eq!(written["C6"], Written::Error("#DIV/0!".to_string()));
+}

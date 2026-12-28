@@ -266,3 +266,92 @@ fn p3_a_covariance_past_the_doubles_is_num() {
         assert_eq!(show(&v), NUM, "{f}");
     }
 }
+
+/// A formula's value over pairs, x in A1 and down and y in B1 and down.
+fn of_pairs(x: &[f64], y: &[f64], text: &str) -> Value {
+    let mut grid = Grid::default();
+    for (row, (&x, &y)) in (1..).zip(x.iter().zip(y)) {
+        grid = grid
+            .with("", row, 1, Value::Number(x))
+            .with("", row, 2, Value::Number(y));
+    }
+    eval_in(&mut grid, text).expect(text)
+}
+
+#[test]
+fn correl_of_very_large_and_very_small_numbers() {
+    // specs/0075 ruling K 1: 0.4.0 gave 0 and 1.049746552060079, the product
+    // of the two spreads being past the doubles or below them.
+    for x in [[1e150, -1e150, 3e150], [1e-81, 2e-81, 4e-81]] {
+        let got = of_pairs(&x, &x, "CORREL(A1:A3,B1:B3)");
+        assert_eq!(got, Value::Number(1.0), "{x:?}");
+        let turned = x.map(|x| -x);
+        let got = of_pairs(&x, &turned, "CORREL(A1:A3,B1:B3)");
+        assert_eq!(got, Value::Number(-1.0), "{x:?}");
+    }
+}
+
+#[test]
+fn equal_xs_that_do_not_sum_exactly_are_div0() {
+    // specs/0075 ruling K 1: the plain mean of three 0.1 is another double, so
+    // 0.4.0 gave SLOPE 0 and INTERCEPT 2.
+    let (x, y) = ([0.1; 3], [1.0, 2.0, 3.0]);
+    for text in [
+        "SLOPE(B1:B3,A1:A3)",
+        "INTERCEPT(B1:B3,A1:A3)",
+        "CORREL(B1:B3,A1:A3)",
+        "CORREL(A1:A3,B1:B3)",
+    ] {
+        assert_eq!(show(&of_pairs(&x, &y, text)), DIV0, "{text}");
+    }
+    // Equal ys are a flat line, and no covariance.
+    assert_eq!(show(&of_pairs(&x, &y, "SLOPE(A1:A3,B1:B3)")), "0");
+    assert_eq!(
+        of_pairs(&x, &y, "INTERCEPT(A1:A3,B1:B3)"),
+        Value::Number(0.1)
+    );
+    for f in ["_xlfn.COVARIANCE.P", "_xlfn.COVARIANCE.S"] {
+        assert_eq!(show(&of_pairs(&x, &y, &format!("{f}(A1:A3,B1:B3)"))), "0");
+    }
+}
+
+#[test]
+fn intercept_2_and_its_like_are_excels_recorded_answers() {
+    // specs/0075 ruling L 2, records/logs/m12p4-excel/round1-results-cases12.txt
+    // lines 187, 188 and 191. The double nearest the second's true value is 0.2.
+    for (id, y, x, want) in [
+        (
+            "intercept-1",
+            &[1.0, 2.0, 3.0][..],
+            &[2.0, 4.0, 7.0][..],
+            0.289_473_684_210_526_3,
+        ),
+        (
+            "intercept-2",
+            &[1.0, 3.0],
+            &[2.0, 7.0],
+            0.199_999_999_999_999_96,
+        ),
+        ("intercept-5", &[5.0, 5.0, 5.0], &[1.0, 2.0, 3.0], 5.0),
+    ] {
+        let got = of_pairs(x, y, "INTERCEPT(B1:B3,A1:A3)");
+        assert_eq!(got, Value::Number(want), "{id}");
+    }
+}
+
+#[test]
+fn pairs_too_far_apart_are_num() {
+    // A number further from the first than the largest double, on either side.
+    let (far, near) = ([1.7e308, -1.7e308, 0.0], [1.0, 2.0, 4.0]);
+    for f in [
+        "SLOPE",
+        "INTERCEPT",
+        "CORREL",
+        "_xlfn.COVARIANCE.P",
+        "_xlfn.COVARIANCE.S",
+    ] {
+        let text = format!("{f}(A1:A3,B1:B3)");
+        assert_eq!(show(&of_pairs(&far, &near, &text)), NUM, "{text}");
+        assert_eq!(show(&of_pairs(&near, &far, &text)), NUM, "{text}");
+    }
+}

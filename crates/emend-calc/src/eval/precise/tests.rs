@@ -1,6 +1,7 @@
 //! Tests of the thirteen routines (`specs/0075`, "Math (P1)", and ruling
 //! A 1 and A 9): their results as bits, against values of 90 digits another
-//! tool made, on every target the tests run on.
+//! tool made, on every target the tests run on; and of the functions of
+//! spread over lists of numbers (rulings K 1 and K 2), the same way.
 
 use super::*;
 use std::hint::black_box;
@@ -138,4 +139,126 @@ fn past_the_doubles_is_infinite() {
         assert_eq!(cosh(x), f64::INFINITY, "{x}");
         assert_eq!(cosh(-x), f64::INFINITY, "{x}");
     }
+}
+
+/// A function of spread by its name, over the xs and the ys; `None` where
+/// equal numbers give it no value.
+fn spread(name: &str, x: &[f64], y: &[f64]) -> Option<f64> {
+    let count = x.len() as f64;
+    let (x, y) = (List::new(black_box(x))?, List::new(black_box(y))?);
+    let result = match name {
+        "variance" => x.variance(count - 1.0),
+        "variance_p" => x.variance(count),
+        "deviation" => x.deviation(count - 1.0),
+        "deviation_p" => x.deviation(count),
+        "mean" => x.mean(),
+        "covariance" => covariance(&x, &y, count - 1.0),
+        "covariance_p" => covariance(&x, &y, count),
+        "correlation" if x.equal() || y.equal() => return None,
+        "correlation" => correlation(&x, &y),
+        "slope" if x.equal() => return None,
+        "slope" => slope(&x, &y),
+        other => panic!("{other}"),
+    };
+    Some(result + 0.0)
+}
+
+#[test]
+fn the_list_gives_the_nearest_double() {
+    let mut read = 0;
+    let mut wrong = Vec::new();
+    for line in include_str!("lists.txt").lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> = line.split(' ').collect();
+        let count: usize = fields[1].parse().expect(line);
+        let numbers: Vec<f64> = fields[2..]
+            .iter()
+            .map(|bits| f64::from_bits(u64::from_str_radix(bits, 16).expect(line)))
+            .collect();
+        let (x, y) = (&numbers[..count], &numbers[count..2 * count]);
+        let want = numbers[2 * count + 1];
+        let got = spread(fields[0], x, y);
+        if got.map(f64::to_bits) != Some(want.to_bits()) {
+            wrong.push(format!(
+                "{} of {x:?}, {y:?}: {got:?}, not {want:?}",
+                fields[0]
+            ));
+        }
+        read += 1;
+    }
+    assert_eq!(read, 315);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn the_statistics_give_one_checksum() {
+    // Four lists of five numbers for each power of 2 a double has: two of
+    // numbers in that power, two of numbers within 2^20 last bits of one of
+    // them. How many results count, and their checksum, are those of the
+    // doubles nearest the exact values. A result below 2^-1021 can be rounded
+    // twice and stands as 0, one not given as 1, one past the doubles as 2.
+    let sums = [
+        ("variance", 4090, 0xb5ad_9f6b_37f0_436b_u64),
+        ("variance_p", 4089, 0x9a34_bbdd_01f3_951c_u64),
+        ("deviation", 4201, 0x6447_d8e4_63df_2e3a_u64),
+        ("deviation_p", 4197, 0x7bba_0038_6ea0_8b5d_u64),
+        ("mean", 8178, 0x8334_6b13_807f_4285_u64),
+        ("covariance", 6178, 0x28da_140b_5535_abc4_u64),
+        ("covariance_p", 6177, 0x693b_5a95_794d_9081_u64),
+        ("correlation", 8392, 0x4348_87ec_e293_d770_u64),
+        ("slope", 6191, 0xa077_5283_1268_c75c_u64),
+    ];
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut found = vec![(0, 0xcbf2_9ce4_8422_2325_u64); sums.len()];
+    for power in 1..=2098_u64 {
+        for shape in 0..4 {
+            // From 2^(power - 1075) to twice that, of either sign but in the
+            // largest power.
+            let number = |bits: u64, power: u64| {
+                let sign = if power < 2098 { bits & 1 } else { 0 };
+                let (first, below) = if power <= 52 {
+                    (1 << (power - 1), (1 << (power - 1)) - 1)
+                } else {
+                    ((power - 52) << 52, (1 << 52) - 1)
+                };
+                sign << 63 | first | (bits >> 12 & below)
+            };
+            let near = (shape >= 2).then(|| number(next(), power) & !0xf_ffff);
+            let x: Vec<f64> = (0..5)
+                .map(|_| match near {
+                    Some(near) => near | next() >> 44,
+                    None => number(next(), power),
+                })
+                .map(f64::from_bits)
+                .collect();
+            let y: Vec<f64> = (0..5)
+                .map(|_| f64::from_bits(number(next(), power * 1009 % 2098 + 1)))
+                .collect();
+            for ((name, ..), (count, sum)) in sums.iter().zip(&mut found) {
+                let bits = match spread(name, &x, &y) {
+                    None => 1,
+                    Some(r) if !r.is_finite() => 2,
+                    Some(r) if r.abs() < 2.0 * f64::MIN_POSITIVE => 0,
+                    Some(r) => r.to_bits(),
+                };
+                *count += u32::from(bits > 2);
+                *sum = (*sum ^ bits).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+    }
+    let wrong: Vec<_> = sums
+        .iter()
+        .zip(&found)
+        .filter(|((_, count, sum), found)| (*count, *sum) != **found)
+        .map(|((name, count, _), found)| format!("{name}: {} of {count}", found.0))
+        .collect();
+    assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
 }

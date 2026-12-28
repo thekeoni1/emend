@@ -4,7 +4,8 @@
 //! boundary (ruling H). No corpus is read.
 
 use crate::eval::tests::{Grid, NA, V, ev, eval_in, show};
-use crate::eval::{Class, RowState, Value};
+use crate::eval::{Cell, Cells, Class, RowState, Sheet, Value, evaluate};
+use crate::parser::parse;
 use crate::value::ErrorValue;
 
 /// A1:A6 = 1, "x", TRUE, empty, 4, "2"; B1:B3 = 10, #N/A, 30;
@@ -627,4 +628,106 @@ fn rank_avg_is_the_mean_of_the_ranks_of_equal_numbers() {
     }
     let v = eval_in(&mut three, "_xlfn.RANK.AVG(2,A1:A3)").unwrap();
     assert_eq!(show(&v), "2");
+}
+
+/// A formula's value over A1, A2 and on, as a double.
+fn of_column(numbers: &[f64], text: &str) -> f64 {
+    let mut grid = Grid::default();
+    for (row, &n) in (1..).zip(numbers) {
+        grid = grid.with("", row, 1, Value::Number(n));
+    }
+    match eval_in(&mut grid, text) {
+        Ok(Value::Number(n)) => n,
+        other => panic!("{text}: {other:?}"),
+    }
+}
+
+#[test]
+fn a_spread_of_numbers_far_from_0_keeps_its_digits() {
+    // specs/0075 ruling K 1: the exact values of these doubles, rounded once,
+    // by Python's whole numbers. 0.4.0 lost digits from the 10th on.
+    let cases: [([f64; 3], [f64; 4]); 2] = [
+        (
+            [1000000.1, 1000000.2, 1000000.4],
+            [
+                0.023_333_333_341_870_457,
+                0.015_555_555_561_246_971,
+                0.152_752_523_193_138_95,
+                0.124_721_912_915_281_13,
+            ],
+        ),
+        (
+            [100000000.1, 100000000.2, 100000000.4],
+            [
+                0.023_333_335_022_131_64,
+                0.015_555_556_681_421_093,
+                0.152_752_528_693_084_62,
+                0.124_721_917_405_967_96,
+            ],
+        ),
+    ];
+    for (numbers, wanted) in cases {
+        for (names, want) in [
+            (["VAR(", "SUBTOTAL(10,", "SUBTOTAL(110,"], wanted[0]),
+            (["VARP(", "SUBTOTAL(11,", "SUBTOTAL(111,"], wanted[1]),
+            (["STDEV(", "SUBTOTAL(7,", "SUBTOTAL(107,"], wanted[2]),
+            (["STDEVP(", "SUBTOTAL(8,", "SUBTOTAL(108,"], wanted[3]),
+        ] {
+            for name in names {
+                let text = format!("{name}A1:A3)");
+                assert_eq!(of_column(&numbers, &text), want, "{text} {numbers:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_deviation_ends_where_its_variance_does() {
+    // specs/0075 ruling L 6: as 0.4.0, though the deviation could be held.
+    for f in ["STDEV", "STDEVP", "VAR", "VARP"] {
+        assert_eq!(ev(&format!("{f}(1E200,-1E200)")), "#NUM!", "{f}");
+        assert_eq!(ev(&format!("{f}(1E-200,3E-200)")), "0", "{f}");
+        // Further apart than the largest double.
+        assert_eq!(ev(&format!("{f}(1.7E308,-1.7E308)")), "#NUM!", "{f}");
+    }
+    assert_eq!(
+        of_column(&[1e150, -1e150], "STDEV(A1:A2)"),
+        1.414213562373095e150
+    );
+    assert_eq!(of_column(&[1e150, -1e150], "STDEVP(A1:A2)"), 1e150);
+    assert_eq!(
+        of_column(&[1e-150, 3e-150], "STDEV(A1:A2)"),
+        1.4142135623730952e-150
+    );
+    assert_eq!(
+        of_column(&[1e-150, 3e-150], "STDEVP(A1:A2)"),
+        1.0000000000000001e-150
+    );
+}
+
+/// Column A holds its row's number in every row.
+struct EveryRow;
+
+impl Cells for EveryRow {
+    fn value(&mut self, cell: &Cell) -> Option<Value> {
+        Some(Value::Number(f64::from(cell.row)))
+    }
+
+    fn used(&mut self, _: Option<&Sheet>) -> Option<(u32, u32)> {
+        Some((1_048_576, 1))
+    }
+}
+
+#[test]
+fn a_spread_over_a_column_of_every_row() {
+    // The largest list one column gives. Of 1 to n the variance over n is
+    // (n^2 - 1) / 12, over n - 1 it is n (n + 1) / 12.
+    for (text, want) in [
+        ("VARP(A:A)", 91_625_968_981.25),
+        ("VAR(A:A)", 1_048_576.0 * 1_048_577.0 / 12.0),
+    ] {
+        let formula = parse(text).expect(text);
+        let got = evaluate(&formula, &mut EveryRow);
+        assert_eq!(got, Ok(Value::Number(want)), "{text}");
+    }
 }

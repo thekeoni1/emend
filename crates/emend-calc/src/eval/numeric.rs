@@ -39,13 +39,21 @@
 //!   sum((b - mean b)^2))`, `a` read in `SLOPE`'s `ys` place and `b` in its
 //!   `xs` place; its errors are `SLOPE`'s, and `#DIV/0!` also when `a`'s
 //!   numbers are all equal.
-//!
 //! - `COVARIANCE.P(a, b)` and `COVARIANCE.S(a, b)` (`specs/0074`,
 //!   "Statistics, rounding and dates (P3)"): the sum over the pairs of
 //!   `(a - mean a) * (b - mean b)`, over the count of pairs, or over that
 //!   count less one. Their arguments are read by `SLOPE`'s reader, with its
 //!   rules and errors: different numbers of cells are `#N/A`; no pair, and
 //!   to `COVARIANCE.S` one pair, is `#DIV/0!`, as documented.
+//!
+//! The five of pairs are worked out by `super::precise` (`specs/0075` ruling
+//! K 1): their sums keep about 32 digits, `xs` are all equal when they are
+//! the same double, and very large and very small numbers pass the doubles
+//! only where the result does. A number further from the first of its list
+//! than the largest double gives `#NUM!`. Each result is rounded once, but
+//! `INTERCEPT`'s: its slope and its two means are each rounded, and
+//! `mean y - slope * mean x` is worked out in plain doubles, as Excel's
+//! recorded answers have it (ruling L 2).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!
@@ -63,6 +71,7 @@
 //!    choice 3 holds.
 
 use super::area::Area;
+use super::precise::{self, List};
 use super::{Cells, Item, Refusal, extent_of, financial, refuse_cell};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
@@ -205,26 +214,26 @@ fn line<C: Cells + ?Sized>(f: Function, args: Vec<Item>, cells: &mut C) -> Resul
     if pairs.is_empty() {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    let n = pairs.len() as f64;
-    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
-    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
-    let mut across = 0.0;
-    let mut spread = 0.0;
-    let mut spread_y = 0.0;
-    for (x, y) in &pairs {
-        across += (x - mean_x) * (y - mean_y);
-        spread += (x - mean_x) * (x - mean_x);
-        spread_y += (y - mean_y) * (y - mean_y);
-    }
-    if spread == 0.0 || (f == Function::Correl && spread_y == 0.0) {
+    let Some((x, y)) = lists(&pairs) else {
+        return Ok(Value::Error(ErrorValue::Num));
+    };
+    if x.equal() || (f == Function::Correl && y.equal()) {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    let slope = across / spread;
-    Ok(Value::number(match f {
-        Function::Intercept => mean_y - slope * mean_x,
-        Function::Correl => across / (spread * spread_y).sqrt(),
-        _ => slope,
-    }))
+    let result = match f {
+        Function::Intercept => y.mean() - precise::slope(&x, &y) * x.mean(),
+        Function::Correl => precise::correlation(&x, &y),
+        _ => precise::slope(&x, &y),
+    };
+    // Adding 0 makes a -0 a 0.
+    Ok(Value::number(result + 0.0))
+}
+
+/// The xs and the ys of the pairs; `None` when a number of one is further from
+/// its first than the largest double.
+fn lists(pairs: &[(f64, f64)]) -> Option<(List, List)> {
+    let (xs, ys): (Vec<f64>, Vec<f64>) = pairs.iter().copied().unzip();
+    Some((List::new(&xs)?, List::new(&ys)?))
 }
 
 /// `COVARIANCE.P(a, b)` or `COVARIANCE.S(a, b)`.
@@ -246,10 +255,11 @@ fn covariance<C: Cells + ?Sized>(
     if over <= 0.0 {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
-    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
-    let across: f64 = pairs.iter().map(|(x, y)| (x - mean_x) * (y - mean_y)).sum();
-    Ok(Value::number(across / over))
+    let Some((x, y)) = lists(&pairs) else {
+        return Ok(Value::Error(ErrorValue::Num));
+    };
+    // Adding 0 makes a -0 a 0.
+    Ok(Value::number(precise::covariance(&x, &y, over) + 0.0))
 }
 
 #[cfg(test)]

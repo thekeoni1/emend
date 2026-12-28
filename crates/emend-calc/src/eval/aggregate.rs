@@ -7,9 +7,10 @@
 //! and `SMALL`.
 //!
 //! An aggregate reads each area in one pass over its cells in use
-//! ([`super::area`]), row by row, and keeps no copy of it; `LARGE` keeps the
-//! numbers it reads, and `SUMPRODUCT` reads its areas side by side. A sum is
-//! a plain left-to-right sum of doubles.
+//! ([`super::area`]), row by row, and keeps no copy of it; `LARGE`, `STDEV`,
+//! `STDEVP`, `VAR` and `VARP` keep the numbers they read, and `SUMPRODUCT`
+//! reads its areas side by side. A sum is a plain left-to-right sum of
+//! doubles.
 //!
 //! # Values written as arguments and values read from an area
 //!
@@ -131,8 +132,11 @@
 //!   argument after it that is not an area is `#VALUE!`. `COUNT` counts
 //!   numbers; `PRODUCT` of no number is 0; `STDEV` and `VAR` of fewer than
 //!   two numbers, and `STDEVP` and `VARP` of none, are `#DIV/0!`; the
-//!   variance is computed in one pass (Welford's method), so its last
-//!   digits may differ from a two-pass sum.
+//!   four are worked out by `super::precise`, whose sums keep about 32
+//!   digits, so numbers far from 0 and close together lose none
+//!   (`specs/0075` ruling K 1). Where the variance passes the doubles
+//!   `STDEV` and `STDEVP` are `#NUM!`, and where it falls below them 0,
+//!   though the deviation could be held (its ruling L 6).
 //! - `SUMPRODUCT`: a value written as an argument is an array of one; a
 //!   missing argument is `#VALUE!`; texts and booleans count as 0, written
 //!   as arguments too; the first error in reading order (position by
@@ -156,6 +160,7 @@
 
 use super::area::Area;
 use super::functions::Function;
+use super::precise::List;
 use super::{Cell, Cells, Item, Refusal, RowState, each, extent_of, number, scalar};
 use crate::value::{ErrorValue, Value};
 
@@ -214,19 +219,38 @@ enum Kind {
     VarP,
 }
 
+impl Kind {
+    /// Whether it needs every number at the end.
+    fn of_spread(self) -> bool {
+        matches!(self, Kind::Stdev | Kind::StdevP | Kind::Var | Kind::VarP)
+    }
+}
+
 /// The running state of one pass over numbers.
-#[derive(Default)]
 struct Tally {
+    kind: Kind,
     count: u64,
     sum: f64,
     product: f64,
     min: f64,
     max: f64,
-    mean: f64,
-    squares: f64,
+    /// Every number taken, for a kind of spread alone.
+    kept: Vec<f64>,
 }
 
 impl Tally {
+    fn new(kind: Kind) -> Tally {
+        Tally {
+            kind,
+            count: 0,
+            sum: 0.0,
+            product: 0.0,
+            min: 0.0,
+            max: 0.0,
+            kept: Vec::new(),
+        }
+    }
+
     fn take(&mut self, n: f64) {
         if self.count == 0 {
             self.min = n;
@@ -238,16 +262,15 @@ impl Tally {
         self.product *= n;
         self.min = self.min.min(n);
         self.max = self.max.max(n);
-        // Welford's one-pass mean and sum of squared differences.
-        let delta = n - self.mean;
-        self.mean += delta / self.count as f64;
-        self.squares += delta * (n - self.mean);
+        if self.kind.of_spread() {
+            self.kept.push(n);
+        }
     }
 
-    fn result(&self, kind: Kind) -> Value {
+    fn result(&self) -> Value {
         let n = self.count as f64;
         let div0 = Value::Error(ErrorValue::Div0);
-        match kind {
+        match self.kind {
             Kind::Sum => Value::number(self.sum),
             Kind::Average if self.count == 0 => div0,
             Kind::Average => Value::number(self.sum / n),
@@ -258,10 +281,15 @@ impl Tally {
             Kind::Product => Value::number(self.product),
             Kind::Stdev | Kind::Var if self.count < 2 => div0,
             Kind::StdevP | Kind::VarP if self.count == 0 => div0,
-            Kind::Var => Value::number(self.squares / (n - 1.0)),
-            Kind::VarP => Value::number(self.squares / n),
-            Kind::Stdev => Value::number((self.squares / (n - 1.0)).sqrt()),
-            Kind::StdevP => Value::number((self.squares / n).sqrt()),
+            // A number too far from the first: no number.
+            _ => Value::number(
+                List::new(&self.kept).map_or(f64::NAN, |list| match self.kind {
+                    Kind::Var => list.variance(n - 1.0),
+                    Kind::VarP => list.variance(n),
+                    Kind::Stdev => list.deviation(n - 1.0),
+                    _ => list.deviation(n),
+                }),
+            ),
         }
     }
 }
@@ -324,10 +352,10 @@ fn over<C: Cells + ?Sized>(
     cells: &mut C,
     kind: Kind,
 ) -> Result<Value, Refusal> {
-    let mut tally = Tally::default();
+    let mut tally = Tally::new(kind);
     Ok(match numbers(args, at, cells, &mut |n| tally.take(n))? {
         Some(e) => Value::Error(e),
-        None => tally.result(kind),
+        None => tally.result(),
     })
 }
 
@@ -339,7 +367,7 @@ fn over_a<C: Cells + ?Sized>(
     cells: &mut C,
     kind: Kind,
 ) -> Result<Value, Refusal> {
-    let mut tally = Tally::default();
+    let mut tally = Tally::new(kind);
     for arg in args {
         let error = match arg {
             Item::Area(area, at) => {
@@ -373,7 +401,7 @@ fn over_a<C: Cells + ?Sized>(
             return Ok(Value::Error(e));
         }
     }
-    Ok(tally.result(kind))
+    Ok(tally.result())
 }
 
 /// `COUNT`: numbers alone, never an error.
