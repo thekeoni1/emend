@@ -892,3 +892,57 @@ pass on each target.
    4, both checks' answers verbatim, and the slips of ruling N
    2. A wrong value found by the check stops the phase before
    the record. Then STOP. Nothing is pushed.
+
+## Planning ruling P: wrong values found by P2's second check (2026-12-28)
+
+Read by planning: commit 5451e8d (ruling O), tree clean; the
+stop report (sha256 c7ef4cb9...). The second logged run, at
+5451e8d with the code of 7bacec2, is reported clean; the second
+independent check then found wrong values, so no record was
+committed.
+
+The values, as the stop report's table has them: `STEYX` of
+large whole numbers on a line gives a small number, not 0;
+`CORREL` of 0.8, 0, 0.4, 0.1 with 0.2, 0.2, 0.8, 0.4 gives about
+-2.5E-33 where the doubles' own value is 0 and 0.4.0 gave 0;
+`TRIMMEAN` of 1E308, -1E308 and 1E-10 loses digits it had before
+the remedy.
+
+1. ASK 1 and ASK 2 are not accepted as limits. A published 0
+   that becomes a number over one-decimal numbers is not what
+   the maintainer's decision bought. Both come from one thing: a
+   difference of sums is given though it is smaller than the
+   rounding of its own arithmetic. The rule: where a sum of
+   products, or a difference of two, is below the bound of the
+   error its pairs can have made, the result is 0.
+   - The bound is worked in the module from the count of terms,
+     their sizes and what a pair holds. It is not fitted to a
+     sample (ruling H).
+   - It serves the covariances, `SLOPE`, `CORREL`, `PEARSON`,
+     `RSQ`, `FORECAST`'s slope, `KURT`, `SKEW` and the rest of
+     `STEYX`.
+   - The limit it brings is stated: a true value that is not 0
+     and lies below the bound is given as 0.
+   - Tests: the three values of the table by name; the sweeps
+     of whole numbers, of one and of two decimals, every true 0
+     of the doubles given as 0; `STEYX` on lines of whole
+     numbers to 10^8; and no result above the bound changed
+     from 7bacec2.
+   If the bound cannot be worked, the session stops and says
+   so; it does not tune one.
+2. ASK 3: accepted. `<phase>/fix-3-trial.diff` (sha256
+   dff40663...) for `TRIMMEAN`, with a test of both values and
+   rows, on both targets.
+3. ASK 4: `GEOMEAN`'s limit below 2^-1021 is stated, and the
+   limit on the sums is worded as the check has it.
+4. The false sentence on points of a line, and the four places
+   of the draft README the check names, are corrected. The
+   record names the slip of the stop report's value 3: a known
+   effect of the remedy that was not reported.
+5. ASK 5, the word: the code commit; the rows alone, clean; ONE
+   dry run; the stop report with every branch and what holds
+   it, the bound's working among it; STOP. Then planning's word,
+   the third logged run, and a third independent check that
+   reads the diff since 7bacec2, gives both earlier checks'
+   inputs again, and tries the bound from both sides with exact
+   arithmetic. Nothing is pushed.
