@@ -46,7 +46,26 @@
 //!   rules and errors: different numbers of cells are `#N/A`; no pair, and
 //!   to `COVARIANCE.S` one pair, is `#DIV/0!`, as documented.
 //!
-//! The five of pairs are worked out by `super::precise` (`specs/0075` ruling
+//! Eight of `specs/0075` ("Statistics (P2)") pair their arguments the same
+//! way; a rule their pages do not state is a choice.
+//!
+//! - `COVAR(a, b)` is `COVARIANCE.P` under its older name.
+//! - `PEARSON(a, b)`: `CORREL`'s value and errors, but `#N/A` for no pair, as
+//!   its page states where `CORREL`'s states `#DIV/0!`.
+//! - `RSQ(ys, xs)`: the square of that value, rounded once. No pair is `#N/A`
+//!   and one is `#DIV/0!`, as documented; so is no variance on either side.
+//! - `STEYX(ys, xs)`: the standard error of the line's ys, by its page's
+//!   formula. Fewer than three pairs are `#DIV/0!`, as documented; so are `xs`
+//!   all equal. Points on a line give 0, or by rounding a number of some
+//!   10^-15 of the ys; a remainder below 0 is 0.
+//! - `FORECAST(x, ys, xs)`: the line's value at `x`. No pair is `#N/A` and
+//!   `xs` all equal `#DIV/0!`, as documented. In its last digits
+//!   `FORECAST(0, ys, xs)` can differ from `INTERCEPT(ys, xs)` (ruling L 3).
+//! - `SUMX2MY2(a, b)`, `SUMX2PY2(a, b)`, `SUMXMY2(a, b)`: the sums of
+//!   `a^2 - b^2`, `a^2 + b^2` and `(a - b)^2`, in plain doubles, whose bits are
+//!   one on every target. No pair gives 0; a square past the doubles `#NUM!`.
+//!
+//! But for those three sums, the functions of pairs are worked out by `super::precise` (`specs/0075` ruling
 //! K 1): their sums keep about 32 digits, `xs` are all equal when they are
 //! the same double, and very large and very small numbers pass the doubles
 //! only where the result does. A number further from the first of its list
@@ -72,11 +91,11 @@
 
 use super::area::Area;
 use super::precise::{self, List};
-use super::{Cells, Item, Refusal, extent_of, financial, refuse_cell};
+use super::{Cells, Item, Refusal, extent_of, financial, number, refuse_cell, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
 
-/// One of the six applied to its arguments, all read.
+/// One of the thirteen applied to its arguments, all read.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
     args: Vec<Item>,
@@ -87,6 +106,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Pmt => pmt(args, at, cells),
         Function::Slope | Function::Intercept | Function::Correl => line(f, args, cells),
         Function::CovarianceP | Function::CovarianceS => covariance(f, args, cells),
+        Function::Pearson | Function::Rsq | Function::Steyx => line(f, args, cells),
+        Function::Forecast => forecast(args, at, cells),
+        Function::SumX2MY2 | Function::SumX2PY2 | Function::SumXMY2 => squares(f, args, cells),
         _ => Ok(Value::Error(ErrorValue::Value)),
     }
 }
@@ -156,7 +178,7 @@ impl Array {
 /// The (x, y) pairs of `SLOPE(ys, xs)`, read by place; the error the
 /// arguments give instead, if any.
 fn pairs<C: Cells + ?Sized>(
-    args: Vec<Item>,
+    args: impl IntoIterator<Item = Item>,
     cells: &mut C,
 ) -> Result<Result<Vec<(f64, f64)>, ErrorValue>, Refusal> {
     let mut args = args.into_iter();
@@ -205,28 +227,87 @@ fn pairs<C: Cells + ?Sized>(
     Ok(Ok(pairs))
 }
 
-/// `SLOPE(ys, xs)`, `INTERCEPT(ys, xs)` or `CORREL(a, b)`.
+/// `SLOPE`, `INTERCEPT`, `RSQ` or `STEYX` of (ys, xs), or `CORREL` or
+/// `PEARSON` of (a, b).
 fn line<C: Cells + ?Sized>(f: Function, args: Vec<Item>, cells: &mut C) -> Result<Value, Refusal> {
     let pairs = match pairs(args, cells)? {
         Ok(pairs) => pairs,
         Err(e) => return Ok(Value::Error(e)),
     };
-    if pairs.is_empty() {
+    if pairs.is_empty() && matches!(f, Function::Pearson | Function::Rsq) {
+        return Ok(Value::Error(ErrorValue::NA));
+    }
+    if pairs.is_empty() || (f == Function::Steyx && pairs.len() < 3) {
         return Ok(Value::Error(ErrorValue::Div0));
     }
     let Some((x, y)) = lists(&pairs) else {
         return Ok(Value::Error(ErrorValue::Num));
     };
-    if x.equal() || (f == Function::Correl && y.equal()) {
+    let of_both = matches!(f, Function::Correl | Function::Pearson | Function::Rsq);
+    if x.equal() || (of_both && y.equal()) {
         return Ok(Value::Error(ErrorValue::Div0));
     }
     let result = match f {
         Function::Intercept => y.mean() - precise::slope(&x, &y) * x.mean(),
-        Function::Correl => precise::correlation(&x, &y),
+        Function::Correl | Function::Pearson => precise::correlation(&x, &y),
+        Function::Rsq => precise::determination(&x, &y),
+        Function::Steyx => precise::error_of_line(&x, &y),
         _ => precise::slope(&x, &y),
     };
     // Adding 0 makes a -0 a 0.
     Ok(Value::number(result + 0.0))
+}
+
+/// `FORECAST(x, ys, xs)`: `x` is read first, as one value, and its error
+/// comes before the areas'.
+fn forecast<C: Cells + ?Sized>(
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    let mut args = args.into_iter();
+    let x = scalar(args.next().unwrap_or(Item::Missing), cells)?;
+    let to = match number(&x, at, cells)? {
+        Ok(to) => to,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let pairs = match pairs(args, cells)? {
+        Ok(pairs) => pairs,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    if pairs.is_empty() {
+        return Ok(Value::Error(ErrorValue::NA));
+    }
+    let Some((x, y)) = lists(&pairs) else {
+        return Ok(Value::Error(ErrorValue::Num));
+    };
+    if x.equal() {
+        return Ok(Value::Error(ErrorValue::Div0));
+    }
+    // Adding 0 makes a -0 a 0.
+    Ok(Value::number(precise::line_at(to, &x, &y) + 0.0))
+}
+
+/// `SUMX2MY2`, `SUMX2PY2` or `SUMXMY2` of (a, b), in plain doubles.
+fn squares<C: Cells + ?Sized>(
+    f: Function,
+    args: Vec<Item>,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    let pairs = match pairs(args, cells)? {
+        Ok(pairs) => pairs,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let mut sum = 0.0;
+    // The reader gives (xs, ys) of SLOPE(ys, xs): the first argument second.
+    for (b, a) in pairs {
+        sum += match f {
+            Function::SumX2MY2 => a * a - b * b,
+            Function::SumX2PY2 => a * a + b * b,
+            _ => (a - b) * (a - b),
+        };
+    }
+    Ok(Value::number(sum))
 }
 
 /// The xs and the ys of the pairs; `None` when a number of one is further from

@@ -38,7 +38,9 @@
 //! - The rest by their identities from these.
 //!
 //! - The functions of spread of a list of numbers, or of two
-//!   (`VAR`, `CORREL`, `SLOPE` and their like; ruling K 1): [`List`].
+//!   (`VAR`, `SKEW`, `CORREL`, `SLOPE` and their like; rulings K 1 and
+//!   K 2): [`List`].
+//! - The geometric mean: [`Product`], then the logarithm and the exponential.
 //!
 //! Near 0 `sinh` and `tanh` take their series, and `asinh` and `atanh` give
 //! their argument back below 2^-27: their identities would lose it.
@@ -397,9 +399,12 @@ pub(super) fn atanh(x: f64) -> f64 {
 /// together keep their digits, and equal numbers have a spread of 0. The
 /// power of 2 keeps every product of two or more inside the doubles.
 ///
-/// Two limits. Where the products of two lists cancel to less than about
-/// 10^-30 of their size, the sum has fewer right digits, or none. A result
-/// below 2^-1021 can be rounded twice, and be the other of two doubles.
+/// Three limits. A value halfway between two doubles can give either, as the
+/// pair is a hair to one side of it. Where the products or cubes summed cancel
+/// to less than about 10^-15 of their size, the last digits can be wrong, and
+/// to less than 10^-30 all of them. A result below 2^-1021 can be rounded
+/// twice, and be the other of two doubles; a mean or a line's value can from
+/// 2^-968 down, where the second double of a pair leaves the doubles.
 pub(super) struct List {
     first: f64,
     /// The power of 2: 2^k.
@@ -465,6 +470,11 @@ impl List {
         covariance(self, self, count)
     }
 
+    /// The sum of the squared distances from the mean.
+    pub(super) fn squares(&self) -> f64 {
+        self.variance(1.0)
+    }
+
     /// The square root of [`List::variance`]; infinite or 0 where that is,
     /// though the root alone could be inside the doubles (ruling L 6).
     pub(super) fn deviation(&self, count: f64) -> f64 {
@@ -473,6 +483,56 @@ impl List {
             return variance;
         }
         raised(self.with(self).div(Pair::new(count)).sqrt(), self.k)
+    }
+
+    /// The mean of the distances from the mean, each taken as above 0.
+    pub(super) fn distance(&self) -> f64 {
+        let sum = self.from_mean.iter().fold(Pair::new(0.0), |sum, &d| {
+            sum.add(if d.0 < 0.0 { d.scale(-1.0) } else { d })
+        });
+        raised(sum.div(self.count()), self.k)
+    }
+
+    /// `SKEW`: n / ((n - 1) (n - 2)) times the sum of the cubed distances
+    /// over the cube of the deviation; three numbers or more, not all equal.
+    pub(super) fn skewness(&self) -> f64 {
+        let n = self.count();
+        let (one, two) = (n.sub(Pair::new(1.0)), n.sub(Pair::new(2.0)));
+        let variance = self.with(self).div(one);
+        let cubes = self
+            .from_mean
+            .iter()
+            .fold(Pair::new(0.0), |sum, &d| sum.add(d.mul(d).mul(d)));
+        cubes
+            .div(variance.mul(variance.sqrt()))
+            .mul(n)
+            .div(one.mul(two))
+            .double()
+    }
+
+    /// `KURT`: n (n + 1) / ((n - 1) (n - 2) (n - 3)) times the sum of the
+    /// fourth powers of the distances over that of the deviation, less
+    /// 3 (n - 1)^2 / ((n - 2) (n - 3)); four numbers or more, not all equal.
+    pub(super) fn kurtosis(&self) -> f64 {
+        let n = self.count();
+        let less = |by: f64| n.sub(Pair::new(by));
+        let variance = self.with(self).div(less(1.0));
+        let fourths = self.from_mean.iter().fold(Pair::new(0.0), |sum, &d| {
+            let square = d.mul(d);
+            sum.add(square.mul(square))
+        });
+        fourths
+            .div(variance.mul(variance))
+            .mul(n.mul(less(-1.0)))
+            .div(less(1.0))
+            .sub(less(1.0).mul(less(1.0)).scale(3.0))
+            .div(less(2.0).mul(less(3.0)))
+            .double()
+    }
+
+    /// How many numbers.
+    fn count(&self) -> Pair {
+        Pair::new(self.from_mean.len() as f64)
     }
 
     /// The mean of the numbers.
@@ -498,6 +558,90 @@ pub(super) fn correlation(x: &List, y: &List) -> f64 {
 /// The slope of the least-squares line of `y` over `x`, the `x` not equal.
 pub(super) fn slope(x: &List, y: &List) -> f64 {
     raised(x.with(y).div(x.with(x)), y.k - x.k)
+}
+
+/// The square of the correlation, rounded once.
+pub(super) fn determination(x: &List, y: &List) -> f64 {
+    let across = x.with(y);
+    across.div(x.with(x)).mul(across.div(y.with(y))).double()
+}
+
+/// `STEYX`: the root of what the least-squares line leaves of the squared
+/// distances of `y`, over the count less 2; the `x` not equal. For points very
+/// near a line what is left has few right digits, and below 0 it is 0.
+pub(super) fn error_of_line(x: &List, y: &List) -> f64 {
+    let across = x.with(y);
+    let left = y.with(y).sub(across.mul(across.div(x.with(x))));
+    raised(left.div(x.count().sub(Pair::new(2.0))).sqrt(), y.k)
+}
+
+/// The least-squares line's value at `at`, the `x` not equal: the mean of `y`
+/// and the slope times the distance of `at` from the mean of `x`. No number
+/// where `at` is some 2^996 times the widest distance of `x` away.
+pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
+    let (a, b) = (power_of_two(-(x.k / 2)), power_of_two(-(x.k - x.k / 2)));
+    let from = Pair::sum(at, -x.first).scale(a).scale(b).sub(x.mean);
+    let above = y.mean.add(x.with(y).div(x.with(x)).mul(from));
+    let (a, b) = (power_of_two(y.k / 2), power_of_two(y.k - y.k / 2));
+    Pair::new(y.first).add(above.scale(a).scale(b)).double()
+}
+
+/// The product of numbers above 0, as a pair from 1 to below 2 and a power of
+/// 2, so that it never passes the doubles.
+pub(super) struct Product {
+    m: Pair,
+    /// The power of 2.
+    e: i64,
+    count: i64,
+}
+
+impl Product {
+    pub(super) fn new() -> Product {
+        Product {
+            m: Pair::new(1.0),
+            e: 0,
+            count: 0,
+        }
+    }
+
+    /// Times a number above 0.
+    pub(super) fn take(&mut self, x: f64) {
+        // A subnormal number has its first bit in another place.
+        let (x, less) = if x < f64::MIN_POSITIVE {
+            (x * power_of_two(54), 54)
+        } else {
+            (x, 0)
+        };
+        let bits = x.to_bits();
+        let m = f64::from_bits(bits & 0xf_ffff_ffff_ffff | 1023 << 52);
+        self.m = self.m.mul(Pair::new(m));
+        self.e += (bits >> 52) as i64 - 1023 - less;
+        if self.m.0 >= 2.0 {
+            self.m = self.m.scale(0.5);
+            self.e += 1;
+        }
+        self.count += 1;
+    }
+
+    /// The geometric mean of the numbers taken, one or more: e^(ln of the
+    /// product, over the count), the whole part of the power's share last.
+    pub(super) fn mean(&self) -> f64 {
+        let (whole, rest) = (self.e.div_euclid(self.count), self.e.rem_euclid(self.count));
+        let l = logarithm(self.m)
+            .add(LN_2.mul(Pair::new(rest as f64)))
+            .div(Pair::new(self.count as f64));
+        let (p, k) = exponential(l.0);
+        raised(p.add(p.scale(l.1)), whole as i32 + k)
+    }
+}
+
+/// The mean of numbers whose sum is held as a pair.
+pub(super) fn plain_mean(numbers: &[f64]) -> f64 {
+    numbers
+        .iter()
+        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x)))
+        .div(Pair::new(numbers.len() as f64))
+        .double()
 }
 
 #[cfg(test)]

@@ -1768,3 +1768,112 @@ fn the_two_faults_of_0_4_0_are_mended_in_recalculate() {
     assert_eq!(read["C5"].0.as_deref(), Some("0.02333333502213164"));
     assert_eq!(written["C6"], Written::Error("#DIV/0!".to_string()));
 }
+
+/// What each formula gives once `edited`, a cell it reads, is given its number:
+/// A1 is 4, J5:J7 are 4, 7, 2 and K5:K7 are 1, 5, 3 then, and `edited` held 9.
+fn p2_after(edited: &str, number: f64, calls: &[(&str, f64)]) {
+    let cell = |at: &str, v: f64| {
+        let v = if at == edited { 9.0 } else { v };
+        format!("<c r=\"{at}\"><v>{v}</v></c>")
+    };
+    let pairs = [(4.0, 1.0), (7.0, 5.0), (2.0, 3.0)];
+    let rows: String = (5..)
+        .zip(calls)
+        .map(|(r, (call, _))| {
+            let pair = pairs.get(r - 5).map_or(String::new(), |&(x, y)| {
+                cell(&format!("J{r}"), x) + &cell(&format!("K{r}"), y)
+            });
+            format!("<row r=\"{r}\"><c r=\"C{r}\"><f>{call}</f><v>77</v></c>{pair}</row>")
+        })
+        .collect();
+    let edits = [edit(edited, To::Number(number))];
+    let (report, output) = recalculated(&fixture(&rows, false), &edits, None);
+    assert_eq!(kept(&report), BTreeMap::new());
+    assert!(!full_calc(&output));
+    let (written, read) = (written(&report), cells(&output));
+    for (r, (call, expected)) in (5..).zip(calls) {
+        let at = format!("C{r}");
+        assert_eq!(
+            written.get(&at),
+            Some(&Written::Number(*expected)),
+            "{call}"
+        );
+        // What the file holds reads back as the same double.
+        let text = read[&at].0.as_deref().expect(call);
+        assert_eq!(text.parse::<f64>(), Ok(*expected), "{call}");
+    }
+}
+
+#[test]
+fn p2_each_of_the_23_is_computed_and_written() {
+    // specs/0075 P2: each reads J5, edited to 4. The digits are Python's,
+    // but for HARMEAN's, which plain doubles give.
+    let calls = [
+        ("AVEDEV(J5:J7)", 1.777_777_777_777_777_7),
+        ("DEVSQ(J5:J7)", 12.666_666_666_666_666),
+        ("GEOMEAN(J5:J7)", 3.825_862_365_544_778_3),
+        ("HARMEAN(J5:J7)", 3.0 / (1.0 / 4.0 + 1.0 / 7.0 + 1.0 / 2.0)),
+        ("TRIMMEAN(J5:J7,0.7)", 4.0),
+        ("STDEVA(J5:J7)", 2.516_611_478_423_583),
+        ("STDEVPA(J5:J7)", 2.054_804_667_656_325_6),
+        ("VARA(J5:J7)", 6.333_333_333_333_333),
+        ("VARPA(J5:J7)", 4.222_222_222_222_222),
+        ("COVAR(J5:J7,K5:K7)", 2.0),
+        ("PEARSON(J5:J7,K5:K7)", 0.596_039_560_679_269_7),
+        ("RSQ(K5:K7,J5:J7)", 0.355_263_157_894_736_84),
+        ("STEYX(K5:K7,J5:J7)", 2.271_099_895_830_675_4),
+        ("FORECAST(6,K5:K7,J5:J7)", 3.789_473_684_210_526),
+        ("SKEW(J5:J7)", 0.585_582_726_281_387_7),
+        ("KURT(J5:J7,9)", -2.432_818_073_721_76),
+        ("PERCENTRANK(J5:J7,4)", 0.5),
+        ("STANDARDIZE(J5,1,2)", 1.5),
+        ("FISHER(J5/8)", 0.549_306_144_334_054_9),
+        ("FISHERINV(J5)", 0.999_329_299_739_067),
+        ("SUMX2MY2(J5:J7,K5:K7)", 34.0),
+        ("SUMX2PY2(J5:J7,K5:K7)", 104.0),
+        ("SUMXMY2(J5:J7,K5:K7)", 14.0),
+    ];
+    assert_eq!(calls.len(), 23);
+    p2_after("J5", 4.0, &calls);
+}
+
+#[test]
+fn p2_each_argument_feeds_its_call() {
+    // The other area of the pairs, then the values after a first argument.
+    p2_after(
+        "K5",
+        1.0,
+        &[
+            ("COVAR(J5:J7,K5:K7)", 2.0),
+            ("PEARSON(J5:J7,K5:K7)", 0.596_039_560_679_269_7),
+            ("RSQ(K5:K7,J5:J7)", 0.355_263_157_894_736_84),
+            ("STEYX(K5:K7,J5:J7)", 2.271_099_895_830_675_4),
+            ("FORECAST(6,K5:K7,J5:J7)", 3.789_473_684_210_526),
+            ("SUMX2MY2(J5:J7,K5:K7)", 34.0),
+            ("SUMX2PY2(J5:J7,K5:K7)", 104.0),
+            ("SUMXMY2(J5:J7,K5:K7)", 14.0),
+        ],
+    );
+    p2_after(
+        "A1",
+        4.0,
+        &[
+            ("AVEDEV(7,2,A1)", 1.777_777_777_777_777_7),
+            ("DEVSQ(7,2,A1)", 12.666_666_666_666_666),
+            ("GEOMEAN(7,2,A1)", 3.825_862_365_544_778_3),
+            ("HARMEAN(7,2,A1)", 3.0 / (1.0 / 7.0 + 1.0 / 2.0 + 1.0 / 4.0)),
+            ("STDEVA(7,2,A1)", 2.516_611_478_423_583),
+            ("STDEVPA(7,2,A1)", 2.054_804_667_656_325_6),
+            ("VARA(7,2,A1)", 6.333_333_333_333_333),
+            ("VARPA(7,2,A1)", 4.222_222_222_222_222),
+            ("SKEW(7,2,A1)", 0.585_582_726_281_387_7),
+            ("KURT(7,2,9,A1)", -2.432_818_073_721_76),
+            ("TRIMMEAN(J5:J7,A1/5)", 4.0),
+            ("PERCENTRANK(J5:J7,A1)", 0.5),
+            ("PERCENTRANK(J5:J7,5,A1)", 0.6666),
+            ("FORECAST(A1+2,K5:K7,J5:J7)", 3.789_473_684_210_526),
+            ("STANDARDIZE(10,A1,2)", 3.0),
+            ("STANDARDIZE(10,2,A1)", 2.0),
+        ],
+    );
+}

@@ -89,6 +89,13 @@
 //! the correction on Microsoft's page of `RANK.EQ` gives; its arguments are
 //! read and its errors given by `RANK`'s own pass.
 //!
+//! # `STDEVA`, `STDEVPA`, `VARA` and `VARPA` (`specs/0075`, "Statistics (P2)")
+//!
+//! `STDEV`, `STDEVP`, `VAR` and `VARP` of the values `AVERAGEA` takes. Their
+//! pages say of a text in a reference both that it counts as 0 and that it is
+//! ignored; it is 0 here, as to `AVERAGEA`. Too few values are `#DIV/0!`, which
+//! the pages do not state (a choice).
+//!
 //! # Limits stated
 //!
 //! - `SUBTOTAL` skips the rows a filter hides, with every function number,
@@ -199,6 +206,10 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::AverageA => over_a(args, at, cells, Kind::Average)?,
         Function::MaxA => over_a(args, at, cells, Kind::Max)?,
         Function::MinA => over_a(args, at, cells, Kind::Min)?,
+        Function::StdevA => over_a(args, at, cells, Kind::Stdev)?,
+        Function::StdevPA => over_a(args, at, cells, Kind::StdevP)?,
+        Function::VarA => over_a(args, at, cells, Kind::Var)?,
+        Function::VarPA => over_a(args, at, cells, Kind::VarP)?,
         Function::Large => large(args, at, cells, true)?,
         Function::Small => large(args, at, cells, false)?,
         _ => Value::Error(ErrorValue::Value),
@@ -359,8 +370,8 @@ fn over<C: Cells + ?Sized>(
     })
 }
 
-/// `AVERAGEA`, `MAXA` or `MINA` over the arguments: in an area a text is
-/// 0 and a boolean 1 or 0; a value written is read as `SUM` reads it.
+/// `AVERAGEA`, `MAXA`, `MINA`, `STDEVA`, `STDEVPA`, `VARA` or `VARPA` over
+/// the arguments: in an area a text is 0 and a boolean 1 or 0; a value written is read as `SUM` reads it.
 fn over_a<C: Cells + ?Sized>(
     args: &[Item],
     at: usize,

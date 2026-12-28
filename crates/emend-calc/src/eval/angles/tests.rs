@@ -180,3 +180,31 @@ fn each_kind_of_value_is_read_as_arithmetic_reads_it() {
     assert_eq!(at("ATANH(A1)"), NUM);
     assert_eq!(at("ATANH(A2)"), "0");
 }
+
+#[test]
+fn fisher_is_atanh_and_fisherinv_is_tanh() {
+    // specs/0075 "Statistics (P2)": second names, bit for bit.
+    for x in [
+        -0.999,
+        -0.75,
+        -1e-9,
+        0.0,
+        5e-324,
+        0.1,
+        0.5,
+        1.0 - f64::EPSILON / 2.0,
+    ] {
+        for (name, older) in [("FISHER(A1)", "ATANH(A1)"), ("FISHERINV(A1)", "TANH(A1)")] {
+            let (got, want) = (double(name, x), double(older, x));
+            assert_eq!(got.to_bits(), want.to_bits(), "{name} {x:e}");
+        }
+    }
+    // The page's example, and -1, 1 and outside.
+    assert_eq!(ev("FISHER(0.75)"), "0.972955074527657");
+    for text in ["FISHER(1)", "FISHER(-1)", "FISHER(TRUE)", "FISHER(2)"] {
+        assert_eq!(ev(text), "#NUM!", "{text}");
+    }
+    assert_eq!(ev("FISHERINV(TRUE)"), "0.761594155955765");
+    assert_eq!(ev("FISHERINV(1000)"), "1");
+    assert_eq!(ev("FISHER(\"x\")"), V);
+}

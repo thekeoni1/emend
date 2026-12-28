@@ -40,8 +40,8 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // fourteen of text, P2's eleven of date and time and P3's six of
     // lookup; specs/0070 P1's eight financial and P2's five database.
     // specs/0074 P2's fourteen newer ones and P3's seventeen. specs/0075
-    // P1's twenty-four.
-    assert_eq!(FUNCTIONS.len(), 196);
+    // P1's twenty-four and P2's twenty-three.
+    assert_eq!(FUNCTIONS.len(), 219);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
@@ -192,6 +192,39 @@ fn p1_argument_counts_written_here() {
         ("LCM", 1, 255, 1),
     ];
     assert_eq!(limits.len(), 24);
+    assert_counts(&limits);
+}
+
+#[test]
+fn p2_argument_counts_written_here() {
+    // specs/0075 P2: from its design note and Microsoft's pages, and not from
+    // the table.
+    let limits = [
+        ("AVEDEV", 1, 255, 1),
+        ("DEVSQ", 1, 255, 1),
+        ("GEOMEAN", 1, 255, 1),
+        ("HARMEAN", 1, 255, 1),
+        ("TRIMMEAN", 2, 2, 1),
+        ("STDEVA", 1, 255, 1),
+        ("STDEVPA", 1, 255, 1),
+        ("VARA", 1, 255, 1),
+        ("VARPA", 1, 255, 1),
+        ("COVAR", 2, 2, 1),
+        ("PEARSON", 2, 2, 1),
+        ("RSQ", 2, 2, 1),
+        ("STEYX", 2, 2, 1),
+        ("FORECAST", 3, 3, 1),
+        ("SKEW", 1, 255, 1),
+        ("KURT", 1, 255, 1),
+        ("PERCENTRANK", 2, 3, 1),
+        ("STANDARDIZE", 3, 3, 1),
+        ("FISHER", 1, 1, 1),
+        ("FISHERINV", 1, 1, 1),
+        ("SUMX2MY2", 2, 2, 1),
+        ("SUMX2PY2", 2, 2, 1),
+        ("SUMXMY2", 2, 2, 1),
+    ];
+    assert_eq!(limits.len(), 23);
     assert_counts(&limits);
 }
 

@@ -39,7 +39,13 @@
 //! `super::dates`. `specs/0075-calc-math-and-statistics.md`, "Math (P1)",
 //! adds twenty-four: the thirteen of angles and hyperbolas with `DEGREES`,
 //! `RADIANS` and `SQRTPI` in `super::angles`, and `EVEN`, `ODD`, `FACT`,
-//! `COMBIN`, `PERMUT`, `QUOTIENT`, `GCD` and `LCM` in `super::whole`.
+//! `COMBIN`, `PERMUT`, `QUOTIENT`, `GCD` and `LCM` in `super::whole`. Its
+//! "Statistics (P2)" adds twenty-three: `AVEDEV`, `DEVSQ`, `GEOMEAN`,
+//! `HARMEAN`, `SKEW`, `KURT`, `TRIMMEAN`, `PERCENTRANK` and `STANDARDIZE` in
+//! `super::statistics`; `STDEVA`, `STDEVPA`, `VARA` and `VARPA` in
+//! `super::aggregate`; `PEARSON`, `RSQ`, `STEYX`, `FORECAST`, `SUMX2MY2`,
+//! `SUMX2PY2` and `SUMXMY2` in `super::numeric`; and `COVAR`, `FISHER` and
+//! `FISHERINV`, second names of `COVARIANCE.P`, `ATANH` and `TANH`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -159,7 +165,7 @@ use crate::value::{ErrorValue, Value};
 /// most. One newer than the standard's list is under the name a file
 /// stores (`specs/0074` ruling A). A function under two names is one value,
 /// the older name first (its ruling L 1).
-pub const FUNCTIONS: [(&str, Function, usize, usize); 196] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 219] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -356,6 +362,29 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 196] = [
     ("QUOTIENT", Function::Quotient, 2, 2),
     ("GCD", Function::Gcd, 1, 255),
     ("LCM", Function::Lcm, 1, 255),
+    ("AVEDEV", Function::AveDev, 1, 255),
+    ("DEVSQ", Function::DevSq, 1, 255),
+    ("GEOMEAN", Function::GeoMean, 1, 255),
+    ("HARMEAN", Function::HarMean, 1, 255),
+    ("TRIMMEAN", Function::TrimMean, 2, 2),
+    ("STDEVA", Function::StdevA, 1, 255),
+    ("STDEVPA", Function::StdevPA, 1, 255),
+    ("VARA", Function::VarA, 1, 255),
+    ("VARPA", Function::VarPA, 1, 255),
+    ("COVAR", Function::CovarianceP, 2, 2),
+    ("PEARSON", Function::Pearson, 2, 2),
+    ("RSQ", Function::Rsq, 2, 2),
+    ("STEYX", Function::Steyx, 2, 2),
+    ("FORECAST", Function::Forecast, 3, 3),
+    ("SKEW", Function::Skew, 1, 255),
+    ("KURT", Function::Kurt, 1, 255),
+    ("PERCENTRANK", Function::PercentRank, 2, 3),
+    ("STANDARDIZE", Function::Standardize, 3, 3),
+    ("FISHER", Function::Atanh, 1, 1),
+    ("FISHERINV", Function::Tanh, 1, 1),
+    ("SUMX2MY2", Function::SumX2MY2, 2, 2),
+    ("SUMX2PY2", Function::SumX2PY2, 2, 2),
+    ("SUMXMY2", Function::SumXMY2, 2, 2),
 ];
 
 /// A function the evaluator knows.
@@ -738,6 +767,46 @@ pub enum Function {
     Gcd,
     /// `LCM`
     Lcm,
+    /// `AVEDEV`
+    AveDev,
+    /// `DEVSQ`
+    DevSq,
+    /// `GEOMEAN`
+    GeoMean,
+    /// `HARMEAN`
+    HarMean,
+    /// `TRIMMEAN`
+    TrimMean,
+    /// `STDEVA`
+    StdevA,
+    /// `STDEVPA`
+    StdevPA,
+    /// `VARA`
+    VarA,
+    /// `VARPA`
+    VarPA,
+    /// `PEARSON`
+    Pearson,
+    /// `RSQ`
+    Rsq,
+    /// `STEYX`
+    Steyx,
+    /// `FORECAST`
+    Forecast,
+    /// `SKEW`
+    Skew,
+    /// `KURT`
+    Kurt,
+    /// `PERCENTRANK`
+    PercentRank,
+    /// `STANDARDIZE`
+    Standardize,
+    /// `SUMX2MY2`
+    SumX2MY2,
+    /// `SUMX2PY2`
+    SumX2PY2,
+    /// `SUMXMY2`
+    SumXMY2,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -851,7 +920,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::StdevP
         | Function::Var
         | Function::VarP
-        | Function::Small => {
+        | Function::Small
+        | Function::StdevA
+        | Function::StdevPA
+        | Function::VarA
+        | Function::VarPA => {
             super::aggregate::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::SumIf
@@ -975,7 +1048,19 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Quotient
         | Function::Gcd
         | Function::Lcm => super::whole::apply(f, args.collect(), at, cells).map(Item::Value),
-        Function::Median | Function::Mode | Function::Percentile | Function::Quartile => {
+        Function::Median
+        | Function::Mode
+        | Function::Percentile
+        | Function::Quartile
+        | Function::AveDev
+        | Function::DevSq
+        | Function::GeoMean
+        | Function::HarMean
+        | Function::Skew
+        | Function::Kurt
+        | Function::TrimMean
+        | Function::PercentRank
+        | Function::Standardize => {
             super::statistics::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }
         Function::Pmt
@@ -983,9 +1068,14 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Intercept
         | Function::Correl
         | Function::CovarianceP
-        | Function::CovarianceS => {
-            super::numeric::apply(f, args.collect(), at, cells).map(Item::Value)
-        }
+        | Function::CovarianceS
+        | Function::Pearson
+        | Function::Rsq
+        | Function::Steyx
+        | Function::Forecast
+        | Function::SumX2MY2
+        | Function::SumX2PY2
+        | Function::SumXMY2 => super::numeric::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Pv
         | Function::Fv
         | Function::Npv

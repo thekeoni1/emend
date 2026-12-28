@@ -143,7 +143,7 @@ fn past_the_doubles_is_infinite() {
 
 /// A function of spread by its name, over the xs and the ys; `None` where
 /// equal numbers give it no value.
-fn spread(name: &str, x: &[f64], y: &[f64]) -> Option<f64> {
+fn spread(name: &str, x: &[f64], y: &[f64], at: f64) -> Option<f64> {
     let count = x.len() as f64;
     let (x, y) = (List::new(black_box(x))?, List::new(black_box(y))?);
     let result = match name {
@@ -154,10 +154,17 @@ fn spread(name: &str, x: &[f64], y: &[f64]) -> Option<f64> {
         "mean" => x.mean(),
         "covariance" => covariance(&x, &y, count - 1.0),
         "covariance_p" => covariance(&x, &y, count),
-        "correlation" if x.equal() || y.equal() => return None,
+        "squares" => x.squares(),
+        "distance" => x.distance(),
+        "correlation" | "determination" if x.equal() || y.equal() => return None,
         "correlation" => correlation(&x, &y),
-        "slope" if x.equal() => return None,
+        "determination" => determination(&x, &y),
+        "slope" | "skewness" | "kurtosis" | "line_at" | "error" if x.equal() => return None,
         "slope" => slope(&x, &y),
+        "skewness" => x.skewness(),
+        "kurtosis" => x.kurtosis(),
+        "line_at" => line_at(at, &x, &y),
+        "error" => error_of_line(&x, &y),
         other => panic!("{other}"),
     };
     Some(result + 0.0)
@@ -178,8 +185,8 @@ fn the_list_gives_the_nearest_double() {
             .map(|bits| f64::from_bits(u64::from_str_radix(bits, 16).expect(line)))
             .collect();
         let (x, y) = (&numbers[..count], &numbers[count..2 * count]);
-        let want = numbers[2 * count + 1];
-        let got = spread(fields[0], x, y);
+        let (at, want) = (numbers[2 * count], numbers[2 * count + 1]);
+        let got = spread(fields[0], x, y, at);
         if got.map(f64::to_bits) != Some(want.to_bits()) {
             wrong.push(format!(
                 "{} of {x:?}, {y:?}: {got:?}, not {want:?}",
@@ -188,7 +195,7 @@ fn the_list_gives_the_nearest_double() {
         }
         read += 1;
     }
-    assert_eq!(read, 315);
+    assert_eq!(read, 538);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -198,7 +205,7 @@ fn the_statistics_give_one_checksum() {
     // numbers in that power, two of numbers within 2^20 last bits of one of
     // them. How many results count, and their checksum, are those of the
     // doubles nearest the exact values. A result below 2^-1021 can be rounded
-    // twice and stands as 0, one not given as 1, one past the doubles as 2.
+    // twice, a line's value below 2^-968, and stands as 0, one not given as 1, one past the doubles as 2.
     let sums = [
         ("variance", 4090, 0xb5ad_9f6b_37f0_436b_u64),
         ("variance_p", 4089, 0x9a34_bbdd_01f3_951c_u64),
@@ -209,6 +216,12 @@ fn the_statistics_give_one_checksum() {
         ("covariance_p", 6177, 0x693b_5a95_794d_9081_u64),
         ("correlation", 8392, 0x4348_87ec_e293_d770_u64),
         ("slope", 6191, 0xa077_5283_1268_c75c_u64),
+        ("squares", 4088, 0x6471_9615_c295_1e89),
+        ("distance", 8109, 0x039a_1211_2e72_fee3),
+        ("skewness", 8392, 0x0bfb_59a4_b30a_871c),
+        ("kurtosis", 8392, 0xb482_33e9_592b_9a4b),
+        ("determination", 8392, 0x2247_e8f9_daaa_7b73),
+        ("line_at", 7963, 0x32d9_9919_6a5a_b5db),
     ];
     let mut state = 0x9e37_79b9_7f4a_7c15_u64;
     let mut next = || {
@@ -243,10 +256,11 @@ fn the_statistics_give_one_checksum() {
                 .map(|_| f64::from_bits(number(next(), power * 1009 % 2098 + 1)))
                 .collect();
             for ((name, ..), (count, sum)) in sums.iter().zip(&mut found) {
-                let bits = match spread(name, &x, &y) {
+                let least = if *name == "line_at" { -968 } else { -1021 };
+                let bits = match spread(name, &x, &y, x[1] * 0.75) {
                     None => 1,
                     Some(r) if !r.is_finite() => 2,
-                    Some(r) if r.abs() < 2.0 * f64::MIN_POSITIVE => 0,
+                    Some(r) if r.abs() < power_of_two(least) => 0,
                     Some(r) => r.to_bits(),
                 };
                 *count += u32::from(bits > 2);
@@ -261,4 +275,86 @@ fn the_statistics_give_one_checksum() {
         .map(|((name, count, _), found)| format!("{name}: {} of {count}", found.0))
         .collect();
     assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
+}
+
+/// The geometric mean of numbers above 0.
+fn geomean(numbers: &[f64]) -> f64 {
+    let mut product = Product::new();
+    for &x in black_box(numbers) {
+        product.take(x);
+    }
+    product.mean()
+}
+
+#[test]
+fn geomean_fisher_and_fisherinv_give_one_checksum() {
+    // In each power of 2: the geometric mean of 1, 2, 3 and 7 numbers of it, of
+    // three equal ones, and of one with its opposite power and one from 2^-27;
+    // `tanh` from 2^-27; `atanh` from 2^-27 to 1 and as near 1 as a double is.
+    // The checksums are those of the nearest doubles, as in the test above.
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let number = |bits: u64, power: u64| {
+        let (first, below) = if power <= 52 {
+            (1 << (power - 1), (1 << (power - 1)) - 1)
+        } else {
+            ((power - 52) << 52, (1 << 52) - 1)
+        };
+        f64::from_bits(first | (bits >> 12 & below))
+    };
+    let start = (0, 0xcbf2_9ce4_8422_2325_u64);
+    let (mut means, mut tanhs, mut atanhs) = (start, start, start);
+    let take = |(count, sum): &mut (u32, u64), result: f64| {
+        let bits = if result.abs() < 2.0 * f64::MIN_POSITIVE {
+            0
+        } else {
+            result.to_bits()
+        };
+        *count += u32::from(bits > 0);
+        *sum = (*sum ^ bits).wrapping_mul(0x100_0000_01b3);
+    };
+    for power in 1..=2098 {
+        for count in [1, 2, 3, 7] {
+            let list: Vec<f64> = (0..count).map(|_| number(next(), power)).collect();
+            take(&mut means, geomean(&list));
+        }
+        take(&mut means, geomean(&[number(next(), power); 3]));
+        let apart = [power, 2099 - power, 1048].map(|power| number(next(), power));
+        take(&mut means, geomean(&apart));
+        for _ in 0..4 {
+            let x = number(next(), power);
+            let x = if next() & 1 == 1 { -x } else { x };
+            if power >= 1048 {
+                take(&mut tanhs, tanh(black_box(x)));
+            }
+            if (1048..=1074).contains(&power) {
+                take(&mut atanhs, atanh(black_box(x)));
+            }
+            if (1022..=1073).contains(&power) {
+                let near_1 = 1.0 - number(next(), power);
+                take(&mut atanhs, atanh(black_box(near_1.copysign(x))));
+            }
+        }
+    }
+    assert_eq!(means, (12323, 0xb1b1_84ee_9f7c_972b), "geomean");
+    assert_eq!(tanhs, (4204, 0xb984_228f_7303_7ec3), "tanh");
+    assert_eq!(atanhs, (316, 0x71a4_4c4c_f9a3_58ad), "atanh");
+}
+
+#[test]
+fn a_geometric_mean_gives_equal_numbers_back() {
+    for x in [5e-324, 1e-310, 2.5, 3.0, 1e300, f64::MAX] {
+        for count in [1, 2, 3, 100] {
+            assert_eq!(geomean(&vec![x; count]), x, "{x:e} {count} times");
+        }
+    }
+    // The product alone would pass the doubles some 1100 numbers in.
+    assert_eq!(geomean(&[1.9; 2000]), 1.9);
+    assert_eq!(geomean(&[2.0, 8.0]), 4.0);
+    assert_eq!(geomean(&[1.0, 3.0, 9.0]), 3.0);
 }

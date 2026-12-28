@@ -355,3 +355,168 @@ fn pairs_too_far_apart_are_num() {
         assert_eq!(show(&of_pairs(&near, &far, &text)), NUM, "{text}");
     }
 }
+
+#[test]
+fn p2_the_pairs_of_the_pages() {
+    // specs/0075 "Statistics (P2)", x in A and y in B; Python's exact values,
+    // which round to the pages'.
+    let (a, b) = ([9.0, 7.0, 5.0, 3.0, 1.0], [10.0, 6.0, 1.0, 5.0, 3.0]);
+    let got = of_pairs(&a, &b, "PEARSON(A1:A5,B1:B5)");
+    assert_eq!(show(&got), "0.699378606180235");
+    let (x, y) = (
+        [6.0, 5.0, 11.0, 7.0, 5.0, 4.0, 4.0],
+        [2.0, 3.0, 9.0, 1.0, 8.0, 7.0, 5.0],
+    );
+    for (text, want) in [
+        ("RSQ(B1:B7,A1:A7)", "0.0579501915708812"),
+        ("STEYX(B1:B7,A1:A7)", "3.30571895021004"),
+        // SUMX2MY2's first list is the page's 2, 3, 9 and on.
+        ("SUMX2MY2(B1:B7,A1:A7)", "-55"),
+        ("SUMX2PY2(B1:B7,A1:A7)", "521"),
+        ("SUMXMY2(B1:B7,A1:A7)", "79"),
+    ] {
+        assert_eq!(show(&of_pairs(&x, &y, text)), want, "{text}");
+    }
+    let (x, y) = ([20.0, 28.0, 31.0, 38.0, 40.0], [6.0, 7.0, 9.0, 15.0, 21.0]);
+    let got = of_pairs(&x, &y, "FORECAST(30,B1:B5,A1:A5)");
+    assert_eq!(show(&got), "10.6072530864198");
+    let (x, y) = ([4.0, 7.0, 2.0], [1.0, 5.0, 3.0]);
+    let got = of_pairs(&x, &y, "COVAR(A1:A3,B1:B3)");
+    assert_eq!(show(&got), "2");
+}
+
+#[test]
+fn p2_pairs_none_too_few_and_no_variance() {
+    // Over A7:A9 empty; one pair; two; C all 5, and three 0.1 that do not sum
+    // exactly.
+    let tenths = [0.1; 3];
+    for (f, none, one, two, equal_y, equal_x) in [
+        ("COVAR", DIV0, "0", "0.5", "0", "0"),
+        ("PEARSON", NA, DIV0, "1", DIV0, DIV0),
+        ("RSQ", NA, DIV0, "1", DIV0, DIV0),
+        ("STEYX", DIV0, DIV0, DIV0, "0", DIV0),
+        ("SUMX2MY2", "0", "3", "15", "61", "-61"),
+        ("SUMX2PY2", "0", "5", "25", "89", "89"),
+        ("SUMXMY2", "0", "1", "5", "29", "29"),
+    ] {
+        assert_eq!(n(&format!("{f}(A7:A9,B1:B3)")), none, "{f}");
+        assert_eq!(n(&format!("{f}(B1:B1,A1:A1)")), one, "{f}");
+        assert_eq!(n(&format!("{f}(B1:B2,A1:A2)")), two, "{f}");
+        if !f.starts_with("SUM") {
+            assert_eq!(n(&format!("{f}(C1:C3,A1:A3)")), equal_y, "{f}");
+            assert_eq!(n(&format!("{f}(A1:A3,C1:C3)")), equal_x, "{f}");
+            let got = of_pairs(&tenths, &[1.0, 2.0, 4.0], &format!("{f}(B1:B3,A1:A3)"));
+            assert_eq!(show(&got), equal_x, "{f}");
+        }
+        // Different numbers of cells, one count in another shape, an argument
+        // written empty, and an error by place.
+        assert_eq!(n(&format!("{f}(A1:A3,B1:B4)")), NA, "{f}");
+        let turned = n(&format!("{f}(A1:A3,D1:F1)"));
+        assert_eq!(turned, n(&format!("{f}(A1:A3,B1:B3)")), "{f}");
+        assert_eq!(n(&format!("{f}(A1:A3,)")), V, "{f}");
+        assert_eq!(n(&format!("{f}(B5,#N/A)")), DIV0, "{f}");
+        assert_eq!(n(&format!("{f}(#N/A,B5)")), NA, "{f}");
+        // A pair with a text or a boolean is left out: rows 1 and 3 stay.
+        let kept = of_pairs(&[1.0, 2.0], &[2.0, 4.0], &format!("{f}(A1:A2,B1:B2)"));
+        assert_eq!(n(&format!("{f}(G1:G4,H1:H4)")), show(&kept), "{f}");
+    }
+}
+
+#[test]
+fn pearson_and_correl_part_over_no_pair_alone() {
+    assert_eq!(n("CORREL(A7:A9,B1:B3)"), DIV0);
+    assert_eq!(n("PEARSON(A7:A9,B1:B3)"), NA);
+    assert_eq!(scattered("PEARSON(K1:K4,J1:J4)"), "0.6");
+    // Rounded once, and not the square of the rounded correlation.
+    assert_eq!(scattered("RSQ(K1:K4,J1:J4)"), "0.36");
+}
+
+#[test]
+fn steyx_at_three_pairs_and_on_a_line() {
+    let (x, y) = ([4.0, 7.0, 2.0], [1.0, 5.0, 3.0]);
+    let got = of_pairs(&x, &y, "STEYX(B1:B3,A1:A3)");
+    assert_eq!(show(&got), "2.27109989583068");
+    // What the line leaves is -2.5E-32 here by rounding.
+    let got = of_pairs(&[1.0, 2.0, 4.0], &[7.0, 14.0, 28.0], "STEYX(B1:B3,A1:A3)");
+    assert_eq!(got, Value::Number(0.0));
+}
+
+#[test]
+fn forecast_reads_x_first_and_its_limits() {
+    let (x, y) = ([4.0, 7.0, 2.0], [1.0, 5.0, 3.0]);
+    let got = of_pairs(&x, &y, "FORECAST(6,B1:B3,A1:A3)");
+    assert_eq!(show(&got), "3.78947368421053");
+    for (text, want) in [
+        ("FORECAST(TRUE,B1:B3,A1:A3)", "2"),
+        ("FORECAST(,B1:B3,A1:A3)", "0"),
+        ("FORECAST(A1:A3,B1:B3,A1:A3)", "refused area"),
+        // Its error before the areas'.
+        ("FORECAST(#N/A,B4:B5,A4:A5)", NA),
+        ("FORECAST(\"x\",B4:B5,A4:A5)", V),
+        ("FORECAST(1,B4:B5,A4:A5)", DIV0),
+        ("FORECAST(1,A7:A9,B1:B3)", NA),
+        ("FORECAST(1,B1:B1,A1:A1)", DIV0),
+        ("FORECAST(1,A1:A3,C1:C3)", DIV0),
+        ("FORECAST(9,C1:C3,A1:A3)", "5"),
+        ("FORECAST(1,A1:A3,B1:B4)", NA),
+        ("FORECAST(1,A1:A3,)", V),
+        ("FORECAST(1,,A1:A3)", V),
+    ] {
+        assert_eq!(n(text), want, "{text}");
+    }
+    let got = of_pairs(&[0.1; 3], &[1.0, 2.0, 4.0], "FORECAST(1,B1:B3,A1:A3)");
+    assert_eq!(show(&got), DIV0);
+    // An x more than 2^996 of the xs' widest distance away.
+    let near = [1.0, 1.0 + f64::EPSILON, 1.0];
+    let got = of_pairs(&near, &[1.0, 2.0, 4.0], "FORECAST(1E300,B1:B3,A1:A3)");
+    assert_eq!(show(&got), NUM);
+    // A line's value a hair below 0 is 0 and not -0.
+    let got = of_pairs(
+        &[1.0, 2.0, 3.0],
+        &[-0.0, -5e-324, 0.0],
+        "FORECAST(2,B1:B3,A1:A3)",
+    );
+    assert!(
+        matches!(got, Value::Number(v) if v.to_bits() == 0),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn p2_pairs_past_the_doubles_are_num() {
+    let (far, near) = ([1.7e308, -1.7e308, 0.0], [1.0, 2.0, 4.0]);
+    for f in ["COVAR(", "PEARSON(", "RSQ(", "STEYX(", "FORECAST(1,"] {
+        let text = format!("{f}A1:A3,B1:B3)");
+        assert_eq!(show(&of_pairs(&far, &near, &text)), NUM, "{text}");
+        assert_eq!(show(&of_pairs(&near, &far, &text)), NUM, "{text}");
+    }
+    let squares = [1e200, 0.0, 0.0];
+    for f in ["SUMX2MY2", "SUMX2PY2", "SUMXMY2"] {
+        let text = format!("{f}(A1:A3,B1:B3)");
+        assert_eq!(show(&of_pairs(&squares, &near, &text)), NUM, "{text}");
+        assert_eq!(show(&of_pairs(&near, &squares, &text)), NUM, "{text}");
+    }
+}
+
+#[test]
+fn p2_the_pairs_take_their_arguments_as_arrays() {
+    for (name, before) in [
+        ("COVAR", ""),
+        ("PEARSON", ""),
+        ("RSQ", ""),
+        ("STEYX", ""),
+        ("FORECAST", "1,"),
+        ("SUMX2MY2", ""),
+        ("SUMX2PY2", ""),
+        ("SUMXMY2", ""),
+    ] {
+        for rest in ["A1:A3*2,B1:B3", "A1:A3,ABS(B1:B3)"] {
+            let text = format!("{name}({before}{rest})");
+            let r = refused(&text);
+            assert_eq!(r.class, Class::ArrayArgument, "{text}");
+            assert_eq!(r.function.as_deref(), Some(name));
+        }
+    }
+    // FORECAST's x is one value, and no array place.
+    assert_eq!(n("FORECAST(A1:A3*2,B1:B3,A1:A3)"), "refused area");
+}

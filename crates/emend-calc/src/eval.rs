@@ -1326,12 +1326,17 @@ fn call<'a>(
         | Function::Columns
         | Function::Small
         | Function::Percentile
-        | Function::Quartile => i == 0,
+        | Function::Quartile
+        | Function::TrimMean
+        | Function::PercentRank => i == 0,
         Function::Match | Function::VLookup | Function::HLookup | Function::XMatch => i == 1,
         Function::XLookup => i == 1 || i == 2,
         Function::Lookup => i >= 1,
         Function::Slope | Function::Intercept | Function::Correl => true,
         Function::CovarianceP | Function::CovarianceS => true,
+        Function::Pearson | Function::Rsq | Function::Steyx => true,
+        Function::SumX2MY2 | Function::SumX2PY2 | Function::SumXMY2 => true,
+        Function::Forecast => i >= 1,
         Function::Irr => i == 0,
         Function::DAverage
         | Function::DSum

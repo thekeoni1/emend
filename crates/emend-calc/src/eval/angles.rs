@@ -15,6 +15,9 @@
 //!   (as documented); `#DIV/0!` for the point (0, 0) (as documented).
 //! - `SINH(x)`, `COSH(x)`, `TANH(x)`, `ASINH(x)`: any x. `ACOSH(x)`:
 //!   `#NUM!` below 1. `ATANH(x)`: `#NUM!` at -1 and 1 and outside them.
+//! - `FISHER(x)` and `FISHERINV(x)` are `ATANH` and `TANH` under other names:
+//!   the formulas on their pages are those functions, `#NUM!` at -1 and 1 and
+//!   outside them included.
 //! - `DEGREES(x)` and `RADIANS(x)`: x times 180/pi, or times pi/180.
 //! - `SQRTPI(x)`: the square root of x times pi; `#NUM!` below 0 (as
 //!   documented).

@@ -731,3 +731,24 @@ fn a_spread_over_a_column_of_every_row() {
         assert_eq!(got, Ok(Value::Number(want)), "{text}");
     }
 }
+
+#[test]
+fn stdeva_and_its_three_take_values_as_averagea() {
+    // A1:A6 = 1, "x" (0), TRUE (1), empty (skipped), 4, "2" (0).
+    for (f, want, of_three) in [
+        ("STDEVA", "1.6431676725155", "1.73205080756888"),
+        ("STDEVPA", "1.46969384566991", "1.4142135623731"),
+        ("VARA", "2.7", "3"),
+        ("VARPA", "2.16", "2"),
+    ] {
+        assert_eq!(g(&format!("{f}(A1:A6)")), want, "{f}");
+        assert_eq!(ev(&format!("{f}(1,TRUE,\"4\")")), of_three, "{f}");
+        assert_eq!(g(&format!("{f}(B1:B3)")), NA, "{f}");
+        assert_eq!(ev(&format!("{f}(\"x\",1/0)")), V, "{f}");
+        assert_eq!(g(&format!("{f}(A4)")), "#DIV/0!", "{f}");
+        let one = if f.contains('P') { "0" } else { "#DIV/0!" };
+        assert_eq!(ev(&format!("{f}(5)")), one, "{f}");
+    }
+    assert_eq!(ev("VARPA(2,)"), "1");
+    assert_eq!(ev("VARPA(1.7E308,-1.7E308)"), "#NUM!");
+}
