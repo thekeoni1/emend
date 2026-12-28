@@ -201,8 +201,8 @@ tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | math (24) | note accepted and the word to code given 2026-12-28 (ruling A) |
-| P2 | statistics (23) | |
+| P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
+| P2 | statistics (23) | design note awaited (ruling J 5) |
 | P3 | the reference run, the size | |
 | Close | the close-out push, no tag | |
 
@@ -593,3 +593,62 @@ and 11372 linked.
    its message lists each file's sha256. Then STOP. A wrong
    value found by the check stops the phase before the record.
    Nothing is pushed.
+
+## Planning verification: P1, and ruling J (2026-12-28)
+
+Read by planning: commits eeb86ee (ruling I) and the second
+record df24c6d (28 files, each file's sha256 equal to the commit
+message's by planning's command; 27 added and the README changed
+of 0f32ae5's; nothing outside the record's folder; no home path
+or private string in them); the third logged run's log (sha256
+d76b9d8f...); the third independent check's answer, its four
+errors of text and the README's corrections for them. The corpus
+holds its 39 files and the manifest its 39 rows.
+
+The third logged run, counted by planning: 371 as expected, 0
+not, 0 FINDING, exit 0, at eeb86ee, ended
+2026-12-28T09:47:01Z. The 24 add 12748 bytes with `recalculate`
+not linked and 11372 linked, over 39461a2.
+
+The third check tried the thirteen routines on 238210441 inputs
+of its own against a library that rounds correctly, the same
+bits on both targets, and found no wrong value in the sense of
+rulings G 4 and H 4.
+
+P1 is DONE.
+
+Ruling J:
+
+1. `ATAN2` with a subnormal quotient that is the exact middle of
+   two doubles gives the even one, a unit from the nearest:
+   `ATAN2(2,1.5E-323)` is one such. No one built these inputs to
+   fail. The code of f277c20 gives the same, so it is ruling H
+   4's class and no stop. Part 4's Excel check asks one case of
+   it, since Excel may hold no subnormal number at all.
+2. ASK 1 and ASK 2: the head of `precise.rs` names that class
+   again and says which routines a check has shown to miss; the
+   comment in `angle` is made exact. Comments alone, in P2's
+   first code commit, so that the code of the logged run is not
+   moved now.
+3. The trial logs in the record are accepted beyond ruling I
+   4's list.
+4. An independent check is briefed with the directories it may
+   read and search. It never searches from the root, and the
+   corpus directory is named as closed to it. The third check
+   reports one search by file name that walked the names there
+   and opened no file.
+5. P2's design note, as the spec's sections "What carries from
+   part 1" and "Statistics (P2)" ask, and beside them:
+   - for each of the 23, the routines its value comes from. A
+     function that needs an exponential, a logarithm, a power or
+     a hyperbolic function (`GEOMEAN`, `FISHER`, `FISHERINV`,
+     and any other) takes the crate's routines, never the
+     standard library's, and the note shows how a test holds the
+     same bits on both targets;
+   - no code is taken out for want of a test: a branch or a
+     term has a test, a row, or a place in a list with its
+     reason (ruling H);
+   - the stop report lists every branch of the new code with
+     what holds it, before the first dry run is read;
+   - reference values come from a tool outside the tree, with
+     inputs in every power of 2 a routine's domain has.
