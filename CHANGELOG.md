@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `emend-calc` 0.3.0 and 0.4.0 miss an edit that a formula reads only
+  through a call inside `ROW`, `COLUMN`, `ROWS` or `COLUMNS`. With
+  `ROW(INDEX(D1:D4,A1))`, an edit of A1 leaves the formula's cached
+  value, reports nothing and does not ask for a recalculation. A
+  formula that also reads the edited cell elsewhere is computed. The
+  fix is on main and ships with 0.5.0
+  (`specs/0074-calc-newer-functions.md`, rulings I and J;
+  `records/logs/m14p1-p2/README.md`).
+
 ## 0.4.0 (2026-12-26)
 
 ### Changed

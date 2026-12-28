@@ -497,6 +497,12 @@ Rules that reach past what Excel was asked:
   name typed by hand [7].
 - `CODE` of a text that begins with U+0000 gives 0. No case can plant
   the character, and Excel was not asked [5].
+- A fault of 0.3.0 and 0.4.0: an edit that a formula reads only
+  through a call inside `ROW`, `COLUMN`, `ROWS` or `COLUMNS` is
+  missed. With `ROW(INDEX(D1:D4,A1))`, an edit of A1 leaves the
+  formula's cached value, reports nothing and does not ask for a
+  recalculation. A formula that also reads the edited cell elsewhere is
+  computed. The fix is on main and ships with 0.5.0 [11].
 
 ## What has been measured
 
@@ -536,3 +542,4 @@ Rules that reach past what Excel was asked:
 8. `records/logs/m12p4-p3/README.md`
 9. `records/logs/m12p4-p2-r3/run.log`
 10. `records/logs/m12p4-p4/functions.txt`
+11. `records/logs/m14p1-p2/README.md`

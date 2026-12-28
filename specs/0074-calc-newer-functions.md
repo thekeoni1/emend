@@ -200,7 +200,7 @@ tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the stored names: the 31 checked against their source, the prefix read, the names recognised | DONE 2026-12-27 (code f920245, fix 4e20965, test 17a38df; records 1792557, dc7824f, dcfd22f, local; 28 stored with `_xlfn.`, 2 bare, `XMATCH` taken as prefixed; 23 classes until P3; tests 359 on both targets; budget 420120; `records/logs/m14p1-p1/`; rulings A to G) |
-| P2 | logic, text, by criteria, lookup and information (14) | |
+| P2 | logic, text, by criteria, lookup and information (14) | DONE 2026-12-28 (code 2739c43, the graph fix 78d14a9; record ddf642c, local; 155 functions, 24 classes until P3; tests 408 on both targets; budget 420120; `records/logs/m14p1-p2/`; rulings G to K; six tests carried to P3) |
 | P3 | statistics, rounding and dates (17) | |
 | P4 | the reference run, the size | |
 | Close | the close-out push, no tag | |
@@ -703,3 +703,55 @@ how the fault of ruling I reaches users: the fix ships with
    that the fix is on main for 0.5.0. Planning drafts the two
    texts and sends them; the implementing session does not write
    them. They go out with part 1's close-out push.
+
+## Planning verification: P2, and ruling K (2026-12-28)
+
+Read by planning: commit cb47d29 (ruling J) and the record
+ddf642c (nine files under `records/logs/m14p1-p2`, each file's
+sha256 equal to the commit message's, by planning's own command;
+no home path or private string in them); the logged run's log
+(sha256 80f97624...); the independent check's answer in full.
+
+The logged run, counted by planning: 284 as expected, 0 not, 0
+FINDING, exit 0, at cb47d29 with code 78d14a9, ended
+2026-12-28T02:39:47Z. Tests on each target: emend-calc 408,
+calc-survey 149, ref-survey 31. The budget is 420120.
+
+The check found no wrong value in the fourteen. It found one
+effect no ruling states, and six rules with no test.
+
+P2 is DONE, with the points below carried.
+
+Ruling K:
+
+1. The effect is accepted. Since 78d14a9 a call inside the
+   argument of `ROW`, `COLUMN`, `ROWS` or `COLUMNS` gives the
+   edges it gives anywhere, `INDEX`'s whole first area among
+   them, and so do a range's corners. A formula whose new edge
+   leads to a kept, refused or stale cell that the edits feed is
+   stale where it was computed before. It is reported and the
+   workbook asks for a recalculation; no value is wrong. Part
+   4's documents state it as a limit. Narrowing the edges inside
+   those arguments is not done in Milestone 14.
+2. The six tests the check names go into P3's first code commit,
+   apart from P3's own tests and named as P2's: the array places
+   of `XLOOKUP` and `XMATCH` refusing an expression over an area
+   as `array_argument`; `SWITCH(0.3,0.1+0.2,5,6)`; `XMATCH(3,3)`;
+   `XLOOKUP` with its areas on another sheet; the range corners'
+   edges; `ISFORMULA` of a kept formula that an edit feeds.
+   P3's driver shows the first fails with those places removed.
+3. The check's test of removing code to see whether a test fails
+   is made a habit: from P3 on, the stop report names, for each
+   new refusal and each new argument place, the test that fails
+   without it.
+4. Ruling J 5's two texts are written by planning with this
+   ruling: a bullet under "Other limits" of
+   `docs/calculation.md` with its source, and a section
+   "Unreleased" at the head of `CHANGELOG.md`. They are in the
+   doc commit. Nothing else in a document changes before part 4.
+5. P3 begins with its design note, outside the tree, for the 17
+   functions of "Statistics, rounding and dates (P3)". Beside
+   what that section asks, the note gives what ruling G 5 asked
+   of P2's, and how `NEWER` and `not_yet_computed` are removed
+   (23 classes after, ruling H 2). No code before planning's
+   word.
