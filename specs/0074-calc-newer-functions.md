@@ -960,3 +960,53 @@ The note is accepted with the points below.
    ONE dry run and the stop report. The stop report names, for
    each difference, its tag and cause, and for each test its
    name. Nothing is pushed.
+
+## Planning ruling Q: P4's dry run, three tags, the word (2026-12-28)
+
+Read by planning: commits 79ff413 (ruling P), 76a2f23 (four test
+files) and 27d51b7 (the case file and its test), tree clean; the
+dry run's log `<phase>/dry1/run.log` (3071 lines, sha256
+0c190406...) and the stop report (187 lines, sha256
+80f6be7a...), in full with its two appendices.
+
+The log, counted by planning: 299 as expected, 0 not, 3 FINDING,
+exit 1. The three findings are cases with no tag that differ
+from LibreOffice: numbervalue-11, numbervalue-19 and isformula-6.
+The reference run read 375 cases and both controls: 265 agree,
+99 differ, 11 are refused. Of the 99, 47 are tagged choices, 49
+tagged LibreOffice causes and 3 untagged. The older case files
+give the same bytes at dd3c9f7 and at 27d51b7. The size, inside
+the run: 332956 to 353152 with `recalculate` not linked, 463284
+to 488320 with it linked. The budget is 420120. No corpus was
+read.
+
+1. The three findings are recorded. None is read as a fault of
+   `emend-calc`.
+2. numbervalue-11 takes the tag `LO-numbervalue-empty`:
+   Microsoft's page gives 0 for the empty text and LibreOffice
+   gives `#VALUE!`. isformula-6 takes `LO-isformula-value`, the
+   cause of isformula-3.
+3. numbervalue-19 is not a LibreOffice cause. The page does not
+   name an empty cell, so 0 there is a choice. It takes a tag of
+   a choice, `Q-numbervalue-empty-cell`, and goes to part 4's
+   Excel check with the others.
+4. The departures from the note are accepted: 375 cases, 15
+   LibreOffice causes each with its probe line, five
+   `NUMBERVALUE` cases that do not name both separators.
+5. One commit changes the three cases' tags, the header's lists
+   and the test's lists. No code changes.
+6. No second dry run goes before: the fix is named and changes
+   no code. The word: ONE logged run of the driver at that
+   commit, the driver holding the totals 265, 99 and 11 with no
+   case untagged. A run that fails is a finding and the phase
+   stops. No corpus run while ruling P 2's condition holds.
+7. Then the independent check, given this spec, the diffs of
+   76a2f23, 27d51b7 and the tags commit, the draft report, the
+   logs and this word as a file.
+8. The record, under `records/logs/m14p1-p4`: the logged run's
+   log and driver, the dry run's log, the stop report, the
+   design note, the reference run's table by function and its
+   list of every difference with tag and cause, the size
+   figures, the check's answer verbatim, a README. The files
+   are scanned before the commit; its message lists each file's
+   sha256. Then STOP. Nothing is pushed.
