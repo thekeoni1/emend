@@ -15,9 +15,16 @@
 //! with a value of 90 digits made by another tool.
 //!
 //! The result is the nearest double for the inputs the tests hold, not for
-//! every input. In any of the thirteen an input built so that the true value
-//! lies near the middle of two doubles can give the other of the two, one
-//! unit in the last place off. It is the same one on both targets.
+//! every input. An input built so that the true value lies near the middle of
+//! two doubles can give the other of the two, one unit in the last place off,
+//! the same one on both targets. Independent checks have shown it of `cos`,
+//! `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh` and
+//! `atanh`; of `sin` and `acosh` it is likely, and not shown.
+//!
+//! For `atan2` such an input need not be built. A subnormal quotient y / x can
+//! be the exact middle of two doubles, with the angle a hair below it: the
+//! even one of the two is given, and the other may be the nearest.
+//! `atan2(1.5e-323, 2.0)` is one such.
 //!
 //! # The methods
 //!
@@ -225,8 +232,9 @@ fn angle(y: Pair, x: Pair) -> f64 {
     let steep = y.0.abs() > x.0.abs();
     let (a, b) = if steep { (x, y) } else { (y, x) };
     let q = a.0 / b.0;
-    // The angle from the nearer axis. A quotient below 2^-60 is that angle
-    // as it is, and its numbers may be too far apart for a pair.
+    // The angle from the nearer axis. A quotient below 2^-60 is more than that
+    // angle by less than 2^-121 of it, and is taken for it, rounded once; its
+    // numbers may be too far apart for a pair.
     let from_axis = if q.abs() < 1.0 / (1u64 << 60) as f64 {
         Pair::new(q)
     } else {
