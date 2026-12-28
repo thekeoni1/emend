@@ -39,8 +39,9 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // of counting and statistics; P2's sixteen of math; specs/0069 P1's
     // fourteen of text, P2's eleven of date and time and P3's six of
     // lookup; specs/0070 P1's eight financial and P2's five database.
-    // specs/0074 P2's fourteen newer ones and P3's seventeen.
-    assert_eq!(FUNCTIONS.len(), 172);
+    // specs/0074 P2's fourteen newer ones and P3's seventeen. specs/0075
+    // P1's twenty-four.
+    assert_eq!(FUNCTIONS.len(), 196);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);
@@ -157,8 +158,48 @@ fn p3_the_newer_functions_take_the_counts_written_here() {
         ("WORKDAY.INTL", 2, 4, 1),
     ];
     assert_eq!(limits.map(|(name, ..)| name), STORED);
+    assert_counts(&limits);
+}
+
+#[test]
+fn p1_argument_counts_written_here() {
+    // specs/0075 P1: from its design note and Microsoft's pages, and not from
+    // the table.
+    let limits = [
+        ("SIN", 1, 1, 1),
+        ("COS", 1, 1, 1),
+        ("TAN", 1, 1, 1),
+        ("ASIN", 1, 1, 1),
+        ("ACOS", 1, 1, 1),
+        ("ATAN", 1, 1, 1),
+        ("ATAN2", 2, 2, 1),
+        ("SINH", 1, 1, 1),
+        ("COSH", 1, 1, 1),
+        ("TANH", 1, 1, 1),
+        ("ASINH", 1, 1, 1),
+        ("ACOSH", 1, 1, 1),
+        ("ATANH", 1, 1, 1),
+        ("DEGREES", 1, 1, 1),
+        ("RADIANS", 1, 1, 1),
+        ("SQRTPI", 1, 1, 1),
+        ("EVEN", 1, 1, 1),
+        ("ODD", 1, 1, 1),
+        ("FACT", 1, 1, 1),
+        ("COMBIN", 2, 2, 1),
+        ("PERMUT", 2, 2, 1),
+        ("QUOTIENT", 2, 2, 1),
+        ("GCD", 1, 255, 1),
+        ("LCM", 1, 255, 1),
+    ];
+    assert_eq!(limits.len(), 24);
+    assert_counts(&limits);
+}
+
+/// Each function's counts, (name, fewest, most, step), against what the
+/// evaluator refuses.
+fn assert_counts(limits: &[(&str, usize, usize, usize)]) {
     let mut wrong = Vec::new();
-    for (name, fewest, most, step) in limits {
+    for (name, fewest, most, step) in limits.iter().copied() {
         for count in (0..=fewest + 1).chain(most - 1..=most + 2) {
             let text = format!("{name}({})", vec!["1"; count].join(","));
             // A panic is a fault at any count, one the table lets through

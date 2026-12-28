@@ -1,0 +1,396 @@
+//! The routines under `SIN`, `COS`, `TAN`, their inverses, `ATAN2` and the
+//! hyperbolic six (`specs/0075-calc-math-and-statistics.md`, "Math (P1)",
+//! and planning's ruling A 1).
+//!
+//! The standard library's `f64::sin` and its like call the target's C
+//! library, whose last digits differ from one target to the next. These use
+//! `+ - * /`, the square root, rounding to a whole number and the bits of a
+//! double alone, which IEEE 754 fixes, so a target that computes in SSE2
+//! doubles gives the same bits as another: the tests hold them over the same
+//! inputs on the host and on i686 musl. A target that computes in x87
+//! registers is outside that claim.
+//!
+//! A number is held as the unevaluated sum of two doubles, about 32 digits
+//! ([`Pair`]), and rounded once at the end. The tests compare each result
+//! with a value of 60 digits made by another tool.
+//!
+//! # The methods
+//!
+//! - Sine and cosine: the angle less a multiple of pi/2, by the Taylor
+//!   series. The caller keeps the angle below 2^27.
+//! - The exponential: the exponent less a multiple of ln 2, a sixteenth of
+//!   it by the series of `e^x - 1`, then four doublings.
+//! - The logarithm and the angle of a tangent: a first value in doubles,
+//!   then one correction by the exponential, or by the sine and cosine.
+//! - The rest by their identities from these.
+//!
+//! Below 2^-27 in size every odd function here gives its argument back: the
+//! next term of its series is less than a quarter of the last bit.
+
+/// The sum of two doubles, the second at most half a last bit of the first.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Pair(f64, f64);
+
+/// pi/2, ln 2, each as the sum of three doubles.
+const HALF_PI: [f64; 3] = [
+    std::f64::consts::FRAC_PI_2,
+    6.123233995736766e-17,
+    -1.4973849048591698e-33,
+];
+const LN_2: [f64; 3] = [
+    std::f64::consts::LN_2,
+    2.3190468138462996e-17,
+    5.707708438416212e-34,
+];
+
+/// 2^-27: below it an odd function's argument is its result.
+const SMALL: f64 = 1.0 / 134_217_728.0;
+
+/// The exact sum of two doubles, the first the larger in size.
+fn ordered(a: f64, b: f64) -> Pair {
+    let s = a + b;
+    Pair(s, b - (s - a))
+}
+
+/// A double as two of half its length.
+fn halves(a: f64) -> (f64, f64) {
+    let c = 134_217_729.0 * a;
+    let high = c - (c - a);
+    (high, a - high)
+}
+
+/// The exact product of two doubles, each below 2^996 in size.
+fn product(a: f64, b: f64) -> Pair {
+    let p = a * b;
+    let (ah, al) = halves(a);
+    let (bh, bl) = halves(b);
+    Pair(p, ((ah * bh - p) + ah * bl + al * bh) + al * bl)
+}
+
+impl Pair {
+    /// A double.
+    pub(super) fn new(a: f64) -> Pair {
+        Pair(a, 0.0)
+    }
+
+    /// The exact sum of two doubles.
+    pub(super) fn sum(a: f64, b: f64) -> Pair {
+        let s = a + b;
+        let t = s - a;
+        Pair(s, (a - (s - t)) + (b - t))
+    }
+
+    /// The double nearest the sum.
+    pub(super) fn double(self) -> f64 {
+        self.0
+    }
+
+    fn add(self, o: Pair) -> Pair {
+        let s = Pair::sum(self.0, o.0);
+        let t = Pair::sum(self.1, o.1);
+        let u = ordered(s.0, s.1 + t.0);
+        ordered(u.0, u.1 + t.1)
+    }
+
+    fn sub(self, o: Pair) -> Pair {
+        self.add(o.scale(-1.0))
+    }
+
+    pub(super) fn mul(self, o: Pair) -> Pair {
+        let p = product(self.0, o.0);
+        ordered(p.0, p.1 + (self.0 * o.1 + self.1 * o.0))
+    }
+
+    /// Three quotients in doubles, each of what the last one leaves.
+    pub(super) fn div(self, o: Pair) -> Pair {
+        let q = self.0 / o.0;
+        let left = self.sub(o.mul(Pair::new(q)));
+        let r = left.0 / o.0;
+        let left = left.sub(o.mul(Pair::new(r)));
+        ordered(q, r).add(Pair::new(left.0 / o.0))
+    }
+
+    fn sqrt(self) -> Pair {
+        if self.0 <= 0.0 {
+            return Pair::new(0.0);
+        }
+        let s = self.0.sqrt();
+        ordered(s, self.sub(product(s, s)).0 / (2.0 * s))
+    }
+
+    /// Times a power of two, or -1: exact.
+    pub(super) fn scale(self, by: f64) -> Pair {
+        Pair(self.0 * by, self.1 * by)
+    }
+
+    /// Less `k` times a constant of three doubles.
+    fn less(self, k: f64, constant: [f64; 3]) -> Pair {
+        self.sub(product(k, constant[0]))
+            .sub(product(k, constant[1]))
+            .sub(Pair::new(k * constant[2]))
+    }
+}
+
+/// 2^k, k from -1022 to 1023.
+fn power_of_two(k: i32) -> f64 {
+    f64::from_bits(((k + 1023) as u64) << 52)
+}
+
+/// The sum of `first` and the terms after it, each the last one times
+/// `square` over n (n + 1), n going up by 2.
+fn series(first: Pair, square: Pair, mut n: f64) -> Pair {
+    let (mut term, mut total) = (first, first);
+    while term.0.abs() > total.0.abs() * 1e-33 {
+        term = term.mul(square).div(Pair::new(n * (n + 1.0)));
+        total = total.add(term);
+        n += 2.0;
+    }
+    total
+}
+
+/// The sine and the cosine of an angle below 2^27 in size.
+fn sine_cosine(x: f64) -> (Pair, Pair) {
+    let k = (x / HALF_PI[0]).round();
+    let r = Pair::new(x).less(k, HALF_PI);
+    let square = r.mul(r).scale(-1.0);
+    let sine = series(r, square, 2.0);
+    let cosine = series(Pair::new(1.0), square, 1.0);
+    match k.rem_euclid(4.0) as u8 {
+        0 => (sine, cosine),
+        1 => (cosine, sine.scale(-1.0)),
+        2 => (sine.scale(-1.0), cosine.scale(-1.0)),
+        _ => (cosine.scale(-1.0), sine),
+    }
+}
+
+/// e^x as m and k, the value m times 2^k; x below 1000 in size.
+fn exponential(x: f64) -> (Pair, i32) {
+    let k = (x / LN_2[0]).round();
+    let r = Pair::new(x).less(k, LN_2).scale(1.0 / 16.0);
+    let (mut term, mut total, mut n) = (r, r, 2.0);
+    while term.0.abs() > total.0.abs() * 1e-33 {
+        term = term.mul(r).div(Pair::new(n));
+        total = total.add(term);
+        n += 1.0;
+    }
+    // e^2x - 1 is 2 (e^x - 1) + (e^x - 1)^2.
+    for _ in 0..4 {
+        total = total.scale(2.0).add(total.mul(total));
+    }
+    (total.add(Pair::new(1.0)), k as i32)
+}
+
+/// The logarithm of a number from 1.
+fn logarithm(x: Pair) -> Pair {
+    let e = ((x.0.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+    let half = e / 2;
+    let m = x.scale(power_of_two(-half)).scale(power_of_two(half - e));
+    // ln m = 2 (z + z^3/3 + ...), z = (m - 1) / (m + 1), in doubles.
+    let z = (m.0 - 1.0) / (m.0 + 1.0);
+    let mut y = 0.0;
+    for i in (0..=20).rev() {
+        y = y * z * z + 2.0 / f64::from(2 * i + 1);
+    }
+    y *= z;
+    // Then y + 2 (q + q^3/3), q = (m - e^y) / (m + e^y).
+    let (p, k) = exponential(y);
+    let p = p.scale(power_of_two(k));
+    let q = m.sub(p).div(m.add(p));
+    let cube = q.mul(q).mul(q).div(Pair::new(3.0));
+    Pair(LN_2[0], LN_2[1])
+        .mul(Pair::new(f64::from(e)))
+        .add(Pair::new(y).add(q.add(cube).scale(2.0)))
+}
+
+/// The angle whose tangent is t, t from -1 to 1.
+fn small_angle(t: Pair) -> Pair {
+    // The angle is four times that of u, in doubles.
+    let mut u = t.0;
+    for _ in 0..2 {
+        u /= 1.0 + (1.0 + u * u).sqrt();
+    }
+    let mut y = 0.0;
+    for i in (0..=16).rev() {
+        y = 1.0 / f64::from(2 * i + 1) - y * u * u;
+    }
+    y *= 4.0 * u;
+    // Then y + d - d^3/3, d the tangent of what is left.
+    let (sine, cosine) = sine_cosine(y);
+    let d = t.mul(cosine).sub(sine).div(cosine.add(t.mul(sine)));
+    let cube = d.mul(d).mul(d).div(Pair::new(3.0));
+    Pair::new(y).add(d.sub(cube))
+}
+
+/// The angle of the point (x, y), not both 0, neither -0.
+fn angle(y: Pair, x: Pair) -> f64 {
+    let quarter = Pair(HALF_PI[0], HALF_PI[1]);
+    let steep = y.0.abs() > x.0.abs();
+    let (a, b) = if steep { (x, y) } else { (y, x) };
+    let q = a.0 / b.0;
+    // The angle from the nearer axis. A quotient below 2^-60 is that angle
+    // as it is, and its numbers may be too far apart for a pair.
+    let from_axis = if q.abs() < 1.0 / (1u64 << 60) as f64 {
+        Pair::new(q)
+    } else {
+        let by = if b.0.abs() > power_of_two(500) {
+            power_of_two(-600)
+        } else if b.0.abs() < power_of_two(-400) {
+            power_of_two(600)
+        } else {
+            1.0
+        };
+        small_angle(a.scale(by).div(b.scale(by)))
+    };
+    let turn = |from: Pair| if y.0 < 0.0 { from.scale(-1.0) } else { from };
+    if steep {
+        turn(quarter).sub(from_axis).double()
+    } else if x.0 < 0.0 {
+        turn(quarter.scale(2.0)).add(from_axis).double()
+    } else {
+        from_axis.double()
+    }
+}
+
+pub(super) fn sin(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
+    sine_cosine(x).0.double()
+}
+
+pub(super) fn cos(x: f64) -> f64 {
+    sine_cosine(x).1.double()
+}
+
+pub(super) fn tan(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
+    let (sine, cosine) = sine_cosine(x);
+    sine.div(cosine).double()
+}
+
+/// The square root of 1 - x^2, x from -1 to 1.
+fn other_side(x: f64) -> Pair {
+    Pair::new(1.0).sub(product(x, x)).sqrt()
+}
+
+pub(super) fn asin(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
+    angle(Pair::new(x), other_side(x))
+}
+
+pub(super) fn acos(x: f64) -> f64 {
+    angle(other_side(x), Pair::new(x))
+}
+
+pub(super) fn atan(x: f64) -> f64 {
+    atan2(x, 1.0)
+}
+
+/// The angle of the point (x, y), not both 0, neither -0.
+pub(super) fn atan2(y: f64, x: f64) -> f64 {
+    angle(Pair::new(y), Pair::new(x))
+}
+
+/// Half of e^x - e^-x and of e^x + e^-x, x from 0 to 1000, each to be
+/// multiplied by 2^k.
+fn half_sums(x: f64) -> (Pair, Pair, i32) {
+    let (up, k) = exponential(x);
+    // Below 2^-1000 the other is far under the last bit, and stops there.
+    let down = Pair::new(1.0)
+        .div(up)
+        .scale(power_of_two((-2 * k).max(-1000)));
+    (up.sub(down).scale(0.5), up.add(down).scale(0.5), k)
+}
+
+/// A pair times 2^k, k from 0 to 1500, past the doubles infinite.
+fn raised(x: Pair, k: i32) -> f64 {
+    x.double() * power_of_two(k / 2) * power_of_two(k - k / 2)
+}
+
+/// Past the doubles, infinite.
+pub(super) fn sinh(x: f64) -> f64 {
+    let size = x.abs();
+    let result = if size < SMALL {
+        size
+    } else if size < 0.3 {
+        series(Pair::new(size), product(size, size), 2.0).double()
+    } else if size < 1000.0 {
+        let (sine, _, k) = half_sums(size);
+        raised(sine, k)
+    } else {
+        f64::INFINITY
+    };
+    result.copysign(x)
+}
+
+/// Past the doubles, infinite.
+pub(super) fn cosh(x: f64) -> f64 {
+    if x.abs() >= 1000.0 {
+        return f64::INFINITY;
+    }
+    let (_, cosine, k) = half_sums(x.abs());
+    raised(cosine, k)
+}
+
+pub(super) fn tanh(x: f64) -> f64 {
+    let size = x.abs();
+    let result = if size < SMALL {
+        size
+    } else if size < 0.3 {
+        let square = product(size, size);
+        series(Pair::new(size), square, 2.0)
+            .div(series(Pair::new(1.0), square, 1.0))
+            .double()
+    } else if size < 1000.0 {
+        let (sine, cosine, _) = half_sums(size);
+        sine.div(cosine).double()
+    } else {
+        1.0
+    };
+    result.copysign(x)
+}
+
+/// ln(x + sqrt(x^2 + one)), one 1 or -1; x from 0, or from 1 with -1.
+fn inverse(x: f64, one: f64) -> f64 {
+    if x > 1e8 {
+        // ln 2x + one / 4x^2, the next term below 1e-32.
+        return logarithm(Pair::new(x))
+            .add(Pair(LN_2[0], LN_2[1]))
+            .add(Pair::new(0.25 * one / x / x))
+            .double();
+    }
+    let root = product(x, x).add(Pair::new(one)).sqrt();
+    logarithm(root.add(Pair::new(x))).double()
+}
+
+pub(super) fn asinh(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
+    inverse(x.abs(), 1.0).copysign(x)
+}
+
+/// x from 1.
+pub(super) fn acosh(x: f64) -> f64 {
+    inverse(x, -1.0)
+}
+
+/// x between -1 and 1.
+pub(super) fn atanh(x: f64) -> f64 {
+    if x.abs() < SMALL {
+        return x;
+    }
+    let size = Pair::new(x.abs());
+    let one = Pair::new(1.0);
+    logarithm(one.add(size).div(one.sub(size)))
+        .scale(0.5)
+        .double()
+        .copysign(x)
+}
+
+#[cfg(test)]
+mod tests;

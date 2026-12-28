@@ -36,7 +36,10 @@
 //! `super::aggregate`, `COVARIANCE.P` and `COVARIANCE.S` in
 //! `super::numeric`, `CEILING.MATH` and `FLOOR.MATH` in `super::math`, and
 //! `ISOWEEKNUM`, `DAYS`, `NETWORKDAYS.INTL` and `WORKDAY.INTL` in
-//! `super::dates`.
+//! `super::dates`. `specs/0075-calc-math-and-statistics.md`, "Math (P1)",
+//! adds twenty-four: the thirteen of angles and hyperbolas with `DEGREES`,
+//! `RADIANS` and `SQRTPI` in `super::angles`, and `EVEN`, `ODD`, `FACT`,
+//! `COMBIN`, `PERMUT`, `QUOTIENT`, `GCD` and `LCM` in `super::whole`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -156,7 +159,7 @@ use crate::value::{ErrorValue, Value};
 /// most. One newer than the standard's list is under the name a file
 /// stores (`specs/0074` ruling A). A function under two names is one value,
 /// the older name first (its ruling L 1).
-pub const FUNCTIONS: [(&str, Function, usize, usize); 172] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 196] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -329,6 +332,30 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 172] = [
     ("_XLFN.DAYS", Function::Days, 2, 2),
     ("NETWORKDAYS.INTL", Function::NetworkDaysIntl, 2, 4),
     ("WORKDAY.INTL", Function::WorkDayIntl, 2, 4),
+    ("SIN", Function::Sin, 1, 1),
+    ("COS", Function::Cos, 1, 1),
+    ("TAN", Function::Tan, 1, 1),
+    ("ASIN", Function::Asin, 1, 1),
+    ("ACOS", Function::Acos, 1, 1),
+    ("ATAN", Function::Atan, 1, 1),
+    ("ATAN2", Function::Atan2, 2, 2),
+    ("SINH", Function::Sinh, 1, 1),
+    ("COSH", Function::Cosh, 1, 1),
+    ("TANH", Function::Tanh, 1, 1),
+    ("ASINH", Function::Asinh, 1, 1),
+    ("ACOSH", Function::Acosh, 1, 1),
+    ("ATANH", Function::Atanh, 1, 1),
+    ("DEGREES", Function::Degrees, 1, 1),
+    ("RADIANS", Function::Radians, 1, 1),
+    ("SQRTPI", Function::SqrtPi, 1, 1),
+    ("EVEN", Function::Even, 1, 1),
+    ("ODD", Function::Odd, 1, 1),
+    ("FACT", Function::Fact, 1, 1),
+    ("COMBIN", Function::Combin, 2, 2),
+    ("PERMUT", Function::Permut, 2, 2),
+    ("QUOTIENT", Function::Quotient, 2, 2),
+    ("GCD", Function::Gcd, 1, 255),
+    ("LCM", Function::Lcm, 1, 255),
 ];
 
 /// A function the evaluator knows.
@@ -663,6 +690,54 @@ pub enum Function {
     NetworkDaysIntl,
     /// `WORKDAY.INTL`, stored without a prefix
     WorkDayIntl,
+    /// `SIN`
+    Sin,
+    /// `COS`
+    Cos,
+    /// `TAN`
+    Tan,
+    /// `ASIN`
+    Asin,
+    /// `ACOS`
+    Acos,
+    /// `ATAN`
+    Atan,
+    /// `ATAN2`
+    Atan2,
+    /// `SINH`
+    Sinh,
+    /// `COSH`
+    Cosh,
+    /// `TANH`
+    Tanh,
+    /// `ASINH`
+    Asinh,
+    /// `ACOSH`
+    Acosh,
+    /// `ATANH`
+    Atanh,
+    /// `DEGREES`
+    Degrees,
+    /// `RADIANS`
+    Radians,
+    /// `SQRTPI`
+    SqrtPi,
+    /// `EVEN`
+    Even,
+    /// `ODD`
+    Odd,
+    /// `FACT`
+    Fact,
+    /// `COMBIN`
+    Combin,
+    /// `PERMUT`
+    Permut,
+    /// `QUOTIENT`
+    Quotient,
+    /// `GCD`
+    Gcd,
+    /// `LCM`
+    Lcm,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -876,6 +951,30 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::SumSq
         | Function::CeilingMath
         | Function::FloorMath => super::math::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Sin
+        | Function::Cos
+        | Function::Tan
+        | Function::Asin
+        | Function::Acos
+        | Function::Atan
+        | Function::Atan2
+        | Function::Sinh
+        | Function::Cosh
+        | Function::Tanh
+        | Function::Asinh
+        | Function::Acosh
+        | Function::Atanh
+        | Function::Degrees
+        | Function::Radians
+        | Function::SqrtPi => super::angles::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Even
+        | Function::Odd
+        | Function::Fact
+        | Function::Combin
+        | Function::Permut
+        | Function::Quotient
+        | Function::Gcd
+        | Function::Lcm => super::whole::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Median | Function::Mode | Function::Percentile | Function::Quartile => {
             super::statistics::apply(f, &args.collect::<Vec<_>>(), at, cells).map(Item::Value)
         }

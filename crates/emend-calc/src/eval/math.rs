@@ -124,24 +124,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     let given = args.len();
     // CEILING.MATH's significance not given, or written empty.
     let no_step = matches!(args.get(1), None | Some(Item::Missing));
-    // Every argument read to a number, left to right, before any error is
-    // returned; the first argument's error first.
-    let mut read = Vec::with_capacity(given);
-    for arg in args {
-        let v = scalar(arg, cells)?;
-        // A boolean is no number to MROUND (specs/0071 ruling K 3).
-        read.push(match v {
-            Value::Boolean(_) if f == Function::MRound => Err(ErrorValue::Value),
-            v => number(&v, at, cells)?,
-        });
-    }
-    let mut ns = Vec::with_capacity(read.len());
-    for r in read {
-        match r {
-            Ok(n) => ns.push(n),
-            Err(e) => return Ok(Value::Error(e)),
-        }
-    }
+    // A boolean is no number to MROUND (specs/0071 ruling K 3).
+    let ns = match one_value_each(args, at, cells, f != Function::MRound)? {
+        Ok(ns) => ns,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     let n = ns.first().copied().unwrap_or(0.0);
     let second = ns.get(1).copied().unwrap_or(0.0);
     Ok(match f {
@@ -189,8 +176,27 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     })
 }
 
+/// Every argument read to one number, left to right, before any error is
+/// returned; the first argument's error first. A boolean is 1 or 0, or
+/// `#VALUE!` where `booleans` is false.
+pub(super) fn one_value_each<C: Cells + ?Sized>(
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+    booleans: bool,
+) -> Result<Result<Vec<f64>, ErrorValue>, Refusal> {
+    let mut read = Vec::with_capacity(args.len());
+    for arg in args {
+        read.push(match scalar(arg, cells)? {
+            Value::Boolean(_) if !booleans => Err(ErrorValue::Value),
+            v => number(&v, at, cells)?,
+        });
+    }
+    Ok(read.into_iter().collect())
+}
+
 /// A double as its 15-digit decimal, the figures `ROUND` reads.
-fn fifteen(x: f64) -> f64 {
+pub(super) fn fifteen(x: f64) -> f64 {
     format!("{x:.14e}").parse().unwrap_or(x)
 }
 

@@ -124,6 +124,7 @@ use crate::parser::{Argument, Binary, Expr, Formula, Prefix, Token};
 use crate::value::{ErrorValue, MAX_TEXT, Value, compare};
 
 mod aggregate;
+mod angles;
 pub mod area;
 mod criteria;
 mod database;
@@ -136,9 +137,11 @@ mod lookup;
 mod math;
 pub mod names;
 mod numeric;
+mod precise;
 mod statistics;
 pub mod table;
 mod text;
+mod whole;
 
 pub use area::Area;
 use area::{Located, MAX_COLUMN, MAX_ROW};

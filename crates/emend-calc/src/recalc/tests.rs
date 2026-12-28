@@ -1680,3 +1680,70 @@ fn p3_days_of_a_text_with_no_year_and_no_date_given_is_reported() {
     assert_eq!(cells(&output)["A5"].0.as_deref(), Some("77"));
     assert!(full_calc(&output));
 }
+
+#[test]
+fn p1_each_of_the_24_is_computed_and_written() {
+    // specs/0075 P1: each reads A1, edited from 2 to 4; A2 is 5. The digits
+    // of the first thirteen are the reference's (ruling A 9).
+    let calls = [
+        ("SIN(A1)", -0.756_802_495_307_928_2),
+        ("COS(A1)", -0.653_643_620_863_611_9),
+        ("TAN(A1)", 1.157_821_282_349_577_5),
+        ("ASIN(A1/8)", std::f64::consts::FRAC_PI_6),
+        ("ACOS(A1/8)", std::f64::consts::FRAC_PI_3),
+        ("ATAN(A1)", 1.325_817_663_668_032_6),
+        ("ATAN2(A1,3)", 0.643_501_108_793_284_4),
+        ("SINH(A1)", 27.289_917_197_127_753),
+        ("COSH(A1)", 27.308_232_836_016_487),
+        ("TANH(A1)", 0.999_329_299_739_067),
+        ("ASINH(A1)", 2.094_712_547_261_101_2),
+        ("ACOSH(A1)", 2.063_437_068_895_560_3),
+        ("ATANH(A1/8)", 0.549_306_144_334_054_9),
+        ("DEGREES(A1)", 229.183_118_052_329_3),
+        ("RADIANS(A1)", 0.069_813_170_079_773_18),
+        ("SQRTPI(A1)", 3.544_907_701_811_031_8),
+        ("EVEN(A1-1)", 4.0),
+        ("ODD(A1)", 5.0),
+        ("FACT(A1)", 24.0),
+        ("COMBIN(A1,2)", 6.0),
+        ("PERMUT(A1,2)", 12.0),
+        ("QUOTIENT(A1,3)", 1.0),
+        ("GCD(A1,6)", 2.0),
+        ("LCM(A1,6)", 12.0),
+    ];
+    assert_eq!(calls.len(), 24);
+    let rows: String = (5..)
+        .zip(&calls)
+        .map(|(r, (call, _))| {
+            format!("<row r=\"{r}\"><c r=\"C{r}\"><f>{call}</f><v>77</v></c></row>")
+        })
+        .collect();
+    let input = fixture(&rows, false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(kept(&report), BTreeMap::new());
+    assert!(!full_calc(&output));
+    let (written, read) = (written(&report), cells(&output));
+    for (r, (call, expected)) in (5..).zip(&calls) {
+        let a1 = format!("C{r}");
+        assert_eq!(written[&a1], Written::Number(*expected), "{call}");
+        // What the file holds reads back as the same double.
+        let text = read[&a1].0.as_deref().expect(call);
+        assert_eq!(text.parse::<f64>(), Ok(*expected), "{call}");
+    }
+}
+
+#[test]
+fn p1_each_argument_feeds_its_call() {
+    // specs/0075 P1: the arguments after the first, which the test above
+    // edits; a cell inside an area of GCD and LCM.
+    assert_fed(&[
+        ("ATAN2(3,A1)", 0.927_295_218_001_612_2),
+        ("COMBIN(6,A1)", 15.0),
+        ("PERMUT(6,A1)", 360.0),
+        ("QUOTIENT(9,A1)", 2.0),
+        ("GCD(12,6,A1)", 2.0),
+        ("GCD(12,A1:A2)", 1.0),
+        ("LCM(3,2,A1)", 12.0),
+        ("LCM(3,A1:A2)", 60.0),
+    ]);
+}
