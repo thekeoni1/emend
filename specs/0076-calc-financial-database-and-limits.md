@@ -482,3 +482,47 @@ rules changed in a copy, the independent check, and the record
 commit, local. The check also answers: does any routine of
 `precise.rs` get a number outside what it states it takes, from
 any caller.
+
+## Planning rulings on the faults of `RATE`
+
+Read by planning on 2026-12-29: the session's finding
+(`<home>/.cache/emend-build/m14p3-p1/finding-rate.md`, sha256
+06bfc539...7ae91945) and the fix 8af3f80, whose change to
+`IRR`'s function is the guard ruling B 3 asks, with its test.
+The logged run was rightly not made.
+
+Ruling C:
+
+1. `RATE` gives -1 from a guess next above -1, in 0.4.0 as
+   published and now: the same halving, and a value that is
+   infinite passes `settle`'s last test, since an infinite
+   value is not above 1e-8 of an infinite size. It is a fault
+   of 0.4.0 and is fixed in P1, in one commit with items 2 and
+   4: the guard in `RATE`'s function as in `IRR`'s, with a test
+   that fails without it and a row.
+2. The cause is in `settle` too. Its last test also requires
+   the value and the size to be finite, with a test that fails
+   without it. The session runs its calls of `IRR` and `RATE`
+   (the 12000, the 2304, the 6600 and the 126) before and after
+   this line: a call that changes, beyond those item 1 and
+   ruling B 3 already change, stops the commit for planning's
+   ruling.
+3. `RATE` gives a rate that is no root for a guess close to -1
+   where the payment is the future value with its sign turned.
+   It is a fault of 0.4.0. It is not fixed in P1: it needs a
+   rule of its own for when a settled rate is a root. P4 fixes
+   it, from a design note that works the rule and the
+   alternative. Until then it is a stated limit, and planning
+   states both faults of `RATE` in the changelog after the
+   logged run.
+4. The calls that settle in one version alone, 16 of 2304 and 3
+   of 6600, are a finding under the spec's words. They are
+   accepted on the session's reading that no rate gained is a
+   root and each lies in item 3's region. The record lists
+   each with both results.
+5. A committed test holds all 1078 reciprocals.
+6. The table of callers in the finding goes into the record.
+
+The word: one commit for items 1, 2 and 5, then the ONE logged
+run by the same driver with their rows, the independent check
+with ruling B's question, and the record commit, local.
