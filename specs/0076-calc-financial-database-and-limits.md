@@ -553,3 +553,49 @@ Ruling D:
    its word stand: the ONE logged run with the rows, the
    independent check with ruling B's question, the record
    commit, local.
+
+## Planning rulings on the first logged run and its check
+
+Read by planning on 2026-12-29: the logged run's log at 0cff57b
+(sha256 c7655a40...f512d27f; 298 as expected, 0 not, 0
+findings, exit 0, ended 2026-12-29T19:50:29Z), the independent
+check whole (sha256 2e198822...b6c4e968), the session's finding
+(`finding-tie.md`, sha256 a43afc3e...4057c536) and the patch
+(`f/tie.diff`, sha256 6d49fc7e...7291374), its change outside
+the tests whole. The tree was clean at 0cff57b.
+
+Ruling E:
+
+1. The check's error E1 stands: `2^-1075` and its like gave the
+   least double where the exact value is the middle of it and 0,
+   and 0.4.0 gives 0. The fix is accepted as the patch has it: a
+   power of 2 whose result is a power of 2 is worked exactly.
+   No record commit is made of the first run alone; its log
+   goes into the record beside the second's.
+2. The same commit corrects the words the check names, with no
+   other code: the six ranges G1 to G6, each stated as the code
+   takes it; `product`'s lower limit, below which it is not
+   exact; `Growth::less_one`'s results below about 3.2E-307,
+   which can be 1.4 last bits off and are not near a middle, so
+   that the module's claim leaves them out; the two comments
+   that cite ruling C 2 for ruling D 2.
+3. A class planning found by working the exception. A power
+   that is not whole can land exactly on the middle of two
+   subnormal doubles: the square 9 times 2^-430 to the power
+   2.5 is 243 times 2^-1075. The logarithm's way can give
+   either neighbour there. It stays inside the claim's
+   exception and gets no branch. The module's document names
+   it with this example, a test holds what the code gives for
+   it on both targets, and the record gives 0.4.0's value
+   beside it. It joins part 4's list.
+4. Then a second logged run by the same driver with the rows of
+   this fix, a second independent check, and the record commit,
+   local. The second check is given the first check's answer and
+   asked what of it still holds.
+5. The README's sentences the check faults are corrected: the
+   claim of the nearest double leaves out a base below 0 to a
+   power that is not whole, which keeps Excel's double by ruling
+   A 4; the count of 38 is given as 33 and 5 with their sources;
+   the counts of tests cite files in the record. The finding
+   that the capped line changes no call is in the record as its
+   file, since the run does not show it (the check's R3).
