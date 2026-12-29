@@ -1,0 +1,356 @@
+# 0076: Milestone 14 part 3, financial, database and the limits
+
+Status: written 2026-12-29 under the milestone's decisions (the
+maintainer, in the planning session: 2026-12-27 the scope, the
+proof and release, and the lists of 102 by name; 2026-12-28
+decision 5, the crate's own routines).
+Follows `specs/0075-calc-math-and-statistics.md`.
+
+Part 3 gives `emend-calc` the last 24 functions of the
+milestone's lists, moves the functions that still call the
+platform's math routines to the crate's own, and fixes the
+limits of 0.4.0 the milestone names.
+
+## Goal
+
+1. Move `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, the operator `^`
+   and the nine financial functions of 0.4.0 to routines of the
+   crate, so that both targets give the same bits (decision 5).
+2. Implement the 24 functions.
+3. Fix the limits: a text that is a time, and three forms of
+   `INDIRECT`.
+4. Prove each against a second implementation: a generated,
+   fictional workbook of cases, calculated by the pinned
+   LibreOffice image, compared with `emend-calc`'s values.
+5. Measure the size.
+
+Part 3 releases nothing. The Excel check of these functions is
+part 4's. Planning writes the changelog's sentences when a phase
+that changes published behaviour is verified, as it did for
+`specs/0075` P2.
+
+## Facts at drafting
+
+- Part 2 is pushed: origin `main` at e7eda0b, `ci` 52551364870
+  and `msrv` 52551364892 success, the tag `v0.4.0` unchanged at
+  c819ec8 (read by planning 2026-12-29). The doc commit 3440d0c
+  is local.
+- `emend-calc` computes 219 function names. Its code last
+  changed at dcd7f33. Tests: 516 on both targets
+  (`records/logs/m14p2-p2/README.md`).
+- Its size grew by 32232 and 29288 section bytes over 39461a2
+  (`records/logs/m14p2-p3/README.md`). The core's budget is
+  420120.
+- The platform's routines still called outside the tests, read
+  by planning at 3440d0c: `exp`, `ln`, `log10`, `log2`, `powf`,
+  `ln_1p` and `exp_m1`, in `eval.rs` (the operator `^`),
+  `eval/math.rs` and `eval/financial.rs`. `sqrt` is also
+  called; it is not part of decision 5 and its claim is part
+  4's (`specs/0075`, the SSE2 question).
+- `eval/precise.rs` holds an exponential and a logarithm in
+  pairs of doubles, written for the hyperbolic functions
+  (`specs/0075` P1).
+- The Excel answers held for the functions goal 1 moves are in
+  `records/excel-check-m11-2026-12-16.md` and
+  `records/excel-check-m12-2026-12-24.md` with their check
+  files.
+- The host's drive had 45692 MiB free at the last reading. The
+  drivers refuse below 42000 MiB (`specs/0075` ruling Q 5).
+
+## The 24
+
+- Financial (11): `SLN`, `SYD`, `DB`, `DDB`, `EFFECT`,
+  `NOMINAL`, `CUMIPMT`, `CUMPRINC`, `ISPMT`, `MIRR`, `XNPV`.
+- Database (7): `DCOUNTA`, `DGET`, `DPRODUCT`, `DSTDEV`,
+  `DSTDEVP`, `DVAR`, `DVARP`.
+- Information and reference (4): `TYPE`, `ERROR.TYPE`, `ISREF`,
+  `AREAS`.
+- Text (2): `FIXED`, `DOLLAR`.
+
+With them `emend-calc` computes 243 names.
+
+## What carries from parts 1 and 2
+
+These hold in every phase, and each design note says how it
+meets them:
+
+- A function follows the rules the 219 follow: the coercion of
+  `specs/0062`, the array-argument rule of `specs/0063` ruling
+  I, an error argument returned, a refusal under a counted class
+  where a rule is not implemented. A function that departs from
+  one of these by its nature (`TYPE` and `ERROR.TYPE` read an
+  error, `ISREF` and `AREAS` read a reference) is named in the
+  note with the departure.
+- A rule Microsoft's page states is marked as stated, with the
+  page's title and the sentence. An example on the page is not a
+  rule. A rule the page does not state is a choice: it gets a
+  tagged case in P5 and goes to part 4's Excel check.
+- The aim is the value Excel gives (`specs/0075` ruling L 1).
+  Where an Excel answer is held in the records, the note cites
+  it and the code follows it.
+- Every reader and caller of a function the phase changes is
+  named in the note and in the stop report, with what it does
+  after the change.
+- A sentence that a rule has a test names the test. For each new
+  argument place, each new check and each argument limit the
+  driver changes the rule in a copy and shows the named test
+  fail. A stop report names the test that fails without each
+  rule.
+- A behaviour of `recalculate` is proved by a test of
+  `recalculate`: each of the 24 computed and written, and fed by
+  an edit in an argument.
+- A claim that older behaviour is unchanged names the test or
+  the corpus count that shows it. The driver compares the five
+  older case files, `0068` to `0075`, at e7eda0b and at the code
+  commit. In P1 a value that moves is listed with both values.
+- Code is not removed on the strength of a sample (`specs/0075`
+  ruling H). A note that keeps or drops a step for a
+  mathematical reason works the reason for the alternative too.
+- The inputs a numeric routine is checked on include whole
+  numbers, numbers of two decimals, results that are exactly 0
+  and both ends of the doubles, beside random draws.
+- A count that goes into a note or a report comes from a command
+  that leaves out comment and header lines.
+- Every corpus run follows `specs/0073` ruling A 1: the tools
+  read copies outside the tree, and the driver checks the corpus
+  against its manifest before and after and stops on a
+  difference.
+- The driver keeps its temporary files under the run's own
+  directory. A log writes `<drive>` for the mount point of the
+  host's drive (`specs/0075` ruling T 3).
+- Before the word for a logged run the session lists every
+  branch the phase adds, with the test that holds it.
+
+## The crate's own routines (P1)
+
+A code commit of its own, before any of the 24.
+
+- `EXP`, `LN`, `LOG`, `LOG10`, `POWER` and `^` are computed by
+  routines of the crate. So are `PV`, `FV`, `PMT`, `NPER`,
+  `IPMT`, `PPMT`, `NPV`, `IRR` and `RATE`. After the commit no
+  code outside the tests calls `exp`, `ln`, `log10`, `log2`,
+  `powf`, `powi`, `ln_1p`, `exp_m1` or `cbrt` of the platform.
+  The driver greps for them and stops on a hit.
+- The routines use no `unsafe`, no 128-bit integer and no
+  dependency, as `eval/precise.rs` does.
+- The same bits on both targets. A test holds the bits of each
+  function for a list of inputs, and the same test passes on the
+  host and on i686 musl.
+- How close. The note gives, for each function, the count of
+  inputs whose result is the double nearest the exact value, by
+  a second computation outside the tree, and the largest error
+  of the rest in units of the last place. It states the bound
+  it claims and works it.
+- Results a double holds exactly are exact: a whole number to a
+  whole power (`2^10`, `10^15`, `(-3)^3`), a whole power of 10
+  under `LOG10`, a whole power of 2 under `LOG(x,2)`, `EXP(0)`,
+  `LN(1)`, `x^1`, `x^0.5` where the root is exact, `x^-1` as the
+  division gives it. The note lists these and adds any it finds.
+- Every rule of 0.4.0 for these functions stays: the errors of
+  `LN`, `LOG` and `LOG10` at and below 0, `LOG`'s base rules,
+  `0^0`, a negative number to a power that is not whole, a
+  result that is not finite, `^` on the right before the left.
+  The note lists each rule with its test, and no test of 0.4.0
+  is removed or loosened but for a last digit, each listed.
+- The financial functions: the note says what each computes
+  after the move. `IRR` and `RATE` keep their steps, their
+  refusals and the class `iteration_not_settled`; a case that
+  settled in 0.4.0 and does not now, or the other way, is a
+  finding listed in the stop report.
+- Excel's held answers are read again. For every case of these
+  functions in the two Excel records, the note and the logged
+  run give the count that is Excel's double before and after,
+  and the largest relative difference of the rest before and
+  after. Doubles are compared, and 15 digits beside them. A case
+  that was Excel's double and is not after the move is listed by
+  name; planning rules on the list before the logged run.
+- Readers: every caller of the moved code is named, the 219's
+  among them (`GEOMEAN`, `FISHER`, `SQRTPI`, the hyperbolic
+  functions, `TEXT`, anything that raises or takes a
+  logarithm), with whether its values move.
+- Size: the cost of the move alone, both consumer costs.
+
+Planning writes the changelog's "Changed" sentence for the last
+digits from the logged run's record.
+
+## Financial (P2)
+
+The 11, on P1's routines.
+
+- `SLN(cost, salvage, life)`; a life of 0 is `#DIV/0!`.
+- `SYD(cost, salvage, life, per)`.
+- `DB(cost, salvage, life, period, month)`, the month 12 when
+  not given, the rate rounded to three decimals as the page
+  states, the first and the last period by the page's formulas.
+- `DDB(cost, salvage, life, period, factor)`, the factor 2 when
+  not given, the depreciation never taking the value below the
+  salvage.
+- `EFFECT(nominal, npery)` and `NOMINAL(effect, npery)`, the
+  count truncated.
+- `CUMIPMT` and `CUMPRINC(rate, nper, pv, start, end, type)`.
+  The note says whether each sums `IPMT`'s and `PPMT`'s values
+  or uses a closed form, and why its last digits are the better
+  of the two.
+- `ISPMT(rate, per, nper, pv)`.
+- `MIRR(values, finance_rate, reinvest_rate)`, the values read
+  as `IRR` reads them.
+- `XNPV(rate, values, dates)`, the dates truncated, the days
+  counted from the first date.
+- For each function the note gives every `#NUM!`, `#DIV/0!` and
+  `#VALUE!` case with the page's sentence, or marks it a choice.
+  It states which arguments are truncated and which are not, and
+  what a period that is not whole gives in `SYD`, `DB`, `DDB`
+  and `ISPMT`.
+- No function iterates. A result that is not finite is `#NUM!`.
+- Tests on both targets: each function, each argument rule, each
+  error it returns, and the page's own examples to the digits
+  the page prints.
+
+## Database, information and text (P3)
+
+The 13.
+
+- `DCOUNTA`, `DGET`, `DPRODUCT`, `DSTDEV`, `DSTDEVP`, `DVAR` and
+  `DVARP` read the database, the field and the criteria as the
+  five of 0.4.0 do (`eval/database.rs`), with the same refusals.
+  `DGET` gives `#VALUE!` for no record and `#NUM!` for more than
+  one. The four of variance use the sums `VAR` uses since ec8b926.
+  The note states, for each of the seven, the field left out or
+  empty, a record whose field is a text, a logical, empty or an
+  error, and too few numbers.
+- `TYPE` gives 1 for a number, 2 for a text, 4 for a logical, 16
+  for an error and 64 for an array. The note states what an
+  empty cell, a reference to an area and a refused argument
+  give.
+- `ERROR.TYPE` gives 1 to 7 for `#NULL!`, `#DIV/0!`, `#VALUE!`,
+  `#REF!`, `#NAME?`, `#NUM!` and `#N/A`, and `#N/A` for a value
+  that is no error. The note states how its name is stored and
+  read.
+- `ISREF` and `AREAS` read their argument as a reference. The
+  note states what each gives for a name, a table reference, an
+  `INDIRECT` or `OFFSET` call, a reference to a sheet the
+  workbook does not have, and references joined by a comma,
+  which the evaluator refuses today as `union_operator`.
+- The graph: the note says which cells each of the four of
+  information and reference depends on, and a test of
+  `recalculate` shows an edit that changes the result reaches
+  it. `specs/0074` ruling I's fault is the precedent.
+- `FIXED(number, decimals, no_commas)` and `DOLLAR(number,
+  decimals)` round as `ROUND` does, the decimals 2 when not
+  given, negative decimals to the left of the point. The note
+  states the largest count of decimals, the form of a negative
+  number, and the currency symbol `DOLLAR` writes, which in
+  Excel is the machine's: the choice is stated as a limit.
+- Tests on both targets, as P2.
+
+## The limits (P4)
+
+Each is a refusal of 0.4.0 where Excel gave a value or an error
+(`docs/calculation.md`, "Limits the 0.4.0 Excel check leaves").
+
+- A text that is a time. `HOUR` of a text that is a time gives
+  the hour, as Excel gave 10 for `10:30`. `TIMEVALUE` reads
+  `24:00` and `10:60` as Excel did, 0 and the time 11:00. The
+  note states the forms read after the change, the largest
+  hour, minute and second each form takes, and what stays
+  refused under `date_text_not_read`. `MINUTE` and `SECOND`
+  share `HOUR`'s reader: the note says what they give, and they
+  follow `HOUR` unless the note shows a reason.
+- Other readers of a text as a number (arithmetic, `VALUE`, the
+  comparison of `specs/0062`) are named with what each does
+  after the change. A reader whose value moves beyond the four
+  functions above stops the phase for planning's ruling.
+- `INDIRECT` to a sheet the workbook does not have, to another
+  workbook, and to two references joined by a comma gives
+  `#REF!`, as Excel gave. A reference written in a formula to
+  such a sheet stays refused.
+- `INDIRECT` in the R1C1 style: a second argument that is
+  `FALSE` reads the text as `R1C1`, absolute and relative to the
+  formula's cell, with a sheet name before it. Excel gave 0 for
+  the cases held in the record; the note quotes them and says
+  why each is 0. The note states an empty cell as the second
+  argument, the forms read (`R`, `C`, `R[1]C[-1]`, `R2`, `C3`, a
+  range of two), a row or column outside the sheet, and what
+  stays refused. The class `reference_style_not_read` goes when
+  nothing is refused under it, and the count of classes is then
+  21; the documents' sentence is part 4's.
+- The graph: `INDIRECT` in the R1C1 style is fed as `INDIRECT`
+  is today, shown by a test of `recalculate`.
+- Tests on both targets: each form, each error, each case that
+  stays refused.
+
+## The reference run and the size (P5)
+
+As `specs/0075` P3, over the 24, the moved functions and the
+limits:
+
+- One case file, `tools/calc-survey/cases/0076.txt`, of
+  fictional cases: at least five a function, covering each
+  argument rule and each error of P2 to P4, with a tagged case
+  for each choice; cases of P1's functions at whole numbers,
+  two decimals, exact results and both ends of the doubles.
+- The pinned LibreOffice image recalculates it; `emend-calc`
+  recalculates the same cells; the run counts agree, differ and
+  refused by function. For numbers a second reference of exact
+  values, made outside the tree, counts the results that are
+  the nearest double (`specs/0075` ruling U 1).
+- A difference has its cause found. It ends as a fix, or as a
+  tagged case for part 4's Excel check. A tag that names a
+  LibreOffice cause is used only where Microsoft's page states
+  the rule LibreOffice departs from, or a record holds Excel's
+  answer for that case; anything else is a choice. No case is
+  dropped to make the count agree.
+- Controls: a case with a wrong expected value must be counted
+  as a difference; the count of cases read equals the count
+  written.
+- Size: the two consumer costs at e7eda0b and at the last code
+  commit, in one run at one path.
+- The whole-workbook recalculation over the 39 runs here, once,
+  at the last code commit.
+
+## Acceptance
+
+- P1 to P4: the tests pass on both targets; the gate passes;
+  `emend-calc` depends on emend alone and holds no `unsafe`; the
+  core budget is unchanged at 420120.
+- P1: no call of the platform's routines named above outside the
+  tests; the bits equal on both targets; the held Excel answers
+  counted before and after.
+- P5: every difference fixed or tagged for part 4; the table by
+  function in the record; the size with its commit.
+- The whole-workbook recalculation over the 39 gives the counts
+  of the last record that ran it, but for the lines the calls of
+  the 24, the moved functions and the fixed limits move, each
+  named with its count.
+
+## How each phase runs
+
+As `specs/0075`: a doc commit (rule GN), a design note outside
+the tree, planning's word to code, the code, ONE dry run, a stop
+report, planning's reading, planning's word, one logged run, the
+independent check, the record commit local, STOP. A failed run
+needs a named fix before another. A fault in a commit is fixed
+by a new commit. A word given by message is handed to the
+independent check as a file. The independent check is briefed
+with the directories it may read and the corpus directory is
+closed to it. The close-out pushes main with no tag.
+
+## Phases
+
+| Phase | Scope | Status |
+|---|---|---|
+| P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | |
+| P2 | financial (11) | |
+| P3 | database (7), information and reference (4), text (2) | |
+| P4 | the limits: time texts, `INDIRECT` | |
+| P5 | the reference run, the size | |
+| Close | the close-out push, no tag | |
+
+## Out of scope
+
+The Excel check, the documents, the comparison with `ironcalc`
+and the release (part 4). `sqrt` and the SSE2 question (part 4).
+The limits the maintainer decided on 2026-12-23 stay: the `IRR`
+and `RATE` refusals. Array arithmetic, the probability
+distributions, `XIRR` and the other names the milestone leaves
+out.
