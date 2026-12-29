@@ -46,6 +46,9 @@
 //! `super::aggregate`; `PEARSON`, `RSQ`, `STEYX`, `FORECAST`, `SUMX2MY2`,
 //! `SUMX2PY2` and `SUMXMY2` in `super::numeric`; and `COVAR`, `FISHER` and
 //! `FISHERINV`, second names of `COVARIANCE.P`, `ATANH` and `TANH`.
+//! `specs/0076-calc-financial-database-and-limits.md`, "Financial (P2)",
+//! adds eleven in `super::finance_more`: `SLN`, `SYD`, `DB`, `DDB`,
+//! `EFFECT`, `NOMINAL`, `CUMIPMT`, `CUMPRINC`, `ISPMT`, `MIRR` and `XNPV`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -165,7 +168,7 @@ use crate::value::{ErrorValue, Value};
 /// most. One newer than the standard's list is under the name a file
 /// stores (`specs/0074` ruling A). A function under two names is one value,
 /// the older name first (its ruling L 1).
-pub const FUNCTIONS: [(&str, Function, usize, usize); 219] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 230] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -385,6 +388,17 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 219] = [
     ("SUMX2MY2", Function::SumX2MY2, 2, 2),
     ("SUMX2PY2", Function::SumX2PY2, 2, 2),
     ("SUMXMY2", Function::SumXMY2, 2, 2),
+    ("SLN", Function::Sln, 3, 3),
+    ("SYD", Function::Syd, 4, 4),
+    ("DB", Function::Db, 4, 5),
+    ("DDB", Function::Ddb, 4, 5),
+    ("EFFECT", Function::Effect, 2, 2),
+    ("NOMINAL", Function::Nominal, 2, 2),
+    ("CUMIPMT", Function::CumIpmt, 6, 6),
+    ("CUMPRINC", Function::CumPrinc, 6, 6),
+    ("ISPMT", Function::Ispmt, 4, 4),
+    ("MIRR", Function::Mirr, 3, 3),
+    ("XNPV", Function::Xnpv, 3, 3),
 ];
 
 /// A function the evaluator knows.
@@ -807,6 +821,28 @@ pub enum Function {
     SumX2PY2,
     /// `SUMXMY2`
     SumXMY2,
+    /// `SLN`
+    Sln,
+    /// `SYD`
+    Syd,
+    /// `DB`
+    Db,
+    /// `DDB`
+    Ddb,
+    /// `EFFECT`
+    Effect,
+    /// `NOMINAL`
+    Nominal,
+    /// `CUMIPMT`
+    CumIpmt,
+    /// `CUMPRINC`
+    CumPrinc,
+    /// `ISPMT`
+    Ispmt,
+    /// `MIRR`
+    Mirr,
+    /// `XNPV`
+    Xnpv,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -1084,6 +1120,19 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::Nper
         | Function::Ipmt
         | Function::Ppmt => super::financial::apply(f, args.collect(), at, cells).map(Item::Value),
+        Function::Sln
+        | Function::Syd
+        | Function::Db
+        | Function::Ddb
+        | Function::Effect
+        | Function::Nominal
+        | Function::CumIpmt
+        | Function::CumPrinc
+        | Function::Ispmt
+        | Function::Mirr
+        | Function::Xnpv => {
+            super::finance_more::apply(f, args.collect(), at, cells).map(Item::Value)
+        }
         Function::DAverage
         | Function::DSum
         | Function::DCount

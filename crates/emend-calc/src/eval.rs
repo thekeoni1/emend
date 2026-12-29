@@ -130,6 +130,7 @@ pub mod area;
 mod criteria;
 mod database;
 pub mod dates;
+mod finance_more;
 mod financial;
 pub mod functions;
 mod information;
@@ -1338,7 +1339,8 @@ fn call<'a>(
         Function::Pearson | Function::Rsq | Function::Steyx => true,
         Function::SumX2MY2 | Function::SumX2PY2 | Function::SumXMY2 => true,
         Function::Forecast => i >= 1,
-        Function::Irr => i == 0,
+        Function::Irr | Function::Mirr => i == 0,
+        Function::Xnpv => i >= 1,
         Function::DAverage
         | Function::DSum
         | Function::DCount

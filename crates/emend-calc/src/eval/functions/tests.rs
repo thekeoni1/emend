@@ -40,8 +40,8 @@ fn the_functions_are_found_in_any_case_with_their_limits() {
     // fourteen of text, P2's eleven of date and time and P3's six of
     // lookup; specs/0070 P1's eight financial and P2's five database.
     // specs/0074 P2's fourteen newer ones and P3's seventeen. specs/0075
-    // P1's twenty-four and P2's twenty-three.
-    assert_eq!(FUNCTIONS.len(), 219);
+    // P1's twenty-four and P2's twenty-three. specs/0076 P2's eleven.
+    assert_eq!(FUNCTIONS.len(), 230);
     for (name, f, fewest, most) in FUNCTIONS {
         assert_eq!(find(name), Some((f, fewest, most)));
         assert!(fewest <= most);

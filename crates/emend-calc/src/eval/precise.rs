@@ -4,7 +4,8 @@
 //! rulings K 1 and K 2), under `EXP`, `LN`, `LOG`, `LOG10`, `POWER` and `^`,
 //! and under the growth of money in `PV`, `NPV`, `IRR` and their like
 //! (`specs/0076-calc-financial-database-and-limits.md`, "The crate's own
-//! routines (P1)", and planning's ruling A).
+//! routines (P1)", and planning's ruling A), and in `CUMIPMT` and `CUMPRINC`
+//! ([`paid`], its "Financial (P2)" and ruling J 3).
 //!
 //! The standard library's `f64::sin` and its like call the target's C
 //! library, whose last digits differ from one target to the next. These use
@@ -313,7 +314,7 @@ fn less_one(r: Pair) -> Pair {
 }
 
 /// e^x as m and k, the value m times 2^k; x at most 1000 in size, or a last bit
-/// more.
+/// more, and from -1600 in [`paid`].
 fn exponential(x: Pair) -> (Pair, i32) {
     let k = (x.0 / LN_2.0).round();
     (less_one(x.less(k, LN_2)).add(Pair::new(1.0)), k as i32)
@@ -497,10 +498,18 @@ const TINY: f64 = 1.0 / (1u64 << 60) as f64;
 impl Growth {
     /// The rate finite and above -1, for each caller to see to.
     pub(super) fn new(rate: f64) -> Growth {
+        debug_assert!(rate.is_nan() || rate > -1.0, "no growth at {rate}");
         if rate.abs() < TINY {
             return Growth(ordered(rate, -0.5 * rate * rate));
         }
         Growth(logarithm(Pair::sum(1.0, rate)))
+    }
+
+    /// This growth times the root, to `steps`, of a number above 0.
+    pub(super) fn with_root(&self, x: f64, steps: f64) -> Growth {
+        debug_assert!(x > 0.0, "no root of {x}");
+        let root = logarithm(Pair::new(x)).div(Pair::new(steps));
+        Growth(self.0.add(root))
     }
 
     /// ln(1 + rate).
@@ -560,6 +569,121 @@ impl Growth {
         };
         Ok(log.mul(Pair::new(periods)))
     }
+}
+
+/// n A and n B, for y = n ln(1 + rate): A is (1 - e^-y) / y, the mean of e^-t
+/// over t from 0 to y, and B is 1 - A. Near 0 B is worked by its series, so that
+/// it keeps its digits.
+fn shares(n: Pair, log: Pair) -> (Pair, Pair) {
+    let about = n.0 * log.0;
+    if about.abs() < 0.34 {
+        // y/2 - y^2/6 + y^3/24 and so on.
+        let y = n.mul(log);
+        let mut term = y.scale(0.5);
+        let (mut total, mut i) = (term, 3.0);
+        while term.0.abs() > total.0.abs() * 1e-33 {
+            term = term.mul(y).div(Pair::new(-i));
+            total = total.add(term);
+            i += 1.0;
+        }
+        let b = n.mul(total);
+        return (n.sub(b), b);
+    }
+    let one = Pair::new(1.0);
+    let gone = if about > 1000.0 {
+        one
+    } else {
+        // Below 2^-200 it is far under the last bit of 1, and stops there.
+        let (m, k) = exponential(n.mul(log).scale(-1.0));
+        one.sub(m.scale(power_of_two(k.max(-200))))
+    };
+    let a = gone.div(log);
+    (a, n.sub(a))
+}
+
+/// What a loan of `present` pays from the period `first` to `last` of
+/// `periods`, as (interest, principal): `CUMIPMT` and `CUMPRINC` with the sign
+/// turned. `due` is a payment at each period's start, where the first one is
+/// all principal. The rate and the present are above 0; the periods whole
+/// numbers, 1 <= first <= last <= periods.
+///
+/// With L = ln(1 + rate), n the periods, m those paid, h those left after
+/// `last`, and A and B of [`shares`]:
+///
+/// - principal: present m e^(-h L) A(m) / (n A(n));
+/// - interest: present m ((rate - L) / L + B(m) + (1 - e^(-h L)) A(m)) /
+///   (n A(n));
+///
+/// both over 1 + rate where `due`. The interest is the payments less the
+/// principal, written so that no two terms cancel: each is 0 or above.
+///
+/// Each result is off by less than 2^-88 of itself, and rounded once: it is the
+/// nearest double unless the exact value lies within 2^-35 of a last bit of the
+/// middle of two doubles, for periods up to 2^190 and a rate up to 1E299 over
+/// the periods. A rate of 1 or 2 a period meets such: over a long loan its
+/// interest is a hair under present times rate times m, which can be a middle.
+/// There it can be the other of the two, the same one on both targets.
+/// The interest of a first period is present times rate, which can lie on a
+/// middle exactly, and is that one product. Past those limits digits can be
+/// lost, or the result be no number.
+pub(super) fn paid(
+    rate: f64,
+    periods: f64,
+    present: f64,
+    first: f64,
+    last: f64,
+    due: bool,
+) -> (f64, f64) {
+    // So small a rate leaves the principal alone and stands in the interest as
+    // a factor, to far under the pair's last digit: taken times 2^300.
+    let (scaled, less) = if rate < power_of_two(-600) && periods < power_of_two(190) {
+        (rate * power_of_two(300), 300)
+    } else {
+        (rate, 0)
+    };
+    let log = Growth::new(scaled).0;
+    let one = Pair::new(1.0);
+    let opening = due && first == 1.0;
+    let from = if opening { 2.0 } else { first };
+    let paid = Pair::sum(last, -from).add(one);
+    let left = Pair::sum(periods, -last);
+    let (all, _) = shares(Pair::new(periods), log);
+    let (a, b) = shares(paid, log);
+    // (rate - L) / L.
+    let (_, above) = shares(Pair::new(-1.0), log);
+    let gone = shares(left, log).0.mul(log);
+    // The balance after `last` over what it was: 0 where no present brings it
+    // back into the doubles.
+    let (m, k) = if left.0 * log.0 > 1600.0 {
+        (Pair::new(0.0), 0)
+    } else {
+        exponential(left.mul(log).scale(-1.0))
+    };
+    let turn = if due { Pair::sum(1.0, scaled) } else { one };
+    let over = all.mul(turn);
+    let (money, e) = parts(Pair::new(present));
+    // Of its own size first: a principal of 0 beside a present below 1 is else
+    // no number.
+    let whole = |x: Pair, k: i32| {
+        let (x, j) = parts(x.mul(money).div(over));
+        rounded(x, j + k + e)
+    };
+    let interest = if first == 1.0 && last == 1.0 && !due {
+        present * rate
+    } else {
+        whole(paid.mul(above).add(b).add(a.mul(gone)), -less)
+    };
+    let principal = if opening {
+        // The first payment, rate / L of the present over n A(n), and the rest.
+        whole(
+            a.mul(m.scale(power_of_two(k.max(-1000))))
+                .add(above.add(one)),
+            0,
+        )
+    } else {
+        whole(a.mul(m), k)
+    };
+    (interest, principal)
 }
 
 /// The discounts (1 + rate)^-1, (1 + rate)^-2 and so on, the rate above -1:

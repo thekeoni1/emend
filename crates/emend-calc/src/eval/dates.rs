@@ -274,7 +274,7 @@ fn serial_of(year: i64, month: u32, day: f64, epoch: Epoch) -> Option<i64> {
 
 /// The whole day of a serial, taken to the millisecond; `None` below 0 or
 /// past the last.
-fn whole_day(serial: f64, epoch: Epoch) -> Option<i64> {
+pub(super) fn whole_day(serial: f64, epoch: Epoch) -> Option<i64> {
     let ms = (serial * DAY_MS).round();
     if !(0.0..(last(epoch) + 1) as f64 * DAY_MS).contains(&ms) {
         return None;

@@ -1946,3 +1946,128 @@ fn p2_each_argument_feeds_its_call() {
         ],
     );
 }
+
+/// What each formula gives once `edited`, a cell it reads, is given its number,
+/// and that the file holds it: A1 is 4 then, J5:J7 -100, 60, 70 and K5:K7 40000,
+/// 40100, 40365, and `edited` held 9.
+fn finance_after(edited: &str, number: f64, calls: &[(&str, f64)]) {
+    let cell = |at: &str, v: f64| {
+        let v = if at == edited { 9.0 } else { v };
+        format!("<c r=\"{at}\"><v>{v}</v></c>")
+    };
+    let pairs = [(-100.0, 40_000.0), (60.0, 40_100.0), (70.0, 40_365.0)];
+    let rows: String = (5..)
+        .zip(calls)
+        .map(|(r, (call, _))| {
+            let pair = pairs.get(r - 5).map_or(String::new(), |&(value, day)| {
+                cell(&format!("J{r}"), value) + &cell(&format!("K{r}"), day)
+            });
+            format!("<row r=\"{r}\"><c r=\"C{r}\"><f>{call}</f><v>77</v></c>{pair}</row>")
+        })
+        .collect();
+    let edits = [edit(edited, To::Number(number))];
+    let (report, output) = recalculated(&fixture(&rows, false), &edits, None);
+    assert_eq!(kept(&report), BTreeMap::new());
+    assert!(!full_calc(&output));
+    let (written, read) = (written(&report), cells(&output));
+    for (r, (call, expected)) in (5..).zip(calls) {
+        let at = format!("C{r}");
+        let Some(&Written::Number(got)) = written.get(&at) else {
+            panic!("{call}: {:?}", written.get(&at));
+        };
+        assert!(
+            (got - expected).abs() <= 1e-14 * expected.abs(),
+            "{call}: {got}"
+        );
+        // What the file holds reads back as the same double.
+        let text = read[&at].0.as_deref().expect(call);
+        assert_eq!(text.parse::<f64>(), Ok(got), "{call}");
+    }
+}
+
+#[test]
+fn finance_each_of_the_11_is_computed_and_written() {
+    // specs/0076 P2: each reads A1, edited to 4, or an area.
+    let calls = [
+        ("SLN(300,75,A1)", 56.25),
+        ("SYD(300,75,10,A1)", 28.636_363_636_363_637),
+        ("DB(1000,100,6,A1)", 100.746_975_879),
+        ("DDB(2400,300,10,A1)", 245.76),
+        ("EFFECT(0.05,A1)", 0.050_945_336_914_062_5),
+        ("NOMINAL(0.05,A1)", 0.049_088_937_716_157_084),
+        ("CUMIPMT(0.1,A1,100,1,2,0)", -17.845_291_962_939_022),
+        ("CUMPRINC(0.1,A1,100,1,2,0)", -45.248_868_778_280_546),
+        ("ISPMT(0.1,A1,10,4000)", -240.0),
+    ];
+    assert_eq!(calls.len(), 9);
+    finance_after("A1", 4.0, &calls);
+    finance_after(
+        "J6",
+        60.0,
+        &[
+            ("MIRR(J5:J7,0.1,0.12)", 0.171_324_037_147_705_78),
+            ("XNPV(0.1,J5:J7,K5:K7)", 22.089_899_750_622_962),
+            // A third row, for J7 and K7.
+            ("SLN(J6,0,4)", 15.0),
+        ],
+    );
+}
+
+#[test]
+fn finance_each_argument_feeds_its_call() {
+    finance_after(
+        "A1",
+        4.0,
+        &[
+            ("SLN(A1,75,10)", -7.1),
+            ("SLN(300,A1,10)", 29.6),
+            ("SLN(300,75,A1)", 56.25),
+            ("SYD(A1,75,10,2)", -11.618_181_818_181_819),
+            ("SYD(300,A1,10,2)", 48.436_363_636_363_64),
+            ("SYD(300,75,A1,2)", 67.5),
+            ("SYD(300,75,10,A1)", 28.636_363_636_363_637),
+            ("DB(A1*50,100,6,2,7)", 20.413_883_333_333_334),
+            ("DB(1000,A1,6,2,7)", 390.597_666_666_666_67),
+            ("DB(1000,100,A1,2,7)", 326.091),
+            ("DB(1000,100,6,A1,7)", 120.410_635_512_75),
+            ("DB(1000,100,6,2,A1)", 285.079_666_666_666_7),
+            ("DDB(A1*200,300,10,2,1.5)", 102.0),
+            ("DDB(2400,A1,10,2,1.5)", 306.0),
+            ("DDB(2400,300,A1,2,1.5)", 562.5),
+            ("DDB(2400,300,10,A1,1.5)", 221.085),
+            ("DDB(2400,300,10,2,A1)", 576.0),
+            ("EFFECT(A1,4)", 15.0),
+            ("EFFECT(0.05,A1)", 0.050_945_336_914_062_5),
+            ("NOMINAL(A1,4)", 1.981_395_124_884_882_2),
+            ("NOMINAL(0.05,A1)", 0.049_088_937_716_157_084),
+            ("CUMIPMT(A1,5,100,2,4,1)", -236.107_554_417_413_58),
+            ("CUMIPMT(0.1,A1,100,2,4,1)", -14.716_655_893_126_482),
+            ("CUMIPMT(0.1,5,A1,2,4,1)", -0.709_112_053_856_611_7),
+            ("CUMIPMT(0.1,5,100,A1,4,1)", -4.162_093_986_994_48),
+            ("CUMIPMT(0.1,5,100,2,A1,1)", -17.727_801_346_415_294),
+            ("CUMIPMT(0.1,5,100,2,4,A1-3)", -17.727_801_346_415_294),
+            ("CUMPRINC(A1,5,100,2,4,0)", -19.846_350_832_266_324),
+            ("CUMPRINC(0.1,A1,100,2,4,0)", -78.452_919_629_390_22),
+            ("CUMPRINC(0.1,5,A1,2,4,0)", -2.385_546_510_294_671_6),
+            ("CUMPRINC(0.1,5,100,A1,4,0)", -21.801_444_693_780_61),
+            ("CUMPRINC(0.1,5,100,2,A1,0)", -59.638_662_757_366_795),
+            ("CUMPRINC(0.1,5,100,2,4,A1-4)", -59.638_662_757_366_795),
+            ("ISPMT(A1,1,3,4000)", -10_666.666_666_666_666),
+            ("ISPMT(0.1,A1,3,4000)", 133.333_333_333_333_34),
+            ("ISPMT(0.1,1,A1,4000)", -300.0),
+            ("ISPMT(0.1,1,3,A1)", -0.266_666_666_666_666_66),
+            ("MIRR(J5:J7,A1/40,0.12)", 0.171_324_037_147_705_78),
+            ("MIRR(J5:J7,0.1,A1/40)", 0.166_190_378_969_060_08),
+            ("XNPV(A1/40,J5:J7,K5:K7)", 22.089_899_750_622_962),
+        ],
+    );
+    finance_after(
+        "K6",
+        40_100.0,
+        &[
+            ("XNPV(0.1,J5:J7,K5:K7)", 22.089899750622962),
+            ("XNPV(0.2,J5:J7,K5:K7)", 15.409889125197136),
+            ("XNPV(0.3,J5:J7,K5:K7)", 9.68467317693872),
+        ],
+    );
+}

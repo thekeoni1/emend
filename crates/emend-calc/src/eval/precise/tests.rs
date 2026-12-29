@@ -860,6 +860,9 @@ fn a_power_of_a_square_on_a_middle_goes_to_the_even_double() {
     let x = 2.0 + 1.0 * two_to(-51);
     assert_eq!(x.sqrt() * x.sqrt(), x);
     assert_eq!(power(x, 2.5).to_bits(), 0x4016_a09e_667f_3bd0);
+    // Here the root is 1, whose square is exact and is not this number: 1 and
+    // 2.5 last bits and a little, so 3 of them.
+    assert_eq!(power(1.0 + two_to(-52), 2.5), 1.0 + 3.0 * two_to(-52));
 }
 
 #[test]
@@ -1018,4 +1021,53 @@ fn a_discount_on_the_middle_of_0_and_the_least_double_is_0() {
         assert_eq!(last, [power(1.0 + rate, f64::from(1 - n)), 0.0], "{rate}");
         assert!(last[0] > 0.0, "{rate}");
     }
+}
+
+#[test]
+fn what_a_loan_pays_is_the_nearest_double() {
+    // The table's numbers are the exact values' nearest doubles.
+    let bits = |h: &str| f64::from_bits(u64::from_str_radix(h, 16).expect("16 digits"));
+    let mut read = 0;
+    for line in include_str!("loans.txt").lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let row: Vec<f64> = line.split(' ').map(bits).collect();
+        let got = paid(row[0], row[1], row[2], row[3], row[4], row[5] == 1.0);
+        assert_eq!(got, (row[6], row[7]), "{:?}", &row[..6]);
+        read += 1;
+    }
+    assert_eq!(read, 600);
+}
+
+#[test]
+fn a_first_periods_interest_on_a_middle_goes_to_the_even_double() {
+    // 3 (2^52 + 1) and 5 (2^51 + 1) have 54 bits, the last of them 1.
+    for (present, rate, want) in [
+        (4_503_599_627_370_497.0, 3.0, 13_510_798_882_111_492.0),
+        (2_251_799_813_685_249.0, 5.0, 11_258_999_068_426_244.0),
+    ] {
+        assert_eq!(paid(rate, 12.0, present, 1.0, 1.0, false).0, want);
+    }
+}
+
+#[test]
+fn what_a_loan_pays_past_the_exponential() {
+    // Periods so many that no balance is paid off.
+    assert_eq!(paid(0.125, 1e300, 100.0, 1.0, 2.0, false), (25.0, 0.0));
+    assert_eq!(paid(0.125, 1e12, 0.5, 1.0, 2.0, false), (0.125, 0.0));
+    // The first two payments of such a loan at a rate of 1, 50 each: the first
+    // all principal, the second all interest.
+    assert_eq!(paid(1.0, 1602.0, 100.0, 1.0, 2.0, true), (50.0, 50.0));
+    // 2^1000 / (2^1601 - 1), the exponent of the balance over 1000.
+    let (interest, principal) = paid(1.0, 1601.0, power_of_two(1000), 1.0, 1.0, false);
+    assert_eq!(
+        (interest, principal),
+        (power_of_two(1000), power_of_two(-601))
+    );
+    // A rate below 2^-600 over so many periods that their product is 1:
+    // 1E-200 / (e - 1).
+    let (interest, principal) = paid(1e-200, 1e200, 1.0, 1.0, 1.0, false);
+    assert_eq!(interest, 1e-200);
+    assert!((principal / 5.819_767_068_693_265e-201 - 1.0).abs() < 1e-15);
 }

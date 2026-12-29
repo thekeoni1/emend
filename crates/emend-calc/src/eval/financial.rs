@@ -362,14 +362,15 @@ fn npv<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     Ok(Value::number(sum))
 }
 
-/// `IRR(values, guess)`.
-fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
-    let given = args.len();
-    let guess = args.split_off(1);
+/// The numbers of `IRR`'s and `MIRR`'s first argument, or its error.
+pub(super) fn flows<C: Cells + ?Sized>(
+    arg: Item,
+    cells: &mut C,
+) -> Result<Result<Vec<f64>, ErrorValue>, Refusal> {
     let mut values = Vec::new();
     let mut error = None;
-    match args.pop() {
-        Some(Item::Area(area, area_at)) => each(&area, area_at, cells, |v| match v {
+    match arg {
+        Item::Area(area, area_at) => each(&area, area_at, cells, |v| match v {
             Value::Number(n) => {
                 values.push(n);
                 true
@@ -381,13 +382,21 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
             }
             _ => true,
         })?,
-        Some(Item::Value(Value::Number(n))) => values.push(n),
-        Some(Item::Value(Value::Error(e))) => error = Some(e),
+        Item::Value(Value::Number(n)) => values.push(n),
+        Item::Value(Value::Error(e)) => error = Some(e),
         _ => {}
     }
-    if let Some(e) = error {
-        return Ok(Value::Error(e));
-    }
+    Ok(error.map_or(Ok(values), Err))
+}
+
+/// `IRR(values, guess)`.
+fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
+    let given = args.len();
+    let guess = args.split_off(1);
+    let values = match flows(args.pop().unwrap_or(Item::Missing), cells)? {
+        Ok(values) => values,
+        Err(e) => return Ok(Value::Error(e)),
+    };
     let guess = match read::<1, C>(guess, at, cells)? {
         Ok([g]) if given > 1 => g,
         Ok(_) => GUESS,

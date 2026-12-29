@@ -198,11 +198,47 @@ fn pairs<C: Cells + ?Sized>(
     if matches!(ys, Item::Missing) || matches!(xs, Item::Missing) {
         return Ok(Err(ErrorValue::Value));
     }
+    let mut pairs = Vec::new();
+    let walked = by_place(ys, xs, cells, |y, x| {
+        match (y, x) {
+            (Value::Error(e), _) | (_, Value::Error(e)) => return Err(e),
+            (Value::Number(y), Value::Number(x)) => pairs.push((x, y)),
+            _ => {}
+        }
+        Ok(())
+    })?;
+    Ok(match walked {
+        Walked::Counts => Err(ErrorValue::NA),
+        Walked::Stopped(e) => Err(e),
+        Walked::Whole | Walked::InUse => Ok(pairs),
+    })
+}
+
+/// How a walk of two arrays by place ended ([`by_place`]).
+pub(super) enum Walked {
+    /// They hold different counts of places: nothing was read.
+    Counts,
+    /// The reader gave this error.
+    Stopped(ErrorValue),
+    /// Every place was read.
+    Whole,
+    /// Every place in use was read; those left out are empty in both.
+    InUse,
+}
+
+/// Two arguments read as arrays, by place: the first of one with the first of
+/// the other, along the rows. An argument written empty is one empty value.
+pub(super) fn by_place<C: Cells + ?Sized>(
+    ys: Item,
+    xs: Item,
+    cells: &mut C,
+    mut take: impl FnMut(Value, Value) -> Result<(), ErrorValue>,
+) -> Result<Walked, Refusal> {
     let (ys, xs) = (Array::of(ys), Array::of(xs));
     let (ys_shape, xs_shape) = (ys.shape(), xs.shape());
     let count = |(r, c): (u32, u32)| u64::from(r) * u64::from(c);
     if count(ys_shape) != count(xs_shape) {
-        return Ok(Err(ErrorValue::NA));
+        return Ok(Walked::Counts);
     }
     // The places to read: within the extents in use when the shapes are
     // one, every place otherwise (choice 3).
@@ -222,17 +258,15 @@ fn pairs<C: Cells + ?Sized>(
             .map(|i| (place(i, ys_shape), place(i, xs_shape)))
             .collect()
     };
-    let mut pairs = Vec::new();
+    let whole = places.len() as u64 == count(ys_shape);
     for ((yr, yc), (xr, xc)) in places {
         let y = ys.value(yr, yc, cells)?;
         let x = xs.value(xr, xc, cells)?;
-        match (y, x) {
-            (Value::Error(e), _) | (_, Value::Error(e)) => return Ok(Err(e)),
-            (Value::Number(y), Value::Number(x)) => pairs.push((x, y)),
-            _ => {}
+        if let Err(e) = take(y, x) {
+            return Ok(Walked::Stopped(e));
         }
     }
-    Ok(Ok(pairs))
+    Ok(if whole { Walked::Whole } else { Walked::InUse })
 }
 
 /// `SLOPE`, `INTERCEPT`, `RSQ` or `STEYX` of (ys, xs), or `CORREL` or
