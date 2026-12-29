@@ -203,7 +203,7 @@ tag.
 |---|---|---|
 | P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
 | P2 | statistics (23), and two faults of 0.4.0 | DONE 2026-12-29 (fix ec8b926, the 23 d85c312, remedies to dcd7f33; record 873a149, local; 219 names; tests 516 on both targets; P1 and P2 add 32232 and 29256 section bytes over 39461a2; five logged runs and five checks; `records/logs/m14p2-p2/`; rulings K to T) |
-| P3 | the reference run, the size | note accepted and the word given 2026-12-29 (ruling U) |
+| P3 | the reference run, the size | DONE 2026-12-29 (cases eb1ca5d, tags ed467b7; record d92d8bf, local; 792 cases against LibreOffice: agree 534, differ 256 each tagged, refused 2; `emend-calc` grows by 32232 and 29288 section bytes over 39461a2; `records/logs/m14p2-p3/`; rulings U to W) |
 | Close | the close-out push, no tag | |
 
 ## Out of scope
@@ -1237,3 +1237,54 @@ linked.
    its tool, the sizes, the list for part 4, the check's answer
    verbatim, a README. Scanned before the commit; its message
    lists each file's sha256. Then STOP. Nothing is pushed.
+
+## Planning verification: P3, and ruling W (2026-12-29)
+
+Read by planning: commits 14faffd (ruling V), ed467b7 (tags and
+the test's lists) and the record d92d8bf (16 files under
+`records/logs/m14p2-p3`, each file's sha256 equal to the commit
+message's by planning's command, nothing outside that folder, no
+home path or private string; the driver's script names the
+drive's mount point, which it must read, and the logs write
+`<drive>`); `crates/` as at dcd7f33; the logged run's log.
+
+The logged run, counted by planning: 207 as expected, 0 not, 0
+FINDING, exit 0, ended 2026-12-29T05:02:14Z. In it: the totals
+534, 256 and 2 held; the size over 39461a2 is 32232 bytes with
+`recalculate` not linked and 29288 linked.
+
+The independent check answers yes on the diffs, the logs and the
+26 misses of the second reference, and no on numbers and quotes
+of the draft report, which the session then corrected, and on
+three of the cases under a LibreOffice cause.
+
+P3 is DONE. Part 2's three phases are done.
+
+Ruling W:
+
+1. Ruling V 1's count was planning's slip: the cases of 0.1 are
+   ten, and the eleventh line is the file's header of tags.
+2. `PERCENTRANK`: a case that is the page's own example, with
+   its numbers and its three digits, keeps the LibreOffice
+   cause, since the page gives its result. The three cases of
+   one digit (percentrank-9, -10 and -32) are choices, and
+   percentrank-33 takes ruling K 8's tag. No tag changes now,
+   so that the tree is the one the logged run read: part 4's
+   first phase makes these four changes with `specs/0074`
+   ruling R 2's, before the cases are staged for Excel.
+3. The three sentences the session lists (`LCM` with a 0 beside
+   a number from 2^53, `HARMEAN`'s last digit, `STEYX` wrong
+   from its eighth digit, which ruling U 7 gave as the seventh)
+   go to part 4's list.
+4. Ruling T 3 covers what a log prints. The driver's script
+   keeps the mount point it reads.
+5. Part 2 closes with a push of main, no tag: the doc commit of
+   this ruling, then the pre-push readings of `specs/0073`
+   ruling E item 2 over the range from 39461a2, with the files
+   changed since ed467b7, where the gate last passed in a logged
+   run, listed and all under `records`, `specs` or ROADMAP.md;
+   planning's own scan and word naming the tip; the maintainer's
+   typed authorisation in the implementing session naming main.
+   The push carries the 47 functions, the fix of the two faults
+   of 0.4.0 and their statement in the changelog and
+   `docs/calculation.md`.
