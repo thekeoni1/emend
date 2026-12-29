@@ -1,0 +1,26 @@
+fix-correl-10	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+covar-11	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+pearson-18	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+rsq-13	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+fix-slope-7	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+fix-covariance-p-5	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+fix-covariance-s-5	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+fix-covariance-p-14	limit	R1	crates/emend-calc/src/eval/precise.rs	cancel that far is lost, and so is one whose terms are all that small beside
+fix-correl-15	limit	last digits of a rest	crates/emend-calc/src/eval/precise.rs	the last digits can be wrong. For what a line leaves, both go by the
+fix-slope-13	limit	last digits of a rest	crates/emend-calc/src/eval/precise.rs	the last digits can be wrong. For what a line leaves, both go by the
+fix-covariance-p-10	limit	last digits of a rest	crates/emend-calc/src/eval/precise.rs	the last digits can be wrong. For what a line leaves, both go by the
+skew-7	limit	last digits of a rest	crates/emend-calc/src/eval/precise.rs	the last digits can be wrong. For what a line leaves, both go by the
+skew-11	limit	last digits of a rest	crates/emend-calc/src/eval/precise.rs	the last digits can be wrong. For what a line leaves, both go by the
+forecast-24	limit	the slope given as 0	crates/emend-calc/src/eval/precise.rs	divisor. A slope below its bound is 0 here too, and the value then the mean
+forecast-25	limit	the slope given as 0	crates/emend-calc/src/eval/precise.rs	divisor. A slope below its bound is 0 here too, and the value then the mean
+steyx-21	limit	STEYX near a line	crates/emend-calc/src/eval/precise.rs	line it is 0, and for points very near one it can have few right digits.
+fix-stdevp-7	limit	halfway	crates/emend-calc/src/eval/precise.rs	A value halfway between two doubles can give either, where the pair is a
+fix-stdev-5	limit	the variance below the doubles	crates/emend-calc/src/eval/precise.rs	though the root alone could be inside the doubles (ruling L 6).
+fix-stdevp-5	limit	the variance below the doubles	crates/emend-calc/src/eval/precise.rs	though the root alone could be inside the doubles (ruling L 6).
+fix-intercept-2	design	INTERCEPT's last step	crates/emend-calc/src/eval/numeric.rs	rounded, and `mean y - slope * mean x` is worked out in plain doubles, as
+fix-intercept-12	design	INTERCEPT's last step	crates/emend-calc/src/eval/numeric.rs	rounded, and `mean y - slope * mean x` is worked out in plain doubles, as
+harmean-11	design	HARMEAN in plain doubles	crates/emend-calc/src/eval/statistics.rs	are worked out by `super::precise`; those three use `+ - * /` and whole
+harmean-13	design	HARMEAN in plain doubles	crates/emend-calc/src/eval/statistics.rs	are worked out by `super::precise`; those three use `+ - * /` and whole
+sqrtpi-1	design	SQRTPI in plain doubles	crates/emend-calc/src/eval/angles.rs	Function::SqrtPi => (x * PI).sqrt(),
+sqrtpi-2	design	SQRTPI in plain doubles	crates/emend-calc/src/eval/angles.rs	Function::SqrtPi => (x * PI).sqrt(),
+sqrtpi-5	design	SQRTPI in plain doubles	crates/emend-calc/src/eval/angles.rs	Function::SqrtPi => (x * PI).sqrt(),

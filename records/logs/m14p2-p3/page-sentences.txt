@@ -1,0 +1,42 @@
+LO-boolean-cell	AVEDEV	<build>/m14p2-p2/note-probe/pages/avedev.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-boolean-cell	DEVSQ	<build>/m14p2-p2/note-probe/pages/devsq.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-boolean-cell	GEOMEAN	<build>/m14p2-p2/note-probe/pages/geomean.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-boolean-cell	HARMEAN	<build>/m14p2-p2/note-probe/pages/harmean.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-boolean-cell	KURT	<build>/m14p2-p2/note-probe/pages/kurt.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-boolean-cell	SKEW	<build>/m14p2-p2/note-probe/pages/skew.txt	If an array or reference argument contains text, logical values, or empty cells, those values are ignored
+LO-direct-argument	AVEDEV	<build>/m14p2-p2/note-probe/pages/avedev.txt	Logical values and text representations of numbers that you type directly into the list of arguments are counted.
+LO-direct-argument	GEOMEAN	<build>/m14p2-p2/note-probe/pages/geomean.txt	Logical values and text representations of numbers that you type directly into the list of arguments are counted.
+LO-direct-argument	VARPA	<build>/m14p2-p2/note-probe/pages/varpa.txt	Logical values and text representations of numbers that you type directly into the list of arguments are counted.
+LO-direct-argument	VARA	<build>/m14p2-p2/note-probe/pages/vara.txt	Logical values and text representations of numbers that you type directly into the list of arguments are counted.
+LO-direct-argument	VARA	<build>/m14p2-p2/note-probe/pages/vara.txt	Arguments that are error values or text that cannot be translated into numbers cause errors.
+LO-direct-argument	STDEVPA	<build>/m14p2-p2/note-probe/pages/stdevpa.txt	Arguments that are error values or text that cannot be translated into numbers cause errors.
+LO-error-kind	COMBIN	<build>/m14p2-p1/note-probe/pages/combin.txt	If number < 0, number_chosen < 0, or number < number_chosen, COMBIN returns the #NUM! error value.
+LO-error-kind	CORREL	<build>/m14p2-p2/note-probe/pages/correl.txt	If either array1 or array2 is empty, or if s (the standard deviation) of their values equals zero, CORREL returns a #DIV/0! error.
+LO-error-kind	COVAR	<build>/m14p2-p2/note-probe/pages/covar.txt	If array1 and array2 have different numbers of data points, COVAR returns the #N/A error value.
+LO-error-kind	COVAR	<build>/m14p2-p2/note-probe/pages/covar.txt	If either array1 or array2 is empty, COVAR returns the #DIV/0! error value.
+LO-error-kind	FACT	<build>/m14p2-p1/note-probe/pages/fact.txt	#NUM!
+LO-error-kind	FISHER	<build>/m14p2-p2/note-probe/pages/fisher.txt	FISHER returns the #NUM! error value.
+LO-error-kind	FORECAST	<build>/m14p2-p2/note-probe/pages/forecast.txt	If known_y's or known_x's is empty or one has more data points than the other, FORECAST and FORECAST.LINEAR return the #N/A error value.
+LO-error-kind	GCD	<build>/m14p2-p1/note-probe/pages/gcd.txt	If any argument is less than zero, GCD returns the #NUM! error value.
+LO-error-kind	LCM	<build>/m14p2-p1/note-probe/pages/lcm.txt	If any argument is less than zero, LCM returns the #NUM! error value.
+LO-error-kind	GEOMEAN	<build>/m14p2-p2/note-probe/pages/geomean.txt	0, GEOMEAN returns the #NUM! error value.
+LO-error-kind	HARMEAN	<build>/m14p2-p2/note-probe/pages/harmean.txt	0, HARMEAN returns the #NUM! error value.
+LO-error-kind	PEARSON	<build>/m14p2-p2/note-probe/pages/pearson.txt	If array1 and array2 are empty or have a different number of data points, PEARSON returns the #N/A error value.
+LO-error-kind	PERCENTRANK	<build>/m14p2-p2/note-probe/pages/percentrank.txt	If the array is empty, PERCENTRANK returns the #NUM! error value.
+LO-error-kind	PERCENTRANK	<build>/m14p2-p2/note-probe/pages/percentrank.txt	If significance < 1, PERCENTRANK returns the #NUM! error value.
+LO-error-kind	PERMUT	<build>/m14p2-p1/note-probe/pages/permut.txt	PERMUT returns the #NUM! error value.
+LO-error-kind	PERMUT	<build>/m14p2-p1/note-probe/pages/permut.txt	If number < number_chosen, PERMUT returns the #NUM! error value.
+LO-error-kind	RSQ	<build>/m14p2-p2/note-probe/pages/rsq.txt	If known_y's and known_x's are empty or have a different number of data points, RSQ returns the #N/A error value.
+LO-error-kind	SKEW	<build>/m14p2-p2/note-probe/pages/skew.txt	If there are fewer than three data points, or the sample standard deviation is zero, SKEW returns the #DIV/0! error value.
+LO-error-kind	SQRTPI	<build>/m14p2-p1/note-probe/pages/sqrtpi.txt	If number < 0, SQRTPI returns the #NUM! error value.
+LO-error-kind	STANDARDIZE	<build>/m14p2-p2/note-probe/pages/standardize.txt	STANDARDIZE returns the #NUM! error value.
+LO-error-kind	STEYX	<build>/m14p2-p2/note-probe/pages/steyx.txt	If known_y's and known_x's have a different number of data points, STEYX returns the #N/A error value.
+LO-error-kind	STEYX	<build>/m14p2-p2/note-probe/pages/steyx.txt	If known_y's and known_x's are empty or have less than three data points, STEYX returns the #DIV/0! error value.
+LO-error-kind	SUMX2MY2	<build>/m14p2-p2/note-probe/pages/sumx2my2.txt	If array_x and array_y have a different number of values, the SUMX2MY2 function returns the #N/A error value.
+LO-error-kind	TRIMMEAN	<build>/m14p2-p2/note-probe/pages/trimmean.txt	If percent < 0 or percent > 1, TRIMMEAN returns the #NUM! error value.
+LO-no-error	ATAN2	<build>/m14p2-p1/note-probe/pages/atan2.txt	If both x_num and y_num are 0, ATAN2 returns the #DIV/0! error value.
+LO-no-error	GCD	<build>/m14p2-p1/note-probe/pages/gcd.txt	If a parameter to GCD is >=2^53, GCD returns the #NUM! error value.
+LO-no-error	GEOMEAN	<build>/m14p2-p2/note-probe/pages/geomean.txt	0, GEOMEAN returns the #NUM! error value.
+LO-no-error	LCM	<build>/m14p2-p1/note-probe/pages/lcm.txt	If LCM(a,b) >=2^53, LCM returns the #NUM! error value.
+LO-percentrank-round	PERCENTRANK	<build>/m14p2-p2/note-probe/pages/percentrank.txt	0.555
+LO-percentrank-round	PERCENTRANK	<build>/m14p2-p2/note-probe/pages/percentrank.txt	0.666
