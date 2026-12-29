@@ -1000,3 +1000,22 @@ fn the_held_excel_doubles_of_the_moved_functions() {
     assert_eq!(read, 75);
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
+
+#[test]
+fn a_discount_on_the_middle_of_0_and_the_least_double_is_0() {
+    // specs/0076, the third check: (1 + rate)^-n = 2^-1075, and one before it.
+    for (rate, n) in [
+        (1.0, 1075),
+        (31.0, 215),
+        (33_554_431.0, 43),
+        (8_796_093_022_207.0, 25),
+    ] {
+        let mut discounts = Discounts::new(rate);
+        let mut last = [1.0; 2];
+        for _ in 0..n {
+            last = [last[1], discounts.next()];
+        }
+        assert_eq!(last, [power(1.0 + rate, f64::from(1 - n)), 0.0], "{rate}");
+        assert!(last[0] > 0.0, "{rate}");
+    }
+}

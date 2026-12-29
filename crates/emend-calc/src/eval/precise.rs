@@ -39,8 +39,9 @@
 //! - The logarithm and the angle of a tangent: a first value in doubles,
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The power: the exponential of the logarithm times the exponent, but for a
-//!   whole exponent up to 34, which multiplies, and 1/2, which is the root. The
-//!   powers of 1 + rate: [`Growth`].
+//!   whole exponent up to 34, which multiplies, 1/2, which is the root, a power
+//!   of 2, which adds exponents, and a square, which goes by its root. The powers
+//!   of 1 + rate: [`Growth`].
 //! - The rest by their identities from these.
 //!
 //! - The functions of spread of a list of numbers, or of two
@@ -61,7 +62,9 @@
 //! e^(2^-53) is one such, 2^-107 above the middle: 1 is given, the even one.
 //! A whole power up to 34 that lies in the middle exactly goes to the even
 //! double, and so does every other power there: it is a power of 2, or one of a
-//! square, whose root is taken exactly (specs/0076 ruling F).
+//! square, whose root is taken exactly (specs/0076 ruling F). A discount goes by
+//! [`power`] where it can lie there. [`Growth`] itself takes no such care: it can
+//! give the odd double of a middle.
 //!
 //! The claim leaves out [`Growth::less_one`] for results below 2^-969, about
 //! 2E-292, where a product is not exact: the smallest can be more than a last
@@ -466,7 +469,7 @@ pub(super) fn power(x: f64, y: f64) -> f64 {
         return rounded(m, whole.0 as i32);
     }
     // A power that is not whole is a double or a middle only of a square, and
-    // is then twice the power of the root, which the way above takes exactly
+    // is then the root to twice the power, which the way above takes exactly
     // once it is whole: past 34 no number but a power of 2 has one so short.
     if y.fract() != 0.0
         && let Some(root) = exact_root(m.0, e)
@@ -564,6 +567,8 @@ impl Growth {
 /// column, and more in proportion over a longer list, which nothing refuses.
 pub(super) struct Discounts {
     growth: Growth,
+    /// 1 + rate, exact.
+    base: Pair,
     first: Pair,
     now: Pair,
     period: f64,
@@ -578,6 +583,7 @@ impl Discounts {
             first: m.scale(power_of_two(k.max(-1022))),
             now: Pair::new(1.0),
             period: 0.0,
+            base: Pair::sum(1.0, rate),
             growth,
         }
     }
@@ -590,7 +596,11 @@ impl Discounts {
             return self.now.double();
         }
         // Past these a pair loses its second double, and from here on each
-        // discount is worked by itself: the running one stands still.
+        // discount is worked by itself: the running one stands still. One of a
+        // double can be 2^-1075, a middle, which `power` takes to 0.
+        if self.base.1 == 0.0 {
+            return power(self.base.0, -self.period);
+        }
         self.growth.at(-self.period)
     }
 }
