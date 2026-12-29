@@ -1,7 +1,10 @@
 //! The routines under `SIN`, `COS`, `TAN`, their inverses, `ATAN2` and the
 //! hyperbolic six (`specs/0075-calc-math-and-statistics.md`, "Math (P1)",
 //! and planning's ruling A 1), and under the functions of spread (its
-//! rulings K 1 and K 2).
+//! rulings K 1 and K 2), under `EXP`, `LN`, `LOG`, `LOG10`, `POWER` and `^`,
+//! and under the growth of money in `PV`, `NPV`, `IRR` and their like
+//! (`specs/0076-calc-financial-database-and-limits.md`, "The crate's own
+//! routines (P1)", and planning's ruling A).
 //!
 //! The standard library's `f64::sin` and its like call the target's C
 //! library, whose last digits differ from one target to the next. These use
@@ -35,6 +38,9 @@
 //!   it by the series of `e^x - 1`, then four doublings.
 //! - The logarithm and the angle of a tangent: a first value in doubles,
 //!   then one correction by the exponential, or by the sine and cosine.
+//! - The power: the exponential of the logarithm times the exponent, but for a
+//!   whole exponent up to 34, which multiplies, and 1/2, which is the root. The
+//!   powers of 1 + rate: [`Growth`].
 //! - The rest by their identities from these.
 //!
 //! - The functions of spread of a list of numbers, or of two
@@ -44,6 +50,18 @@
 //!
 //! Near 0 `sinh` and `tanh` take their series, and `asinh` and `atanh` give
 //! their argument back below 2^-27: their identities would lose it.
+//!
+//! # How near the exponential, the logarithms and the powers are
+//!
+//! Each works its value as a pair, worked to be off by less than 2^-89 of it:
+//! 95 units of 2^-106 for the exponential, 135 for a logarithm, and for a power
+//! the logarithm's error times up to 745. So the result is the nearest double
+//! unless the exact value lies within 2^-36 of a last bit of the middle of two
+//! doubles; there it can be the other of the two, the same one on both targets.
+//! e^(2^-53) is one such, 2^-107 above the middle: 1 is given, the even one.
+//! A whole power up to 34 that lies in the middle exactly goes to the even
+//! double. The financial functions use these in formulas of plain doubles, and
+//! carry no such bound.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
 #[derive(Clone, Copy, Debug)]
@@ -53,6 +71,10 @@ pub(super) struct Pair(f64, f64);
 const HALF_PI: Pair = Pair(std::f64::consts::FRAC_PI_2, 6.123233995736766e-17);
 const HALF_PI_THIRD: f64 = -1.4973849048591698e-33;
 const LN_2: Pair = Pair(std::f64::consts::LN_2, 2.3190468138462996e-17);
+const LN_10: Pair = Pair(std::f64::consts::LN_10, -2.1707562233822494e-16);
+/// The largest whole power taken by multiplying: 3^34 has 54 bits, and no
+/// larger power of a number but a power of 2 has so few.
+const WHOLE: f64 = 34.0;
 
 /// 2^-27: below it the argument of `asinh` and `atanh` is the result, the
 /// next term of the series being less than a quarter of the last bit.
@@ -257,10 +279,10 @@ fn sine_cosine(x: f64) -> (Pair, Pair) {
     }
 }
 
-/// e^x as m and k, the value m times 2^k; x below 1000 in size.
-fn exponential(x: f64) -> (Pair, i32) {
-    let k = (x / LN_2.0).round();
-    let r = Pair::new(x).less(k, LN_2).scale(1.0 / 16.0);
+/// e^r - 1, r at most half of ln 2 in size: a sixteenth of it by the series,
+/// then four doublings.
+fn less_one(r: Pair) -> Pair {
+    let r = r.scale(1.0 / 16.0);
     let (mut term, mut total, mut n) = (r, r, 2.0);
     while term.0.abs() > total.0.abs() * 1e-33 {
         term = term.mul(r).div(Pair::new(n));
@@ -271,28 +293,263 @@ fn exponential(x: f64) -> (Pair, i32) {
     for _ in 0..4 {
         total = total.scale(2.0).add(total.mul(total));
     }
-    (total.add(Pair::new(1.0)), k as i32)
+    total
 }
 
-/// The logarithm of a number from 1.
-fn logarithm(x: Pair) -> Pair {
-    let e = ((x.0.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+/// e^x as m and k, the value m times 2^k; x below 1000 in size.
+fn exponential(x: Pair) -> (Pair, i32) {
+    let k = (x.0 / LN_2.0).round();
+    (less_one(x.less(k, LN_2)).add(Pair::new(1.0)), k as i32)
+}
+
+/// A number above 0 as m, from 1 to below 2, and e, the number m times 2^e.
+fn parts(x: Pair) -> (Pair, i32) {
+    let (x, less) = if x.0 < f64::MIN_POSITIVE {
+        (x.scale(power_of_two(54)), 54)
+    } else {
+        (x, 0)
+    };
+    let e = (x.0.to_bits() >> 52) as i32 - 1023;
     let half = e / 2;
     let m = x.scale(power_of_two(-half)).scale(power_of_two(half - e));
-    // ln m = 2 (z + z^3/3 + ...), z = (m - 1) / (m + 1), in doubles.
-    let z = (m.0 - 1.0) / (m.0 + 1.0);
+    (m, e - less)
+}
+
+/// The logarithm of a number above 0.
+fn logarithm(x: Pair) -> Pair {
+    let (mut m, mut e) = parts(x);
+    if m.0 > std::f64::consts::SQRT_2 {
+        m = m.scale(0.5);
+        e += 1;
+    }
+    // ln m = 2 (z + z^3/3 + ...), z = f / (2 + f), f = m - 1, in doubles.
+    let f = m.sub(Pair::new(1.0));
+    let z = f.0 / (2.0 + f.0);
     let mut y = 0.0;
     for i in (0..=20).rev() {
         y = y * z * z + 2.0 / f64::from(2 * i + 1);
     }
     y *= z;
     // Then y + 2q, q = (m - e^y) / (m + e^y), so small that q^3 is past the
-    // pair's last digit.
-    let (p, k) = exponential(y);
-    let p = p.scale(power_of_two(k));
-    let q = m.sub(p).div(m.add(p));
+    // pair's last digit. Both less 1, so that a number near 1 keeps its digits.
+    let p = less_one(Pair::new(y));
+    let q = f.sub(p).div(f.add(p).add(Pair::new(2.0)));
     LN_2.mul(Pair::new(f64::from(e)))
         .add(Pair::new(y).add(q.scale(2.0)))
+}
+
+/// The double nearest a pair above 0 times 2^k: infinite past the doubles, and
+/// rounded once where it is subnormal.
+fn rounded(x: Pair, k: i32) -> f64 {
+    let e = (x.0.to_bits() >> 52) as i32 - 1023 + k;
+    if e > 1023 {
+        return f64::INFINITY;
+    }
+    if e < -1080 {
+        return 0.0;
+    }
+    if e >= -1022 {
+        return raised(x, k);
+    }
+    // The least double over 2^k, and a number whose last bit it is.
+    let last = power_of_two(-1074 - k);
+    let above = last * 4_503_599_627_370_496.0;
+    let sum = Pair::sum(above, x.0);
+    let half = last * 0.5;
+    let more = if sum.1 == half && x.1 > 0.0 {
+        last
+    } else if sum.1 == -half && x.1 < 0.0 {
+        -last
+    } else {
+        0.0
+    };
+    raised(Pair::new(sum.0 - above + more), k)
+}
+
+/// e^x.
+fn exponential_of(x: Pair) -> f64 {
+    if x.0.abs() > 1000.0 {
+        return if x.0 > 0.0 { f64::INFINITY } else { 0.0 };
+    }
+    let (m, k) = exponential(x);
+    rounded(m, k)
+}
+
+pub(super) fn exp(x: f64) -> f64 {
+    exponential_of(Pair::new(x))
+}
+
+/// x above 0, as in the two below.
+pub(super) fn ln(x: f64) -> f64 {
+    logarithm(Pair::new(x)).double()
+}
+
+pub(super) fn log10(x: f64) -> f64 {
+    logarithm(Pair::new(x)).div(LN_10).double()
+}
+
+pub(super) fn log2(x: f64) -> f64 {
+    logarithm(Pair::new(x)).div(LN_2).double()
+}
+
+/// x^y: 1 for y 0 or x 1, infinite for x 0 and y below 0, and no number for x
+/// below 0 and y not whole.
+pub(super) fn power(x: f64, y: f64) -> f64 {
+    if y == 0.0 || x == 1.0 {
+        return 1.0;
+    }
+    if x == 0.0 {
+        return if y > 0.0 { 0.0 } else { f64::INFINITY };
+    }
+    if x < 0.0 {
+        return if y.fract() != 0.0 {
+            f64::NAN
+        } else if y.rem_euclid(2.0) == 1.0 {
+            -power(-x, y)
+        } else {
+            power(-x, y)
+        };
+    }
+    if y == 0.5 {
+        return x.sqrt();
+    }
+    let size = y.abs();
+    if y.fract() == 0.0 && size <= WHOLE {
+        // The exact product while a double and one bit hold it, so that a
+        // result halfway between two doubles goes to the even one.
+        let (m, e) = parts(Pair::new(x));
+        let n = size as u32;
+        let mut p = m;
+        for bit in (0..n.ilog2()).rev() {
+            p = p.mul(p);
+            if n >> bit & 1 == 1 {
+                p = p.mul(m);
+            }
+        }
+        // 1/x is then the division's own double for every x: each x whose 1/x
+        // lies near enough the middle of two doubles to miss was tried.
+        return if y > 0.0 {
+            rounded(p, e * n as i32)
+        } else {
+            rounded(Pair::new(1.0).div(p), -e * n as i32)
+        };
+    }
+    let l = logarithm(Pair::new(x));
+    let about = l.0 * y;
+    if about.abs() > 1000.0 {
+        return if about > 0.0 { f64::INFINITY } else { 0.0 };
+    }
+    exponential_of(l.mul(Pair::new(y)))
+}
+
+/// The powers of 1 + rate, the rate above -1, by ln(1 + rate): 1 + rate is
+/// taken as an exact pair, so a small rate keeps its digits.
+pub(super) struct Growth(Pair);
+
+/// 2^-60: below it the terms after the second of the series of ln(1 + x) and
+/// of e^x - 1 are under 2^-121 of the result. The second is kept, and the
+/// longer ways would lose the digits of the smallest numbers.
+const TINY: f64 = 1.0 / (1u64 << 60) as f64;
+
+impl Growth {
+    pub(super) fn new(rate: f64) -> Growth {
+        if rate.abs() < TINY {
+            return Growth(ordered(rate, -0.5 * rate * rate));
+        }
+        Growth(logarithm(Pair::sum(1.0, rate)))
+    }
+
+    /// ln(1 + rate).
+    pub(super) fn logarithm(&self) -> f64 {
+        self.0.double()
+    }
+
+    /// (1 + rate)^periods.
+    pub(super) fn at(&self, periods: f64) -> f64 {
+        match self.exponent(periods) {
+            Ok(x) => exponential_of(x),
+            Err(end) => end,
+        }
+    }
+
+    /// (1 + rate)^periods - 1.
+    pub(super) fn less_one(&self, periods: f64) -> f64 {
+        let x = match self.exponent(periods) {
+            Ok(x) => x,
+            Err(end) => return end - 1.0,
+        };
+        if x.0.abs() < TINY {
+            return x.add(Pair::new(0.5 * x.0 * x.0)).double();
+        }
+        if x.0.abs() < 0.34 {
+            return less_one(x).double();
+        }
+        let (m, k) = exponential(x);
+        if k > 1000 {
+            return rounded(m, k);
+        }
+        // Below 2^-200 it is far under the last bit of 1, and stops there.
+        m.scale(power_of_two(k.max(-200)))
+            .sub(Pair::new(1.0))
+            .double()
+    }
+
+    /// ln(1 + rate) times the periods, or the power itself where that is past
+    /// the doubles or 0.
+    fn exponent(&self, periods: f64) -> Result<Pair, f64> {
+        let about = self.0.0 * periods;
+        if about > 1000.0 {
+            return Err(f64::INFINITY);
+        }
+        if about < -1000.0 {
+            return Err(0.0);
+        }
+        // A product of a pair takes numbers below 2^996 alone.
+        let (log, periods) = if periods.abs() > power_of_two(900) {
+            (
+                self.0.scale(power_of_two(200)),
+                periods * power_of_two(-200),
+            )
+        } else {
+            (self.0, periods)
+        };
+        Ok(log.mul(Pair::new(periods)))
+    }
+}
+
+/// The discounts (1 + rate)^-1, (1 + rate)^-2 and so on, the rate above -1:
+/// each the last one times the first, as pairs, which over 2^20 of them loses
+/// less than 2^-79 of a discount.
+pub(super) struct Discounts {
+    growth: Growth,
+    first: Pair,
+    now: Pair,
+    period: f64,
+}
+
+impl Discounts {
+    pub(super) fn new(rate: f64) -> Discounts {
+        let growth = Growth::new(rate);
+        let (m, k) = exponential(growth.0.scale(-1.0));
+        Discounts {
+            first: m.scale(power_of_two(k.max(-1022))),
+            now: Pair::new(1.0),
+            period: 0.0,
+            growth,
+        }
+    }
+
+    pub(super) fn next(&mut self) -> f64 {
+        self.period += 1.0;
+        let next = self.now.0 * self.first.0;
+        if next > power_of_two(-900) && next < power_of_two(900) {
+            self.now = self.now.mul(self.first);
+            return self.now.double();
+        }
+        // Past these a pair loses its second double, and from here on each
+        // discount is worked by itself: the running one stands still.
+        self.growth.at(-self.period)
+    }
 }
 
 /// The angle whose tangent is t, t from -1 to 1.
@@ -382,7 +639,7 @@ pub(super) fn atan2(y: f64, x: f64) -> f64 {
 /// Half of e^x - e^-x and of e^x + e^-x, x from 0 to 1000, each to be
 /// multiplied by 2^k.
 fn half_sums(x: f64) -> (Pair, Pair, i32) {
-    let (up, k) = exponential(x);
+    let (up, k) = exponential(Pair::new(x));
     // Below 2^-1000 the other is far under the last bit, and stops there.
     let down = Pair::new(1.0)
         .div(up)
@@ -837,7 +1094,7 @@ impl Product {
         let l = logarithm(self.m)
             .add(LN_2.mul(Pair::new(rest as f64)))
             .div(Pair::new(self.count as f64));
-        let (p, k) = exponential(l.0);
+        let (p, k) = exponential(Pair::new(l.0));
         raised(p.add(p.scale(l.1)), whole as i32 + k)
     }
 }

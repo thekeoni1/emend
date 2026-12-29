@@ -1,9 +1,13 @@
 //! Tests of the thirteen routines (`specs/0075`, "Math (P1)", and ruling
 //! A 1 and A 9): their results as bits, against values of 90 digits another
 //! tool made, on every target the tests run on; and of the functions of
-//! spread over lists of numbers (rulings K 1 and K 2), the same way.
+//! spread over lists of numbers (rulings K 1 and K 2), the same way. The
+//! powers and logarithms (`specs/0076`, "The crate's own routines (P1)") at
+//! the end.
 
 use super::*;
+use crate::eval::tests::{Grid, eval_in};
+use crate::value::{ErrorValue, Value};
 use std::hint::black_box;
 
 /// A routine by its name; `atan2` alone reads the second number.
@@ -612,4 +616,328 @@ fn a_correlation_halfway_between_two_doubles_rounds_to_the_even_one() {
         spread("correlation", &x, &y, 0.0),
         Some(0.994_086_738_672_765)
     );
+}
+
+/// A routine under the powers and logarithms by its name; the second number is
+/// the power's, or the periods' of the growth at a rate.
+fn powers(name: &str) -> fn(f64, f64) -> f64 {
+    match name {
+        "exp" => |x, _| exp(x),
+        "ln" => |x, _| ln(x),
+        "log10" => |x, _| log10(x),
+        "log2" => |x, _| log2(x),
+        "power" => power,
+        "growth" => |rate, periods| Growth::new(rate).at(periods),
+        "growth_less" => |rate, periods| Growth::new(rate).less_one(periods),
+        "growth_log" => |rate, _| Growth::new(rate).logarithm(),
+        other => panic!("{other}"),
+    }
+}
+
+#[test]
+fn the_powers_and_logarithms_give_the_nearest_double() {
+    // specs/0076 P1: each at its edges and at ordinary numbers: near 0 and 1,
+    // the smallest rates, roots and quotients a hair from the middle of two
+    // doubles, both ends of the results, the subnormal ones among them.
+    let mut read = 0;
+    let mut wrong = Vec::new();
+    for line in include_str!("powers.txt").lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> = line.split(' ').collect();
+        let bits = |i: usize| u64::from_str_radix(fields[i], 16).expect(line);
+        let (x, y) = (f64::from_bits(bits(1)), f64::from_bits(bits(2)));
+        let got = powers(fields[0])(black_box(x), black_box(y));
+        if got.to_bits() != bits(3) {
+            let want = f64::from_bits(bits(3));
+            wrong.push(format!(
+                "{}({x:e}, {y:e}): {got:e}, not {want:e}",
+                fields[0]
+            ));
+        }
+        read += 1;
+    }
+    assert_eq!(read, 1323);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+#[test]
+fn the_powers_and_logarithms_give_one_checksum() {
+    // As `the_precise_routines_give_one_checksum`: 10000 generated inputs a
+    // routine, in the two ranges beside it, and the checksum of the doubles
+    // nearest the values of 120 digits.
+    let sums = [
+        (
+            "exp",
+            [-745.0, 709.0],
+            [0.0, 0.0],
+            0xfafe_3fd6_ac8b_b75d_u64,
+        ),
+        ("ln", [0.0, 1000.0], [0.0, 0.0], 0x8edc_70a2_ae2c_7555),
+        ("log10", [0.0, 1000.0], [0.0, 0.0], 0xb9b6_f2ad_b16b_eded),
+        ("log2", [0.0, 1000.0], [0.0, 0.0], 0x882d_7bc1_9247_85b7),
+        (
+            "power",
+            [0.0, 100.0],
+            [-100.0, 100.0],
+            0x7178_1bdc_b21c_5f0e,
+        ),
+        ("growth", [0.0, 0.3], [-480.0, 480.0], 0xaf3b_6122_6eda_fb8a),
+        (
+            "growth_less",
+            [0.0, 0.3],
+            [-480.0, 480.0],
+            0xea5e_f44c_9687_dc01,
+        ),
+        ("growth_log", [-1.0, 1.0], [0.0, 0.0], 0xc28f_c6ca_66c8_01a7),
+    ];
+    let mut wrong = Vec::new();
+    for (name, first, second, want) in sums {
+        let f = powers(name);
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |[low, high]: [f64; 2]| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            low + (state >> 11) as f64 / (1u64 << 53) as f64 * (high - low)
+        };
+        let mut sum = 0xcbf2_9ce4_8422_2325_u64;
+        for _ in 0..10_000 {
+            let x = next(first);
+            let y = if second == [0.0, 0.0] {
+                0.0
+            } else {
+                next(second)
+            };
+            sum = (sum ^ f(black_box(x), black_box(y)).to_bits()).wrapping_mul(0x100_0000_01b3);
+        }
+        if sum != want {
+            wrong.push(format!("{name} {sum:016x}"));
+        }
+    }
+    assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
+}
+
+/// 2^k, k from -1074.
+fn two_to(k: i32) -> f64 {
+    if k < -1022 {
+        f64::from_bits(1 << (k + 1074))
+    } else {
+        power_of_two(k)
+    }
+}
+
+#[test]
+fn exact_powers_and_logarithms_are_exact() {
+    // Whole numbers and their negatives to whole powers a double holds.
+    let mut read = 0;
+    for base in 2..2000_u64 {
+        let mut whole = base;
+        for n in 1.. {
+            let odd = whole >> whole.trailing_zeros();
+            if odd >= 1 << 53 {
+                break;
+            }
+            let (x, n) = (base as f64, f64::from(n));
+            assert_eq!(power(x, n), whole as f64, "{base}^{n}");
+            let sign = if n % 2.0 == 1.0 { -1.0 } else { 1.0 };
+            assert_eq!(power(-x, n), sign * whole as f64, "(-{base})^{n}");
+            read += 1;
+            match whole.checked_mul(base) {
+                Some(next) => whole = next,
+                None => break,
+            }
+        }
+    }
+    assert_eq!(read, 11_509);
+    // The powers of 2, and of the bases that are powers of 2, over every
+    // result a double has (specs/0076 ruling A 8); and of their negatives.
+    for (base, by) in [
+        (2.0, 1),
+        (4.0, 2),
+        (8.0, 3),
+        (1024.0, 10),
+        (0.5, -1),
+        (0.25, -2),
+    ] {
+        for n in -1074..=1074 {
+            let k = by * n;
+            let want = match k {
+                1024.. => f64::INFINITY,
+                ..=-1075 => 0.0,
+                _ => two_to(k),
+            };
+            let n = f64::from(n);
+            assert_eq!(power(base, n), want, "{base}^{n}");
+            let sign = if n % 2.0 == 0.0 { 1.0 } else { -1.0 };
+            assert_eq!(power(-base, n), sign * want, "(-{base})^{n}");
+        }
+    }
+    for k in -1074..=1023 {
+        assert_eq!(log2(two_to(k)), f64::from(k), "2^{k}");
+    }
+    for k in -307..=308 {
+        let ten: f64 = format!("1e{k}").parse().unwrap();
+        assert_eq!(log10(ten), f64::from(k), "10^{k}");
+        if (0..=22).contains(&k) {
+            assert_eq!(power(10.0, f64::from(k)), ten, "10^{k}");
+        }
+    }
+    for i in 1..5000 {
+        let (x, square) = (f64::from(i) / 7.0, f64::from(i * i));
+        assert_eq!(power(x, 1.0), x);
+        assert_eq!(power(x, -1.0), 1.0 / x);
+        assert_eq!(power(square, 0.5), f64::from(i));
+        let cube = f64::from(i) * square;
+        assert_eq!(power(square, 1.5), cube);
+    }
+    assert_eq!(
+        [exp(0.0), ln(1.0), log10(1.0), log2(1.0)],
+        [1.0, 0.0, 0.0, 0.0]
+    );
+    let roots = [
+        (8.0, 3.0, 2.0),
+        (27.0, 3.0, 3.0),
+        (32.0, 5.0, 2.0),
+        (81.0, 4.0, 3.0),
+    ];
+    for (x, root, want) in roots {
+        assert_eq!(power(x, 1.0 / root), want, "{x}^(1/{root})");
+    }
+}
+
+#[test]
+fn a_negative_base_past_34_keeps_its_sign_and_size() {
+    // specs/0076 ruling A 8: whole powers, taken by the logarithm.
+    for x in [1.001, 1.5, 3.0, 7.25, 0.3] {
+        for n in 35..=200 {
+            let n = f64::from(n);
+            let sign = if n % 2.0 == 0.0 { 1.0 } else { -1.0 };
+            assert_eq!(power(-x, n), sign * power(x, n), "(-{x})^{n}");
+            assert_eq!(power(-x, -n), sign * power(x, -n), "(-{x})^-{n}");
+        }
+    }
+    // Every double from 2^53 is even.
+    assert_eq!(power(-1.0, 9_007_199_254_740_991.0), -1.0);
+    assert_eq!(power(-1.0, 9_007_199_254_740_992.0), 1.0);
+    assert!(power(-8.0, 0.5).is_nan());
+    assert_eq!([power(0.0, 0.3), power(0.0, -0.3)], [0.0, f64::INFINITY]);
+    assert_eq!(
+        [power(0.0, 3.0), power(0.0, -3.0), power(3.0, 0.0)],
+        [0.0, f64::INFINITY, 1.0]
+    );
+}
+
+#[test]
+fn a_power_halfway_goes_to_the_even_double() {
+    // Whole powers of 54 bits, their last bit 1: halfway between two doubles.
+    // A whole number as a double goes to the even one.
+    let mut read = 0;
+    let squares = (94_906_267..134_217_728_u64)
+        .step_by(33_332)
+        .map(|x| (x, 2));
+    let powers = (3..200_000_u64)
+        .step_by(2)
+        .flat_map(|x| (3..=34).map(move |n| (x, n)));
+    for (x, n) in squares.chain(powers) {
+        let Some(whole) = x.checked_pow(n) else {
+            continue;
+        };
+        if whole % 2 == 1 && whole >> 53 == 1 {
+            assert_eq!(power(x as f64, f64::from(n)), whole as f64, "{x}^{n}");
+            read += 1;
+        }
+    }
+    assert_eq!(read, 2269);
+    // 3^34 is one: the largest power multiplied out is no larger than needed.
+    assert_eq!(3_u64.pow(34) >> 53, 1);
+}
+
+#[test]
+fn a_result_below_the_doubles_is_rounded_once_or_0() {
+    // 3^5 and 5^5 are 121.5 and 1562.5 last bits here: to the even one.
+    let least = f64::from_bits(1);
+    let x = power_of_two(-215);
+    assert_eq!(power(3.0 * x, 5.0), 122.0 * least);
+    assert_eq!(power(5.0 * x, 5.0), 1562.0 * least);
+    assert_eq!(power(7.0 * x, 5.0), 8404.0 * least);
+    // The largest is 2^-1022 itself, half a last bit below it.
+    assert_eq!(
+        rounded(Pair(1.0, -power_of_two(-54)), -1022),
+        power_of_two(-1022)
+    );
+    // A hair to one side of the middle, in the pair's second double.
+    for (second, want) in [(-1.0, 2.0), (0.0, 2.0), (1.0, 3.0)] {
+        let x = Pair(2.5, second * power_of_two(-60));
+        assert_eq!(rounded(x, -1074), want * least, "{second}");
+        let x = Pair(3.5, second * power_of_two(-60));
+        assert_eq!(
+            rounded(x, -1074),
+            if second < 0.0 { 3.0 } else { 4.0 } * least
+        );
+    }
+    // At half the least double and below it, 0; a hair above, the least.
+    assert_eq!(rounded(Pair(0.5, 0.0), -1074), 0.0);
+    assert_eq!(rounded(Pair(0.5, power_of_two(-60)), -1074), least);
+    assert_eq!(exp(-745.0), least);
+    assert_eq!(exp(-746.0), 0.0);
+    assert_eq!(power(10.0, -400.0), 0.0);
+}
+
+#[test]
+fn the_running_discounts_are_the_ones_worked_alone() {
+    // To both ends of the doubles, where the running product stops.
+    let mut read = 0;
+    for rate in [
+        1e-320, 1e-9, 0.0045, 0.07, 0.5, 3.0, 1e300, 1e308, -1e-9, -0.003, -0.4, -0.999, -0.9999999,
+    ] {
+        let growth = Growth::new(rate);
+        let mut discounts = Discounts::new(rate);
+        for period in 1..=3000 {
+            let alone = growth.at(-f64::from(period));
+            assert_eq!(discounts.next(), alone, "{rate} {period}");
+            read += u32::from(alone > 0.0 && alone.is_finite());
+        }
+    }
+    assert_eq!(read, 21_911);
+}
+
+#[test]
+fn the_held_excel_doubles_of_the_moved_functions() {
+    // specs/0076 ruling A 8: Excel's answers in the records of Milestones 11
+    // and 12 that the crate gives as the same double.
+    let mut read = 0;
+    let mut wrong = Vec::new();
+    for line in include_str!("held.txt").lines() {
+        if line.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> = line.split('\t').collect();
+        let mut grid = Grid::default();
+        for cell in fields[2].split('|').filter(|cell| *cell != "-") {
+            let parts: Vec<&str> = cell.splitn(3, ':').collect();
+            let value = match parts[2] {
+                "TRUE" => Value::Boolean(true),
+                "#N/A" => Value::Error(ErrorValue::NA),
+                "#DIV/0!" => Value::Error(ErrorValue::Div0),
+                text if text.starts_with('"') => Value::Text(text.trim_matches('"').to_string()),
+                number => Value::Number(number.parse().expect(line)),
+            };
+            grid = grid.with(
+                "",
+                parts[0].parse().expect(line),
+                parts[1].parse().expect(line),
+                value,
+            );
+        }
+        let want = Value::Number(fields[3].parse().expect(line));
+        let got = eval_in(&mut grid, fields[1]);
+        if got != Ok(want) {
+            wrong.push(format!("{} {}: {got:?}", fields[0], fields[1]));
+        }
+        read += 1;
+    }
+    assert_eq!(read, 75);
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }

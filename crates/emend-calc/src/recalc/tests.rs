@@ -1748,6 +1748,75 @@ fn p1_each_argument_feeds_its_call() {
     ]);
 }
 
+/// The formulas of specs/0076 P1's fifteen names, and `^`, that read A1, edited
+/// from 2 to 4, by the value each has, worked outside the crate to 60 digits:
+/// the double nearest it, or for the nine financial ones, which carry no
+/// bound, one within 10^-14 of it.
+#[test]
+fn p1_each_of_the_moved_functions_is_computed_and_written() {
+    let calls = [
+        ("EXP(A1)", 54.598_150_033_144_236),
+        ("LN(A1)", 1.386_294_361_119_890_6),
+        ("LOG(A1)", 0.602_059_991_327_962_4),
+        ("LOG(A1,3)", 1.261_859_507_142_914_8),
+        ("LOG10(A1)", 0.602_059_991_327_962_4),
+        ("POWER(A1,0.3)", 1.515_716_566_510_398),
+        ("A1^2.5", 32.0),
+        ("PV(0.05,A1,-100)", 354.595_050_416_236),
+        ("FV(0.05,A1,-100)", 431.012_5),
+        ("PMT(0.05,A1,1000)", -282.011_832_603_462_8),
+        ("NPER(0.05,-100,A1*100)", 4.573_535_570_392_968),
+        ("IPMT(0.05,A1,6,1000)", -26.826_371_589_131_57),
+        ("PPMT(0.05,A1,6,1000)", -170.191_096_521_056_75),
+        ("NPV(0.05,A1,30)", 31.020_408_163_265_305),
+        ("IRR(A5:A6,A1/10)", 0.1),
+        ("RATE(A1,-30,100)", 0.077_138_472_952_083_55),
+        ("LOG(3,A1)", 0.792_481_250_360_578_1),
+        ("POWER(3,A1)", 81.0),
+        ("3^A1", 81.0),
+        ("PV(A1/100,3,-100)", 277.509_103_322_712_8),
+        ("PV(0.05,3,A1)", -10.892_992_117_481_914),
+        ("FV(A1/100,3,-100)", 312.16),
+        ("FV(0.05,3,-100,A1)", 310.619_5),
+        ("PMT(A1/100,3,100)", -36.034_853_921_066_12),
+        ("PMT(0.05,3,100,A1)", -37.989_690_721_649_49),
+        ("NPER(0.05,-A1,20)", 5.896_312_860_369_906),
+        ("NPV(A1/100,100,200)", 281.065_088_757_396_44),
+        ("IPMT(0.05,2,A1,1000)", -38.399_408_369_826_865),
+        ("PPMT(0.05,2,A1,1000)", -243.612_424_233_635_92),
+        ("RATE(3,-A1*10,100)", 0.097_010_257_403_272_93),
+    ];
+    // A5:A6 are IRR's flow, -100 and 110.
+    let rows: String = (5..)
+        .zip(&calls)
+        .map(|(r, (call, _))| {
+            let flow = match r {
+                5 => "<c r=\"A5\"><v>-100</v></c>",
+                6 => "<c r=\"A6\"><v>110</v></c>",
+                _ => "",
+            };
+            format!("<row r=\"{r}\">{flow}<c r=\"C{r}\"><f>{call}</f><v>77</v></c></row>")
+        })
+        .collect();
+    let input = fixture(&rows, false);
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    assert_eq!(kept(&report), BTreeMap::new());
+    assert!(!full_calc(&output));
+    let (written, read) = (written(&report), cells(&output));
+    for (r, (call, expected)) in (5..).zip(&calls) {
+        let a1 = format!("C{r}");
+        let Written::Number(got) = written[&a1] else {
+            panic!("{call}: {:?}", written[&a1]);
+        };
+        let financial = call.contains("0.05,") || call.contains("A1/") || call.starts_with("RATE");
+        let off = if financial { 1e-14 } else { 0.0 };
+        assert!((got / expected - 1.0).abs() <= off, "{call}: {got:?}");
+        // What the file holds reads back as the same double.
+        let text = read[&a1].0.as_deref().expect(call);
+        assert_eq!(text.parse::<f64>(), Ok(got), "{call}");
+    }
+}
+
 #[test]
 fn the_two_faults_of_0_4_0_are_mended_in_recalculate() {
     // specs/0075 ruling K 1: a spread of numbers far from 0, and xs that an

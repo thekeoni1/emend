@@ -625,6 +625,16 @@ fn arithmetic_errors() {
 }
 
 #[test]
+fn a_power_below_the_doubles_is_0_and_a_subnormal_one_is_kept() {
+    // specs/0076 rulings A 1 and A 7: Excel was not asked the second.
+    assert_eq!(ev("10^-400"), "0");
+    assert_eq!(
+        eval_in(&mut Grid::default(), "10^-320"),
+        Ok(Value::Number(1e-320))
+    );
+}
+
+#[test]
 fn a_concatenation_longer_than_a_cell_holds_is_cut() {
     let mut grid = Grid::default().with("", 1, 1, Value::Text("a".repeat(MAX_TEXT)));
     assert_eq!(

@@ -20,9 +20,13 @@
 //! - rate 0: `pv + pmt * nper + fv = 0`.
 //!
 //! It is worked divided by the growth `(1 + rate)^nper` where that keeps
-//! the numbers finite: with `s = (1 + rate)^-nper`, worked with `s - 1` as
-//! `exp_m1(-nper * ln_1p(rate))` [P, `specs/0066` ruling G 2], and `k = 1 +
+//! the numbers finite: with `s = (1 + rate)^-nper`, worked from `s - 1`,
+//! which is rounded once [P, `specs/0066` ruling G 2], and `k = 1 +
 //! rate * type`, it is `pv + pmt * k * (1 - s) / rate + fv * s = 0`.
+//!
+//! The powers and logarithms are the crate's own (`super::precise`), the
+//! same bits on every target; the formulas around them are plain doubles,
+//! so where terms cancel a result can lose digits (`specs/0076` ruling A).
 //!
 //! Each argument but `IRR`'s first is one value read as arithmetic reads
 //! it, a date text included; an error is the result, the first argument's
@@ -34,10 +38,10 @@
 //! - `PV(rate, nper, pmt, fv, type)`: `-(pmt * k * (1 - s) / rate + fv *
 //!   s)`; at rate 0, `-(pmt * nper + fv)`.
 //! - `FV(rate, nper, pmt, pv, type)`: `-(pv * g + pmt * k * (g - 1) /
-//!   rate)`, `g = (1 + rate)^nper` and `g - 1` as `exp_m1(nper *
-//!   ln_1p(rate))`; at rate 0, `-(pv + pmt * nper)`.
+//!   rate)`, `g = (1 + rate)^nper`, worked from `g - 1`; at rate 0, `-(pv +
+//!   pmt * nper)`.
 //! - `NPER(rate, pmt, pv, fv, type)`: with `a = pmt * k / rate`, `ln((a -
-//!   fv) / (pv + a)) / ln_1p(rate)`; `#NUM!` where no count of periods
+//!   fv) / (pv + a)) / ln(1 + rate)`; `#NUM!` where no count of periods
 //!   solves the equation: `pv + a` is 0, or the quotient is 0 or below. At
 //!   rate 0, `-(pv + fv) / pmt`, and a pmt of 0 is `#DIV/0!`, the division
 //!   it is [C, ruling A 2]. A negative result is given as it is `[C]`.
@@ -67,8 +71,9 @@
 //!   ignored]; a value written is taken when it is a number, a logical or a
 //!   text that reads as a number, any other text is `#VALUE!` and an error
 //!   is the result [C: Microsoft's text says such values are ignored]. A
-//!   skipped cell takes no period `[D]`. The discount is `exp(-i *
-//!   ln_1p(rate))` above a rate of -1 and `(1 + rate)^-i` below it. A rate
+//!   skipped cell takes no period `[D]`. The discount is the running
+//!   product of `1 / (1 + rate)` above a rate of -1, which keeps the digits
+//!   of each power, and `(1 + rate)^-i` below it. A rate
 //!   of -1 is `#DIV/0!` `[C]`; no value taken gives 0 `[C]`.
 //! - `IRR(values, guess)`: the rate at which the sum of `value_i / (1 +
 //!   rate)^i`, `i` from 0, is 0. `values` is read as an array (an area, a
@@ -125,6 +130,7 @@
 //! back. A refusal keeps the cached value; part 4's Excel values decide
 //! whether the method widens.
 
+use super::precise::{self, Discounts, Growth};
 use super::{Cells, Class, Item, Refusal, aggregate, each, number, refuse, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, Value};
@@ -199,16 +205,16 @@ pub(crate) fn shrink_less_one(rate: f64, periods: f64) -> f64 {
     growth_less_one(rate, -periods)
 }
 
-/// The growth less 1, `(1 + rate)^periods - 1`, worked out by `ln_1p`
-/// and `exp_m1` so that neither the rounding of 1 + rate nor the
+/// The growth less 1, `(1 + rate)^periods - 1`, worked out by
+/// [`Growth`] so that neither the rounding of 1 + rate nor the
 /// subtraction of 1 costs digits (planning's ruling V 3 of `specs/0065`);
 /// at a rate of -1 or below, which has no logarithm, as the power it is,
 /// which may be no finite number (`specs/0071` ruling K 10).
 fn growth_less_one(rate: f64, periods: f64) -> f64 {
     if rate > -1.0 {
-        (periods * rate.ln_1p()).exp_m1()
+        Growth::new(rate).less_one(periods)
     } else {
-        (1.0 + rate).powf(periods) - 1.0
+        precise::power(1.0 + rate, periods) - 1.0
     }
 }
 
@@ -299,7 +305,7 @@ fn nper([rate, payment, present, future, kind_read, _]: [f64; 6]) -> Value {
     if quotient.is_nan() || quotient <= 0.0 {
         return Value::Error(ErrorValue::Num);
     }
-    Value::number(quotient.ln() / rate.ln_1p())
+    Value::number(precise::ln(quotient) / Growth::new(rate).logarithm())
 }
 
 /// `IPMT` (`interest`) or `PPMT` of `(rate, per, nper, pv, fv, type)`.
@@ -333,13 +339,12 @@ fn npv<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     };
     let mut period = 0.0;
     let mut sum = 0.0;
-    let log_growth = rate.ln_1p();
+    let mut discounts = (rate > -1.0).then(|| Discounts::new(rate));
     let error = aggregate::numbers(&values, at, cells, &mut |v| {
         period += 1.0;
-        let discount = if rate > -1.0 {
-            (-period * log_growth).exp()
-        } else {
-            (1.0 + rate).powf(-period)
+        let discount = match &mut discounts {
+            Some(discounts) => discounts.next(),
+            None => precise::power(1.0 + rate, -period),
         };
         sum += v * discount;
     })?;
@@ -391,11 +396,12 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
         return Ok(Value::Error(ErrorValue::Value));
     }
     let result = settle(guess, |r| {
-        let log_growth = r.ln_1p();
+        let mut discounts = Discounts::new(r);
         let (mut f, mut slope, mut size) = (0.0, 0.0, 0.0);
         for (i, v) in values.iter().enumerate() {
             let i = i as f64;
-            let term = v * (-i * log_growth).exp();
+            let discount = if i == 0.0 { 1.0 } else { discounts.next() };
+            let term = v * discount;
             f += term;
             slope -= i * term;
             size += term.abs();

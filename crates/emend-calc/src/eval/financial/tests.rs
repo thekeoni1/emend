@@ -495,7 +495,7 @@ const OVERFLOW: [(&str, &str); 76] = [
     ("RATE(3,-100,250,0,-1E308,0.1)", "0.21525043702153"),
     ("RATE(3,-100,250,0,0,1E308)", NOT_SETTLED),
     ("RATE(3,-100,250,0,0,-1E308)", V),
-    ("NPV(1E308,100,200)", "9.99999999999987E-307"),
+    ("NPV(1E308,100,200)", "1E-306"),
     ("NPV(-1E308,100,200)", "-1E-306"),
     ("NPV(0.1,1E308,200)", "9.09090909090909E+307"),
     ("NPV(0.1,-1E308,200)", "-9.09090909090909E+307"),
@@ -516,4 +516,88 @@ fn overflow_in_each_number_argument_is_num_or_a_finite_value() {
             assert_eq!(n(text), want, "{text}");
         }
     }
+}
+
+#[test]
+fn the_financial_functions_give_one_checksum() {
+    // specs/0076 P1: 500 loans and flows of generated numbers a function. The
+    // checksum (FNV-1a over the results' bits, an error or a refusal by its
+    // text) is this crate's own on the host: it holds that every target gives
+    // the same bits, and not that they are the nearest.
+    let sums = [
+        ("PV", 0x37f0_35e6_b337_58a9_u64),
+        ("FV", 0x2852_67c5_b172_cafa),
+        ("PMT", 0xbe5a_1a47_2865_4fed),
+        ("NPER", 0x6850_23d7_3ff2_0e62),
+        ("IPMT", 0x63cb_a1b9_e8bb_564c),
+        ("PPMT", 0x31ee_8340_961e_5a69),
+        ("NPV", 0x26b4_e34e_e9d6_b46b),
+        ("IRR", 0x97ef_d76a_c3de_0e48),
+        ("RATE", 0xf0e7_5307_7374_1dbd),
+    ];
+    let mut wrong = Vec::new();
+    for (name, want) in sums {
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |to: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state % to
+        };
+        let mut sum = 0xcbf2_9ce4_8422_2325_u64;
+        for i in 0..500 {
+            // Rates by the month, by the year, below 0 and very small.
+            let rate = match i % 4 {
+                0 => next(3000) as f64 / 120_000.0,
+                1 => next(5000) as f64 / 10_000.0,
+                2 => next(150) as f64 / -100.0,
+                _ => next(1000) as f64 * 1e-12,
+            };
+            let periods = match i % 3 {
+                0 => (next(480) + 1) as f64,
+                1 => (next(60) + 1) as f64,
+                _ => (next(6000) + 100) as f64 / 100.0,
+            };
+            let per = next(periods as u64) + 1;
+            let mut money = || next(20_000_001) as f64 / 100.0 - 100_000.0;
+            let (a, b) = (money(), if i % 2 == 0 { 0.0 } else { money() });
+            let kind = i % 5 / 4;
+            let flows: Vec<Value> = (0..2 + i % 24)
+                .map(|k| if k == 0 { -200_000.0 } else { money().abs() })
+                .map(Value::Number)
+                .collect();
+            let area = format!("A1:A{}", flows.len());
+            let mut grid = (1..)
+                .zip(flows)
+                .fold(Grid::default(), |grid, (row, value)| {
+                    grid.with("", row, 1, value)
+                });
+            let formula = match name {
+                "NPV" => format!("NPV({rate:?},{area})"),
+                "IRR" => format!("IRR({area})"),
+                "NPER" => format!(
+                    "NPER({rate:?},{:?},{b:?},{:?},{kind})",
+                    -a.abs(),
+                    a.abs() * 9.0
+                ),
+                "RATE" => format!(
+                    "RATE({periods:?},{:?},{:?},0,{kind})",
+                    -a.abs(),
+                    a.abs() * 9.0
+                ),
+                "IPMT" | "PPMT" => format!("{name}({rate:?},{per},{periods:?},{a:?},{b:?},{kind})"),
+                _ => format!("{name}({rate:?},{periods:?},{a:?},{b:?},{kind})"),
+            };
+            let mut take = |bits: u64| sum = (sum ^ bits).wrapping_mul(0x100_0000_01b3);
+            match eval_in(&mut grid, &formula) {
+                Ok(Value::Number(x)) => take(x.to_bits()),
+                Ok(other) => show(&other).bytes().for_each(|b| take(b.into())),
+                Err(refusal) => refusal.class.key().bytes().for_each(|b| take(b.into())),
+            }
+        }
+        if sum != want {
+            wrong.push(format!("{name} {sum:016x}"));
+        }
+    }
+    assert!(wrong.is_empty(), "other bits: {}", wrong.join(", "));
 }

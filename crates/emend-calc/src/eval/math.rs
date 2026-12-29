@@ -82,9 +82,10 @@
 //!   it for a cell holding one and for one written as the number
 //!   (`specs/0071` ruling K 3, mround-2, mround-17 and mround-18). One a
 //!   function gives is refused alike, which is unread (ruling L 11).
-//! - `LOG` by `log10` for base 10, by `log2` for base 2, and by
-//!   `ln(n) / ln(base)` for any other base, which can miss a whole result
-//!   by one unit (`LOG(125,5)`).
+//! - `LOG` as `LOG10` with no base, exact for a power of 2 with a base of 2,
+//!   and `ln(n) / ln(base)` with any other base written, 10 too, which can
+//!   miss a whole result by one unit, as Excel does (`LOG(125,5)`,
+//!   `LOG(1000,10)`; `specs/0076` ruling A 3).
 //! - `FLOOR(0,0)` is 0, as Excel gave it (`specs/0071` ruling G 5,
 //!   floor-13), and `FLOOR(5,0)` `#DIV/0!`.
 //! - `ROUNDUP` and `ROUNDDOWN` read the 15-digit decimal, so
@@ -99,7 +100,7 @@
 
 use super::aggregate::numbers;
 use super::functions::{Function, Mode, decimal_round};
-use super::{Cells, Item, Refusal, number, scalar};
+use super::{Cells, Item, Refusal, number, precise, scalar};
 use crate::parser::Binary;
 use crate::value::{ErrorValue, Value};
 
@@ -157,14 +158,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         Function::Sqrt if n < 0.0 => Value::Error(ErrorValue::Num),
         Function::Sqrt => Value::number(n.sqrt()),
         Function::Power => super::arithmetic(Binary::Power, n, second),
-        Function::Exp => Value::number(n.exp()),
+        Function::Exp => Value::number(precise::exp(n)),
         Function::Ln | Function::Log10 if n <= 0.0 => Value::Error(ErrorValue::Num),
-        Function::Ln => Value::number(n.ln()),
-        Function::Log10 => Value::number(n.log10()),
-        Function::Log => {
-            let base = if given < 2 { 10.0 } else { second };
-            log(n, base)
-        }
+        Function::Ln => Value::number(precise::ln(n)),
+        Function::Log10 => Value::number(precise::log10(n)),
+        Function::Log => log(n, (given > 1).then_some(second)),
         Function::Sign => Value::Number(if n > 0.0 {
             1.0
         } else if n < 0.0 {
@@ -251,20 +249,25 @@ fn multiple(n: f64, s: f64, f: Function) -> Value {
     Value::number(fifteen(product))
 }
 
-/// `LOG(n, base)`.
-fn log(n: f64, base: f64) -> Value {
+/// `LOG(n, base)`. With no base it is `LOG10`. With one written it is the
+/// quotient of the two logarithms, each a double, for 10 too: Excel gives
+/// 2.9999999999999996 for `LOG(1000,10)`. A base of 2 is exact for a power of
+/// 2, a choice: Excel was asked `LOG(8,2)` alone (specs/0076 ruling A 3).
+fn log(n: f64, base: Option<f64>) -> Value {
+    let written = base.is_some();
+    let base = base.unwrap_or(10.0);
     if n <= 0.0 || base <= 0.0 {
         return Value::Error(ErrorValue::Num);
     }
     if base == 1.0 {
         return Value::Error(ErrorValue::Div0);
     }
-    Value::number(if base == 10.0 {
-        n.log10()
+    Value::number(if !written {
+        precise::log10(n)
     } else if base == 2.0 {
-        n.log2()
+        precise::log2(n)
     } else {
-        n.ln() / base.ln()
+        precise::ln(n) / precise::ln(base)
     })
 }
 

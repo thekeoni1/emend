@@ -79,7 +79,8 @@
 //!   `-exp(power * ln(-number))`: Excel gave -1.9999999999999998 for
 //!   `(-8)^(1/3)` (`specs/0066` ruling J 5, round 2's R86c). Other such
 //!   powers, and whether Excel works a positive number's fractional power
-//!   by `exp` and `ln` too, are unread; a positive number's is `powf`'s.
+//!   by `exp` and `ln` too, are unread; a positive number's is the nearest
+//!   double (`precise::power`; `specs/0076` ruling A 4).
 //! - The prefix `+` returns its operand unchanged, a text included, as
 //!   Excel's `=+"a"` gives `a`; the prefix `-` coerces as arithmetic does.
 //! - An operand's coercion error counts as its own: in `"a"+#N/A` the left
@@ -1727,9 +1728,9 @@ pub(crate) fn arithmetic(kind: Binary, l: f64, r: f64) -> Value {
                 Value::Error(ErrorValue::Div0)
             } else if l < 0.0 && r.fract() != 0.0 && odd_whole(1.0 / r) {
                 // `(-8)^(1/3)` (specs/0066 ruling J 5).
-                Value::number(-(r * (-l).ln()).exp())
+                Value::number(-precise::exp(r * precise::ln(-l)))
             } else {
-                Value::number(l.powf(r))
+                Value::number(precise::power(l, r))
             }
         }
         _ => Value::Error(ErrorValue::Value),

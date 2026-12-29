@@ -300,11 +300,14 @@ fn sqrt_power_exp_ln_log_log10_sign_pi() {
 
 #[test]
 fn log_takes_three_ways_and_its_errors() {
-    // Chosen (ruling D 5): log10 for base 10, log2 for base 2, ln/ln else.
+    // With no base LOG10; with one written the quotient of two logarithms, as
+    // Excel gave for 10 and 5; exact for base 2, a choice (specs/0076 ruling A 3).
     assert_eq!(double("LOG(1000)"), 3.0);
-    assert_eq!(double("LOG(1000,10)"), 3.0);
+    assert_eq!(double("LOG(1000,10)"), 2.999_999_999_999_999_6);
+    assert_eq!(double("LOG(100,10)"), 2.0);
     assert_eq!(double("LOG(8,2)"), 3.0);
-    assert_eq!(double("LOG(125,5)"), 125f64.ln() / 5f64.ln());
+    assert_eq!(double("LOG(536870912,2)"), 29.0);
+    assert_eq!(double("LOG(125,5)"), 3.000_000_000_000_000_4);
     assert_eq!(ev("LOG(8,1)"), DIV0);
     assert_eq!(ev("LOG(8,0)"), NUM);
     assert_eq!(ev("LOG(8,-2)"), NUM);
@@ -340,11 +343,25 @@ fn expected(f: &str, x: f64) -> Value {
         "MROUND" => Value::number((x / 2.0).round() * 2.0),
         "SQRT" => Value::number(x.sqrt()),
         "POWER" => Value::number(x * x),
-        "EXP" => Value::number(x.exp()),
+        // The four below by a decimal of 120 digits, made outside the crate.
+        "EXP" => Value::Number(match x {
+            0.0 => 1.0,
+            1.0 => std::f64::consts::E,
+            2.5 => 12.182_493_960_703_473,
+            _ => 54.598_150_033_144_236,
+        }),
         "LN" if x <= 0.0 => num,
-        "LN" => Value::number(x.ln()),
+        "LN" => Value::Number(match x {
+            1.0 => 0.0,
+            2.5 => 0.916_290_731_874_155_1,
+            _ => 1.386_294_361_119_890_6,
+        }),
         "LOG" | "LOG10" if x <= 0.0 => num,
-        "LOG" | "LOG10" => Value::number(x.log10()),
+        "LOG" | "LOG10" => Value::Number(match x {
+            1.0 => 0.0,
+            2.5 => 0.397_940_008_672_037_6,
+            _ => 0.602_059_991_327_962_4,
+        }),
         "SIGN" => Value::Number(if x > 0.0 { 1.0 } else { 0.0 }),
         _ => unreachable!("{f}"),
     }
