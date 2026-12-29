@@ -779,6 +779,133 @@ fn the_file_of_specs_0074_reads_and_covers_the_31_and_each_tag() {
     assert!(FILE_0074.is_ascii());
 }
 
+/// The case file of specs/0075 P3.
+const FILE_0075: &str = include_str!("../../cases/0075.txt");
+
+/// The 47 functions of specs/0075.
+const FORTY_SEVEN: [&str; 47] = [
+    "SIN",
+    "COS",
+    "TAN",
+    "ASIN",
+    "ACOS",
+    "ATAN",
+    "ATAN2",
+    "SINH",
+    "COSH",
+    "TANH",
+    "ASINH",
+    "ACOSH",
+    "ATANH",
+    "DEGREES",
+    "RADIANS",
+    "SQRTPI",
+    "EVEN",
+    "ODD",
+    "FACT",
+    "COMBIN",
+    "PERMUT",
+    "QUOTIENT",
+    "GCD",
+    "LCM",
+    "AVEDEV",
+    "DEVSQ",
+    "GEOMEAN",
+    "HARMEAN",
+    "TRIMMEAN",
+    "STDEVA",
+    "STDEVPA",
+    "VARA",
+    "VARPA",
+    "COVAR",
+    "PEARSON",
+    "RSQ",
+    "STEYX",
+    "FORECAST",
+    "SKEW",
+    "KURT",
+    "PERCENTRANK",
+    "STANDARDIZE",
+    "FISHER",
+    "FISHERINV",
+    "SUMX2MY2",
+    "SUMX2PY2",
+    "SUMXMY2",
+];
+
+/// The names whose code the fix of specs/0075 ruling K touches.
+const THE_FIXED: [&str; 10] = [
+    "VAR",
+    "VARP",
+    "STDEV",
+    "STDEVP",
+    "SUBTOTAL",
+    "CORREL",
+    "SLOPE",
+    "INTERCEPT",
+    "_xlfn.COVARIANCE.P",
+    "_xlfn.COVARIANCE.S",
+];
+
+/// The causes in LibreOffice of specs/0075 ruling U 2.
+const RULING_U_CAUSES: [&str; 6] = [
+    "LO-boolean-cell",
+    "LO-direct-argument",
+    "LO-equal-numbers",
+    "LO-error-kind",
+    "LO-no-error",
+    "LO-percentrank-round",
+];
+
+#[test]
+fn the_file_of_specs_0075_reads_and_covers_the_47_the_fixed_and_each_tag() {
+    // specs/0075 rulings T 5 and U.
+    let file = parse(FILE_0075).expect("the case file reads");
+    assert_eq!(file.cases.len(), 794);
+    // Ruling U 5: a number below 2.2E-308.
+    let (sent, left) = file.for_excel();
+    assert_eq!(sent.cases.len(), 790);
+    assert_eq!(
+        left.iter().map(|c| c.formula.as_str()).collect::<Vec<_>>(),
+        [
+            "GEOMEAN(5E-324)",
+            "HARMEAN(1E-309)",
+            "HARMEAN(1E-320,1E-320)",
+            "STANDARDIZE(1,0,1E-320)",
+        ]
+    );
+    let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &file.cases {
+        *by_function.entry(c.function.as_str()).or_default() += 1;
+    }
+    for f in FORTY_SEVEN.iter().chain(&THE_FIXED) {
+        assert!(by_function.get(f).copied().unwrap_or(0) >= 5, "{f}");
+    }
+    // The 57 and the controls, and no other name.
+    assert_eq!(by_function.len(), 58);
+    assert_eq!(by_function.get(CONTROL), Some(&2));
+    // Each form of `SUBTOTAL` the fix touches.
+    for n in [7, 8, 10, 11, 107, 108, 110, 111] {
+        let start = format!("SUBTOTAL({n},");
+        assert!(file.cases.iter().any(|c| c.formula.starts_with(&start)));
+    }
+    for t in &file.tags {
+        assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
+        assert!(
+            !t.starts_with(CAUSE_PREFIX) || RULING_U_CAUSES.contains(&t.as_str()),
+            "{t}"
+        );
+    }
+    for c in &file.cases {
+        if c.function != CONTROL {
+            assert!(calls(&c.formula, &c.function), "{}", c.id);
+        }
+        assert!(!marker_in_literal(&c.formula), "{}", c.id);
+        assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
+    }
+    assert!(FILE_0075.is_ascii());
+}
+
 /// Whether `formula` calls `name`: `name(` at the start or after a
 /// character that is no letter, digit, `.` or `_`, outside a text literal
 /// (specs/0068 ruling J 2: the name read whole).
