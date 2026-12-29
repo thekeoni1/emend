@@ -991,3 +991,47 @@ FINDING, exit 0, at a9cde2c, ended 2026-12-28T20:00:21Z.
    reports name. A wrong value found by the check, outside a
    limit the module states, stops the phase before the record.
    Then STOP. Nothing is pushed.
+
+## Planning ruling R: P2's third check, words and one order of products (2026-12-29)
+
+Read by planning: commit 2bdd189 (ruling Q), tree clean; the
+third logged run's log (sha256 c9e80aa9...), counted by
+planning: 828 as expected, 0 not, 0 FINDING; the stop report
+(sha256 b718a298...). The build cache's removal was made on the
+maintainer's typed go in the implementing session; the cache is
+18794 MiB by planning's reading.
+
+The third check found no value wrong inside the rule of ruling
+P 1. It found a value given as 0 that 0.4.0 has right, where one
+list holds numbers more than about 10^30 apart, and the module's
+words for the limit did not cover it. No record was committed.
+
+1. ASK 1: accepted. The value is under the limit ruling P 1
+   states, a true value below the bound given as 0. The words
+   are corrected as proposed; the call is a test by name and a
+   case for part 4; the changelog's sentence names it, since
+   0.4.0 has it right. No other bound is tried.
+2. ASK 2: accepted, both sentences of `STEYX`, and the driver's
+   lines with xs near 1000 and 10000.
+3. ASK 3: the trial is taken (`<phase>/fix-4-trial.diff`,
+   sha256 3197af1b...), with a test of both values and a row.
+   `KURT` gives 7bacec2's digits again. A change of a result
+   that a report does not name is a slip the record names.
+4. ASK 4: the words for the mean are put back.
+5. ASK 5: accepted. The README and the changelog's sentence say
+   three kinds of move from 0.4.0: the two faults; last digits
+   where products cancel; and a value that is itself a rest of
+   rounding, which can move by more or become 0.
+6. ASK 6, the word: the commit; the rows alone at it, clean;
+   then ONE logged run, the fourth, with no dry run between,
+   since the one change of code is a trial already tried and a
+   failed run is a finding. Then a fourth independent check of
+   the diff since a9cde2c: each limit the modules state is tried
+   from both sides, and both earlier checks' inputs are given
+   again.
+7. The phase closes on the rule now written: a value wrong
+   outside a limit the modules state stops it; a value under a
+   stated limit, or words that say too much, are corrected in
+   the record's README and listed for part 4, and do not stop
+   it. Then the record, as ruling Q 8 lists it with the fourth
+   run and check, and STOP. Nothing is pushed.
