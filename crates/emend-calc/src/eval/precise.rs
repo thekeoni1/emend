@@ -60,12 +60,12 @@
 //! doubles; there it can be the other of the two, the same one on both targets.
 //! e^(2^-53) is one such, 2^-107 above the middle: 1 is given, the even one.
 //! A whole power up to 34 that lies in the middle exactly goes to the even
-//! double, and so does a power of a power of 2 that is one itself. Another power
-//! can lie there too, below 2^-1022: the square 9 times 2^-430 to the power 2.5
-//! is 243 times 2^-1075, and 121 times 2^-1074 is given, the odd one.
+//! double, and so does every other power there: it is a power of 2, or one of a
+//! square, whose root is taken exactly (specs/0076 ruling F).
 //!
-//! The claim leaves out [`Growth::less_one`] for results below about 3.2E-307,
-//! which can be 1.4 last bits off. The financial functions use these routines
+//! The claim leaves out [`Growth::less_one`] for results below 2^-969, about
+//! 2E-292, where a product is not exact: the smallest can be more than a last
+//! bit off, 1.51 at the most seen. The financial functions use these routines
 //! in formulas of plain doubles, and carry no such bound.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
@@ -98,12 +98,14 @@ fn halves(a: f64) -> (f64, f64) {
     (high, a - high)
 }
 
-/// The exact product of two doubles, each below 2^996.9 in size and the product
-/// 0 or from 2^-969: below that the second double loses bits under the least
-/// double. From about 2^997 `halves` passes the doubles and the second is no
-/// number: so for `COMBIN` and `PERMUT` of such an n, and where [`line_at`]
-/// says, and the result is `#NUM!`; and for such an exponent in [`power`],
-/// which then goes by the logarithm.
+/// The exact product of two doubles, each below 2^996.9 in size, the product
+/// itself within the doubles and 0 or from 2^-969: below that the second double
+/// loses bits under the least double, as for the smallest arguments of the
+/// routines here, whose result is their first term. From about 2^997 `halves`
+/// passes the doubles and the second is no number: so for `COMBIN` and `PERMUT`
+/// of such an n and a k from 2, and where [`line_at`] says, and the result is
+/// `#NUM!`; and for such an exponent in [`power`], which then goes by the
+/// logarithm.
 fn product(a: f64, b: f64) -> Pair {
     let p = a * b;
     let (ah, al) = halves(a);
@@ -306,14 +308,15 @@ fn less_one(r: Pair) -> Pair {
     total
 }
 
-/// e^x as m and k, the value m times 2^k; x at most 1000 in size.
+/// e^x as m and k, the value m times 2^k; x at most 1000 in size, or a last bit
+/// more.
 fn exponential(x: Pair) -> (Pair, i32) {
     let k = (x.0 / LN_2.0).round();
     (less_one(x.less(k, LN_2)).add(Pair::new(1.0)), k as i32)
 }
 
 /// A finite number above 0 as m, from 1 to below 2, and e, the number m times
-/// 2^e.
+/// 2^e. An infinite one gives an infinite m.
 fn parts(x: Pair) -> (Pair, i32) {
     let (x, less) = if x.0 < f64::MIN_POSITIVE {
         (x.scale(power_of_two(54)), 54)
@@ -404,6 +407,15 @@ pub(super) fn log2(x: f64) -> f64 {
     logarithm(Pair::new(x)).div(LN_2).double()
 }
 
+/// The square root of m times 2^e, m from 1 to below 2, where it is a double.
+fn exact_root(m: f64, e: i32) -> Option<f64> {
+    let odd = e.rem_euclid(2);
+    let m = m * power_of_two(odd);
+    let root = m.sqrt();
+    let square = product(root, root);
+    (square.0 == m && square.1 == 0.0).then(|| root * power_of_two((e - odd) / 2))
+}
+
 /// x^y: 1 for y 0 or x 1, infinite for x 0 and y below 0, and no number for x
 /// below 0 and y not whole.
 pub(super) fn power(x: f64, y: f64) -> f64 {
@@ -450,8 +462,16 @@ pub(super) fn power(x: f64, y: f64) -> f64 {
     // and the least double, goes to 0, the even one.
     let (m, e) = parts(Pair::new(x));
     let whole = product(f64::from(e), y);
-    if m.0 == 1.0 && whole.1 == 0.0 && whole.0.fract() == 0.0 && whole.0.abs() < 1100.0 {
+    if m.0 == 1.0 && whole.1 == 0.0 && whole.0.fract() == 0.0 {
         return rounded(m, whole.0 as i32);
+    }
+    // A power that is not whole is a double or a middle only of a square, and
+    // is then twice the power of the root, which the way above takes exactly
+    // once it is whole: past 34 no number but a power of 2 has one so short.
+    if y.fract() != 0.0
+        && let Some(root) = exact_root(m.0, e)
+    {
+        return power(root, 2.0 * y);
     }
     let l = logarithm(Pair::new(x));
     let about = l.0 * y;
@@ -492,8 +512,8 @@ impl Growth {
         }
     }
 
-    /// (1 + rate)^periods - 1. A result below about 3.2E-307 can be 1.4 last
-    /// bits off: [`product`] is not exact there.
+    /// (1 + rate)^periods - 1. The smallest results can be more than a last bit
+    /// off: below 2^-969 [`product`] is not exact.
     pub(super) fn less_one(&self, periods: f64) -> f64 {
         let x = match self.exponent(periods) {
             Ok(x) => x,
@@ -540,8 +560,8 @@ impl Growth {
 
 /// The discounts (1 + rate)^-1, (1 + rate)^-2 and so on, the rate above -1:
 /// each the last one times the first, as pairs. The i-th loses at most i times
-/// 108 2^-106 of itself: less than 2^-79 over 2^20, a full column, and more in
-/// proportion over a longer list, which nothing refuses.
+/// (120 |ln(1 + rate)| + 108) 2^-106 of itself: less than 2^-79 over 2^20, a full
+/// column, and more in proportion over a longer list, which nothing refuses.
 pub(super) struct Discounts {
     growth: Growth,
     first: Pair,

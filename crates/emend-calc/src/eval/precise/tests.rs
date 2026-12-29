@@ -803,10 +803,8 @@ fn exact_powers_and_logarithms_are_exact() {
     // a third that is no double, whose power is not a power of 2.
     assert_eq!(power(4.0, -537.5), 0.0);
     assert_eq!(power(4.0, 268.5), two_to(537));
+    assert_eq!(power(2.0, 2.5), 5.656_854_249_492_381);
     assert_ne!(power(8.0, 1000.0 / 3.0), two_to(1000));
-    // 243 times 2^-1075, the middle of 121 and 122 times the least double: no
-    // branch for it, and the odd one on both targets (specs/0076 ruling E 3).
-    assert_eq!(power(9.0 * two_to(-430), 2.5).to_bits(), 121);
     for k in -1074..=1023 {
         assert_eq!(log2(two_to(k)), f64::from(k), "2^{k}");
     }
@@ -838,6 +836,30 @@ fn exact_powers_and_logarithms_are_exact() {
     for (x, root, want) in roots {
         assert_eq!(power(x, 1.0 / root), want, "{x}^(1/{root})");
     }
+}
+
+#[test]
+fn a_power_of_a_square_on_a_middle_goes_to_the_even_double() {
+    // specs/0076 ruling F. Fifth powers of 54 bits are middles when odd; a
+    // whole number of 64 bits to a double goes to the even one.
+    let (mut middles, mut read) = (0, 0);
+    for root in 1500..=1800_u64 {
+        let fifth = root.pow(5);
+        middles += u32::from(fifth >> 53 == 1 && fifth % 2 == 1);
+        let square = (root * root) as f64;
+        assert_eq!(power(square, 2.5), fifth as f64, "{square}^2.5");
+        assert_eq!(power(square * square, 1.25), fifth as f64, "{root}^5");
+        read += 1;
+    }
+    assert_eq!((middles, read), (115, 301));
+    // 243 and 3125 times 2^-1075, middles among the subnormal doubles.
+    assert_eq!(power(9.0 * two_to(-430), 2.5).to_bits(), 122);
+    assert_eq!(power(25.0 * two_to(-430), 2.5).to_bits(), 1562);
+    // The root's square is this number in a double alone, so it is no square; by
+    // that root the last bit would be another.
+    let x = 2.0 + 1.0 * two_to(-51);
+    assert_eq!(x.sqrt() * x.sqrt(), x);
+    assert_eq!(power(x, 2.5).to_bits(), 0x4016_a09e_667f_3bd0);
 }
 
 #[test]
