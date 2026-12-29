@@ -39,9 +39,10 @@
 //! - The logarithm and the angle of a tangent: a first value in doubles,
 //!   then one correction by the exponential, or by the sine and cosine.
 //! - The power: the exponential of the logarithm times the exponent, but for a
-//!   whole exponent up to 34, which multiplies, 1/2, which is the root, a power
-//!   of 2, which adds exponents, and a square, which goes by its root. The powers
-//!   of 1 + rate: [`Growth`].
+//!   whole exponent up to 34, which multiplies; 1/2, which is the root; a power
+//!   of 2 whose result is one too, which is the exponents' product; and a square
+//!   to a power that is not whole, which goes by its root. The powers of
+//!   1 + rate: [`Growth`].
 //! - The rest by their identities from these.
 //!
 //! - The functions of spread of a list of numbers, or of two
@@ -1155,8 +1156,9 @@ impl Product {
 /// The mean of numbers whose sum is held as a pair, over a power of 2 where the
 /// largest is near an end of the doubles, so that it never passes them. Where
 /// the numbers cancel to less than about 10^-14 of their size, the last digits
-/// can be wrong, and to less than 10^-30 all of them. A result below 2^-1021
-/// can be rounded twice, and be the other of two doubles.
+/// can be wrong, and to less than 10^-30 all of them. A mean halfway between two
+/// doubles can give either, where the pair is a hair to one side of it. A result
+/// below 2^-1021 can be rounded twice, and be the other of two doubles.
 pub(super) fn plain_mean(numbers: &[f64]) -> f64 {
     let size = numbers.iter().fold(0.0_f64, |size, x| size.max(x.abs()));
     // Only near an end of the doubles, and by no more than keeps a small
