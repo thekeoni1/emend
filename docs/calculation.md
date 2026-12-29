@@ -513,6 +513,13 @@ Rules that reach past what Excel was asked:
   with 0.5.0. With them these functions and the two covariances can
   differ from 0.4.0 in their last digits, for ordinary numbers too
   [12].
+- Two faults of 0.4.0 in `RATE`, both for a guess close to -1. From
+  the double next above -1 it can give -1, as
+  `RATE(0.01,100,-1000,100,0,-0.9999999999999999)`; the fix is on
+  main and ships with 0.5.0, and the formula is refused. Where the
+  payment is the future value with its sign turned and the type is 0,
+  it can give a rate close to -1 that is no root; this is not yet
+  fixed on main [13].
 
 ## What has been measured
 
@@ -554,3 +561,4 @@ Rules that reach past what Excel was asked:
 10. `records/logs/m12p4-p4/functions.txt`
 11. `records/logs/m14p1-p2/README.md`
 12. `records/logs/m14p2-p2/README.md`
+13. `records/logs/m14p3-p1/README.md`

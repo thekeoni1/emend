@@ -339,7 +339,7 @@ closed to it. The close-out pushes main with no tag.
 
 | Phase | Scope | Status |
 |---|---|---|
-| P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | |
+| P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | DONE 2026-12-29 (code d6db3fe to ffe764a; record 633c617, local; tests 533 on both targets; the move takes off 6036 and 6100 section bytes; a fault of `RATE` in 0.4.0 fixed, one left for P4; five logged runs and four checks; `records/logs/m14p3-p1/`; rulings A to I) |
 | P2 | financial (11) | |
 | P3 | database (7), information and reference (4), text (2) | |
 | P4 | the limits: time texts, `INDIRECT` | |
@@ -700,3 +700,52 @@ Ruling H:
    The fourth check is also asked: is any value left, in any
    routine a function calls, that lies exactly on a middle and
    is not given as the even double or named in the module.
+
+## Planning verification: P1, and ruling I
+
+Read by planning on 2026-12-29 from the record commit 633c617,
+18 commits over e7eda0b, the tree clean:
+
+- 53 files, all under `records/logs/m14p3-p1`, each one's
+  sha256 in the commit's message; the message ASCII with the
+  one trailer.
+- `run-5.log` (sha256 f5b2ef61...2e25e386): 346 as expected, 0
+  not, 0 findings, exit 0, ended 2026-12-29T22:09:55Z, at
+  ffe764a. Planning counted the 346 lines.
+- `independent-check-4.md` (sha256 7d95fc75...32426b559): yes
+  to ruling H, to the logs and to the numbers; loose words,
+  which the session corrected after it; one value on a middle
+  in a routine older than P1.
+- Since ffe764a nothing changed under `crates` or `tools`.
+- The only path in the record is the mount point of the host's
+  drive, in the five driver scripts, which ruling T 3 of
+  `specs/0075` leaves.
+- The host's drive: 45692 MiB free.
+
+P1 is DONE.
+
+Ruling I:
+
+1. The record commit was amended once before the report, to
+   add files `.gitignore` had dropped. It was local and
+   unreported, and the hashes hold; it stands. The rule stays
+   that a fault in a commit is fixed by a new commit.
+2. The plain mean under `TRIMMEAN` can give the odd double
+   where the exact mean lies on a middle, in 0.4.0's successor
+   at e7eda0b and now alike. No code changes. Its document says
+   so, and lines 41 to 43 of `precise.rs` are made exact, in a
+   commit of comments alone at the head of P2. It joins part
+   4's list.
+3. The two conditions with no row of their own (`m.0 == 1.0`,
+   `square.0 == m`) get rows in P2's driver.
+4. Planning has written the changelog's and
+   `docs/calculation.md`'s sentences for P1: the fault of `RATE`
+   fixed, the one that stands, the last digits, `LOG` with a
+   base written, and the time.
+5. For part 4's list, beside rulings A 10 and F 6: a mean on a
+   middle; `RATE` and `IRR` from a guess next above -1, where
+   Excel's answer is unread.
+
+P2's brief follows: the design note for the 11 financial
+functions.
+

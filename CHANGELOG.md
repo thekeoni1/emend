@@ -25,6 +25,16 @@
   0, where its own rule for equal xs gives `#DIV/0!`, and `INTERCEPT`
   shares that code. The fix is on main and ships with 0.5.0 (the same
   spec and record).
+- `emend-calc` 0.4.0 can give -1 for `RATE` from a guess that is the
+  double next above -1, as
+  `RATE(0.01,100,-1000,100,0,-0.9999999999999999)`. The iteration has
+  not settled there, and the formula is now refused as other runs
+  that do not settle are. The fix is on main and ships with 0.5.0
+  (`specs/0076-calc-financial-database-and-limits.md`, rulings B to
+  D; `records/logs/m14p3-p1/README.md`). A second fault of 0.4.0 is
+  not yet fixed on main: from a guess close to -1, where the payment
+  is the future value with its sign turned and the type is 0, `RATE`
+  can give a rate close to -1 that is no root.
 
 ### Changed
 
@@ -43,6 +53,21 @@
     -1E-40 with 0, 0, 1, -1 is 0 now and 1E-40 in 0.4.0.
   Desktop Excel has not yet been asked about these cases; the check
   before 0.5.0 asks it.
+- `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, the operator `^`, `PV`, `FV`,
+  `PMT`, `NPER`, `IPMT`, `PPMT`, `NPV`, `IRR` and `RATE` no longer
+  call the platform's math library. `emend-calc` computes them by its
+  own routines, which give the same bits on both targets tested,
+  x86_64 and i686 Linux
+  (`specs/0076-calc-financial-database-and-limits.md`, rulings A to
+  H; `records/logs/m14p3-p1/README.md`). Against 0.4.0:
+  - Last digits can differ. `RATE(2,230,-100,-362,0,0.05)` was
+    0.1000000000000067 and is 0.09999999999999952.
+  - `LOG` with a base written other than 2 is the quotient of two
+    logarithms, for a base of 10 too: `LOG(1000,10)` was 3 and is
+    2.9999999999999996, which is what Excel gave. `LOG(1000)` is 3.
+  - One exponential, logarithm or power takes about 1 to 2
+    microseconds, where it took under 0.1. A function that iterates
+    takes several.
 
 ## 0.4.0 (2026-12-26)
 
