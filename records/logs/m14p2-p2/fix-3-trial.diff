@@ -1,0 +1,23 @@
+--- a/crates/emend-calc/src/eval/precise.rs
++++ b/crates/emend-calc/src/eval/precise.rs
+@@ -667,11 +667,17 @@
+ /// terms that cancel and on a result below 2^-1021 are its limits too.
+ pub(super) fn plain_mean(numbers: &[f64]) -> f64 {
+     let size = numbers.iter().fold(0.0_f64, |size, x| size.max(x.abs()));
+-    let k = ((size.to_bits() >> 52) as i32 - 1023).max(-1022);
+-    let (a, b) = (power_of_two(-(k / 2)), power_of_two(-(k - k / 2)));
++    // Only near an end of the doubles, and by no more than keeps a small
++    // number beside a large one.
++    let k = match (size.to_bits() >> 52) as i32 - 1023 {
++        900.. => 100,
++        ..=-900 => -100,
++        _ => 0,
++    };
++    let scale = power_of_two(-k);
+     let sum = numbers
+         .iter()
+-        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x * a * b)));
++        .fold(Pair::new(0.0), |sum, &x| sum.add(Pair::new(x * scale)));
+     raised(sum.div(Pair::new(numbers.len() as f64)), k)
+ }
+ 

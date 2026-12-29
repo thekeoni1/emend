@@ -1,0 +1,11 @@
+# vary.py at adc11cf
+line's term: // Adding 0 makes a -0 a 0.     Ok(Value::number(result + 0.0))
+the -0 of AVEDEV, DEVSQ, SKEW, KURT | 0 passed 515 | no test fails
+a list too wide | 0 passed 515 | no test fails
+the least power of 2, -1022 | 0 passed 515 | no test fails
+the distances over the count at once | 0 passed 515 | no test fails
+the product of the errors of two lists | 0 passed 515 | no test fails
+what falls below the doubles in a bound | 0 passed 515 | no test fails
+the error of a distance's sum in FORECAST | 0 passed 515 | no test fails
+a deviation of 0 in STANDARDIZE | 0 passed 515 | no test fails
+the -0 of CORREL, SLOPE, RSQ, STEYX, INTERCEPT | 101 passed 514 | ['test eval::numeric::tests::a_covariance_or_a_slope_below_the_doubles_is_0_and_not_minus_0 ... FAILED']

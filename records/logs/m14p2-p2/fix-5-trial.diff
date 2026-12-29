@@ -1,0 +1,17 @@
+--- a/crates/emend-calc/src/eval/precise.rs
++++ b/crates/emend-calc/src/eval/precise.rs
+@@ -765,7 +765,13 @@
+         value: list.sum,
+         off: list.sum_off(),
+     };
+-    let from = Held::exact(Pair::sum(at, -x.first).scale(a).scale(b));
++    // Twice the largest double at most: halves are exact for numbers that large.
++    let from = if (at - x.first).is_finite() {
++        Pair::sum(at, -x.first).scale(a).scale(b)
++    } else {
++        Pair::sum(at * 0.5, x.first * -0.5).scale(a).scale(b).scale(2.0)
++    };
++    let from = Held::exact(from);
+     let from = from.mul(n).sub(sum(x));
+     let squares = x.with(x);
+     let above = Held::exact(y.start())

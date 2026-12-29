@@ -1,0 +1,12 @@
+line's term: // Adding 0 makes a -0 a 0.     Ok(Value::number(result + 0.0))
+the -0 of a covariance | 0 no test fails
+the -0 of FORECAST | 0 no test fails
+the -0 of TRIMMEAN | 0 no test fails
+the -0 of AVEDEV, DEVSQ, SKEW, KURT | 0 no test fails
+a list too wide | 0 no test fails
+the least power of 2, -1022 | 0 no test fails
+two steps up in a mean | 0 no test fails
+two steps up in FORECAST | 0 no test fails
+CORREL's two roots | 0 no test fails
+a deviation of 0 in STANDARDIZE | 0 no test fails
+the -0 of CORREL, SLOPE, RSQ, STEYX, INTERCEPT | 0 no test fails

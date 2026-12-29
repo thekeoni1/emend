@@ -1,0 +1,24 @@
+--- a/crates/emend-calc/src/eval/numeric/tests.rs
++++ b/crates/emend-calc/src/eval/numeric/tests.rs
+@@ -520,3 +520,21 @@
+     // FORECAST's x is one value, and no array place.
+     assert_eq!(n("FORECAST(A1:A3*2,B1:B3,A1:A3)"), "refused area");
+ }
++
++#[test]
++fn a_covariance_or_a_slope_below_the_doubles_is_0_and_not_minus_0() {
++    let (x, y) = ([1e-200, 2e-200, 4e-200], [-1e-200, -2e-200, -4e-200]);
++    let wide = [1e200, 2e200, 4e200];
++    for (x, text) in [
++        (&x, "_xlfn.COVARIANCE.P(A1:A3,B1:B3)"),
++        (&x, "_xlfn.COVARIANCE.S(A1:A3,B1:B3)"),
++        (&x, "COVAR(A1:A3,B1:B3)"),
++        (&wide, "SLOPE(B1:B3,A1:A3)"),
++    ] {
++        let got = of_pairs(x, &y, text);
++        assert!(
++            matches!(got, Value::Number(v) if v.to_bits() == 0),
++            "{text}: {got:?}"
++        );
++    }
++}

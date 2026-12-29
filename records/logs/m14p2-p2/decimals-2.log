@@ -1,0 +1,10 @@
+# decimals.py at 39461a2, 7bacec2 and a9cde2c
+whole CORREL {'all': 300, '0 at 39461a2': 298, '0 at 7bacec2': 300, '0 at a9cde2c': 300, '0 before, not now': 0, '0 now, not before': 2} {'39461a2': '3.0e-17', '7bacec2': '0.0e+00', 'a9cde2c': '0.0e+00'}
+whole COVARIANCE.P {'all': 300, '0 at 39461a2': 298, '0 at 7bacec2': 300, '0 at a9cde2c': 300, '0 before, not now': 0, '0 now, not before': 2} {'39461a2': '3.0e-16', '7bacec2': '0.0e+00', 'a9cde2c': '0.0e+00'}
+whole SLOPE {'all': 300, '0 at 39461a2': 298, '0 at 7bacec2': 300, '0 at a9cde2c': 300, '0 before, not now': 0, '0 now, not before': 2} {'39461a2': '2.6e-17', '7bacec2': '0.0e+00', 'a9cde2c': '0.0e+00'}
+one decimal CORREL {'all': 300, '0 at 39461a2': 58, '0 at 7bacec2': 27, '0 at a9cde2c': 29, '0 before, not now': 34, '0 now, not before': 5} {'39461a2': '4.0e-16', '7bacec2': '3.8e-16', 'a9cde2c': '3.8e-16'}
+one decimal COVARIANCE.P {'all': 300, '0 at 39461a2': 58, '0 at 7bacec2': 27, '0 at a9cde2c': 29, '0 before, not now': 34, '0 now, not before': 5} {'39461a2': '1.4e-17', '7bacec2': '1.2e-17', 'a9cde2c': '1.2e-17'}
+one decimal SLOPE {'all': 300, '0 at 39461a2': 58, '0 at 7bacec2': 27, '0 at a9cde2c': 29, '0 before, not now': 34, '0 now, not before': 5} {'39461a2': '1.7e-15', '7bacec2': '1.7e-15', 'a9cde2c': '1.7e-15'}
+two decimals CORREL {'all': 300, '0 at 39461a2': 48, '0 at 7bacec2': 28, '0 at a9cde2c': 29, '0 before, not now': 22, '0 now, not before': 3} {'39461a2': '3.2e-15', '7bacec2': '3.2e-15', 'a9cde2c': '3.2e-15'}
+two decimals COVARIANCE.P {'all': 300, '0 at 39461a2': 48, '0 at 7bacec2': 28, '0 at a9cde2c': 29, '0 before, not now': 22, '0 now, not before': 3} {'39461a2': '2.3e-17', '7bacec2': '1.9e-17', 'a9cde2c': '1.9e-17'}
+two decimals SLOPE {'all': 300, '0 at 39461a2': 48, '0 at 7bacec2': 28, '0 at a9cde2c': 29, '0 before, not now': 22, '0 now, not before': 3} {'39461a2': '3.7e-14', '7bacec2': '3.7e-14', 'a9cde2c': '3.7e-14'}

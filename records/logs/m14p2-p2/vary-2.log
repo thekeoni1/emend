@@ -1,0 +1,12 @@
+line's term: // Adding 0 makes a -0 a 0.     Ok(Value::number(result + 0.0))
+the -0 of FORECAST | 101 ['test eval::numeric::tests::forecast_reads_x_first_and_its_limits ... FAILED']
+the -0 of TRIMMEAN | 101 ['test eval::statistics::tests::p2_a_result_of_0_is_never_minus_0 ... FAILED']
+the -0 of AVEDEV, DEVSQ, SKEW, KURT | 0 no test fails
+a list too wide | 0 no test fails
+the least power of 2, -1022 | 0 no test fails
+the least power of 2 in TRIMMEAN | 0 no test fails
+two steps down in TRIMMEAN | 101 ['test eval::precise::tests::the_list_gives_the_nearest_double ... FAILED', 'test eval::precise::tests::the_statistics_give_one_checksum ... FAILED', 'test eval::precise::tests::whole_numbers_cents_and_both_ends_of_the_doubles_give_the_nearest_double ... FAILED']
+KURT over one divisor | 0 no test fails
+two steps down to a mean's first number | 101 ['test eval::precise::tests::the_list_gives_the_nearest_double ... FAILED', 'test eval::precise::tests::the_statistics_give_one_checksum ... FAILED']
+a deviation of 0 in STANDARDIZE | 0 no test fails
+the -0 of CORREL, SLOPE, RSQ, STEYX, INTERCEPT | 101 ['test eval::numeric::tests::a_covariance_or_a_slope_below_the_doubles_is_0_and_not_minus_0 ... FAILED']

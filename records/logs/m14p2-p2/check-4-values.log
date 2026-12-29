@@ -1,0 +1,16 @@
+case | 39461a2 | adc11cf | fix-5-trial
+1 FORECAST(1E308), xs -1E308 0 | not computed | #NUM! | 3.0
+1 the other pair first | not computed | 3.0 | 3.0
+1 FORECAST(8E307) | not computed | #NUM! | 2.8
+1 three pairs, 9E307 | not computed | #NUM! | 19.0
+2 INTERCEPT, ys 1E-150 2E-150 | 1.5e-150 | 1.5e-150 | 1.5e-150
+2 INTERCEPT, ys 1.5E308 1.7E308 | #NUM! | #NUM! | #NUM!
+2 FORECAST(0) of the first | not computed | 0.0 | 0.0
+2 FORECAST(0) of the second | not computed | -2.999999999999993e307 | -2.999999999999993e307
+3 FORECAST(-2^110) | not computed | 1.0 | 1.0
+4 VAR | 1.3924333333333343 | 1.3924333333333336 | 1.3924333333333336
+4 STDEVP | 0.9634774978632814 | 0.9634774978632813 | 0.9634774978632813
+4 INTERCEPT | 27.303261169344122 | 27.30326116934413 | 27.30326116934413
+6 SKEW | not computed | 5.329070518200865e-13 | 5.329070518200865e-13
+7 AVEDEV | not computed | #NUM! | #NUM!
+8 SLOPE, equal xs | 1073741824.0 | #DIV/0! | #DIV/0!

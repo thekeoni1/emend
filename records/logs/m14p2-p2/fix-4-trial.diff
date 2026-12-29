@@ -1,0 +1,18 @@
+--- a/crates/emend-calc/src/eval/precise.rs
++++ b/crates/emend-calc/src/eval/precise.rs
+@@ -664,10 +664,13 @@
+                 let square = d.mul(d);
+                 sum.add(square.mul(square))
+             });
+-        let three = Held::exact(less(1.0).mul(Pair::new(3.0)));
+         fourths
+             .mul(Held::exact(n.mul(less(-1.0))))
+-            .sub(squares.mul(three))
++            .sub(
++                squares
++                    .mul(Held::exact(less(1.0)))
++                    .mul(Held::exact(Pair::new(3.0))),
++            )
+             .or_0()
+             .div(squares.value)
+             .mul(less(1.0))

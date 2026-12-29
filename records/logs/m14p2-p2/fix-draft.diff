@@ -1,0 +1,389 @@
+diff --git a/crates/emend-calc/src/eval/aggregate.rs b/crates/emend-calc/src/eval/aggregate.rs
+index 2b810db..c2cd0b5 100644
+--- a/crates/emend-calc/src/eval/aggregate.rs
++++ b/crates/emend-calc/src/eval/aggregate.rs
+@@ -7,8 +7,8 @@
+ //! and `SMALL`.
+ //!
+ //! An aggregate reads each area in one pass over its cells in use
+-//! ([`super::area`]), row by row, and keeps no copy of it; `LARGE` keeps the
+-//! numbers it reads, and `SUMPRODUCT` reads its areas side by side. A sum is
++//! ([`super::area`]), row by row, and keeps no copy of it; `LARGE`, `STDEV`,
++//! `STDEVP`, `VAR` and `VARP` keep the numbers they read, and `SUMPRODUCT` reads its areas side by side. A sum is
+ //! a plain left-to-right sum of doubles.
+ //!
+ //! # Values written as arguments and values read from an area
+@@ -131,8 +131,10 @@
+ //!   argument after it that is not an area is `#VALUE!`. `COUNT` counts
+ //!   numbers; `PRODUCT` of no number is 0; `STDEV` and `VAR` of fewer than
+ //!   two numbers, and `STDEVP` and `VARP` of none, are `#DIV/0!`; the
+-//!   variance is computed in one pass (Welford's method), so its last
+-//!   digits may differ from a two-pass sum.
++//!   four are worked out by `super::precise`, whose sums keep about 32
++//!   digits, so numbers far from 0 and close together lose none
++//!   (`specs/0075` ruling K 1). `STDEV` and `STDEVP` are a number where
++//!   the variance alone passes the doubles.
+ //! - `SUMPRODUCT`: a value written as an argument is an array of one; a
+ //!   missing argument is `#VALUE!`; texts and booleans count as 0, written
+ //!   as arguments too; the first error in reading order (position by
+@@ -156,6 +158,7 @@
+ 
+ use super::area::Area;
+ use super::functions::Function;
++use super::precise::List;
+ use super::{Cell, Cells, Item, Refusal, RowState, each, extent_of, number, scalar};
+ use crate::value::{ErrorValue, Value};
+ 
+@@ -214,19 +217,38 @@ enum Kind {
+     VarP,
+ }
+ 
++impl Kind {
++    /// Whether it needs every number at the end.
++    fn of_spread(self) -> bool {
++        matches!(self, Kind::Stdev | Kind::StdevP | Kind::Var | Kind::VarP)
++    }
++}
++
+ /// The running state of one pass over numbers.
+-#[derive(Default)]
+ struct Tally {
++    kind: Kind,
+     count: u64,
+     sum: f64,
+     product: f64,
+     min: f64,
+     max: f64,
+-    mean: f64,
+-    squares: f64,
++    /// Every number taken, for a kind of spread alone.
++    kept: Vec<f64>,
+ }
+ 
+ impl Tally {
++    fn new(kind: Kind) -> Tally {
++        Tally {
++            kind,
++            count: 0,
++            sum: 0.0,
++            product: 0.0,
++            min: 0.0,
++            max: 0.0,
++            kept: Vec::new(),
++        }
++    }
++
+     fn take(&mut self, n: f64) {
+         if self.count == 0 {
+             self.min = n;
+@@ -238,16 +260,15 @@ impl Tally {
+         self.product *= n;
+         self.min = self.min.min(n);
+         self.max = self.max.max(n);
+-        // Welford's one-pass mean and sum of squared differences.
+-        let delta = n - self.mean;
+-        self.mean += delta / self.count as f64;
+-        self.squares += delta * (n - self.mean);
++        if self.kind.of_spread() {
++            self.kept.push(n);
++        }
+     }
+ 
+-    fn result(&self, kind: Kind) -> Value {
++    fn result(&self) -> Value {
+         let n = self.count as f64;
+         let div0 = Value::Error(ErrorValue::Div0);
+-        match kind {
++        match self.kind {
+             Kind::Sum => Value::number(self.sum),
+             Kind::Average if self.count == 0 => div0,
+             Kind::Average => Value::number(self.sum / n),
+@@ -258,10 +279,15 @@ impl Tally {
+             Kind::Product => Value::number(self.product),
+             Kind::Stdev | Kind::Var if self.count < 2 => div0,
+             Kind::StdevP | Kind::VarP if self.count == 0 => div0,
+-            Kind::Var => Value::number(self.squares / (n - 1.0)),
+-            Kind::VarP => Value::number(self.squares / n),
+-            Kind::Stdev => Value::number((self.squares / (n - 1.0)).sqrt()),
+-            Kind::StdevP => Value::number((self.squares / n).sqrt()),
++            // Two numbers further apart than the largest double: no number.
++            _ => Value::number(
++                List::new(&self.kept).map_or(f64::NAN, |list| match self.kind {
++                    Kind::Var => list.variance(n - 1.0),
++                    Kind::VarP => list.variance(n),
++                    Kind::Stdev => list.deviation(n - 1.0),
++                    _ => list.deviation(n),
++                }),
++            ),
+         }
+     }
+ }
+@@ -324,10 +350,10 @@ fn over<C: Cells + ?Sized>(
+     cells: &mut C,
+     kind: Kind,
+ ) -> Result<Value, Refusal> {
+-    let mut tally = Tally::default();
++    let mut tally = Tally::new(kind);
+     Ok(match numbers(args, at, cells, &mut |n| tally.take(n))? {
+         Some(e) => Value::Error(e),
+-        None => tally.result(kind),
++        None => tally.result(),
+     })
+ }
+ 
+@@ -339,7 +365,7 @@ fn over_a<C: Cells + ?Sized>(
+     cells: &mut C,
+     kind: Kind,
+ ) -> Result<Value, Refusal> {
+-    let mut tally = Tally::default();
++    let mut tally = Tally::new(kind);
+     for arg in args {
+         let error = match arg {
+             Item::Area(area, at) => {
+@@ -373,7 +399,7 @@ fn over_a<C: Cells + ?Sized>(
+             return Ok(Value::Error(e));
+         }
+     }
+-    Ok(tally.result(kind))
++    Ok(tally.result())
+ }
+ 
+ /// `COUNT`: numbers alone, never an error.
+diff --git a/crates/emend-calc/src/eval/numeric.rs b/crates/emend-calc/src/eval/numeric.rs
+index 60014dd..0c23553 100644
+--- a/crates/emend-calc/src/eval/numeric.rs
++++ b/crates/emend-calc/src/eval/numeric.rs
+@@ -39,7 +39,6 @@
+ //!   sum((b - mean b)^2))`, `a` read in `SLOPE`'s `ys` place and `b` in its
+ //!   `xs` place; its errors are `SLOPE`'s, and `#DIV/0!` also when `a`'s
+ //!   numbers are all equal.
+-//!
+ //! - `COVARIANCE.P(a, b)` and `COVARIANCE.S(a, b)` (`specs/0074`,
+ //!   "Statistics, rounding and dates (P3)"): the sum over the pairs of
+ //!   `(a - mean a) * (b - mean b)`, over the count of pairs, or over that
+@@ -47,6 +46,12 @@
+ //!   rules and errors: different numbers of cells are `#N/A`; no pair, and
+ //!   to `COVARIANCE.S` one pair, is `#DIV/0!`, as documented.
+ //!
++//! The five of pairs are worked out by `super::precise` (`specs/0075` ruling
++//! K 1): their sums keep about 32 digits, `xs` are all equal when they are
++//! the same double, and very large and very small numbers pass the doubles
++//! only where the result does. A list with two numbers further apart than the
++//! largest double is `#NUM!`.
++//!
+ //! # Choices where Excel's behaviour was not certain
+ //!
+ //! Each is a rule chosen here, marked `[C]` in the P2 record for part 6's
+@@ -63,6 +68,7 @@
+ //!    choice 3 holds.
+ 
+ use super::area::Area;
++use super::precise::{self, List};
+ use super::{Cells, Item, Refusal, extent_of, financial, refuse_cell};
+ use crate::eval::functions::Function;
+ use crate::value::{ErrorValue, Value};
+@@ -205,26 +211,26 @@ fn line<C: Cells + ?Sized>(f: Function, args: Vec<Item>, cells: &mut C) -> Resul
+     if pairs.is_empty() {
+         return Ok(Value::Error(ErrorValue::Div0));
+     }
+-    let n = pairs.len() as f64;
+-    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
+-    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
+-    let mut across = 0.0;
+-    let mut spread = 0.0;
+-    let mut spread_y = 0.0;
+-    for (x, y) in &pairs {
+-        across += (x - mean_x) * (y - mean_y);
+-        spread += (x - mean_x) * (x - mean_x);
+-        spread_y += (y - mean_y) * (y - mean_y);
+-    }
+-    if spread == 0.0 || (f == Function::Correl && spread_y == 0.0) {
++    let Some((x, y)) = lists(&pairs) else {
++        return Ok(Value::Error(ErrorValue::Num));
++    };
++    if x.equal() || (f == Function::Correl && y.equal()) {
+         return Ok(Value::Error(ErrorValue::Div0));
+     }
+-    let slope = across / spread;
+-    Ok(Value::number(match f {
+-        Function::Intercept => mean_y - slope * mean_x,
+-        Function::Correl => across / (spread * spread_y).sqrt(),
+-        _ => slope,
+-    }))
++    let result = match f {
++        Function::Intercept => precise::line_at(0.0, &x, &y),
++        Function::Correl => precise::correlation(&x, &y),
++        _ => precise::slope(&x, &y),
++    };
++    // Adding 0 makes a -0 a 0.
++    Ok(Value::number(result + 0.0))
++}
++
++/// The xs and the ys of the pairs; `None` when two numbers of one list are
++/// further apart than the largest double.
++fn lists(pairs: &[(f64, f64)]) -> Option<(List, List)> {
++    let (xs, ys): (Vec<f64>, Vec<f64>) = pairs.iter().copied().unzip();
++    Some((List::new(&xs)?, List::new(&ys)?))
+ }
+ 
+ /// `COVARIANCE.P(a, b)` or `COVARIANCE.S(a, b)`.
+@@ -246,10 +252,11 @@ fn covariance<C: Cells + ?Sized>(
+     if over <= 0.0 {
+         return Ok(Value::Error(ErrorValue::Div0));
+     }
+-    let mean_x = pairs.iter().map(|p| p.0).sum::<f64>() / n;
+-    let mean_y = pairs.iter().map(|p| p.1).sum::<f64>() / n;
+-    let across: f64 = pairs.iter().map(|(x, y)| (x - mean_x) * (y - mean_y)).sum();
+-    Ok(Value::number(across / over))
++    let Some((x, y)) = lists(&pairs) else {
++        return Ok(Value::Error(ErrorValue::Num));
++    };
++    // Adding 0 makes a -0 a 0.
++    Ok(Value::number(precise::covariance(&x, &y, over) + 0.0))
+ }
+ 
+ #[cfg(test)]
+diff --git a/crates/emend-calc/src/eval/precise.rs b/crates/emend-calc/src/eval/precise.rs
+index 1682d17..79a6c62 100644
+--- a/crates/emend-calc/src/eval/precise.rs
++++ b/crates/emend-calc/src/eval/precise.rs
+@@ -1,6 +1,7 @@
+ //! The routines under `SIN`, `COS`, `TAN`, their inverses, `ATAN2` and the
+ //! hyperbolic six (`specs/0075-calc-math-and-statistics.md`, "Math (P1)",
+-//! and planning's ruling A 1).
++//! and planning's ruling A 1), and under the functions of spread (its
++//! rulings K 1 and K 2).
+ //!
+ //! The standard library's `f64::sin` and its like call the target's C
+ //! library, whose last digits differ from one target to the next. These use
+@@ -36,6 +37,9 @@
+ //!   then one correction by the exponential, or by the sine and cosine.
+ //! - The rest by their identities from these.
+ //!
++//! - The functions of spread of a list of numbers, or of two
++//!   (`VAR`, `CORREL`, `SLOPE` and their like; ruling K 1): [`List`].
++//!
+ //! Near 0 `sinh` and `tanh` take their series, and `asinh` and `atanh` give
+ //! their argument back below 2^-27: their identities would lose it.
+ 
+@@ -303,7 +307,7 @@ fn half_sums(x: f64) -> (Pair, Pair, i32) {
+     (up.sub(down).scale(0.5), up.add(down).scale(0.5), k)
+ }
+ 
+-/// A pair times 2^k, k from 0 to 1500, past the doubles infinite.
++/// A pair times 2^k, k from -2045 to 2046, past the doubles infinite.
+ fn raised(x: Pair, k: i32) -> f64 {
+     x.double() * power_of_two(k / 2) * power_of_two(k - k / 2)
+ }
+@@ -385,5 +389,111 @@ pub(super) fn atanh(x: f64) -> f64 {
+         .copysign(x)
+ }
+ 
++/// A list of numbers for the functions of spread: each number less the first,
++/// over a power of 2 near the widest distance from the first, less the mean
++/// of these, as a pair.
++///
++/// Taking the first away loses nothing, so numbers far from 0 and close
++/// together keep their digits, and equal numbers have a spread of 0. The
++/// power of 2 keeps every product of two or more inside the doubles.
++pub(super) struct List {
++    first: f64,
++    /// The power of 2: 2^k.
++    k: i32,
++    /// The mean, less the first and over 2^k.
++    mean: Pair,
++    /// Each number less the mean, over 2^k.
++    from_mean: Vec<Pair>,
++    equal: bool,
++}
++
++impl List {
++    /// `None` when two numbers are further apart than the largest double.
++    /// The mean of no number is no number.
++    pub(super) fn new(numbers: &[f64]) -> Option<List> {
++        let first = numbers.first().copied().unwrap_or(0.0);
++        let wide = numbers
++            .iter()
++            .fold(0.0_f64, |wide, x| wide.max((x - first).abs()));
++        if !wide.is_finite() {
++            return None;
++        }
++        // The widest distance over 2^k is from 1 to below 2, or below 1 where
++        // it is subnormal.
++        let k = ((wide.to_bits() >> 52) as i32 - 1023).max(-1022);
++        let (a, b) = (power_of_two(-(k / 2)), power_of_two(-(k - k / 2)));
++        let mut from_mean: Vec<Pair> = numbers
++            .iter()
++            .map(|&x| Pair::sum(x, -first).scale(a).scale(b))
++            .collect();
++        let mean = from_mean
++            .iter()
++            .fold(Pair::new(0.0), |sum, &d| sum.add(d))
++            .div(Pair::new(numbers.len() as f64));
++        for d in &mut from_mean {
++            *d = d.sub(mean);
++        }
++        Some(List {
++            first,
++            k,
++            mean,
++            from_mean,
++            equal: wide == 0.0,
++        })
++    }
++
++    /// Whether the numbers are all equal.
++    pub(super) fn equal(&self) -> bool {
++        self.equal
++    }
++
++    /// The sum of the products of the two lists' distances from their means,
++    /// over 2^(k + the other's k); the lists have one length.
++    fn with(&self, other: &List) -> Pair {
++        self.from_mean
++            .iter()
++            .zip(&other.from_mean)
++            .fold(Pair::new(0.0), |sum, (&a, &b)| sum.add(a.mul(b)))
++    }
++
++    /// The sum of the squared distances from the mean, over `count`.
++    pub(super) fn variance(&self, count: f64) -> f64 {
++        covariance(self, self, count)
++    }
++
++    /// The square root of [`List::variance`], which can be inside the doubles
++    /// where the square is not.
++    pub(super) fn deviation(&self, count: f64) -> f64 {
++        raised(self.with(self).div(Pair::new(count)).sqrt(), self.k)
++    }
++}
++
++/// The sum of the products of the distances from the means, over `count`.
++pub(super) fn covariance(x: &List, y: &List, count: f64) -> f64 {
++    raised(x.with(y).div(Pair::new(count)), x.k + y.k)
++}
++
++/// The correlation of two lists, neither of equal numbers.
++pub(super) fn correlation(x: &List, y: &List) -> f64 {
++    let spreads = x.with(x).sqrt().mul(y.with(y).sqrt());
++    x.with(y).div(spreads).double()
++}
++
++/// The slope of the least-squares line of `y` over `x`, the `x` not equal.
++pub(super) fn slope(x: &List, y: &List) -> f64 {
++    raised(x.with(y).div(x.with(x)), y.k - x.k)
++}
++
++/// That line's value at `at`: the mean of `y` and the slope times the distance
++/// of `at` from the mean of `x`. No number where `at` is more than 2^996 times
++/// the widest distance of `x` away.
++pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
++    let (a, b) = (power_of_two(-(x.k / 2)), power_of_two(-(x.k - x.k / 2)));
++    let from = Pair::sum(at, -x.first).scale(a).scale(b).sub(x.mean);
++    let above = y.mean.add(x.with(y).div(x.with(x)).mul(from));
++    let (a, b) = (power_of_two(y.k / 2), power_of_two(y.k - y.k / 2));
++    Pair::new(y.first).add(above.scale(a).scale(b)).double()
++}
++
+ #[cfg(test)]
+ mod tests;
