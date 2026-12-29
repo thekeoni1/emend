@@ -1035,3 +1035,42 @@ words for the limit did not cover it. No record was committed.
    the record's README and listed for part 4, and do not stop
    it. Then the record, as ruling Q 8 lists it with the fourth
    run and check, and STOP. Nothing is pushed.
+
+## Planning ruling S: P2's fourth check, and how the phase ends (2026-12-29)
+
+Read by planning: commits 54cd615 (ruling R) and adc11cf, tree
+clean; the fourth logged run's log (sha256 a52ccfe0...), counted
+by planning: 843 as expected, 0 not, 0 FINDING; the stop report
+(sha256 f14f3ee5...).
+
+The fourth check found `FORECAST` giving `#NUM!` for a value a
+double holds, where x less the list's first x passes the doubles
+(at 1E308 over xs -1E308 and 0), in the code since d85c312, and
+no stated limit covers it. No record was committed.
+
+1. ASK 1: the trial is taken (`<phase>/fix-5-trial.diff`,
+   sha256 b2fa54ae...), with a test of its four calls and a row.
+   Its lines are broken by hand as the file's others are; no
+   formatter is run over the file.
+2. ASK 2: accepted. `INTERCEPT` at the ends of the doubles is
+   the cost of ruling L 2's last step, as in 0.4.0; the module
+   says so; a case for part 4.
+3. ASK 3 and ASK 5: the sentences are corrected as proposed.
+4. ASK 4: ruling R 5 was wrong to count three kinds. The record
+   and the changelog's sentence say: the two faults are mended;
+   beyond them a value of these functions can differ from
+   0.4.0's in its last digits, for ordinary numbers too; and a
+   value that is itself a rest of rounding can move by more or
+   become 0. Planning holds the sentence until P2 is verified.
+5. One limit is stated for the functions of a list and of
+   pairs, in the module and for part 4's documents: where a
+   number, a distance between two numbers of a list, or a result
+   on the way lies above 2^900 or below 2^-900 in size, a result
+   can be `#NUM!` or lose digits. From here a finding inside
+   that range of sizes is under a stated limit.
+6. ASK 6, the word: the commit; the rows alone at it, clean;
+   ONE logged run, the fifth. Then a fifth independent check,
+   held to the diff since adc11cf and to the limits whose words
+   changed, each tried from both sides. Ruling R 7's rule
+   closes the phase: the record, as ruling Q 8 lists it with
+   every run and check, and STOP. Nothing is pushed.
