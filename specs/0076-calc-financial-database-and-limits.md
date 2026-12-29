@@ -354,3 +354,76 @@ The limits the maintainer decided on 2026-12-23 stay: the `IRR`
 and `RATE` refusals. Array arithmetic, the probability
 distributions, `XIRR` and the other names the milestone leaves
 out.
+
+## Planning rulings on P1's design note
+
+The note is `<home>/.cache/emend-build/m14p3-p1/design-note.md`,
+sha256 ec080d52...c3e611, read in full by planning on
+2026-12-29 with the doc commit 4d7661c. Planning read Excel's
+answers for log-7, log-9, log-10 and power-10 in
+`records/logs/m12p4-excel/round1-results-cases12.txt`; they are
+as the note gives them. The note's other figures are a trial's
+and are measured again by the driver.
+
+Ruling A:
+
+1. The design is accepted: the routines of section 1, the claim
+   of section 2 (the nearest double unless the exact value lies
+   within 2^-36 of a unit of the last place from the middle of
+   two doubles), the exact results of section 4, the rules and
+   tests of section 5. The financial functions carry no bound,
+   as the note says; their claim is the same bits on both
+   targets.
+2. ASK 1, the financial formulas. P1 keeps the formulas of 0.4.0
+   on the crate's routines (the note's A). The forms that give
+   Excel's double for the 27 held numbers of `PV`, `FV`, `NPV`
+   and `NPER` are not taken now, for this reason: Excel was
+   never asked these four at a small rate, and there the forms
+   give `FV(1E-9,12,-100)` wrong from its eighth digit, where
+   Excel kept `PMT`'s digits when asked. A form that fits what
+   was asked and is unread where it costs most is not yet
+   Excel's value. Part 4's first Excel round asks the four at
+   small rates, long terms and terms that are not whole. With
+   those answers the question goes to the maintainer, whose
+   decision of 2026-12-23 stands until then. The note's section
+   6 and its trial stay outside the tree for that.
+3. ASK 2. `LOG` with a base written is the quotient of the two
+   logarithms as doubles, for a base of 10 too, so `LOG(1000,10)`
+   is 2.9999999999999996 as Excel gave. `LOG` with no base is
+   `LOG10`. The test's line changes and is listed. A base of 2
+   stays exact, as the spec has it and as 0.4.0 gives; it is a
+   choice with a tagged case, and part 4 asks `LOG(2^29,2)`.
+4. ASK 3. `(-8)^(1/3)` keeps its formula in doubles and Excel's
+   double. Accepted.
+5. ASK 4. irr-5 is accepted under its tag. The limits of `IRR`
+   and `RATE` stand.
+6. ASK 5. One logarithm and one exponential serve the old
+   callers and the new. The stop report gives, for each old
+   caller, the bound worked with the new routines beside the old
+   bound, and the count of its results that move over the
+   note's 440000 on each target. A result that moves is listed
+   with both values and the exact one. The old callers' tests
+   stay as they are.
+7. ASK 6. A result below 2^-1022 is kept. A tagged case in P5,
+   and part 4 asks.
+8. Additions to the code and its tests:
+   - the exact powers include bases that are other powers of 2
+     (4, 8, 1024, 0.5, 0.25) to whole powers past 34, over the
+     whole range of the doubles, and whole powers of a base
+     below 0 past 34 with the sign of each;
+   - the test of the held Excel doubles holds 75 with log-10, or
+     the count the driver finds, each by its case name;
+   - the stop report gives the time of each routine on i686 and
+     the size of the move.
+9. The changes to the tests of 0.4.0 are the three the note
+   names (`NPV(1E308,100,200)`, the two tests that took their
+   expected values from the platform) and ASK 2's line. Any
+   other stops the phase.
+10. For part 4's list: `LOG(2^29,2)`; a result below 2^-1022;
+    the four financial functions at small rates, long terms and
+    terms not whole; whether the core's `numfmt`, which calls
+    `powi` for whole powers of 10 and 100, gives the same bits
+    on both targets.
+
+The word: code P1 as the note and this ruling have it, in a code
+commit of its own, then ONE dry run and the stop report.
