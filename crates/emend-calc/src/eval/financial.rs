@@ -114,7 +114,12 @@
 //! equation divided by the growth), and is refused otherwise (ruling C
 //! 3): near -1 a step can be small because the value and its slope are
 //! both huge, with no root there. Where every term is 0 the run is
-//! refused.
+//! refused. A sum past the doubles counts as the largest of them.
+//!
+//! A stated limit (`specs/0076` ruling C 3): from a guess close to -1, where
+//! the payment is the future value with its sign turned and the type is 0,
+//! `RATE` can give a rate close to -1 that is no root, as in 0.4.0. The two
+//! terms cancel there and leave the value small beside the sum.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as
@@ -395,28 +400,31 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     if guess <= -1.0 {
         return Ok(Value::Error(ErrorValue::Value));
     }
-    let result = settle(guess, |r| {
-        // Half way from the double next above -1 rounds to -1, which has no
-        // discounts: no number, and the run is refused (specs/0076 ruling B 3).
-        if r <= -1.0 {
-            return (f64::NAN, f64::NAN, f64::NAN);
-        }
-        let mut discounts = Discounts::new(r);
-        let (mut f, mut slope, mut size) = (0.0, 0.0, 0.0);
-        for (i, v) in values.iter().enumerate() {
-            let i = i as f64;
-            let discount = if i == 0.0 { 1.0 } else { discounts.next() };
-            let term = v * discount;
-            f += term;
-            slope -= i * term;
-            size += term.abs();
-        }
-        (f, slope / (1.0 + r), size)
-    });
+    let result = settle(guess, |r| discounted(&values, r));
     Ok(match result {
         Some(r) => Value::number(r),
         None => return Err(refuse(Class::IterationNotSettled, at)),
     })
+}
+
+/// `IRR`'s function at a rate, its derivative and the sum of the sizes of its
+/// terms. Half way from the double next above -1 rounds to -1, which has no
+/// discounts: no numbers there (specs/0076 ruling B 3).
+fn discounted(values: &[f64], r: f64) -> (f64, f64, f64) {
+    if r <= -1.0 {
+        return (f64::NAN, f64::NAN, f64::NAN);
+    }
+    let mut discounts = Discounts::new(r);
+    let (mut f, mut slope, mut size) = (0.0, 0.0, 0.0);
+    for (i, v) in values.iter().enumerate() {
+        let i = i as f64;
+        let discount = if i == 0.0 { 1.0 } else { discounts.next() };
+        let term = v * discount;
+        f += term;
+        slope -= i * term;
+        size += term.abs();
+    }
+    (f, slope / (1.0 + r), size)
 }
 
 /// `RATE(nper, pmt, pv, fv, type, guess)`, with `given` arguments.
@@ -433,26 +441,8 @@ fn rate(
         return Ok(Value::Error(ErrorValue::Value));
     }
     let t = kind(kind_read);
-    let n = periods;
     let result = settle(guess, |r| {
-        if r == 0.0 {
-            let h = present + payment * n + future;
-            let slope = payment * (t * n - n * (n + 1.0) / 2.0) - n * future;
-            let size = present.abs() + (payment * n).abs() + future.abs();
-            return (h, slope, size);
-        }
-        let shrink_less_one = shrink_less_one(r, n);
-        let shrink = shrink_less_one + 1.0;
-        let one_less_shrink = -shrink_less_one;
-        let k = 1.0 + r * t;
-        let paid = payment * k * one_less_shrink / r;
-        let h = present + paid + future * shrink;
-        // d s / d r = -n s / (1 + r).
-        let ds = -n * shrink / (1.0 + r);
-        let slope = payment * (t * one_less_shrink / r + k * (-ds / r - one_less_shrink / (r * r)))
-            + future * ds;
-        let size = present.abs() + paid.abs() + (future * shrink).abs();
-        (h, slope, size)
+        equation([periods, payment, present, future, t], r)
     });
     match result {
         Some(r) => Ok(Value::number(r)),
@@ -460,14 +450,40 @@ fn rate(
     }
 }
 
+/// `RATE`'s function at a rate, as [`discounted`] gives `IRR`'s; `t` the type
+/// read, 0 or 1. At -1 or below no numbers (specs/0076 ruling C 1).
+fn equation([n, payment, present, future, t]: [f64; 5], r: f64) -> (f64, f64, f64) {
+    if r <= -1.0 {
+        return (f64::NAN, f64::NAN, f64::NAN);
+    }
+    if r == 0.0 {
+        let h = present + payment * n + future;
+        let slope = payment * (t * n - n * (n + 1.0) / 2.0) - n * future;
+        let size = present.abs() + (payment * n).abs() + future.abs();
+        return (h, slope, size);
+    }
+    let shrink_less_one = shrink_less_one(r, n);
+    let shrink = shrink_less_one + 1.0;
+    let one_less_shrink = -shrink_less_one;
+    let k = 1.0 + r * t;
+    let paid = payment * k * one_less_shrink / r;
+    let h = present + paid + future * shrink;
+    // d s / d r = -n s / (1 + r).
+    let ds = -n * shrink / (1.0 + r);
+    let slope = payment * (t * one_less_shrink / r + k * (-ds / r - one_less_shrink / (r * r)))
+        + future * ds;
+    let size = present.abs() + paid.abs() + (future * shrink).abs();
+    (h, slope, size)
+}
+
 /// Newton's method from `guess` on a function giving its value and its
 /// derivative: the rate it settles at, or none for a run that does not
 /// settle or is cut (ruling A 5). A step that would reach -1 or below goes
 /// half way from the rate to -1 instead (ruling B 3), which from the double
-/// next above -1 is -1 itself. `f` gives the
-/// function's value, its derivative and the sum of the absolute values
-/// of its terms; a settled run gives its rate only where the value is at
-/// most `ROOT` times that sum (ruling C 3).
+/// next above -1 is -1 itself. `f` gives the function's value, its
+/// derivative and the sum of the absolute values of its terms; a settled
+/// run gives its rate only where the value is at most `ROOT` times that sum
+/// (ruling C 3), or times the largest double where the sum is past it.
 fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64, f64)) -> Option<f64> {
     let mut r = guess;
     let mut last = None;
@@ -501,9 +517,11 @@ fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64, f64)) -> Option<f64> 
     // there is nothing to measure the value against, and the run is
     // refused too: for IRR, a first value of 0 with the later terms lost
     // to underflow at a huge rate, not a root; for RATE, pv, pmt and fv
-    // all 0, which the slope of 0 has refused already.
+    // all 0, which the slope of 0 has refused already. A sum past the
+    // doubles would pass any value, an infinite one too: it counts as the
+    // largest double, less than it is (specs/0076 ruling C 2).
     let (value, _, size) = f(r);
-    (size > 0.0 && value.abs() <= ROOT * size).then_some(r)
+    (size > 0.0 && value.abs() <= ROOT * size.min(f64::MAX)).then_some(r)
 }
 
 /// One Newton step's change at `r`, or none where the derivative is 0 or

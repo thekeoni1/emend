@@ -3,6 +3,7 @@
 //! for `IRR` and `RATE`, by bisection, to 60 digits outside the crate and
 //! written to 15 as `general` writes it. No corpus is read.
 
+use super::{discounted, equation, settle};
 use crate::eval::Class;
 use crate::eval::tests::{Grid, NA, V, eval_in, show};
 use crate::value::{ErrorValue, Value};
@@ -273,6 +274,50 @@ fn irr_is_refused_where_a_step_reaches_a_rate_of_minus_1() {
         let got = eval_in(&mut grid, "IRR(A1:B1,-0.9999999999999999)");
         assert_eq!(got.unwrap_err().class, Class::IterationNotSettled);
     }
+}
+
+#[test]
+fn irr_and_rate_have_no_numbers_at_a_rate_of_minus_1() {
+    // specs/0076 rulings B 3 and C 1. Just above -1 both have them.
+    let terms = [100.0, -1000.0, 100.0];
+    for (rate, finite) in [
+        (-1.0, false),
+        (-1.5, false),
+        (-0.999_999_999_999_999_9, true),
+    ] {
+        let (value, slope, size) = discounted(&terms, rate);
+        assert_eq!(!value.is_nan(), finite, "{rate}");
+        assert_eq!(!slope.is_nan(), finite, "{rate}");
+        assert_eq!(!size.is_nan(), finite, "{rate}");
+        for t in [0.0, 1.0] {
+            let (value, slope, size) = equation([0.01, 100.0, -1000.0, 100.0, t], rate);
+            assert_eq!(!value.is_nan(), finite, "{rate}");
+            assert_eq!(!slope.is_nan(), finite, "{rate}");
+            assert_eq!(!size.is_nan(), finite, "{rate}");
+        }
+    }
+    // The run from the double next above -1; 0.4.0 gave -1.
+    for call in [
+        "0.01,100,-1000,100",
+        "0.5,230,-1E20,1000",
+        "0.01,-100,1000,-100",
+    ] {
+        let text = format!("RATE({call},0,-0.9999999999999999)");
+        assert_eq!(n(&text), "refused iteration_not_settled", "{text}");
+    }
+}
+
+#[test]
+fn a_run_whose_sum_of_sizes_is_infinite_settles_by_its_value() {
+    // specs/0076 ruling C 2: the step from 1E-8 to 0 settles, and 0 is a rate
+    // only by what the function gives there.
+    let at_0 =
+        |there: (f64, f64, f64)| settle(1e-8, |r| if r == 0.0 { there } else { (r, 1.0, r.abs()) });
+    assert_eq!(at_0((0.0, 1.0, 1.0)), Some(0.0));
+    assert_eq!(at_0((f64::INFINITY, 1.0, f64::INFINITY)), None);
+    assert_eq!(at_0((1.7e300, 1.0, f64::INFINITY)), Some(0.0));
+    assert_eq!(at_0((1.8e300, 1.0, f64::INFINITY)), None);
+    assert_eq!(at_0((f64::INFINITY, 1.0, 1.0)), None);
 }
 
 #[test]

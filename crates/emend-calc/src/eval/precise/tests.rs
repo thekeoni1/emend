@@ -663,6 +663,30 @@ fn the_powers_and_logarithms_give_the_nearest_double() {
 }
 
 #[test]
+fn the_reciprocals_nearest_a_middle_are_the_nearest_doubles() {
+    // specs/0076 rulings B 2 and C 5: a division of pairs can be off by 13
+    // 2^-106 of the quotient, and these are all the numbers whose reciprocal
+    // lies nearer the middle of two doubles than that, and some farther.
+    // Times powers of 2 up to the subnormal results.
+    let mut read = 0;
+    for line in include_str!("reciprocals.txt").lines() {
+        let Some((x, want)) = line.split_once(' ').filter(|_| !line.starts_with('#')) else {
+            continue;
+        };
+        let x: f64 = x.parse().expect(line);
+        let want = f64::from_bits(u64::from_str_radix(want, 16).expect(line));
+        assert_eq!(power(black_box(x), -1.0).to_bits(), want.to_bits(), "{x:e}");
+        assert_eq!(1.0 / x, want, "{x:e}");
+        for k in [-1000, -60, 960, 969, 970, 971] {
+            let x = black_box(x * power_of_two(k));
+            assert_eq!(power(x, -1.0).to_bits(), (1.0 / x).to_bits(), "{x:e}");
+        }
+        read += 1;
+    }
+    assert_eq!(read, 1078);
+}
+
+#[test]
 fn the_powers_and_logarithms_give_one_checksum() {
     // As `the_precise_routines_give_one_checksum`: 10000 generated inputs a
     // routine, in the two ranges beside it, and the checksum of the doubles
