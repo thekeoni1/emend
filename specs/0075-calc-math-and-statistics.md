@@ -1186,3 +1186,54 @@ items 1 to 7.
    probe line, and every miss of the second reference with its
    cause; STOP. A difference that shows a fault of the crate
    stops the phase before any fix. Nothing is pushed.
+
+## Planning ruling V: P3's dry run, one tag, the word (2026-12-29)
+
+Read by planning: commits 63bf1aa (ruling U) and eb1ca5d (the
+case file of 792 cases and two controls, and its test), tree
+clean, `crates/` as at dcd7f33; the dry run's log (sha256
+55244fc9...) and the stop report (sha256 70aa637e...); the cases
+tagged `LO-equal-numbers`.
+
+Counted by planning: the dry run 204 as expected, 0 not, 0
+FINDING, exit 0, ended 2026-12-29T04:47:04Z. The session
+reports: of 792 cases 534 agree with LibreOffice, 256 differ, 2
+are refused, none without a tag; 483 of 509 numbers are the
+nearest double and the other 26 each have a cause; the size over
+39461a2 is 32248 bytes with `recalculate` not linked and 29288
+linked.
+
+1. The tag `LO-equal-numbers` is not accepted. Its 11 cases
+   are lists of 0.1, whose plain mean is another double. Excel
+   answered `#DIV/0!` for xs of 5, 5 and 5, which sum exactly;
+   it has not been asked for numbers that do not. Whether Excel
+   sees three 0.1 as equal is the open question behind the
+   second fault's `SLOPE` and `INTERCEPT`, and LibreOffice's
+   number there may be Excel's too. The 11 take a choice's tag,
+   `K1-equal-decimals`, and go to part 4. If Excel gives a
+   number there, that is a finding ruled before the release, as
+   ruling O 2's is.
+2. ASK 2: accepted. `SQRTPI(1)` and `SQRTPI(2)` are a unit off
+   in the last place, by a product in plain doubles; a line in
+   part 4's list, no change now.
+3. ASK 3: the three new tags are accepted. A pair with a
+   boolean cell stays a choice.
+4. The departures are accepted: 792 cases, the second probe.
+5. The word. Item 1 changes tags and the test's lists and no
+   code: the commit, then ONE logged run by the same driver,
+   holding the totals 534, 256 and 2 with none untagged and no
+   case of an `LO-` cause that agrees. A run that fails is a
+   finding and the phase stops.
+6. Then the independent check, briefed as ruling J 4 says, with
+   this spec, the diffs of eb1ca5d and the tags commit, the
+   draft report, the logs and this word as a file. Beside the
+   three questions it reads each `LO-` cause against its page's
+   sentence, and each miss of the second reference against its
+   cause.
+7. The record, under `records/logs/m14p2-p3`: the logged run's
+   log and driver, the dry run's log, the stop report, the
+   design note, the table by function, every difference with
+   its tag, the second reference's misses with their causes and
+   its tool, the sizes, the list for part 4, the check's answer
+   verbatim, a README. Scanned before the commit; its message
+   lists each file's sha256. Then STOP. Nothing is pushed.
