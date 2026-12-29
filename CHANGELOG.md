@@ -12,6 +12,37 @@
   fix is on main and ships with 0.5.0
   (`specs/0074-calc-newer-functions.md`, rulings I and J;
   `records/logs/m14p1-p2/README.md`).
+- `emend-calc` 0.4.0 loses digits in `VAR`, `VARP`, `STDEV`,
+  `STDEVP` and their `SUBTOTAL` forms when the numbers are far from 0
+  and close together. `VAR` of 100000000.1, 100000000.2 and
+  100000000.4 gives 0.023333334028720842; the value of those numbers
+  is 0.02333333502213164. The fix is on main and ships with 0.5.0
+  (`specs/0075-calc-math-and-statistics.md`, rulings K to S;
+  `records/logs/m14p2-p2/README.md`).
+- `emend-calc` 0.4.0 gives a wrong `CORREL` for very large and very
+  small numbers: 0 for 1E150, -1E150, 3E150 with themselves, where
+  the value is 1. `SLOPE` gives 0 over three xs of 0.1, where its own
+  rule for equal xs gives `#DIV/0!`, and `INTERCEPT` shares that
+  code. The fix is on main and ships with 0.5.0 (the same spec and
+  record).
+
+### Changed
+
+- With those two fixes, `VAR`, `VARP`, `STDEV`, `STDEVP`, their
+  `SUBTOTAL` forms, `CORREL`, `SLOPE`, `INTERCEPT`, `COVARIANCE.P`
+  and `COVARIANCE.S` can differ from 0.4.0 beyond the fixed cases
+  (`records/logs/m14p2-p2/README.md`):
+  - In the last digits, for ordinary numbers too. `VAR` of 3.96, 5.15
+    and 6.32 was 1.3924333333333343 and is 1.3924333333333336.
+  - A result that is only a remainder of rounding can move by more,
+    or become 0. Over numbers with decimals, a result that is 0 as
+    the numbers are written can be 0 in 0.4.0 and a small number
+    now, or the other way. The largest the record counts is 3.7E-14.
+  - Where the numbers of one list lie more than about 10^30 apart, a
+    small true value can be given as 0. `CORREL` of 1, -1, 1E-40,
+    -1E-40 with 0, 0, 1, -1 is 0 now and 1E-40 in 0.4.0.
+  Desktop Excel has not yet been asked about these cases; the check
+  before 0.5.0 asks it.
 
 ## 0.4.0 (2026-12-26)
 

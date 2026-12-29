@@ -503,6 +503,16 @@ Rules that reach past what Excel was asked:
   formula's cached value, reports nothing and does not ask for a
   recalculation. A formula that also reads the edited cell elsewhere is
   computed. The fix is on main and ships with 0.5.0 [11].
+- Two faults of 0.4.0 in statistics. `VAR`, `VARP`, `STDEV`, `STDEVP`
+  and their `SUBTOTAL` forms lose digits when the numbers are far
+  from 0 and close together: `VAR` of 100000000.1, 100000000.2 and
+  100000000.4 gives 0.023333334028720842, where the value is
+  0.02333333502213164. `CORREL` gives a wrong value for very large and
+  very small numbers, and `SLOPE` and `INTERCEPT` give a value over
+  equal xs that do not sum exactly. The fixes are on main and ship
+  with 0.5.0. With them these functions and the two covariances can
+  differ from 0.4.0 in their last digits, for ordinary numbers too
+  [12].
 
 ## What has been measured
 
@@ -543,3 +553,4 @@ Rules that reach past what Excel was asked:
 9. `records/logs/m12p4-p2-r3/run.log`
 10. `records/logs/m12p4-p4/functions.txt`
 11. `records/logs/m14p1-p2/README.md`
+12. `records/logs/m14p2-p2/README.md`

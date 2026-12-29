@@ -202,8 +202,8 @@ tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
-| P2 | statistics (23), and two faults of 0.4.0 | note accepted and the word to code given 2026-12-28 (ruling K) |
-| P3 | the reference run, the size | |
+| P2 | statistics (23), and two faults of 0.4.0 | DONE 2026-12-29 (fix ec8b926, the 23 d85c312, remedies to dcd7f33; record 873a149, local; 219 names; tests 516 on both targets; P1 and P2 add 32232 and 29256 section bytes over 39461a2; five logged runs and five checks; `records/logs/m14p2-p2/`; rulings K to T) |
+| P3 | the reference run, the size | design note awaited (ruling T 5) |
 | Close | the close-out push, no tag | |
 
 ## Out of scope
@@ -1074,3 +1074,67 @@ no stated limit covers it. No record was committed.
    changed, each tried from both sides. Ruling R 7's rule
    closes the phase: the record, as ruling Q 8 lists it with
    every run and check, and STOP. Nothing is pushed.
+
+## Planning verification: P2, and ruling T (2026-12-29)
+
+Read by planning: commits a23162f (ruling S), dcd7f33 (the last
+code: `FORECAST` past the doubles, the limits' words) and the
+record 873a149 (58 files under `records/logs/m14p2-p2`, each
+file's sha256 equal to the commit message's by planning's
+command, nothing outside that folder; no home path, temporary
+path or private string in them); the fifth logged run's log
+(sha256 d643d403...); the fifth check's answer; the README's
+account of the two faults and of what moves.
+
+The fifth logged run, counted by planning: 854 as expected, 0
+not, 0 FINDING, exit 0, at dcd7f33, ended
+2026-12-29T03:38:01Z. In it: 516 tests of `emend-calc` pass on
+each target; the core's budget is 420120; P1 and P2 together add
+32232 bytes with `recalculate` not linked and 29256 linked, over
+39461a2. The corpus holds its 39 files. No call of the standard
+library's exponential, logarithm, power or a hyperbolic function
+is in the changed modules, by planning's grep.
+
+The fifth check answers yes to its three questions and found no
+value wrong outside a stated limit.
+
+P2 is DONE. The phase took five logged runs: four were clean
+over values a check then found wrong, and the record says of
+each what it did not see.
+
+Ruling T:
+
+1. The fifth check's four points are of words and of ruling S
+   5's limit. They are listed in the record for part 4, which
+   corrects the three sentences with its documents. Ruling S 5
+   reads "below 2^-900 and not 0".
+2. Planning has written the statement of the two faults and of
+   what moves, by ruling K 1 and ruling S 4, into the changelog
+   and `docs/calculation.md`, citing the record. They go in the
+   doc commit of this ruling.
+3. The record's logs name the mount point of the drive whose
+   free space ruling Q 5 has the driver read. It is no home path
+   and names no person; it stays. From here a driver writes
+   `<drive>` for it, as the logs write `<home>`.
+4. What Excel is asked in part 4 grows by the record's list of
+   cases (`part-4-cases.md` there). The condition of ruling O 2
+   stands: a 0 of Excel where this code gives a number is a
+   finding ruled before the release.
+5. P3's design note, as the section "The reference run and the
+   size (P3)" and `specs/0074` rulings P and Q ask, and beside
+   them:
+   - the case file holds the 47 and the functions the fix
+     touches (`VAR`, `VARP`, `STDEV`, `STDEVP`, `SUBTOTAL`'s four
+     forms, `CORREL`, `SLOPE`, `INTERCEPT`, the two covariances),
+     these with the fixed cases and ordinary numbers;
+   - a case for each choice of rulings A, K, L, O, P, R and S and
+     for each case of the two records' lists for part 4 that the
+     case file can plant;
+   - a LibreOffice cause is tagged only where Microsoft's page
+     states the rule LibreOffice departs from (`specs/0074`
+     ruling Q 3);
+   - LibreOffice writes 15 digits: the note says how a last
+     digit is compared, and that only Excel's file settles it;
+   - the size as P1 and P2 measured it, in one run at one path.
+   No code of the crate changes in P3 unless a difference shows
+   a fault; then the session stops and reports before a fix.
