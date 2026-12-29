@@ -309,7 +309,7 @@ fn irr_and_rate_have_no_numbers_at_a_rate_of_minus_1() {
 
 #[test]
 fn a_run_whose_sum_of_sizes_is_infinite_settles_by_its_value() {
-    // specs/0076 ruling C 2: the step from 1E-8 to 0 settles, and 0 is a rate
+    // specs/0076 ruling D 2: the step from 1E-8 to 0 settles, and 0 is a rate
     // only by what the function gives there.
     let at_0 =
         |there: (f64, f64, f64)| settle(1e-8, |r| if r == 0.0 { there } else { (r, 1.0, r.abs()) });

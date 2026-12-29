@@ -784,8 +784,9 @@ fn exact_powers_and_logarithms_are_exact() {
         (1024.0, 10),
         (0.5, -1),
         (0.25, -2),
+        (32.0, 5),
     ] {
-        for n in -1074..=1074 {
+        for n in -1080..=1080 {
             let k = by * n;
             let want = match k {
                 1024.. => f64::INFINITY,
@@ -798,6 +799,14 @@ fn exact_powers_and_logarithms_are_exact() {
             assert_eq!(power(-base, n), sign * want, "(-{base})^{n}");
         }
     }
+    // The middle of 0 and the least double, by a power that is not whole; and
+    // a third that is no double, whose power is not a power of 2.
+    assert_eq!(power(4.0, -537.5), 0.0);
+    assert_eq!(power(4.0, 268.5), two_to(537));
+    assert_ne!(power(8.0, 1000.0 / 3.0), two_to(1000));
+    // 243 times 2^-1075, the middle of 121 and 122 times the least double: no
+    // branch for it, and the odd one on both targets (specs/0076 ruling E 3).
+    assert_eq!(power(9.0 * two_to(-430), 2.5).to_bits(), 121);
     for k in -1074..=1023 {
         assert_eq!(log2(two_to(k)), f64::from(k), "2^{k}");
     }

@@ -60,8 +60,13 @@
 //! doubles; there it can be the other of the two, the same one on both targets.
 //! e^(2^-53) is one such, 2^-107 above the middle: 1 is given, the even one.
 //! A whole power up to 34 that lies in the middle exactly goes to the even
-//! double. The financial functions use these in formulas of plain doubles, and
-//! carry no such bound.
+//! double, and so does a power of a power of 2 that is one itself. Another power
+//! can lie there too, below 2^-1022: the square 9 times 2^-430 to the power 2.5
+//! is 243 times 2^-1075, and 121 times 2^-1074 is given, the odd one.
+//!
+//! The claim leaves out [`Growth::less_one`] for results below about 3.2E-307,
+//! which can be 1.4 last bits off. The financial functions use these routines
+//! in formulas of plain doubles, and carry no such bound.
 
 /// The sum of two doubles, the second at most half a last bit of the first.
 #[derive(Clone, Copy, Debug)]
@@ -93,8 +98,12 @@ fn halves(a: f64) -> (f64, f64) {
     (high, a - high)
 }
 
-/// The exact product of two doubles, each below 2^996.9 in size: from about
-/// 2^997 `halves` passes the doubles.
+/// The exact product of two doubles, each below 2^996.9 in size and the product
+/// 0 or from 2^-969: below that the second double loses bits under the least
+/// double. From about 2^997 `halves` passes the doubles and the second is no
+/// number: so for `COMBIN` and `PERMUT` of such an n, and where [`line_at`]
+/// says, and the result is `#NUM!`; and for such an exponent in [`power`],
+/// which then goes by the logarithm.
 fn product(a: f64, b: f64) -> Pair {
     let p = a * b;
     let (ah, al) = halves(a);
@@ -240,9 +249,10 @@ impl Held {
     }
 }
 
-/// More than the operations on a [`List`] of up to 2^23 numbers can lose where a
-/// part of a number or of a product falls below the doubles: each loses less
-/// than 2^-1070, and the cube of the count bounds how often it is counted.
+/// More than the operations on a [`List`] can lose where a part of a number or
+/// of a product falls below the doubles: each loses less than 2^-1070, and the
+/// cube of the count bounds how often it is counted. Nothing limits the count,
+/// and this holds to 2^50 numbers, more than a memory has.
 const BELOW: f64 = f64::from_bits((1023 - 900) << 52);
 
 /// 2^k, k from -1022 to 1023.
@@ -296,7 +306,7 @@ fn less_one(r: Pair) -> Pair {
     total
 }
 
-/// e^x as m and k, the value m times 2^k; x below 1000 in size.
+/// e^x as m and k, the value m times 2^k; x at most 1000 in size.
 fn exponential(x: Pair) -> (Pair, i32) {
     let k = (x.0 / LN_2.0).round();
     (less_one(x.less(k, LN_2)).add(Pair::new(1.0)), k as i32)
@@ -436,6 +446,13 @@ pub(super) fn power(x: f64, y: f64) -> f64 {
             rounded(Pair::new(1.0).div(p), -e * n as i32)
         };
     }
+    // A power of 2 whose result is one too, exact: 2^-1075, the middle of 0
+    // and the least double, goes to 0, the even one.
+    let (m, e) = parts(Pair::new(x));
+    let whole = product(f64::from(e), y);
+    if m.0 == 1.0 && whole.1 == 0.0 && whole.0.fract() == 0.0 && whole.0.abs() < 1100.0 {
+        return rounded(m, whole.0 as i32);
+    }
     let l = logarithm(Pair::new(x));
     let about = l.0 * y;
     if about.abs() > 1000.0 {
@@ -475,7 +492,8 @@ impl Growth {
         }
     }
 
-    /// (1 + rate)^periods - 1.
+    /// (1 + rate)^periods - 1. A result below about 3.2E-307 can be 1.4 last
+    /// bits off: [`product`] is not exact there.
     pub(super) fn less_one(&self, periods: f64) -> f64 {
         let x = match self.exponent(periods) {
             Ok(x) => x,
@@ -521,8 +539,9 @@ impl Growth {
 }
 
 /// The discounts (1 + rate)^-1, (1 + rate)^-2 and so on, the rate above -1:
-/// each the last one times the first, as pairs, which over 2^20 of them loses
-/// less than 2^-79 of a discount.
+/// each the last one times the first, as pairs. The i-th loses at most i times
+/// 108 2^-106 of itself: less than 2^-79 over 2^20, a full column, and more in
+/// proportion over a longer list, which nothing refuses.
 pub(super) struct Discounts {
     growth: Growth,
     first: Pair,

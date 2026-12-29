@@ -519,7 +519,7 @@ fn settle(guess: f64, mut f: impl FnMut(f64) -> (f64, f64, f64)) -> Option<f64> 
     // to underflow at a huge rate, not a root; for RATE, pv, pmt and fv
     // all 0, which the slope of 0 has refused already. A sum past the
     // doubles would pass any value, an infinite one too: it counts as the
-    // largest double, less than it is (specs/0076 ruling C 2).
+    // largest double, less than it is (specs/0076 ruling D 2).
     let (value, _, size) = f(r);
     (size > 0.0 && value.abs() <= ROOT * size.min(f64::MAX)).then_some(r)
 }
