@@ -13,10 +13,11 @@
 # S-domain the spec's own rule where the page is silent, I-array-place
 # specs/0063 ruling I; each has a case here for Excel to answer. A tag LO-
 # names a cause in LibreOffice: a rule Microsoft's page states that the saved
-# probe shows it departs from (ruling U 2).
+# probe shows it departs from (ruling U 2). K1-equal-decimals are lists of
+# 0.1, whose plain mean is another double (ruling V 1).
 # A number of more than 15 digits stands in a cell, not in the formula
 # (ruling U 8).
-# tags: A3-permut-0 A4-boolean A5-area-passed-over A6-whole-part-first A7-angle-limit A8-15-digits C-any-size C-averagea-text C-cell-passed-over C-empty-argument C-error-order C-even-0 C-factor C-fisher-true C-lcm-0 C-lcm-none C-near-0 C-no-variance C-pair-empty C-pair-left-out C-pair-one-value C-pair-shape C-range C-stdeva-typed C-trimmean-array I-array-place K1-range K2-last-digit K3-near-line K4-slope-no-pair K5-no-number K6-trimmean-1 K7-sums-no-pair K8-digits K9-between K9-outside L3-forecast-0 L6-ends LO-boolean-cell LO-direct-argument LO-equal-numbers LO-error-kind LO-no-error LO-percentrank-round O2-decimals P1-below-bound P1-rest Q2-slope-0 R1-far-apart S-domain S2-intercept-ends S5-ends
+# tags: A3-permut-0 A4-boolean A5-area-passed-over A6-whole-part-first A7-angle-limit A8-15-digits C-any-size C-averagea-text C-cell-passed-over C-empty-argument C-error-order C-even-0 C-factor C-fisher-true C-lcm-0 C-lcm-none C-near-0 C-no-variance C-pair-empty C-pair-left-out C-pair-one-value C-pair-shape C-range C-stdeva-typed C-trimmean-array I-array-place K1-equal-decimals K1-range K2-last-digit K3-near-line K4-slope-no-pair K5-no-number K6-trimmean-1 K7-sums-no-pair K8-digits K9-between K9-outside L3-forecast-0 L6-ends LO-boolean-cell LO-direct-argument LO-error-kind LO-no-error LO-percentrank-round O2-decimals P1-below-bound P1-rest Q2-slope-0 R1-far-apart S-domain S2-intercept-ends S5-ends
 # Numbers below 2.2E-308: not sent in this file; part 4 sends each in a
 # workbook of its own (ruling U 5).
 # not-sent: geomean-15 harmean-5 harmean-9 standardize-9
@@ -108,12 +109,12 @@ combin-22	COMBIN	COMBIN(1/0,NA())	-	-
 fix-correl-1	CORREL	CORREL(#1:1.5,#1:1.5)	-^;;;;	LO-error-kind
 fix-correl-2	CORREL	CORREL(#1:1.3,#1:1.3)	-^1E+150;-1E+150;3E+150	K1-range
 fix-correl-3	CORREL	CORREL(#1:1.3,#1:1.3)	-^1E-90;2E-90;4E-90	K1-range
-fix-correl-4	CORREL	CORREL(#2:2.3,#1:1.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	LO-equal-numbers
-fix-correl-5	CORREL	CORREL(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	LO-equal-numbers
+fix-correl-4	CORREL	CORREL(#2:2.3,#1:1.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	K1-equal-decimals
+fix-correl-5	CORREL	CORREL(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	K1-equal-decimals
 fix-correl-6	CORREL	CORREL(#1:1.3,#2:2.3)	-^74.4|41.2;-49.6|4.5;92.5|97.7	-
 fix-correl-7	CORREL	CORREL(#1:1.3,#2:2.3)	-^1E150|1E150;-1E150|-1E150;3E150|3E150	K1-range
 fix-correl-8	CORREL	CORREL(#1:1.3,#2:2.3)	-^1E-81|1E-81;2E-81|2E-81;4E-81|4E-81	K1-range
-fix-correl-9	CORREL	CORREL(#1:1.3,#2:2.3)	-^0.1|1;0.1|2;0.1|3	LO-equal-numbers
+fix-correl-9	CORREL	CORREL(#1:1.3,#2:2.3)	-^0.1|1;0.1|2;0.1|3	K1-equal-decimals
 fix-correl-10	CORREL	CORREL(#1:1.4,#2:2.4)	-^1|0;-1|0;1E-40|1;-1E-40|-1	R1-far-apart
 fix-correl-11	CORREL	CORREL(#1:1.3,#2:2.3)	-^1|2;3|6;4|1	-
 fix-correl-12	CORREL	CORREL(#1:1.4,#2:2.4)	-^0.8|0.2;0|0.2;0.4|0.8;0.1|0.4	P1-rest
@@ -224,7 +225,7 @@ fisherinv-7	FISHERINV	FISHERINV(-0.5)	-	-
 forecast-1	FORECAST	FORECAST(30,#1:1.5,#2:2.5)	-^1|2;2|4;3|5;4|4;5|5	-
 forecast-2	FORECAST	FORECAST(3,#1:1.5,#2:2.4)	-^1|2;2|4;3|5;4|4;5|5	LO-error-kind
 forecast-3	FORECAST	FORECAST(3,#1:1.5,#1:1.5)	-^;;;;	LO-error-kind
-forecast-4	FORECAST	FORECAST(3,#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	LO-equal-numbers
+forecast-4	FORECAST	FORECAST(3,#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	K1-equal-decimals
 forecast-5	FORECAST	FORECAST("x",#1:1.5,#2:2.5)	-^1|2;2|4;3|5;4|4;5|5	-
 forecast-6	FORECAST	FORECAST("3",#1:1.5,#2:2.5)	-^1|2;2|4;3|5;4|4;5|5	-
 forecast-7	FORECAST	FORECAST(TRUE,#1:1.5,#2:2.5)	-^1|2;2|4;3|5;4|4;5|5	-
@@ -238,7 +239,7 @@ forecast-14	FORECAST	FORECAST(3,1,2)	-	-
 forecast-15	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^74.4|41.2;-49.6|4.5;92.5|97.7	L3-forecast-0
 forecast-16	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^1E150|1E150;-1E150|-1E150;3E150|3E150	L3-forecast-0
 forecast-17	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^1E-81|1E-81;2E-81|2E-81;4E-81|4E-81	L3-forecast-0
-forecast-18	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	LO-equal-numbers
+forecast-18	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	K1-equal-decimals
 forecast-19	FORECAST	FORECAST(0,#2:2.4,#1:1.4)	-^1|0;-1|0;1E-40|1;-1E-40|-1	R1-far-apart
 forecast-20	FORECAST	FORECAST(0,#2:2.3,#1:1.3)	-^1|2;3|6;4|1	L3-forecast-0
 forecast-21	FORECAST	FORECAST(0,#2:2.4,#1:1.4)	-^0.8|0.2;0|0.2;0.4|0.8;0.1|0.4	L3-forecast-0
@@ -316,11 +317,11 @@ harmean-10	HARMEAN	HARMEAN(2,8,)	-	C-empty-argument
 harmean-11	HARMEAN	HARMEAN(4,7,2)	-	-
 harmean-12	HARMEAN	HARMEAN(1/0,NA())	-	-
 harmean-13	HARMEAN	HARMEAN(#1:1.8)	-^"t";7;;TRUE;"";2;3;4	LO-boolean-cell
-fix-intercept-1	INTERCEPT	INTERCEPT(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	LO-equal-numbers
+fix-intercept-1	INTERCEPT	INTERCEPT(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	K1-equal-decimals
 fix-intercept-2	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^74.4|41.2;-49.6|4.5;92.5|97.7	-
 fix-intercept-3	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^1E150|1E150;-1E150|-1E150;3E150|3E150	-
 fix-intercept-4	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^1E-81|1E-81;2E-81|2E-81;4E-81|4E-81	-
-fix-intercept-5	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	LO-equal-numbers
+fix-intercept-5	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	K1-equal-decimals
 fix-intercept-6	INTERCEPT	INTERCEPT(#2:2.4,#1:1.4)	-^1|0;-1|0;1E-40|1;-1E-40|-1	R1-far-apart
 fix-intercept-7	INTERCEPT	INTERCEPT(#2:2.3,#1:1.3)	-^1|2;3|6;4|1	-
 fix-intercept-8	INTERCEPT	INTERCEPT(#2:2.4,#1:1.4)	-^0.8|0.2;0|0.2;0.4|0.8;0.1|0.4	-
@@ -535,7 +536,7 @@ sinh-5	SINH	SINH(1E-10)	-	-
 sinh-6	SINH	SINH("x")	-	-
 skew-1	SKEW	SKEW(#1:1.5,9)	-^1;2;3;4;5	-
 skew-2	SKEW	SKEW(1,2)	-	-
-skew-3	SKEW	SKEW(#1:1.3)	-^0.1;0.1;0.1;0.1;0.1	LO-equal-numbers
+skew-3	SKEW	SKEW(#1:1.3)	-^0.1;0.1;0.1;0.1;0.1	K1-equal-decimals
 skew-4	SKEW	SKEW(1,1,1)	-	LO-error-kind
 skew-5	SKEW	SKEW(#1:1.5)	-^;;;;	-
 skew-6	SKEW	SKEW(#1:1.3)	-^1E+200;-1E+200;3E+200	K1-range
@@ -549,12 +550,12 @@ skew-13	SKEW	SKEW(#1:1.3)	-^1;2;3	-
 skew-14	SKEW	SKEW(#1:1.3)	-^1;1;2	-
 skew-15	SKEW	SKEW(NA(),1/0)	-	-
 skew-16	SKEW	SKEW(#1:1.8)	-^"t";7;;TRUE;"";2;3;4	LO-boolean-cell
-fix-slope-1	SLOPE	SLOPE(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	LO-equal-numbers
+fix-slope-1	SLOPE	SLOPE(#1:1.3,#2:2.3)	-^1|0.1;2|0.1;3|0.1;4|0.1;5|0.1	K1-equal-decimals
 fix-slope-2	SLOPE	SLOPE(#1:1.5,#2:2.5)	-^3|2;"x"|5;9|"y";|4;TRUE|8	C-pair-left-out
 fix-slope-3	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^74.4|41.2;-49.6|4.5;92.5|97.7	-
 fix-slope-4	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^1E150|1E150;-1E150|-1E150;3E150|3E150	-
 fix-slope-5	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^1E-81|1E-81;2E-81|2E-81;4E-81|4E-81	-
-fix-slope-6	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	LO-equal-numbers
+fix-slope-6	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^0.1|1;0.1|2;0.1|3	K1-equal-decimals
 fix-slope-7	SLOPE	SLOPE(#2:2.4,#1:1.4)	-^1|0;-1|0;1E-40|1;-1E-40|-1	R1-far-apart
 fix-slope-8	SLOPE	SLOPE(#2:2.3,#1:1.3)	-^1|2;3|6;4|1	-
 fix-slope-9	SLOPE	SLOPE(#2:2.4,#1:1.4)	-^0.8|0.2;0|0.2;0.4|0.8;0.1|0.4	P1-rest

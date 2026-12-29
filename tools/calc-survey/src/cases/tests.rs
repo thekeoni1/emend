@@ -847,11 +847,10 @@ const THE_FIXED: [&str; 10] = [
     "_xlfn.COVARIANCE.S",
 ];
 
-/// The causes in LibreOffice of specs/0075 ruling U 2.
-const RULING_U_CAUSES: [&str; 6] = [
+/// The causes in LibreOffice of specs/0075 rulings U 2 and V 1.
+const RULING_U_CAUSES: [&str; 5] = [
     "LO-boolean-cell",
     "LO-direct-argument",
-    "LO-equal-numbers",
     "LO-error-kind",
     "LO-no-error",
     "LO-percentrank-round",
