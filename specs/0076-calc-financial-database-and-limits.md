@@ -427,3 +427,58 @@ Ruling A:
 
 The word: code P1 as the note and this ruling have it, in a code
 commit of its own, then ONE dry run and the stop report.
+
+## Planning rulings on P1's dry run
+
+Read by planning on 2026-12-29: the stop report
+(`<home>/.cache/emend-build/m14p3-p1/stop-report.md`, sha256
+e18915f9...071a172), the dry run's log (sha256
+26203363...3850690; 249 as expected, 0 not, 0 findings, exit 0,
+ended 2026-12-29T19:08:25Z), and the diff of d6db3fe over
+022015d outside the tests, whole. The tree was clean. The lines
+taken out of the tests of 0.4.0 are the ones ruling A 9 allows
+and no other.
+
+Ruling B:
+
+1. The dry run is accepted, and the code as read, but for item
+   3.
+2. The five departures from the note. The branch for rates
+   below 2^-60 and the scaling of periods above 2^900, the one
+   cut of the exponential at 1000, `e^(2^-53)` inside the
+   claim's exception and named in the module, and the guard
+   with no row are accepted. `x^-1` with no branch of its own
+   is accepted on this: the logged run's report names the test
+   that holds the 1078 reciprocals nearest a middle, and says
+   how near a middle a reciprocal had to lie to be among them,
+   beside the 13 units of 2^-106 a division can be off by.
+3. A fault found by planning's reading. `IRR`'s function builds
+   its discounts for every rate `settle` hands it, and the
+   discounts are made for a rate above -1 alone. `settle` can
+   hand it -1: from a guess of the double next above -1 a step
+   that would pass -1 is halved, and the half rounds to -1
+   itself. In 0.4.0 the logarithm there was infinite, the value
+   was not finite and the run was refused. Now the logarithm of
+   0 is taken with no check and its result is no number that
+   means anything, so the run can end either way. The fix, in a
+   commit of its own: at a rate of -1 or below `IRR`'s function
+   gives a value that is not finite, as 0.4.0 did, and a test
+   shows `IRR` from that guess refused, failing without the
+   fix. The session reads `settle` for any other way to such a
+   rate and says what it finds. The routines that take a number
+   above 0, or a rate above -1, state it, and each caller is
+   named with the check that keeps it so.
+4. `NPER` is the nearest double in 7 fewer of 1742 calls. No
+   bound is claimed for it and none is lost; accepted.
+5. The time: about 1 to 2 microseconds a call where the
+   platform took under 0.1. Accepted; planning states it in the
+   changelog.
+6. The changelog's sentences are written by planning after the
+   logged run.
+
+The word: the fix of item 3 in a commit of its own, then the ONE
+logged run by the same driver with that fix's row among the
+rules changed in a copy, the independent check, and the record
+commit, local. The check also answers: does any routine of
+`precise.rs` get a number outside what it states it takes, from
+any caller.
