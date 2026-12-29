@@ -2,7 +2,8 @@
 
 Status: written 2026-12-28 under the milestone's decisions (the
 maintainer, in the planning session, 2026-12-27: the scope, the
-proof and release, and the lists of 102 by name).
+proof and release, and the lists of 102 by name). PART DONE and
+PUSHED 2026-12-29 (main at e7eda0b, no tag).
 Follows `specs/0074-calc-newer-functions.md`.
 
 Part 2 gives `emend-calc` 47 functions of the standard's list:
@@ -204,7 +205,7 @@ tag.
 | P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
 | P2 | statistics (23), and two faults of 0.4.0 | DONE 2026-12-29 (fix ec8b926, the 23 d85c312, remedies to dcd7f33; record 873a149, local; 219 names; tests 516 on both targets; P1 and P2 add 32232 and 29256 section bytes over 39461a2; five logged runs and five checks; `records/logs/m14p2-p2/`; rulings K to T) |
 | P3 | the reference run, the size | DONE 2026-12-29 (cases eb1ca5d, tags ed467b7; record d92d8bf, local; 792 cases against LibreOffice: agree 534, differ 256 each tagged, refused 2; `emend-calc` grows by 32232 and 29288 section bytes over 39461a2; `records/logs/m14p2-p3/`; rulings U to W) |
-| Close | the close-out push, no tag | |
+| Close | the close-out push, no tag | DONE and PUSHED 2026-12-29 (main at e7eda0b, 50 commits, no tag; ci 52551364870 and msrv 52551364892 success; "Planning verification: the close-out") |
 
 ## Out of scope
 
@@ -1288,3 +1289,27 @@ Ruling W:
    The push carries the 47 functions, the fix of the two faults
    of 0.4.0 and their statement in the changelog and
    `docs/calculation.md`.
+
+## Planning verification: the close-out
+
+Read by planning on 2026-12-29, after the session's report, from
+git and `gh`:
+
+- The word named the tip e7eda0b, 50 commits over 39461a2. The
+  session reports the maintainer's authorisation typed in the
+  implementing session, naming main, and one push.
+- The remote's main is e7eda0b; local main is 0 ahead and 0
+  behind; the tree is clean. The tag `v0.4.0` is unchanged at
+  c819ec8 and no tag was pushed.
+- On e7eda0b the run ci 52551364870 and the run msrv 52551364892
+  both read success.
+- The session reports the hook's scan of the range: 50 commits,
+  4334 blobs, 0 findings. Planning's own scan before the word
+  read 153827 lines of patches and messages with 0 findings
+  beside the mount point of ruling T 3.
+- The mount point of the host's drive is in the pushed logs, as
+  rulings T 3 and W 4 leave it. The maintainer was told before
+  the push that they may refuse it, and did not.
+
+No record commit follows this push: the readings above are the
+record. Part 2 is DONE. Part 3 is `specs/0076`.
