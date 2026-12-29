@@ -667,3 +667,36 @@ Ruling G:
 3. Then a fourth logged run by the same driver, the third
    independent check on that run, given the two before it, and
    the record commit, local, with the four runs' logs.
+
+## Planning rulings on the fourth logged run and its check
+
+Read by planning on 2026-12-29: the fourth logged run's log at
+f2dc6c8 (sha256 2e9f72ce...237f539; 335 as expected, 0 not, 0
+findings, exit 0, ended 2026-12-29T21:29:38Z), the session's
+finding (`finding-discount.md`, sha256 734f6ccf...8a185f19) and
+the patch (`k/discount.diff`, sha256 5b6b2e41...27625194), its
+change outside the tests whole. The tree was clean at f2dc6c8.
+
+Ruling H:
+
+1. The third check's finding stands: a discount of `NPV` and
+   `IRR` that is exactly 2^-1075 gave the least double where
+   0.4.0 gives 0. The patch is accepted as it is: past 2^-900,
+   where 1 + rate is a double, the discount is `power`'s. The
+   session's reading of where else a middle can lie (no other
+   discount; `Growth::at` upward, which nothing calls;
+   `Growth::less_one`, within the exception and under no claim)
+   goes into the record, and the module says that `Growth`
+   takes no such care.
+2. The condition of ruling F's branch that the power is not
+   whole keeps its place with no row, for a reason: it names
+   the powers that can lie on a middle and keeps twice the
+   power in the doubles. The report says that no result is
+   known to change without it.
+3. Then a fifth logged run by the same driver with 63 rows, a
+   fourth independent check of the last commit, the fifth log
+   and the report, given the three before it, and the record
+   commit, local, with the five runs' logs and the four checks.
+   The fourth check is also asked: is any value left, in any
+   routine a function calls, that lies exactly on a middle and
+   is not given as the even double or named in the module.
