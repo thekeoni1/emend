@@ -302,7 +302,8 @@ fn exponential(x: Pair) -> (Pair, i32) {
     (less_one(x.less(k, LN_2)).add(Pair::new(1.0)), k as i32)
 }
 
-/// A number above 0 as m, from 1 to below 2, and e, the number m times 2^e.
+/// A finite number above 0 as m, from 1 to below 2, and e, the number m times
+/// 2^e.
 fn parts(x: Pair) -> (Pair, i32) {
     let (x, less) = if x.0 < f64::MIN_POSITIVE {
         (x.scale(power_of_two(54)), 54)
@@ -315,7 +316,7 @@ fn parts(x: Pair) -> (Pair, i32) {
     (m, e - less)
 }
 
-/// The logarithm of a number above 0.
+/// The logarithm of a finite number above 0. An infinite one gives no number.
 fn logarithm(x: Pair) -> Pair {
     let (mut m, mut e) = parts(x);
     if m.0 > std::f64::consts::SQRT_2 {
@@ -379,7 +380,8 @@ pub(super) fn exp(x: f64) -> f64 {
     exponential_of(Pair::new(x))
 }
 
-/// x above 0, as in the two below.
+/// x above 0, as in the two below. `NPER`'s quotient can be infinite: no number,
+/// as in [`logarithm`].
 pub(super) fn ln(x: f64) -> f64 {
     logarithm(Pair::new(x)).double()
 }
@@ -452,6 +454,7 @@ pub(super) struct Growth(Pair);
 const TINY: f64 = 1.0 / (1u64 << 60) as f64;
 
 impl Growth {
+    /// The rate finite and above -1, for each caller to see to.
     pub(super) fn new(rate: f64) -> Growth {
         if rate.abs() < TINY {
             return Growth(ordered(rate, -0.5 * rate * rate));
@@ -528,6 +531,7 @@ pub(super) struct Discounts {
 }
 
 impl Discounts {
+    /// The rate finite and above -1, for each caller to see to.
     pub(super) fn new(rate: f64) -> Discounts {
         let growth = Growth::new(rate);
         let (m, k) = exponential(growth.0.scale(-1.0));

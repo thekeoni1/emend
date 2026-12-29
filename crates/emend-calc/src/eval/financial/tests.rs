@@ -157,6 +157,8 @@ fn nper_by_the_equation_and_where_none_solves_it() {
     assert_eq!(n("NPER(0.1,-10,100)"), NUM);
     assert_eq!(n("NPER(0.1,-5,100)"), NUM);
     assert_eq!(n("NPER(0.1,0,100)"), NUM);
+    // The quotient passes the doubles, whose logarithm is no number.
+    assert_eq!(n("NPER(1,1E308,-9E307,-1E308)"), NUM);
     // NPER recovers the periods PMT was given.
     assert_eq!(n("NPER(0.1,PMT(0.1,3,100),100)"), "3");
 }
@@ -258,6 +260,19 @@ fn irr_settles_at_the_root_npv_takes_to_0() {
     close("IRR(D1:D3)", 0.1, 1e-13);
     close("IRR(D1:D3,0.05)", 0.1, 1e-13);
     close("IRR(D1:D3,0.3)", 0.2, 1e-13);
+}
+
+#[test]
+fn irr_is_refused_where_a_step_reaches_a_rate_of_minus_1() {
+    // From the double next above -1 the half-way step rounds to -1 itself
+    // (specs/0076 ruling B 3). The first list's root is nearer -1 than that.
+    for values in [[-1e20, 1.0], [1e20, -1.0], [-3e16, 1.0]] {
+        let mut grid = Grid::default()
+            .with("", 1, 1, Value::Number(values[0]))
+            .with("", 1, 2, Value::Number(values[1]));
+        let got = eval_in(&mut grid, "IRR(A1:B1,-0.9999999999999999)");
+        assert_eq!(got.unwrap_err().class, Class::IterationNotSettled);
+    }
 }
 
 #[test]

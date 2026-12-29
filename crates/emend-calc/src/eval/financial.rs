@@ -396,6 +396,11 @@ fn irr<C: Cells + ?Sized>(mut args: Vec<Item>, at: usize, cells: &mut C) -> Resu
         return Ok(Value::Error(ErrorValue::Value));
     }
     let result = settle(guess, |r| {
+        // Half way from the double next above -1 rounds to -1, which has no
+        // discounts: no number, and the run is refused (specs/0076 ruling B 3).
+        if r <= -1.0 {
+            return (f64::NAN, f64::NAN, f64::NAN);
+        }
         let mut discounts = Discounts::new(r);
         let (mut f, mut slope, mut size) = (0.0, 0.0, 0.0);
         for (i, v) in values.iter().enumerate() {
@@ -458,7 +463,8 @@ fn rate(
 /// Newton's method from `guess` on a function giving its value and its
 /// derivative: the rate it settles at, or none for a run that does not
 /// settle or is cut (ruling A 5). A step that would reach -1 or below goes
-/// half way from the rate to -1 instead (ruling B 3). `f` gives the
+/// half way from the rate to -1 instead (ruling B 3), which from the double
+/// next above -1 is -1 itself. `f` gives the
 /// function's value, its derivative and the sum of the absolute values
 /// of its terms; a settled run gives its rate only where the value is at
 /// most `ROOT` times that sum (ruling C 3).
