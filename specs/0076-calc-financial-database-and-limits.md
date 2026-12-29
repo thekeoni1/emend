@@ -643,3 +643,27 @@ Ruling F:
    runs' logs and the three checks.
 6. Part 4's list keeps a square to a power that is not whole,
    on a middle: Excel was not asked.
+
+## Planning ruling on the third logged run
+
+Read by planning on 2026-12-29: the third logged run's log at
+30c8cc2 (sha256 88ccd26d...f411cf56e; 327 as expected, 1 not,
+0 findings, exit 1, ended 2026-12-29T21:04:35Z), its line 2418,
+and the patch (`h/zero.diff`, sha256 bddb4e3b...ea717cdd37),
+which changes one test and no code. The tree was clean at
+30c8cc2.
+
+Ruling G:
+
+1. The run failed on one control: with `power`'s branch for a
+   base of 0 taken out in a copy, no test failed, since the way
+   by the root now gives the powers of 0 the test held. The
+   branch is still needed for a 0 with a sign. It is a missing
+   test and no wrong result. The run stands in the record as a
+   failed run with this cause named.
+2. The fix is the patch as it is: four lines that hold a 0 with
+   a sign to four powers. Before the next run the session tries
+   every row in a trial, as it says.
+3. Then a fourth logged run by the same driver, the third
+   independent check on that run, given the two before it, and
+   the record commit, local, with the four runs' logs.
