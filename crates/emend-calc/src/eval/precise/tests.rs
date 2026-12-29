@@ -882,6 +882,10 @@ fn a_negative_base_past_34_keeps_its_sign_and_size() {
         [power(0.0, 3.0), power(0.0, -3.0), power(3.0, 0.0)],
         [0.0, f64::INFINITY, 1.0]
     );
+    // A 0 with a sign is 0 too, and its result has none.
+    for (y, want) in [(3.0, 0.0), (2.5, 0.0), (0.3, 0.0), (-3.0, f64::INFINITY)] {
+        assert_eq!(power(-0.0, y).to_bits(), want.to_bits(), "(-0)^{y}");
+    }
 }
 
 #[test]
