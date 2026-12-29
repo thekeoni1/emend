@@ -749,3 +749,66 @@ Ruling I:
 P2's brief follows: the design note for the 11 financial
 functions.
 
+
+## Planning rulings on P2's design note
+
+The note is `<home>/.cache/emend-build/m14p3-p2/design-note.md`,
+sha256 af463df3...77deea6d, read in full by planning on
+2026-12-29 with the commits 436b58f (ruling I's four files, the
+changelog's and the document's sentences as corrected after the
+session's reading) and 473ecde (comments of `precise.rs`
+alone). The tree was clean.
+
+Ruling J:
+
+1. The design is accepted: one formula a function on P1's
+   routines, none iterating, the 11 in a file of their own, no
+   new refusal class.
+2. ASK 1, the standard. ECMA-376 Part 1, section 18.17.7, may
+   stand as a source where Microsoft's page is silent, under a
+   mark of its own. Where the two differ the page is followed,
+   as the note does. A rule that rests on the standard alone is
+   not "stated by the page": it gets a tagged case in P5 and an
+   Excel case in part 4, and a difference from LibreOffice
+   under it is tagged as a choice with the standard named, not
+   as a LibreOffice cause. The standard's text stays outside
+   the repository; a record cites the section and quotes no
+   more than a sentence at a place.
+3. ASK 2. `CUMIPMT` and `CUMPRINC` take the closed form in
+   pairs. The stop report states what it claims for the two and
+   works the bound, or claims the same bits on both targets
+   alone. Its table of the nearest double is made over whole
+   numbers, two decimals, results of exactly 0 and both ends of
+   the doubles beside random draws, and without the trial's cut
+   of small powers. Part 4 asks Excel a long loan and a dear
+   one.
+4. ASK 3. A logical is `#VALUE!` in `EFFECT`, `NOMINAL`,
+   `CUMIPMT`, `CUMPRINC` and `XNPV`'s rate, and arithmetic's 1
+   or 0 in the other six. It is a choice resting on an
+   inference from the seven functions Excel was asked, and is
+   written so in the module; tagged cases, and part 4 asks one
+   of each five.
+5. ASKs 4, 5 and 6, as the note proposes, each a choice with a
+   tagged case: a period that is not whole is used as given in
+   `SYD`, `DDB` and `ISPMT` and truncated in `DB`, `CUMIPMT`
+   and `CUMPRINC`; a period out of range is `#NUM!` in `SYD`
+   and computed in `ISPMT`; a salvage above the cost is
+   computed in `DB` and 0 in `DDB`.
+6. ASK 7. `XNPV` at a rate of 0 or below is `#NUM!`, by the
+   standard. Planning holds this the least sure of the note's
+   rules: the page is silent, LibreOffice computes above -1,
+   and the sum has a value there. It is first among P2's cases
+   for part 4, at a rate of 0, of -0.5 and of -1.
+7. ASK 8. An empty cell in either area of `XNPV` is `#VALUE!`,
+   with texts and logicals. A choice, tagged.
+8. ASK 9. `XNPV` with values of one sign, or with one pair, is
+   computed.
+9. ASK 10. `MIRR` at a rate of -1 or below follows `NPV`: the
+   division's error at -1, the formula below it.
+10. The two shared readings (`IRR`'s values, read by `MIRR`
+    too; the walk by place, read by `XNPV` too) change no value
+    of an older function. The stop report names the test that
+    shows it for each older reader.
+
+The word: code P2 as the note and this ruling have it, the rows
+of ruling I 3 in its driver, ONE dry run and the stop report.
