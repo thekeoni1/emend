@@ -487,12 +487,22 @@ pub(super) fn atanh(x: f64) -> f64 {
 /// leaves and a line's value are 0 wherever the numbers' own value is 0.
 ///
 /// The limits. A value that is not 0 and lies below that bound is given as 0:
-/// for a short list, one below some 10^-30 of the terms it is the sum of; the
-/// bound grows as the count. Above it, where the terms cancel to less than
-/// about 10^-14 of their size, the last digits can be wrong. A value halfway
-/// between two doubles can give either, where the pair is a hair to one side
-/// of it. A result below 2^-1021 can be rounded twice, and be the other of
-/// two doubles.
+/// for a short list, one below some 10^-30 of what the widest distances of the
+/// lists alone would give; the bound grows as the count. So a sum whose terms
+/// cancel that far is lost, and so is one whose terms are all that small beside
+/// them: the covariance of 1, -1, 1E-40, -1E-40 and 0, 0, 1, -1 is 5E-41, and
+/// is given as 0 (ruling R 1). Above the bound, below about 10^-14 of the same,
+/// the last digits can be wrong. For what a line leaves, both go by the
+/// squares, before the root. For a line's value they go by the size of the `y`,
+/// and by their widest distance carried as far as the line is.
+///
+/// The mean is not under that rule: where the numbers cancel to less than
+/// about 10^-14 of their size its last digits can be wrong, and to less than
+/// 10^-30 all of them.
+///
+/// A value halfway between two doubles can give either, where the pair is a
+/// hair to one side of it. A result below 2^-1021 can be rounded twice, and be
+/// the other of two doubles.
 pub(super) struct List {
     first: f64,
     /// The power of 2: 2^k.
@@ -651,6 +661,8 @@ impl List {
     /// `KURT`: n (n + 1) / ((n - 1) (n - 2) (n - 3)) times the sum of the
     /// fourth powers of the distances over that of the deviation, less
     /// 3 (n - 1)^2 / ((n - 2) (n - 3)); four numbers or more, not all equal.
+    /// The squares are taken times n - 1 and then times 3: at once, some last
+    /// digits differ (ruling R 3).
     pub(super) fn kurtosis(&self) -> f64 {
         let n = self.count();
         let less = |by: f64| n.sub(Pair::new(by));
@@ -664,10 +676,13 @@ impl List {
                 let square = d.mul(d);
                 sum.add(square.mul(square))
             });
-        let three = Held::exact(less(1.0).mul(Pair::new(3.0)));
         fourths
             .mul(Held::exact(n.mul(less(-1.0))))
-            .sub(squares.mul(three))
+            .sub(
+                squares
+                    .mul(Held::exact(less(1.0)))
+                    .mul(Held::exact(Pair::new(3.0))),
+            )
             .or_0()
             .div(squares.value)
             .mul(less(1.0))

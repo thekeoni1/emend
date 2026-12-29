@@ -477,6 +477,23 @@ fn correl_of_decimals_without_a_covariance_is_0() {
     is_0(&x, &y, "CORREL(A1:A4,B1:B4)");
 }
 
+/// specs/0075 ruling R 1: a limit. The true values are 5E-41, 1E-40 and 1E-40,
+/// and they lie below the bound, which goes with the widest distances. With
+/// 1E-30 in their place they lie above it.
+#[test]
+fn a_covariance_of_numbers_more_than_10_30_apart_is_0() {
+    let y = [0.0, 0.0, 1.0, -1.0];
+    for (text, above) in [
+        ("_xlfn.COVARIANCE.P(A1:A4,B1:B4)", 5e-31),
+        ("CORREL(A1:A4,B1:B4)", 1e-30),
+        ("SLOPE(B1:B4,A1:A4)", 1e-30),
+    ] {
+        is_0(&[1.0, -1.0, 1e-40, -1e-40], &y, text);
+        let got = of_pairs(&[1.0, -1.0, 1e-30, -1e-30], &y, text);
+        assert_eq!(got, Value::Number(above), "{text}");
+    }
+}
+
 /// specs/0075 ruling P 1: a slope below its bound is 0 wherever x is, so the
 /// line's value is the mean of the ys.
 #[test]

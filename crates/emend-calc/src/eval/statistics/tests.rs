@@ -458,6 +458,17 @@ fn trimmean_keeps_a_small_number_beside_large_ones_that_cancel() {
     assert_eq!(got, Value::Number(3.3333333333333335e-11));
 }
 
+/// specs/0075 ruling R 3. With the squares taken times 3 (n - 1) at once these
+/// were -2.2992784533657202E-17 and -3.154042683594193E-17.
+#[test]
+fn kurt_near_0_keeps_the_digits_it_had() {
+    let got = of_column(&[1.0, 0.0, 0.3, 0.5, 0.6, 1.0, 0.5, 0.5], "KURT(A1:A8)");
+    assert_eq!(got, Value::Number(-2.299278453365713e-17));
+    let x = [0.3, 0.1, 0.7, 0.6, 0.5, 0.3, 0.4, 0.5, 0.0, 0.5, 0.5];
+    let got = of_column(&x, "KURT(A1:A11)");
+    assert_eq!(got, Value::Number(-3.154042683594195e-17));
+}
+
 /// specs/0075 ruling N 1: this was 6.010368801683899E-32.
 #[test]
 fn kurt_of_six_2_and_two_6_is_0() {

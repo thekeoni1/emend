@@ -57,7 +57,9 @@
 //! - `STEYX(ys, xs)`: the standard error of the line's ys, by its page's
 //!   formula. Fewer than three pairs are `#DIV/0!`, as documented; so are `xs`
 //!   all equal. Points on a line give 0 where the doubles lie on it, as whole
-//!   numbers do; numbers with decimals give 0 or less than 10^-15 of the ys.
+//!   numbers do. Numbers with decimals give 0 or the rest their doubles leave:
+//!   at most some 2 x 10^-16 of the largest y and of the slope times the
+//!   largest x, together.
 //! - `FORECAST(x, ys, xs)`: the line's value at `x`. No pair is `#N/A` and
 //!   `xs` all equal `#DIV/0!`, as documented. In its last digits
 //!   `FORECAST(0, ys, xs)` can differ from `INTERCEPT(ys, xs)` (ruling L 3).
