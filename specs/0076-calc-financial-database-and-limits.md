@@ -526,3 +526,30 @@ Ruling C:
 The word: one commit for items 1, 2 and 5, then the ONE logged
 run by the same driver with their rows, the independent check
 with ruling B's question, and the record commit, local.
+
+## Planning ruling on `settle`'s last test
+
+Read by planning on 2026-12-29: the session's finding
+(`<home>/.cache/emend-build/m14p3-p1/finding-size.md`, sha256
+3da4c2be...feb5f3dd) and the patch beside it
+(`c/ruling-c-cap.diff`, sha256 f0dbea58...8965b2c), its change
+outside the tests whole.
+
+Ruling D:
+
+1. Ruling C 2's words were planning's slip. A sum of sizes past
+   the doubles beside a finite value is a correct state: `IRR`
+   over -1E308 and 1E308 is 0, and a test of 0.4.0 holds it.
+   Planning did not ask what a legitimate call gives the test
+   before adding a condition to it.
+2. In place of C 2's words: the value is at most `ROOT` times
+   the size, the size counted as the largest double where it is
+   past the doubles. An infinite value never passes, and the
+   four correct rates the session tried stay.
+3. The two functions `settle` iterates are taken out of their
+   closures, their lines the same, so that each guard at -1 has
+   a test that fails without it. Accepted.
+4. The patch is committed as it is. Ruling C's other items and
+   its word stand: the ONE logged run with the rows, the
+   independent check with ruling B's question, the record
+   commit, local.
