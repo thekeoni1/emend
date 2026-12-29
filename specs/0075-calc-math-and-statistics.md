@@ -946,3 +946,48 @@ the remedy.
    reads the diff since 7bacec2, gives both earlier checks'
    inputs again, and tries the bound from both sides with exact
    arithmetic. Nothing is pushed.
+
+## Planning ruling Q: P2's dry run of the bound, space, and the word (2026-12-28)
+
+Read by planning: commits 3ef5a38 (ruling P) and a9cde2c (the
+code), tree clean; the dry run's log (sha256 017d2111...) and
+the stop report (sha256 ce061c12...) with the bound's working.
+
+Counted by planning: the dry run 820 as expected, 0 not, 0
+FINDING, exit 0, at a9cde2c, ended 2026-12-28T20:00:21Z.
+
+1. Ruling P's items are met as the stop report says them. The
+   bound is worked from the rounding of a pair's sum and
+   product and carried with each value; the stop report holds
+   it against exact fractions.
+2. The point to rule on: `FORECAST` where its slope is below
+   the slope's own bound takes the slope as 0, so its value is
+   the mean of the ys and can move in a last digit from
+   7bacec2's. Accepted: it follows from ruling P 1. The limit
+   the rule brings, a true value below the bound given as 0, is
+   stated in the module and goes to part 4's documents.
+3. The list of what nothing holds is accepted with its reasons.
+4. Space. The drive that holds the machine's image had 45692
+   MiB free on 2026-12-28, by planning's own reading. The
+   maintainer decided in the planning session: clean up, then
+   continue. Planning removed its share, the older corpus run
+   folders. The session removes from the build cache the target
+   directories and the unpacked copies of finished phases and
+   of ended trials, once the maintainer has typed the go in the
+   implementing session. Before a copy goes, it is compared with
+   its commit and each file that differs is kept; every log,
+   report, diff and file a record cites or will cite is kept.
+   The removal is by a logged script and reported with sizes.
+5. From here a driver reads the free space of that drive at its
+   start and does not start below 42000 MiB.
+6. The word, after item 4's removal: ONE logged run at the tip
+   that holds this ruling, the code being a9cde2c's. A run that
+   fails is a finding and the phase stops.
+7. Then the third independent check, as rulings P 5 and J 4
+   say, with the diffs since ad69a36 and this word as a file.
+8. The record, as rulings M 7 and O 5 list it, with the three
+   logged runs' logs, stop reports 1 to 6, the three checks'
+   answers verbatim, the bound's working and the slips the
+   reports name. A wrong value found by the check, outside a
+   limit the module states, stops the phase before the record.
+   Then STOP. Nothing is pushed.
