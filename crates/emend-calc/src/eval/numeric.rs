@@ -67,14 +67,20 @@
 //!   `a^2 - b^2`, `a^2 + b^2` and `(a - b)^2`, in plain doubles, whose bits are
 //!   one on every target. No pair gives 0; a square past the doubles `#NUM!`.
 //!
-//! But for those three sums, the functions of pairs are worked out by `super::precise` (`specs/0075` ruling
-//! K 1): their sums keep about 32 digits, `xs` are all equal when they are
-//! the same double, and very large and very small numbers pass the doubles
-//! only where the result does. A number further from the first of its list
-//! than the largest double gives `#NUM!`. Each result is rounded once, but
-//! `INTERCEPT`'s: its slope and its two means are each rounded, and
-//! `mean y - slope * mean x` is worked out in plain doubles, as Excel's
-//! recorded answers have it (ruling L 2).
+//! But for those three sums, the functions of pairs are worked out by
+//! `super::precise` (`specs/0075` ruling K 1): their sums keep about 32
+//! digits, and `xs` are all equal when they are the same double. Each result
+//! is rounded once, but `INTERCEPT`'s: its slope and its two means are each
+//! rounded, and `mean y - slope * mean x` is worked out in plain doubles, as
+//! Excel's recorded answers have it (ruling L 2). At the ends of the doubles
+//! that step has a cost, the same as in 0.4.0: where the slope falls below the
+//! doubles the result is the mean of `ys`, and where the product passes them
+//! it is `#NUM!` (ruling S 2).
+//!
+//! A number further from the first of its list than the largest double gives
+//! `#NUM!`. Where a number, a distance between two numbers of a list, or a
+//! result on the way lies above 2^900 or, not 0, below 2^-900 in size, a
+//! result can be `#NUM!` or lose digits (ruling S 5).
 //!
 //! # Choices where Excel's behaviour was not certain
 //!

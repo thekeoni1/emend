@@ -483,15 +483,16 @@ pub(super) fn atanh(x: f64) -> f64 {
 ///
 /// Where a sum of products, or a difference of two, is no larger than the error
 /// its own arithmetic can have made ([`Held`]), the result is 0 (ruling P 1).
-/// So a covariance, a slope, a correlation, a skewness, a kurtosis, what a line
-/// leaves and a line's value are 0 wherever the numbers' own value is 0.
+/// So a covariance, a slope, a correlation, a skewness, a kurtosis and what a
+/// line leaves are 0 wherever the numbers' own value is 0. So is a line's value,
+/// but where its slope is given as 0 ([`line_at`]).
 ///
 /// The limits. A value that is not 0 and lies below that bound is given as 0:
-/// for a short list, one below some 10^-30 of what the widest distances of the
+/// for a short list, one below some 10^-29 of what the widest distances of the
 /// lists alone would give; the bound grows as the count. So a sum whose terms
 /// cancel that far is lost, and so is one whose terms are all that small beside
 /// them: the covariance of 1, -1, 1E-40, -1E-40 and 0, 0, 1, -1 is 5E-41, and
-/// is given as 0 (ruling R 1). Above the bound, below about 10^-14 of the same,
+/// is given as 0 (ruling R 1). Above the bound, below about 10^-12 of the same,
 /// the last digits can be wrong. For what a line leaves, both go by the
 /// squares, before the root. For a line's value they go by the size of the `y`,
 /// and by their widest distance carried as far as the line is.
@@ -499,6 +500,10 @@ pub(super) fn atanh(x: f64) -> f64 {
 /// The mean is not under that rule: where the numbers cancel to less than
 /// about 10^-14 of their size its last digits can be wrong, and to less than
 /// 10^-30 all of them.
+///
+/// Where a number, a distance between two numbers of a list, or a result on the
+/// way lies above 2^900 or, not 0, below 2^-900 in size, a result can be
+/// `#NUM!` or lose digits (ruling S 5).
 ///
 /// A value halfway between two doubles can give either, where the pair is a
 /// hair to one side of it. A result below 2^-1021 can be rounded twice, and be
@@ -753,8 +758,8 @@ pub(super) fn error_of_line(x: &List, y: &List) -> f64 {
 /// The least-squares line's value at `at`, the `x` not equal: the mean of `y`
 /// and the slope times the distance of `at` from the mean of `x`, over one
 /// divisor. A slope below its bound is 0 here too, and the value then the mean
-/// wherever `at` is. It can be no number where `at` is more than about 2^950 times the
-/// widest distance of `x` away.
+/// wherever `at` is, also where the line's own value is 0. It can be no number
+/// where `at` is more than about 2^950 times the widest distance of `x` away.
 pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
     if y.equal {
         return y.first;
@@ -765,7 +770,17 @@ pub(super) fn line_at(at: f64, x: &List, y: &List) -> f64 {
         value: list.sum,
         off: list.sum_off(),
     };
-    let from = Held::exact(Pair::sum(at, -x.first).scale(a).scale(b));
+    // Past the doubles the distance is taken by halves, which are exact for
+    // numbers that large.
+    let from = if (at - x.first).is_finite() {
+        Pair::sum(at, -x.first).scale(a).scale(b)
+    } else {
+        Pair::sum(at * 0.5, x.first * -0.5)
+            .scale(a)
+            .scale(b)
+            .scale(2.0)
+    };
+    let from = Held::exact(from);
     let from = from.mul(n).sub(sum(x));
     let squares = x.with(x);
     let above = Held::exact(y.start())

@@ -503,6 +503,24 @@ fn forecast_far_away_on_a_flat_line_is_the_mean() {
     assert_eq!(got, Value::Number(0.4));
 }
 
+/// specs/0075 ruling S 1: x less the first of the xs passes the doubles; each
+/// but the second was `#NUM!`.
+#[test]
+fn forecast_further_from_the_first_x_than_the_largest_double() {
+    let (x, y) = ([-1e308, 0.0], [1.0, 2.0]);
+    let (back, down) = ([0.0, -1e308], [2.0, 1.0]);
+    for (x, y, text, want) in [
+        (x, y, "FORECAST(1E308,B1:B2,A1:A2)", 3.0),
+        (back, down, "FORECAST(1E308,B1:B2,A1:A2)", 3.0),
+        (x, y, "FORECAST(8E307,B1:B2,A1:A2)", 2.8),
+    ] {
+        assert_eq!(of_pairs(&x, &y, text), Value::Number(want), "{x:?} {text}");
+    }
+    let x = [-9e307, -8e307, -7e307];
+    let got = of_pairs(&x, &[1.0, 2.0, 3.0], "FORECAST(9E307,B1:B3,A1:A3)");
+    assert_eq!(got, Value::Number(19.0));
+}
+
 #[test]
 fn slope_over_1_3_4_and_2_6_1_is_0() {
     is_0(&[1.0, 3.0, 4.0], &[2.0, 6.0, 1.0], "SLOPE(B1:B3,A1:A3)");

@@ -111,6 +111,11 @@
 //!   as an empty cell; with the default (`false`) such cells are read as
 //!   any other, a stated limit (planning's rulings I 3 and L 3).
 //!
+//! - `STDEV`, `STDEVP`, `VAR`, `VARP`, their four over `AVERAGEA`'s values and
+//!   `SUBTOTAL` 7, 8, 10 and 11: where a number, a distance between two of
+//!   them, or a result on the way lies above 2^900 or, not 0, below 2^-900 in
+//!   size, a result can be `#NUM!` or lose digits (`specs/0075` ruling S 5).
+//!
 //! # Choices where Excel's behaviour was not certain
 //!
 //! Each is a rule chosen here and named in the P3 stop report.

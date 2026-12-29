@@ -35,6 +35,11 @@
 //! are worked out by `super::precise`; those three use `+ - * /` and whole
 //! numbers alone, so each has the same bits on every target.
 //!
+//! To `AVEDEV`, `DEVSQ`, `SKEW` and `KURT` a number further from the first than
+//! the largest double gives `#NUM!`. To all nine, where a number, a distance
+//! between two of them, or a result on the way lies above 2^900 or, not 0, below
+//! 2^-900 in size, a result can be `#NUM!` or lose digits (ruling S 5).
+//!
 //! - `AVEDEV`: the mean distance from the mean; `DEVSQ`: the sum of the
 //!   squared distances.
 //! - `GEOMEAN` and `HARMEAN`: `#NUM!` for a number at or below 0 (as
