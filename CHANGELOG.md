@@ -21,10 +21,10 @@
   `records/logs/m14p2-p2/README.md`).
 - `emend-calc` 0.4.0 gives a wrong `CORREL` for very large and very
   small numbers: 0 for 1E150, -1E150, 3E150 with themselves, where
-  the value is 1. `SLOPE` gives 0 over three xs of 0.1, where its own
-  rule for equal xs gives `#DIV/0!`, and `INTERCEPT` shares that
-  code. The fix is on main and ships with 0.5.0 (the same spec and
-  record).
+  the value is 1. `SLOPE` of ys 1, 2 and 3 over three xs of 0.1 gives
+  0, where its own rule for equal xs gives `#DIV/0!`, and `INTERCEPT`
+  shares that code. The fix is on main and ships with 0.5.0 (the same
+  spec and record).
 
 ### Changed
 

@@ -203,7 +203,7 @@ tag.
 |---|---|---|
 | P1 | math (24) | DONE 2026-12-28 (code d36eef0 to 8d3fd18; records 0f32ae5 and df24c6d, local; 196 names; tests 456 on both targets; the 24 add 12748 and 11372 section bytes; `records/logs/m14p2-p1/`; rulings A to J) |
 | P2 | statistics (23), and two faults of 0.4.0 | DONE 2026-12-29 (fix ec8b926, the 23 d85c312, remedies to dcd7f33; record 873a149, local; 219 names; tests 516 on both targets; P1 and P2 add 32232 and 29256 section bytes over 39461a2; five logged runs and five checks; `records/logs/m14p2-p2/`; rulings K to T) |
-| P3 | the reference run, the size | design note awaited (ruling T 5) |
+| P3 | the reference run, the size | note accepted and the word given 2026-12-29 (ruling U) |
 | Close | the close-out push, no tag | |
 
 ## Out of scope
@@ -1138,3 +1138,51 @@ Ruling T:
    - the size as P1 and P2 measured it, in one run at one path.
    No code of the crate changes in P3 unless a difference shows
    a fault; then the session stops and reports before a fix.
+
+## Planning ruling U: P3's design note and the word (2026-12-29)
+
+Read by planning: the doc commit d56053e (four files at
+planning's hashes, tree clean) and the note
+`<home>/.cache/emend-build/m14p2-p3/design-note.md` (260 lines,
+sha256 4f3c5c92...), in full.
+
+The session read the changelog's sentences against the record
+and found one looser than it: `SLOPE` gives 0 over three xs of
+0.1 for the ys 1, 2 and 3. Planning has corrected the sentence;
+it goes in the doc commit of this ruling.
+
+The note is accepted with the points below. Its seven ASKs are
+items 1 to 7.
+
+1. ASK 1: accepted. A second reference, the double nearest the
+   exact value of the inputs' doubles, made outside the tree and
+   held by the driver. Each miss has a cause, a stated limit or
+   plain doubles by design, or it is a FINDING. The tool and its
+   version are named in the record.
+2. ASK 2: accepted, each cause with its page's sentence and its
+   probe line. For `SLOPE` and `INTERCEPT` over equal xs an
+   example is no rule: the tag is a LibreOffice cause only if a
+   record holds Excel's answer for equal xs, named in the stop
+   report; else it is a choice's tag.
+3. ASK 3: accepted. A page's formula is no rule on a product
+   that leaves the doubles; the 21 are choices and go to Excel.
+4. ASK 4: accepted, about 680 cases, no limit.
+5. ASK 5: the four forms of numbers below 2.2E-308 are listed as
+   not sent in this file. Part 4 sends each in a workbook of its
+   own, to learn what Excel does (`specs/0074` ruling P 4).
+6. ASK 6: accepted. No corpus run in P3 while `crates/` stays
+   dcd7f33's; the driver checks it. A fix brings it back.
+7. ASK 7: accepted. `STEYX` near a line can be wrong from the
+   seventh digit; the module's words cover it and P2's record's
+   do not. A line in P3's README and in part 4's list. The
+   record of P2 is not changed.
+8. That Excel keeps 15 digits of a number typed in a formula,
+   and holds no number below 2.2E-308 but 0, is the note's
+   belief. The case file may plant such numbers as inputs for
+   that reason; the record marks both as not sourced, and part 4
+   asks.
+9. The word: the commit of the case file and its test; ONE dry
+   run; the stop report with every difference, its tag and its
+   probe line, and every miss of the second reference with its
+   cause; STOP. A difference that shows a fault of the crate
+   stops the phase before any fix. Nothing is pushed.
