@@ -1,0 +1,7 @@
+# Nanoseconds a call, the least of three readings, at d6db3fe, outside the run on a machine not idle: scripts/probe.rs, mode time
+x86_64-unknown-linux-gnu
+exp before 7; exp after 882; ln before 6; ln after 1007; log10 before 12; log10 after 1060; log2 before 6; log2 after 1045; pow before 18; pow after 1904; at before 23; at after 1906; less before 42; less after 1909; 
+running discount 12.445068359375 ns 99997.2067161979
+i686-unknown-linux-musl
+exp before 23; exp after 905; ln before 21; ln after 1022; log10 before 22; log10 after 1060; log2 before 21; log2 after 1058; pow before 74; pow after 1945; at before 49; at after 1917; less before 93; less after 1952; 
+running discount 12.070274353027344 ns 99997.2067161979

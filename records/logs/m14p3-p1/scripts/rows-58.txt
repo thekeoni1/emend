@@ -1,0 +1,58 @@
+the exponential's last terms	eval/precise.rs	(r, r, 2.0);\n    while term.0.abs() > total.0.abs() * 1e-33 {	(r, r, 2.0);\n    while term.0.abs() > total.0.abs() * 1e-12 {	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+the subnormal numbers lifted	eval/precise.rs	let (x, less) = if x.0 < f64::MIN_POSITIVE {	let (x, less) = if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the number taken from sqrt(1/2) to sqrt(2)	eval/precise.rs	if m.0 > std::f64::consts::SQRT_2 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the logarithm's correction less 1	eval/precise.rs	let p = less_one(Pair::new(y));\n    let q = f.sub(p).div(f.add(p).add(Pair::new(2.0)));	let p = less_one(Pair::new(y)).add(Pair::new(1.0));\n    let q = m.sub(p).div(m.add(p));	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the logarithm's correction	eval/precise.rs	.add(Pair::new(y).add(q.scale(2.0)))	.add(Pair::new(y + 2.0 * q.0))	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+past the doubles, infinite	eval/precise.rs	if e > 1023 {\n        return f64::INFINITY;	if false {\n        return f64::INFINITY;	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+far below the doubles, 0	eval/precise.rs	if e < -1080 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the subnormal results apart	eval/precise.rs	if e >= -1022 {	if true {	eval::precise::tests::a_result_below_the_doubles_is_rounded_once_or_0
+a subnormal result a hair above the middle	eval/precise.rs	if sum.1 == half && x.1 > 0.0 {	if false {	eval::precise::tests::a_result_below_the_doubles_is_rounded_once_or_0
+a subnormal result a hair below the middle	eval/precise.rs	} else if sum.1 == -half && x.1 < 0.0 {	} else if false {	eval::precise::tests::a_result_below_the_doubles_is_rounded_once_or_0
+a power of 0	eval/precise.rs	if y == 0.0 || x == 1.0 {	if x == 1.0 {	eval::precise::tests::a_negative_base_past_34_keeps_its_sign_and_size
+a base of 1	eval/precise.rs	if y == 0.0 || x == 1.0 {	if y == 0.0 {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a base of 0	eval/precise.rs	    if x == 0.0 {\n        return if y	    if false {\n        return if y	eval::precise::tests::a_negative_base_past_34_keeps_its_sign_and_size
+a base below 0 to a power not whole	eval/precise.rs	return if y.fract() != 0.0 {	return if false {	eval::precise::tests::a_negative_base_past_34_keeps_its_sign_and_size
+the sign of an odd power	eval/precise.rs	            -power(-x, y)\n	            power(-x, y)\n	eval::precise::tests::exact_powers_and_logarithms_are_exact
+the sign of an even power	eval/precise.rs	} else if y.rem_euclid(2.0) == 1.0 {	} else if true {	eval::precise::tests::a_negative_base_past_34_keeps_its_sign_and_size
+the power 1/2 as the root	eval/precise.rs	if y == 0.5 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+whole powers by multiplying	eval/precise.rs	if y.fract() == 0.0 && size <= WHOLE {	if false {	eval::precise::tests::a_power_halfway_goes_to_the_even_double
+whole powers to 34	eval/precise.rs	const WHOLE: f64 = 34.0;	const WHOLE: f64 = 33.0;	eval::precise::tests::a_power_halfway_goes_to_the_even_double
+only whole powers by multiplying	eval/precise.rs	if y.fract() == 0.0 && size <= WHOLE {	if size <= WHOLE && size >= 1.0 {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a whole power below 0	eval/precise.rs	        return if y > 0.0 {\n            rounded	        return if true {\n            rounded	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the second doubles of a product	eval/precise.rs	p = p.mul(p);	p = Pair::new(p.mul(p).double());	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a power far past the doubles	eval/precise.rs	if about.abs() > 1000.0 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the second double of the logarithm in a power	eval/precise.rs	exponential_of(l.mul(Pair::new(y)))	exponential_of(Pair::new(about))	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+ln 10's second double	eval/precise.rs	-2.1707562233822494e-16	0.0	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a tiny rate	eval/precise.rs	if rate.abs() < TINY {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the second term at a tiny rate	eval/precise.rs	ordered(rate, -0.5 * rate * rate)	Pair::new(rate)	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+1 + rate as an exact pair	eval/precise.rs	Growth(logarithm(Pair::sum(1.0, rate)))	Growth(logarithm(Pair::new(1.0 + rate)))	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+a tiny growth less 1	eval/precise.rs	if x.0.abs() < TINY {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the second term of a tiny growth	eval/precise.rs	x.add(Pair::new(0.5 * x.0 * x.0)).double()	x.double()	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a small growth less 1	eval/precise.rs	if x.0.abs() < 0.34 {	if false {	eval::financial::tests::the_financial_functions_give_one_checksum
+a growth less 1 near the largest double	eval/precise.rs	if k > 1000 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a growth less 1 far below 1	eval/precise.rs	k.max(-200)	k.max(-4000)	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a growth far past the doubles	eval/precise.rs	if about > 1000.0 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a growth far below the doubles	eval/precise.rs	if about < -1000.0 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a very large count of periods	eval/precise.rs	if periods.abs() > power_of_two(900) {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the second double of a discount	eval/precise.rs	self.now = self.now.mul(self.first);	self.now = Pair::new(self.now.mul(self.first).double());	eval::precise::tests::the_running_discounts_are_the_ones_worked_alone
+the discounts' lower end	eval/precise.rs	if next > power_of_two(-900) && next < power_of_two(900) {	if next < power_of_two(900) {	eval::precise::tests::the_running_discounts_are_the_ones_worked_alone
+the discounts' upper end	eval/precise.rs	if next > power_of_two(-900) && next < power_of_two(900) {	if next > power_of_two(-900) {	eval::precise::tests::the_running_discounts_are_the_ones_worked_alone
+the platform's exp	eval/precise.rs	pub(super) fn exp(x: f64) -> f64 {\n	pub(super) fn exp(x: f64) -> f64 {\n    if x.abs() < 1e4 {\n        return x.exp();\n    }\n	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+the platform's log10	eval/precise.rs	pub(super) fn log10(x: f64) -> f64 {\n	pub(super) fn log10(x: f64) -> f64 {\n    if x > 0.0 {\n        return x.log10();\n    }\n	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+the platform's powf	eval/precise.rs	    let l = logarithm(Pair::new(x));\n    let about	    if y.fract() != 0.0 {\n        return x.powf(y);\n    }\n    let l = logarithm(Pair::new(x));\n    let about	eval::precise::tests::the_powers_and_logarithms_give_one_checksum
+(-8)^(1/3) in doubles	eval.rs	-precise::exp(r * precise::ln(-l))	-precise::power(-l, r)	eval::tests::arithmetic_errors
+LOG with no base	eval/math.rs	if !written {	if false {	eval::math::tests::log_takes_three_ways_and_its_errors
+LOG with a base of 10 written	eval/math.rs	if !written {	if !written || base == 10.0 {	eval::math::tests::log_takes_three_ways_and_its_errors
+LOG with a base of 2	eval/math.rs	} else if base == 2.0 {	} else if false {	eval::math::tests::log_takes_three_ways_and_its_errors
+the growth at a rate below -1	eval/financial.rs	precise::power(1.0 + rate, periods) - 1.0	f64::NAN	eval::financial::tests::pv_and_fv_work_their_formula_at_a_rate_of_minus_1_and_below
+NPV's discount at a rate below -1	eval/financial.rs	None => precise::power(1.0 + rate, -period),	None => 0.0,	eval::financial::tests::npv_discounts_from_period_1_and_reads_as_sum_does
+IRR's first value undiscounted	eval/financial.rs	if i == 0.0 { 1.0 } else { discounts.next() }	discounts.next()	eval::financial::tests::the_financial_functions_give_one_checksum
+the exponential of a number past 1000	eval/precise.rs	if x.0.abs() > 1000.0 {	if false {	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+its two ends	eval/precise.rs	return if x.0 > 0.0 { f64::INFINITY } else { 0.0 };	return f64::INFINITY;	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+a power past the doubles and its two ends	eval/precise.rs	return if about > 0.0 { f64::INFINITY } else { 0.0 };	return f64::INFINITY;	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+IRR's rate of -1	eval/financial.rs	fn discounted(values: &[f64], r: f64) -> (f64, f64, f64) {\n    if r <= -1.0 {	fn discounted(values: &[f64], r: f64) -> (f64, f64, f64) {\n    if false {	eval::financial::tests::irr_and_rate_have_no_numbers_at_a_rate_of_minus_1
+RATE's rate of -1	eval/financial.rs	t]: [f64; 5], r: f64) -> (f64, f64, f64) {\n    if r <= -1.0 {	t]: [f64; 5], r: f64) -> (f64, f64, f64) {\n    if false {	eval::financial::tests::irr_and_rate_have_no_numbers_at_a_rate_of_minus_1
+a sum of sizes past the doubles	eval/financial.rs	ROOT * size.min(f64::MAX)	ROOT * size	eval::financial::tests::a_run_whose_sum_of_sizes_is_infinite_settles_by_its_value
+a reciprocal by a division	eval/precise.rs	if y.fract() == 0.0 && size <= WHOLE {	if y.fract() == 0.0 && size <= WHOLE && y != -1.0 {	eval::precise::tests::the_reciprocals_nearest_a_middle_are_the_nearest_doubles
+a power of 2 worked exactly	eval/precise.rs	if m.0 == 1.0 && whole.1 == 0.0	if false && whole.1 == 0.0	eval::precise::tests::exact_powers_and_logarithms_are_exact
+the exact product of the powers of 2	eval/precise.rs	m.0 == 1.0 && whole.1 == 0.0 &&	m.0 == 1.0 &&	eval::precise::tests::exact_powers_and_logarithms_are_exact

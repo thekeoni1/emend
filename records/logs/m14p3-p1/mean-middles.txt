@@ -1,0 +1,5 @@
+# plain_mean (TRIMMEAN) at ffe764a on means exactly halfway between two doubles, by scripts/mean-middles.rs, outside the logged runs
+x86_64-unknown-linux-gnu: means on a middle 34167, not even 0; other 2600
+i686-unknown-linux-musl: means on a middle 34167, not even 0; other 2600
+# plain_mean of -29157689856754120, -9093513025657916, -1.296875 2^-49 and 1.296875 2^-49 (independent-check-4.md, question 4); the mean is -9562800720603009
+at e7eda0b and at ffe764a, x86_64-unknown-linux-gnu and i686-unknown-linux-musl: -9562800720603010.0 each
