@@ -599,3 +599,47 @@ Ruling E:
    the counts of tests cite files in the record. The finding
    that the capped line changes no call is in the record as its
    file, since the run does not show it (the check's R3).
+
+## Planning rulings on the second logged run and its check
+
+Read by planning on 2026-12-29: the second logged run's log at
+d93e9da (sha256 75e7be1f...8d7115b489; 309 as expected, 0 not,
+0 findings, exit 0, ended 2026-12-29T20:28:20Z), the session's
+finding (`finding-middles.md`, sha256 5ff608dc...a4cc10a9f9),
+the second check's answer to its first question (sha256
+94d12bfc...e09956bbaa) and the patch (`g/root.diff`, sha256
+3f3183c9...be11d7b4e), its change outside the tests whole. The
+tree was clean at d93e9da.
+
+Ruling F:
+
+1. Ruling E 3 was planning's slip. Planning found one middle
+   below 2^-1022 and ruled on "two subnormal doubles" without
+   asking where else such middles lie. They lie among ordinary
+   numbers: a square to 1.5, 2.5 or 3.5 whose exact result is
+   an odd whole number of 54 bits. `POWER(2424249,2.5)` is
+   9150462864199557 exactly; d93e9da gives the odd neighbour
+   and 0.4.0 the even one on both targets.
+2. The branch replaces E 3's "no branch". A power that is not
+   whole can be a double or a middle only where the base is a
+   square, since the power is an odd number over a power of 2.
+   The root is taken where it is exact and the power doubled,
+   until the power is whole; a whole power up to 34 is exact,
+   and past 34 only a power of 2 is so short, which ruling E 1
+   holds. So every exact middle of a power goes to the even
+   double, and the claim's exception is left with values near a
+   middle and not on one. The patch is accepted as it is, with
+   its name for this ruling.
+3. The patch takes out the limit of 1100 on a power of 2's
+   exponent. Accepted for a reason and not on the tests: the
+   conversion to a whole number stops at the ends of its range,
+   and `rounded` gives infinite or 0 there, which is the value.
+   The third run's report says so with the lines.
+4. The corrected words of `Growth::less_one` and `Discounts` are
+   accepted as the second check found them.
+5. Then a third logged run by the same driver with the rows of
+   this patch, a third independent check, given the two before
+   it, and the record commit, local. The record holds the three
+   runs' logs and the three checks.
+6. Part 4's list keeps a square to a power that is not whole,
+   on a middle: Excel was not asked.
