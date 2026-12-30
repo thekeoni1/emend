@@ -1,0 +1,6 @@
+calls rule 5: given and no root 0 0, refused and a root 0 0; rule 5 with R 3: given and no root 0 0, refused and a root 0 0 ; refused by the change alone 0, of them roots 0 0
+near rule 5: given and no root 6 0, refused and a root 0 0; rule 5 with R 3: given and no root 0 0, refused and a root 0 6 ; refused by the change alone 6, of them roots 0 6
+sweep rule 5: given and no root 0 0, refused and a root 0 0; rule 5 with R 3: given and no root 0 0, refused and a root 0 0 ; refused by the change alone 0, of them roots 0 0
+fin rule 5: given and no root 0 0, refused and a root 0 0; rule 5 with R 3: given and no root 0 0, refused and a root 0 0 ; refused by the change alone 0, of them roots 0 0
+wide rule 5: given and no root 512 6, refused and a root 792 830; rule 5 with R 3: given and no root 19 5, refused and a root 956 1486 ; refused by the change alone 657, of them roots 164 656
+held rule 5: given and no root 0 0, refused and a root 0 0; rule 5 with R 3: given and no root 0 0, refused and a root 0 0 ; refused by the change alone 0, of them roots 0 0

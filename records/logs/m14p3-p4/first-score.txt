@@ -1,0 +1,13 @@
+The first scores of the texts that are times and of the R1C1 texts, made again after the logged run with the first
+scorer (scripts/limits-0.py), the code of the first score (9a83d31) and the calls of the logged run, on x86_64. The last
+two lines are the logged run's own.
+
+scorer | code | set | calls | not held
+first | 9a83d31 | times | 81432 | 4
+first | 9a83d31 | r1c1 | 40000 | 762
+first | 2f15325 | times | 81432 | 4
+first | 2f15325 | r1c1 | 40000 | 98
+logged | 9a83d31 | times | 81432 | 0
+logged | 9a83d31 | r1c1 | 40000 | 652
+logged | 2f15325 | times | 81432 | 0
+logged | 2f15325 | r1c1 | 40000 | 0

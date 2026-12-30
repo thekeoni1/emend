@@ -1,0 +1,93 @@
+TYPE's fewest arguments	eval/functions.rs	("TYPE", Function::Type, 1, 1)	("TYPE", Function::Type, 0, 1)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+ERROR.TYPE's fewest arguments	eval/functions.rs	("ERROR.TYPE", Function::ErrorType, 1, 1)	("ERROR.TYPE", Function::ErrorType, 0, 1)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+ISREF's fewest arguments	eval/functions.rs	("ISREF", Function::IsRef, 1, 1)	("ISREF", Function::IsRef, 0, 1)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+AREAS's fewest arguments	eval/functions.rs	("AREAS", Function::Areas, 1, 1)	("AREAS", Function::Areas, 0, 1)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+MIRR's sizes past the doubles	eval/finance_more.rs	let holds = sum.abs() * CANCELLED >= sizes;	let holds = !sizes.is_finite() || sum.abs() * CANCELLED >= sizes;	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+calc-survey: a sheet that is no worksheet is not known	../../../tools/calc-survey/src/compare.rs	(!self.book.others.contains(&name)).then(|| self.book.index.contains_key(&name))	Some(self.book.index.contains_key(&name))	compare::whole::tests::a_sheet_that_is_no_worksheet_is_not_known_to_indirect
+calc-survey: which sheets are no worksheets	../../../tools/calc-survey/src/compare.rs	.filter(|s| s.kind != SheetKind::Worksheet)	.filter(|s| s.kind == SheetKind::Worksheet)	compare::whole::tests::a_sheet_that_is_no_worksheet_is_not_known_to_indirect
+calc-survey: the case of their names	../../../tools/calc-survey/src/compare.rs	.filter(|s| s.kind != SheetKind::Worksheet)\n            .map(|s| s.name.to_lowercase())	.filter(|s| s.kind != SheetKind::Worksheet)\n            .map(|s| s.name.clone())	compare::whole::tests::a_sheet_that_is_no_worksheet_is_not_known_to_indirect
+calc-survey: --whole asks its workbook	../../../tools/calc-survey/src/compare/whole.rs	        self.inner.holds_sheet(sheet)	        self.inner.holds_sheet(sheet).and(None)	compare::whole::tests::indirect_reads_the_sheets_the_workbook_holds
+time texts: the whole modulo a day	eval/dates.rs	(sec % DAY) as f64 / DAY as f64	sec as f64 / DAY as f64	eval::dates::tests::timevalue_takes_the_whole_of_an_hour_or_a_minute_past_its_range_modulo_a_day
+time texts: an hour past its range	eval/dates.rs	None if h < 24 || m < 60 => h,	None if h < 24 => h,	eval::dates::tests::timevalue_takes_the_whole_of_an_hour_or_a_minute_past_its_range_modulo_a_day
+time texts: a minute past its range	eval/dates.rs	None if h < 24 || m < 60 => h,	None if m < 60 => h,	eval::dates::tests::timevalue_takes_the_whole_of_an_hour_or_a_minute_past_its_range_modulo_a_day
+time texts: not both past	eval/dates.rs	None if h < 24 || m < 60 => h,	None => h,	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: a minute with AM or PM	eval/dates.rs	(1..=12).contains(&h) && m < 60 =>	(1..=12).contains(&h) =>	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: an hour with AM or PM	eval/dates.rs	Some(pm) if (1..=12).contains(&h)	Some(pm) if (1..=24).contains(&h)	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: a second from 60	eval/dates.rs	    if s >= 60 {	    if s >= 100 {	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: a second of 60 itself	eval/dates.rs	    if s >= 60 {	    if s > 60 {	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: an hour inside its range	eval/dates.rs	let inside = hour < 24 && m < 60;	let inside = m < 60;	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: a minute inside its range	eval/dates.rs	let inside = hour < 24 && m < 60;	let inside = hour < 24;	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: HOUR's refusal past a range	eval/dates.rs	TimeText::Seconds(sec, true) = time_value(&t, epoch)	TimeText::Seconds(sec, _) = time_value(&t, epoch)	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: the three alone	eval/dates.rs	    if clock\n        && let Value::Text(t)	    if let Value::Text(t)	eval::dates::tests::no_other_reader_takes_a_time_text
+time texts: HOUR of a text	eval/dates.rs	matches!(f, Function::Hour | Function::Minute | Function::Second);	matches!(f, Function::Minute | Function::Second);	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: MINUTE of a text	eval/dates.rs	matches!(f, Function::Hour | Function::Minute | Function::Second);	matches!(f, Function::Hour | Function::Second);	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: SECOND of a text	eval/dates.rs	matches!(f, Function::Hour | Function::Minute | Function::Second);	matches!(f, Function::Hour | Function::Minute);	eval::dates::tests::hour_minute_and_second_of_a_time_text_are_its_parts
+time texts: the hour of the seconds	eval/dates.rs	Function::Hour => sec / 3600,	Function::Hour => sec / 3601,	eval::dates::tests::every_second_of_a_day_as_a_text_gives_its_parts_and_its_fraction
+time texts: the minute of the seconds	eval/dates.rs	Function::Minute => sec % 3600 / 60,	Function::Minute => sec % 3600 / 61,	eval::dates::tests::every_second_of_a_day_as_a_text_gives_its_parts_and_its_fraction
+time texts: the second of the seconds	eval/dates.rs	        _ => sec % 60,\n    } as f64)	        _ => sec % 61,\n    } as f64)	eval::dates::tests::every_second_of_a_day_as_a_text_gives_its_parts_and_its_fraction
+time texts: a date before the time	eval/dates.rs	DateText::Serial(_) => got,	DateText::Serial(_) => TimeText::NotRead,	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+time texts: a date that is none before the time	eval/dates.rs	                _ => TimeText::NotATime,\n	                _ => got,\n	eval::dates::tests::timevalue_reads_the_forms_that_mean_one_time
+INDIRECT: the style is asked	eval.rs	if let (false, Some(t)) = (a1, &text) {	if let (_, Some(t)) = (a1, &text) {	eval::lookup::tests::indirects_second_argument_says_the_style
+INDIRECT: off the sheet	eval.rs	r1c1::Read::OffTheSheet => return error(ErrorValue::Ref),	r1c1::Read::OffTheSheet => return error(ErrorValue::Value),	eval::lookup::tests::indirect_in_the_r1c1_style_gives_ref_for_any_other_text
+INDIRECT: no own cell	eval.rs	r1c1::Read::NoOwnCell => return Err(refuse(Class::Area, at)),	r1c1::Read::NoOwnCell => return error(ErrorValue::Ref),	eval::lookup::tests::indirects_second_argument_says_the_style
+INDIRECT: an A1 reference where the style is R1C1	eval.rs	Expr::Reference { .. } if !a1 => return TextForm::Not,\n            		eval::lookup::tests::indirect_in_the_r1c1_style_gives_ref_for_any_other_text
+INDIRECT: the comma	eval.rs	matches!(s.kind, Binary::Range | Binary::Intersection)	matches!(s.kind, Binary::Range | Binary::Union | Binary::Intersection)	eval::lookup::tests::indirect_to_references_joined_by_a_comma_is_ref
+INDIRECT: a range of sheets	eval.rs	                if q.sheets == Sheets::Range && !matches!(e, Expr::Structured { .. }) {\n                    return TextForm::Not;\n                }\n		eval::lookup::tests::indirect_gives_ref_where_excel_does_for_every_workbook
+INDIRECT: the brackets with no quotes	eval.rs	r1c1::quoted(&t).unwrap_or(t)	t	eval::lookup::tests::indirect_to_a_workbook_by_its_file_name_is_refused
+INDIRECT: a workbook that may be the formula's own	eval.rs	TextForm::Workbook => return Err(refuse(Class::CellRefused, at)),	TextForm::Workbook => return error(ErrorValue::Ref),	eval::lookup::tests::indirect_to_a_workbook_by_its_file_name_is_refused
+INDIRECT: a sheet with a file's name that is held	eval.rs	(&sheet.name) && cells.holds_sheet(&sheet) != Some(true);	(&sheet.name) && cells.holds_sheet(&sheet) != Some(false);	eval::lookup::tests::indirect_to_a_workbook_by_its_file_name_is_refused
+R1C1: spaces round the text	eval/r1c1.rs	split(text.trim_matches(' '))	split(text)	eval::lookup::tests::indirect_in_the_r1c1_style_reads_each_form
+R1C1: two forms at most	eval/r1c1.rs	Some(f) if forms.len() < 2 => forms.push(f),	Some(f) => forms.push(f),	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: all the rows and columns	eval/r1c1.rs	(None, None) => format!("{sheet}$1:${MAX_ROW}"),	(None, None) => format!("{sheet}$1:$1"),	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a form of all of them wins	eval/r1c1.rs	Ok(ends.filter(|_| !all))	Ok(ends)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the own row	eval/r1c1.rs	own.map(|o| o.0), MAX_ROW	own.map(|o| o.1), MAX_ROW	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the own column	eval/r1c1.rs	own.map(|o| o.1), MAX_COLUMN	own.map(|o| o.0), MAX_COLUMN	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the last row	eval/r1c1.rs	own.map(|o| o.0), MAX_ROW)	own.map(|o| o.0), MAX_ROW + 1)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the last column	eval/r1c1.rs	own.map(|o| o.1), MAX_COLUMN)	own.map(|o| o.1), MAX_COLUMN + 1)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the first row and column	eval/r1c1.rs	(1..=most).contains(n)	(0..=most).contains(n)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the first of two	eval/r1c1.rs	(a.min(n), b.max(n))	(a, b.max(n))	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: the last of two	eval/r1c1.rs	(a.min(n), b.max(n))	(a.min(n), n)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a quoted sheet's end	eval/r1c1.rs	text.rfind("'!").map(|i| i + 2)	text.find("'!").map(|i| i + 1)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a sheet's end	eval/r1c1.rs	text.find('!').map(|i| i + 1)	text.find('!')	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: R in small letters	eval/r1c1.rs	strip_prefix(['R', 'r'])	strip_prefix(['R'])	eval::lookup::tests::indirect_in_the_r1c1_style_reads_each_form
+R1C1: C in small letters	eval/r1c1.rs	strip_prefix(['C', 'c'])	strip_prefix(['C'])	eval::lookup::tests::indirect_in_the_r1c1_style_reads_each_form
+R1C1: a row alone	eval/r1c1.rs	    if rest.is_empty() && row.is_some() {\n        return Some((row, None));\n    }\n		eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: nothing after a form	eval/r1c1.rs	rest.is_empty().then_some((row, Some(column)))	Some((row, Some(column)))	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a minus	eval/r1c1.rs	Place::By(if minus { -n } else { n })	Place::By(n)	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a plus	eval/r1c1.rs	inside.strip_prefix('+').unwrap_or(inside)	inside	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a number in the brackets	eval/r1c1.rs	digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit())	digits.is_empty()	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: something in the brackets	eval/r1c1.rs	if digits.is_empty() || !digits.bytes()	if !digits.bytes()	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: a step past an i64	eval/r1c1.rs	digits.parse::<i64>().unwrap_or(i64::MAX)	digits.parse::<i64>().unwrap_or(0)	eval::lookup::tests::indirect_in_the_r1c1_style_gives_ref_for_any_other_text
+R1C1: a number past an i64	eval/r1c1.rs	Place::At(digits.parse().unwrap_or(i64::MAX))	Place::At(digits.parse().unwrap_or(1))	eval::lookup::tests::indirect_in_the_r1c1_style_gives_ref_for_any_other_text
+R1C1: no number is the own	eval/r1c1.rs	return Some((Place::By(0), rest));	return Some((Place::At(1), rest));	eval::r1c1::tests::each_form_is_written_in_the_a1_style
+R1C1: spaces before the brackets	eval/r1c1.rs	    let text = text.trim_matches(' ');\n    let (book, rest)	    let (book, rest)	eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: a workbook by its number	eval/r1c1.rs	|| book.bytes().all(|b| b.is_ascii_digit())		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: no sheet after the brackets	eval/r1c1.rs	if sheet.is_empty() || book.bytes()	if book.bytes()	eval::lookup::tests::indirect_to_a_workbook_by_its_file_name_is_refused
+R1C1: an apostrophe in a name	eval/r1c1.rs	.replace('\'', "''")		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: a file name in brackets	eval/r1c1.rs	    sheet.contains('[')\n        || ending	    ending	eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the case of an ending	eval/r1c1.rs	e.to_ascii_lowercase()	e.to_string()	eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: no table bears a form's name	eval.rs	!a1 && r1c1::before_a_bracket(own_text(token, qualifier.as_ref()))	!a1 && false	eval::lookup::tests::indirect_in_the_r1c1_style_gives_ref_for_any_other_text
+R1C1: a form's name before a bracket	eval/r1c1.rs	.is_some_and(|(name, _)| form(name).is_some())	.is_some()	eval::lookup::tests::indirect_in_the_r1c1_style_reads_each_form
+R1C1: the ending xlsx	eval/r1c1.rs	"xlsx",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xlsm	eval/r1c1.rs	"xlsm",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xlsb	eval/r1c1.rs	"xlsb",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xls	eval/r1c1.rs	"xls",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xltx	eval/r1c1.rs	"xltx",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xltm	eval/r1c1.rs	"xltm",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xlt	eval/r1c1.rs	"xlt",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xlam	eval/r1c1.rs	"xlam",		eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+R1C1: the ending xla	eval/r1c1.rs	"xla"	"xl"	eval::r1c1::tests::a_workbooks_file_name_gets_its_quotes
+RATE: the change of sign asked	eval/financial.rs	*r > NEAR || crosses(terms, *r)	true	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: only near	eval/financial.rs	*r > NEAR || crosses(terms, *r)	crosses(terms, *r)	eval::financial::tests::above_minus_a_half_a_rate_needs_no_change_of_sign
+RATE: how near is near	eval/financial.rs	const NEAR: f64 = -0.5;	const NEAR: f64 = -0.8;	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: the lower end	eval/financial.rs	joined(terms, e - SETTLED)	joined(terms, e)	eval::financial::tests::rates_change_of_sign_is_asked_1e_7_to_each_side
+RATE: the higher end	eval/financial.rs	joined(terms, e + SETTLED)	joined(terms, e)	eval::financial::tests::rates_change_of_sign_is_asked_1e_7_to_each_side
+RATE: beside -1 none	eval/financial.rs	    if e <= 2.0 * SETTLED {\n        return false;\n    }\n		eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: how near -1 none, less	eval/financial.rs	if e <= 2.0 * SETTLED {	if e <= 1.8 * SETTLED {	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: how near -1 none, more	eval/financial.rs	if e <= 2.0 * SETTLED {	if e <= 2.2 * SETTLED {	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: a sign from below to above	eval/financial.rs	(a <= 0.0 && b >= 0.0) || (a >= 0.0 && b <= 0.0)	a >= 0.0 && b <= 0.0	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: a sign from above to below	eval/financial.rs	(a <= 0.0 && b >= 0.0) || (a >= 0.0 && b <= 0.0)	a <= 0.0 && b >= 0.0	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: the joined terms of type 0	eval/financial.rs	(1.0, future * e - (future + payment))	(1.0, future * e - future)	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: the joined terms of type 1	eval/financial.rs	(e, (future - payment) * e - future)	(e, future * e - future)	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+RATE: the payment's own factor	eval/financial.rs	(e, (future - payment) * e - future)	(1.0, (future - payment) * e - future)	eval::financial::tests::a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign
+a result that is 0 has no sign	eval.rs	Value::Empty | Value::Number(0.0) => Value::Number(0.0),	Value::Empty => Value::Number(0.0),	eval::tests::a_result_that_is_0_has_no_sign
