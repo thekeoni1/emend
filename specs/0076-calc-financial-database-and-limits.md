@@ -340,7 +340,7 @@ closed to it. The close-out pushes main with no tag.
 | Phase | Scope | Status |
 |---|---|---|
 | P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | DONE 2026-12-29 (code d6db3fe to ffe764a; record 633c617, local; tests 533 on both targets; the move takes off 6036 and 6100 section bytes; a fault of `RATE` in 0.4.0 fixed, one left for P4; five logged runs and four checks; `records/logs/m14p3-p1/`; rulings A to I) |
-| P2 | financial (11) | |
+| P2 | financial (11) | DONE 2026-12-30 (code 3addf69 to 9e78794; record 81b9230, local; 230 names; tests 569 on both targets; P2 adds 16476 and 15636 section bytes; a failed dry run, two logged runs and two checks; `MIRR` below a rate of -1 left to P3's first commit; `records/logs/m14p3-p2/`; rulings J to M) |
 | P3 | database (7), information and reference (4), text (2) | |
 | P4 | the limits: time texts, `INDIRECT` | |
 | P5 | the reference run, the size | |
@@ -901,3 +901,51 @@ Ruling L:
    run, a second independent check given the first, and the
    record commit, local, with both runs' logs and the failed
    dry run's.
+
+## Planning verification: P2, and ruling M
+
+Read by planning on 2026-12-30 from the record commit 81b9230,
+27 commits over e7eda0b, the tree clean:
+
+- 24 files, all under `records/logs/m14p3-p2`, each one's
+  sha256 in the commit's message; the message ASCII with the
+  one trailer.
+- `run-2.log` (sha256 61fcddc4...9626fa207): 559 as expected, 0
+  not, 0 findings, exit 0, ended 2026-12-30T01:36:07Z, at
+  9e78794. Planning counted the 559 lines.
+- The README says what the first logged run did not prove, and
+  lists the 37 calls of `MIRR` that were right and are `#NUM!`.
+- `independent-check-2.md` (sha256 6ed27b39...5b14516f4c941c):
+  with both rates above -1 no wrong number of `MIRR` in 13450
+  calls of its own; below a rate of -1 the first fault stands.
+- Since 9e78794 nothing changed under `crates` or `tools`.
+- The only path in the record is the mount point, in the three
+  driver scripts.
+
+P2 is DONE, with one fault open, which item 1 gives to P3.
+
+Ruling M:
+
+1. `MIRR` at a rate below -1 can give a wrong number with no
+   error for amounts of ordinary size: `MIRR(A1:A325,0.1,-1.1)`
+   over -100, zeros and 110 gives -1, where the value is
+   -0.8985. A sentence that names it does not make it right,
+   and ruling J 9's choice to work the formula there was
+   planning's. A function gives its value or an error. P3's
+   design note works two ways and proposes one: the size kept
+   as a logarithm with the sign apart, so that the value is
+   right; or `#NUM!` wherever a step of that formula falls
+   under the normal doubles or past them. The fix is P3's first
+   code commit, of its own, with its rows, and P3's runs and
+   check cover it. The false sentence of the module goes with
+   it.
+2. The score of a run that compares with a second
+   implementation compares values, and has the control of
+   ruling L 2, in every phase from here.
+3. For part 4's list: `MIRR` at a rate below -1; the cumulative
+   two over a long loan and a dear one; a logical in each of
+   the five; `XNPV` at a rate of 0, -0.5 and -1; the rules that
+   rest on the standard alone.
+
+P3's brief follows: the design note for the 13, and item 1.
+
