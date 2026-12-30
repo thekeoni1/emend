@@ -498,7 +498,8 @@ const TINY: f64 = 1.0 / (1u64 << 60) as f64;
 impl Growth {
     /// The rate finite and above -1, for each caller to see to.
     pub(super) fn new(rate: f64) -> Growth {
-        debug_assert!(rate.is_nan() || rate > -1.0, "no growth at {rate}");
+        #[cfg(test)]
+        assert!(rate.is_nan() || rate > -1.0, "no growth at {rate}");
         if rate.abs() < TINY {
             return Growth(ordered(rate, -0.5 * rate * rate));
         }
@@ -507,7 +508,8 @@ impl Growth {
 
     /// This growth times the root, to `steps`, of a number above 0.
     pub(super) fn with_root(&self, x: f64, steps: f64) -> Growth {
-        debug_assert!(x > 0.0, "no root of {x}");
+        #[cfg(test)]
+        assert!(x > 0.0, "no root of {x}");
         let root = logarithm(Pair::new(x)).div(Pair::new(steps));
         Growth(self.0.add(root))
     }
