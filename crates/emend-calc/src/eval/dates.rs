@@ -104,18 +104,22 @@
 //! 1. `HOUR`, `MINUTE` and `SECOND` take the serial to the millisecond,
 //!    then to the nearest second, half up; under half a second below a
 //!    whole day reads as 00:00:00.
-//! 2. A time text in a number argument stays refused as
-//!    [`Class::DateTextNotRead`].
+//! 2. `HOUR`, `MINUTE` and `SECOND` of a time text, alone or after a date,
+//!    give its own parts (hour-6 gave 10 for `10:30`), by the reader of
+//!    `TIMEVALUE` with each part inside its range: one past it is refused,
+//!    which Excel was not asked (`specs/0076` ruling Q 3). A time text in any
+//!    other number argument stays refused as [`Class::DateTextNotRead`].
 //! 3. `TIME` takes negative parts whose total is not below 0; a total
 //!    below 0 is `#NUM!`.
-//! 4. `TIMEVALUE` reads `h:mm` and `h:mm:ss` with the hour 0 to 23, or
-//!    with `AM` or `PM` (with or without a space) and the hour 1 to 12,
-//!    alone or after a date in one of [`text_to_date`]'s forms with a year.
-//!    An hour from 24, a minute or a second from 60, a fraction of a
-//!    second, and any other text that may be a time are refused as
-//!    [`Class::DateTextNotRead`]: Excel carried the minute of `10:60` and
-//!    the hour of `24:00` (`specs/0071` ruling K 14, timevalue-6 and
-//!    timevalue-5).
+//! 4. `TIMEVALUE` reads `h:mm` and `h:mm:ss`, the hour of one or two
+//!    digits, or with `AM` or `PM` (with or without a space) and the hour 1
+//!    to 12, alone or after a date in one of [`text_to_date`]'s forms with a
+//!    year. The seconds of the whole are taken modulo a day, as Excel did for
+//!    `24:00`, 0, and `10:60`, 11:00 (`specs/0071` ruling K 14, timevalue-5
+//!    and timevalue-6): with no `AM` or `PM` either the hour, to 99, or the
+//!    minute, to 99, may be past its range, not both (`specs/0076` ruling
+//!    Q 2). A second from 60, a fraction of a second, and any other text that
+//!    may be a time are refused as [`Class::DateTextNotRead`].
 //! 5. `DAYS360`'s U.S. method leaves an end on February's last day as it
 //!    is; a start on its month's last day is the 30th.
 //! 6. A serial out of range is `#NUM!` in each of the eleven, `YEARFRAC`
@@ -537,6 +541,9 @@ pub(crate) fn may_be_a_date(text: &str) -> bool {
     month_or_time || text.contains(':') || runs >= 2
 }
 
+/// The seconds of a day.
+const DAY: i64 = 86_400;
+
 /// A date function applied to its arguments, all read.
 pub(crate) fn apply<C: Cells + ?Sized>(
     f: Function,
@@ -598,7 +605,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         return Ok(match arg(0) {
             Value::Error(e) => Value::Error(e),
             Value::Text(t) => match time_value(&t, epoch) {
-                TimeText::Fraction(x) => Value::Number(x),
+                TimeText::Seconds(sec, _) => Value::Number((sec % DAY) as f64 / DAY as f64),
                 TimeText::NotRead => return Err(refuse(Class::DateTextNotRead, at)),
                 TimeText::NotATime => Value::Error(ErrorValue::Value),
             },
@@ -618,6 +625,13 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         };
         let unit = arg(2).to_text().unwrap_or_default().to_ascii_uppercase();
         return Ok(date_dif(start, end, &unit, epoch));
+    }
+    let clock = matches!(f, Function::Hour | Function::Minute | Function::Second);
+    if clock
+        && let Value::Text(t) = arg(0)
+        && let TimeText::Seconds(sec, true) = time_value(&t, epoch)
+    {
+        return Ok(part_of_day(f, sec));
     }
     let mut numbers = Vec::new();
     for v in &values {
@@ -663,14 +677,8 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             months_on(f, n(0).unwrap_or(0.0), n(1).unwrap_or(0.0), epoch)
         }
         Function::Hour | Function::Minute | Function::Second => {
-            match seconds_of_day(n(0).unwrap_or(0.0), epoch) {
-                Some(sec) => Value::Number(match f {
-                    Function::Hour => sec / 3600,
-                    Function::Minute => sec % 3600 / 60,
-                    _ => sec % 60,
-                } as f64),
-                None => Value::Error(ErrorValue::Num),
-            }
+            seconds_of_day(n(0).unwrap_or(0.0), epoch)
+                .map_or(Value::Error(ErrorValue::Num), |sec| part_of_day(f, sec))
         }
         Function::Time => time(
             n(0).unwrap_or(0.0),
@@ -714,6 +722,15 @@ fn seconds_of_day(serial: f64, epoch: Epoch) -> Option<i64> {
     Some(((in_day + 500) / 1000) % 86_400)
 }
 
+/// `HOUR`, `MINUTE` or `SECOND` of the whole seconds of a time of day.
+fn part_of_day(f: Function, sec: i64) -> Value {
+    Value::Number(match f {
+        Function::Hour => sec / 3600,
+        Function::Minute => sec % 3600 / 60,
+        _ => sec % 60,
+    } as f64)
+}
+
 /// `TIME(hour, minute, second)`: each truncated, each at most 32767; the
 /// total taken modulo a day; a total below 0 is `#NUM!`.
 fn time(hour: f64, minute: f64, second: f64) -> Value {
@@ -731,8 +748,9 @@ fn time(hour: f64, minute: f64, second: f64) -> Value {
 
 /// What a text read as a time gives ([`time_value`]).
 enum TimeText {
-    /// The fraction of a day.
-    Fraction(f64),
+    /// The seconds its parts make, a day or more where the hour or the
+    /// minute is past its range, and whether each part is inside its own.
+    Seconds(i64, bool),
     /// A text outside the forms read that may be a time or a date:
     /// refused, [`Class::DateTextNotRead`].
     NotRead,
@@ -743,9 +761,10 @@ enum TimeText {
 /// A time alone: `h:mm` or `h:mm:ss`, the hour of one or two digits, the
 /// minute and second of two, then `AM` or `PM` (case ignored, with or
 /// without one space) or nothing. `None` for a text of no such shape;
-/// `Some(None)` for an hour this reader refuses (24 or more, or outside 1
-/// to 12 with `AM` or `PM`) and for a minute or second from 60 up.
-fn time_alone(text: &str) -> Option<Option<i64>> {
+/// [`TimeText::NotRead`] for a second from 60, for an hour from 24 and a
+/// minute from 60 at once, and with `AM` or `PM` for an hour outside 1 to 12
+/// or a minute from 60.
+fn time_alone(text: &str) -> Option<TimeText> {
     let lower = text.to_ascii_lowercase();
     let (clock, half) = if let Some(c) = lower.strip_suffix("am") {
         (c.strip_suffix(' ').unwrap_or(c), Some(false))
@@ -770,11 +789,15 @@ fn time_alone(text: &str) -> Option<Option<i64>> {
         _ => return None,
     };
     let hour = match half {
-        None if h < 24 => h,
-        Some(pm) if (1..=12).contains(&h) => h % 12 + if pm { 12 } else { 0 },
-        _ => return Some(None),
+        None if h < 24 || m < 60 => h,
+        Some(pm) if (1..=12).contains(&h) && m < 60 => h % 12 + if pm { 12 } else { 0 },
+        _ => return Some(TimeText::NotRead),
     };
-    Some((m < 60 && s < 60).then_some(hour * 3600 + m * 60 + s))
+    if s >= 60 {
+        return Some(TimeText::NotRead);
+    }
+    let inside = hour < 24 && m < 60;
+    Some(TimeText::Seconds(hour * 3600 + m * 60 + s, inside))
 }
 
 /// `TIMEVALUE`'s text (`specs/0069` choice 4): a time alone, or a date in
@@ -783,12 +806,8 @@ fn time_alone(text: &str) -> Option<Option<i64>> {
 /// a time ([`may_be_a_date`]), else not a time.
 fn time_value(text: &str, epoch: Epoch) -> TimeText {
     let text = text.trim_matches(' ');
-    let of = |got: Option<i64>| match got {
-        Some(sec) => TimeText::Fraction(sec as f64 / 86_400.0),
-        None => TimeText::NotRead,
-    };
     if let Some(got) = time_alone(text) {
-        return of(got);
+        return got;
     }
     // The time is the last word, or the last two when the last is AM or PM.
     let words: Vec<(usize, &str)> = text.match_indices(' ').collect();
@@ -798,7 +817,7 @@ fn time_value(text: &str, epoch: Epoch) -> TimeText {
             && let Some((y, m, d)) = read_form(date)
         {
             return match day_of(y, m, d, epoch) {
-                DateText::Serial(_) => of(got),
+                DateText::Serial(_) => got,
                 _ => TimeText::NotATime,
             };
         }

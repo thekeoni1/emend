@@ -764,8 +764,6 @@ fn hour_minute_and_second_round_to_the_nearest_second() {
     assert_eq!(d("HOUR(A6)"), "0");
     assert_eq!(d("HOUR(A5)"), D0);
     assert_eq!(d("HOUR(A2)"), V);
-    // A time text in a number argument stays refused (choice 2).
-    assert_eq!(d("HOUR(\"10:30\")"), "refused date_text_not_read");
     assert_eq!(d4("HOUR(2957003.5)"), "12");
     assert_eq!(d4("HOUR(2957004)"), NUM);
 }
@@ -812,12 +810,19 @@ fn timevalue_reads_the_forms_that_mean_one_time() {
     assert_eq!(d("TIMEVALUE(\"Jan 15, 2020 6:00:00 AM\")"), "0.25");
     // Refused (choice 4).
     for text in [
-        "24:00",
-        // A minute or a second from 60 (specs/0071 ruling K 14).
-        "12:60",
+        // Two parts past their ranges, and one past what is read.
+        "24:60",
+        "99:99",
+        "24:60:00",
+        "100:00",
+        "12:100",
+        // A second from 60 (specs/0076 ruling Q 2).
         "12:00:60",
+        "12:00:99",
+        "24:00:60",
         "12:60 PM",
-        "2020-01-15 12:60",
+        "24:00 AM",
+        "2020-01-15 12:00:60",
         "12:00:00.5",
         "13:00 PM",
         "0:30 AM",
@@ -838,6 +843,113 @@ fn timevalue_reads_the_forms_that_mean_one_time() {
     assert_eq!(d("TIMEVALUE(A5)"), D0);
     assert_eq!(d4("TIMEVALUE(\"2020-01-15 18:00\")"), "0.75");
     assert_eq!(d("TIMEVALUE()"), "refused argument_count");
+}
+
+#[test]
+fn timevalue_takes_the_whole_of_an_hour_or_a_minute_past_its_range_modulo_a_day() {
+    // specs/0076 ruling Q 2: 24:00 and 10:60 as Excel gave them, the others by
+    // the same rule.
+    for (text, want) in [
+        ("24:00", "0"),
+        ("24:00:00", "0"),
+        ("10:60", "0.458333333333333"),
+        ("23:60", "0"),
+        ("23:99:59", "0.0277662037037037"),
+        ("25:30", "0.0625"),
+        ("99:00", "0.125"),
+        ("99:59:59", "0.166655092592593"),
+        ("0:99", "0.06875"),
+        ("2020-01-15 24:00", "0"),
+        ("2020-01-15 12:60", "0.541666666666667"),
+    ] {
+        assert_eq!(d(&format!("TIMEVALUE(\"{text}\")")), want, "{text}");
+    }
+}
+
+#[test]
+fn hour_minute_and_second_of_a_time_text_are_its_parts() {
+    // specs/0076 ruling Q 3; hour-6 is Excel's 10.
+    for (text, want) in [
+        ("10:30", "10,30,0"),
+        ("0:00", "0,0,0"),
+        ("9:05:07", "9,5,7"),
+        ("09:05", "9,5,0"),
+        ("23:59:59", "23,59,59"),
+        (" 6:45 PM ", "18,45,0"),
+        ("12:00 AM", "0,0,0"),
+        ("12:01:02pm", "12,1,2"),
+        ("2020-01-15 18:20:21", "18,20,21"),
+        ("Jan 15, 2020 6:00:30 AM", "6,0,30"),
+        // As before: a number, a date.
+        ("0.5", "12,0,0"),
+        ("2020-01-15", "0,0,0"),
+    ] {
+        let call = format!("HOUR(\"{text}\")&\",\"&MINUTE(\"{text}\")&\",\"&SECOND(\"{text}\")");
+        assert_eq!(d(&call), format!("\"{want}\""), "{text}");
+    }
+    // A part past its range, which TIMEVALUE takes, and the forms it does not.
+    for text in [
+        "24:00",
+        "10:60",
+        "24:60",
+        "10:30:60",
+        "2020-01-15 24:00",
+        "6 PM",
+        "12:5",
+    ] {
+        for f in ["HOUR", "MINUTE", "SECOND"] {
+            assert_eq!(
+                d(&format!("{f}(\"{text}\")")),
+                "refused date_text_not_read",
+                "{f} {text}"
+            );
+        }
+    }
+    assert_eq!(d("HOUR(\"abc\")"), V);
+    assert_eq!(d("SECOND(\"\")"), V);
+}
+
+#[test]
+fn every_second_of_a_day_as_a_text_gives_its_parts_and_its_fraction() {
+    for sec in 0..86_400_i64 {
+        let (h, m, s) = (sec / 3600, sec % 3600 / 60, sec % 60);
+        let text = format!("{h}:{m:02}:{s:02}");
+        let TimeText::Seconds(got, true) = time_value(&text, Epoch::Y1900) else {
+            panic!("{text}");
+        };
+        assert_eq!(got, sec, "{text}");
+        let part = |f| part_of_day(f, got);
+        assert_eq!(part(Function::Hour), Value::Number(h as f64));
+        assert_eq!(part(Function::Minute), Value::Number(m as f64));
+        assert_eq!(part(Function::Second), Value::Number(s as f64));
+    }
+}
+
+#[test]
+fn no_other_reader_takes_a_time_text() {
+    // specs/0076 ruling Q 4: what each did, it does.
+    for text in [
+        "\"10:30\"+0",
+        "-\"10:30\"",
+        "\"10:30\"%",
+        "ABS(\"10:30\")",
+        "SUM(\"10:30\")",
+        "VALUE(\"10:30\")",
+        "DATEVALUE(\"10:30\")",
+        "_xlfn.DAYS(\"10:30\",0)",
+        "DAY(\"10:30\")",
+        "WEEKDAY(\"10:30\")",
+        "TIME(\"10:30\",0,0)",
+        "EDATE(\"10:30\",1)",
+        "NETWORKDAYS(\"10:30\",5)",
+        "WORKDAY(5,1,\"10:30\")",
+        "COUNTIF(A1:A3,\"10:30\")",
+    ] {
+        assert_eq!(d(text), "refused date_text_not_read", "{text}");
+    }
+    assert_eq!(d("\"10:30\"=0.4375"), "FALSE");
+    assert_eq!(d("\"10:30\"=\"10:30\""), "TRUE");
+    assert_eq!(d("ISNUMBER(MATCH(0.4375,\"10:30\",0))"), "FALSE");
 }
 
 #[test]
