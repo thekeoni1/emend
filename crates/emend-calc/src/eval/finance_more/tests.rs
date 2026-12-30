@@ -467,6 +467,114 @@ fn mirr_of_a_flow_whose_values_of_one_sign_are_late() {
 }
 
 #[test]
+fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
+    // specs/0076 rulings M 1 and N 2. Worked to 100 digits outside. Each flow
+    // is its values by row; the area runs from row 1 to the last given.
+    let near = |steps: f64| steps * f64::EPSILON;
+    let two_20 = 1_048_576.0;
+    let (above, below) = (-1.0 + near(-1.0), -2.0 + near(-2.0));
+    let short = [(1, -100.0), (2, 60.0), (3, 90.0)];
+    let gap = [(1, -100.0), (2, 60.0), (4, 90.0)];
+    let turned = [(1, 100.0), (2, -60.0), (4, -90.0)];
+    type Case<'a> = (&'a [(u32, f64)], f64, f64, &'a str);
+    let cases: [Case<'_>; 26] = [
+        // Long flows: a step in plain doubles falls under them.
+        (
+            &[(1, -100.0), (3, 110.0), (325, 0.0)],
+            0.1,
+            -1.1,
+            "-0.898538659775619",
+        ),
+        (
+            &[(1, -100.0), (3, 110.0), (321, 0.0)],
+            0.1,
+            -1.1,
+            "-0.898520258530107",
+        ),
+        (&[(1, -100.0), (3, 110.0), (330, 0.0)], 0.1, -1.1, NUM),
+        (&[(1, 110.0), (809, -100.0)], -3.5, 0.1, "1.75032440402681"),
+        (
+            &[(1, -100.0), (325, 110.0)],
+            0.1,
+            -1.1,
+            "0.000294210493038331",
+        ),
+        // Two values: the root is the number, below 0 too.
+        (&[(1, -100.0), (2, 110.0)], 0.1, -3.0, "0.1"),
+        (&[(1, 110.0), (2, -100.0)], -1.5, 0.1, "-1.605"),
+        (&[(1, 110.0), (2, -100.0)], -1.5, -1.5, "-0.725"),
+        // A last bit to each side of -1 and of -2.
+        (&short, 0.1, above, "-0.0513167019494863"),
+        (&short, 0.1, below, "-0.452277442494834"),
+        (&short, 0.1, -2.0, "-0.452277442494834"),
+        (&short, 0.1, -2.0 + near(1.0), "-0.452277442494834"),
+        // The signs of the places between, sizes above and below 1.
+        (&gap, 0.1, -2.5, "0.310370697104448"),
+        (&gap, 0.1, -1.5, "0.0163963568148534"),
+        (&turned, -2.5, 0.1, NUM),
+        (&turned, -1.5, 0.1, NUM),
+        // The terms of one sum cancel: past 2^-20 of their sizes, and to it.
+        (&[(1, -100.0), (2, 60.0), (3, 60.0)], 0.1, -2.0, NUM),
+        (
+            &[(1, -100.0), (2, two_20), (3, two_20 + 1.0)],
+            0.1,
+            -2.0,
+            NUM,
+        ),
+        (
+            &[(1, -100.0), (2, two_20 - 1.0), (3, two_20 + 1.0)],
+            0.1,
+            -2.0,
+            "-0.85857864376269",
+        ),
+        (&[(1, -60.0), (2, -60.0), (3, 90.0)], -2.0, 0.1, NUM),
+        // A sum past the doubles, and one whose sizes alone are.
+        (&[(1, -100.0), (2, 1e308), (4, 1.7e308)], 0.1, -2.0, NUM),
+        (
+            &[(1, -100.0), (2, 1e308), (3, 1.7e308)],
+            0.1,
+            -2.0,
+            "8.36660026534076E+152",
+        ),
+        // Far below, and both rates at once.
+        (
+            &[(1, -100.0), (3, 90.0)],
+            0.1,
+            -1e300,
+            "-0.0513167019494862",
+        ),
+        (
+            &[(1, -100.0), (2, 0.0), (3, 90.0), (4, 0.0), (5, 0.0)],
+            0.1,
+            -1e300,
+            "9.74003746425297E+149",
+        ),
+        (&[(1, 110.0), (3, -100.0)], -1.5, -1.5, "-0.737797787957462"),
+        (
+            &[(1, 110.0), (3, -100.0)],
+            -1e300,
+            -1.5,
+            "5.24404424085076E+299",
+        ),
+    ];
+    for (flow, finance, reinvest, want) in cases {
+        let mut grid = Grid::default();
+        for (row, v) in flow {
+            grid = grid.with("", *row, 1, Value::Number(*v));
+        }
+        let last = flow[flow.len() - 1].0;
+        for row in 2..last {
+            if !flow.iter().any(|(r, _)| *r == row) {
+                grid = grid.with("", row, 1, Value::Number(0.0));
+            }
+        }
+        let text = format!("MIRR(A1:A{last},{finance:?},{reinvest:?})");
+        let got = eval_in(&mut grid, &text).map(|v| show(&v));
+        assert_eq!(got.as_deref(), Ok(want), "{flow:?} {text}");
+    }
+}
+
+#[test]
 fn xnpv_pairs_by_place() {
     all(&[
         ("XNPV(0.09,C1:C5,B1:B5)", "2086.64760203154"),

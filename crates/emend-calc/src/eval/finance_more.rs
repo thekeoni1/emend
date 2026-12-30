@@ -14,7 +14,8 @@
 //! `#NUM!`, or 0 where it is a divisor, though its own value is neither. A step
 //! below the least normal double, 2.2E-308, loses digits or is 0, and the result
 //! with it: `EFFECT(1E-17,1E307)` is 0, by a rate a period of 1E-324. Amounts and
-//! rates of ordinary size do not come near either end.
+//! rates of ordinary size do not come near either end, and `MIRR`, whose growth
+//! over a long flow would, keeps it as a logarithm at every rate.
 //!
 //! # Arguments
 //!
@@ -75,7 +76,8 @@
 //!   the sign turned; less 1 `[E]`. Without a positive and a negative number it
 //!   is `#DIV/0!` `[D]`. A rate of -1 is `#DIV/0!`, as in `NPV`; below -1 the
 //!   formula is worked, and is `#NUM!` where a number below 0 has a root to 2 or
-//!   more `[C]`.
+//!   more, and where the terms of one sum, whose signs turn there, cancel past
+//!   2^-20 of their sizes `[C]` (`specs/0076` rulings M 1 and N 2).
 //! - `XNPV(rate, values, dates)`: the sum of `value / (1 + rate)^(days / 365)`
 //!   `[E]`, the days from the first date. Values and dates are read by place, as
 //!   `SLOPE`'s two are. Different counts are `#NUM!` `[D]`. A place that holds
@@ -93,6 +95,10 @@ use crate::value::{ErrorValue, Value};
 
 /// The days of a year in `XNPV` `[D]`.
 const YEAR: f64 = 365.0;
+
+/// 2^20: a sum of `MIRR` smaller than its terms' sizes by more has cancelled
+/// `[C]`.
+const CANCELLED: f64 = (1u64 << 20) as f64;
 
 /// One of the eleven, its arguments within its limits.
 pub(crate) fn apply<C: Cells + ?Sized>(
@@ -286,53 +292,85 @@ fn mirr<C: Cells + ?Sized>(
     if !(either(1.0) && either(-1.0)) || finance == -1.0 || reinvest == -1.0 {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    let (income, from) = worth(&values, reinvest, 1.0);
-    let (cost, to) = worth(&values, finance, -1.0);
+    let (Some((income, from)), Some((cost, to))) =
+        (worth(&values, reinvest, 1.0), worth(&values, finance, -1.0))
+    else {
+        return Ok(Value::Error(ErrorValue::Num));
+    };
     let steps = values.len() as f64 - 1.0;
     // The growth from the place of the one sum to the last, and from the first
     // to the place of the other, is kept as a logarithm: over a long flow it
-    // passes the doubles, or its discount falls under them.
-    if reinvest > -1.0 && cost < 0.0 {
-        let mut growth = Growth::new(reinvest).over(steps - from);
-        if to > 0.0 {
-            growth = growth.and(&Growth::new(finance).over(to));
-        }
-        let ratio = Growth::of(income).and(&Growth::of(-cost).over(-1.0));
-        return Ok(plain(growth.and(&ratio).root(steps).less_one(1.0)));
+    // passes the doubles, or its discount falls under them. The sign is apart:
+    // below a rate of -1 it turns at each step.
+    let turned = |rate: f64, steps: f64| rate < -1.0 && steps % 2.0 != 0.0;
+    let below =
+        (income < 0.0) ^ (cost > 0.0) ^ turned(reinvest, steps - from) ^ turned(finance, to);
+    if below && steps > 1.0 {
+        return Ok(Value::Error(ErrorValue::Num));
     }
-    let ratio = income / -cost * precise::power(1.0 + finance, to);
-    let carried = precise::power(1.0 + reinvest, steps - from) * ratio;
-    Ok(plain(precise::power(carried, 1.0 / steps) - 1.0))
+    let mut growth = size(reinvest).over(steps - from);
+    if to > 0.0 {
+        growth = growth.and(&size(finance).over(to));
+    }
+    let ratio = Growth::of(income.abs()).and(&Growth::of(cost.abs()).over(-1.0));
+    let growth = growth.and(&ratio);
+    if below {
+        // Two values: the root is the number itself.
+        return Ok(plain(-growth.at(1.0) - 1.0));
+    }
+    Ok(plain(growth.root(steps).less_one(1.0)))
+}
+
+/// The growth |1 + rate|, the rate not -1. Below -1 it is 1 + (-2 - rate), and
+/// -2 - rate is exact in a double down to -2^54.
+fn size(rate: f64) -> Growth {
+    Growth::new(if rate < -1.0 { -2.0 - rate } else { rate })
 }
 
 /// The values of one sign brought to one place at a rate that is not -1, and
-/// that place from 0: the first of them, or below a rate of 0 the last, so that
-/// no discount is above 1 and one of them is 1; below a rate of -1 place 0.
-fn worth(values: &[f64], rate: f64, sign: f64) -> (f64, f64) {
+/// that place from 0: the first of them, or the last where 1 + rate is less
+/// than 1 in size, so that no discount is above 1 and one of them is 1. None
+/// where the terms cancel past 2^-20 of their sizes, as they can below a rate
+/// of -1, where their signs turn.
+fn worth(values: &[f64], rate: f64, sign: f64) -> Option<(f64, f64)> {
     let ours = |v: &f64| v * sign > 0.0;
-    if rate < -1.0 {
-        let terms = values.iter().enumerate().filter(|(_, v)| ours(v));
-        let sum = terms
-            .map(|(i, v)| v * precise::power(1.0 + rate, -(i as f64)))
-            .sum();
-        return (sum, 0.0);
-    }
-    let (first, last) = (values.iter().position(ours), values.iter().rposition(ours));
-    let (Some(first), Some(last)) = (first, last) else {
-        return (0.0, 0.0);
-    };
+    let first = values.iter().position(ours)?;
+    let last = values.iter().rposition(ours)?;
     let ours = |v: &f64| if ours(v) { *v } else { 0.0 };
+    if rate < -1.0 {
+        let (growth, to_last) = (size(rate), rate > -2.0);
+        let (mut sum, mut sizes) = (0.0, 0.0);
+        for (place, v) in (first..).zip(&values[first..=last]) {
+            let v = ours(v);
+            if v == 0.0 {
+                continue;
+            }
+            let (steps, discount) = if to_last {
+                let steps = last - place;
+                (steps, growth.at(steps as f64))
+            } else {
+                let steps = place - first;
+                (steps, growth.at(-(steps as f64)))
+            };
+            let term = v * discount;
+            sum += if steps % 2 == 0 { term } else { -term };
+            sizes += term.abs();
+        }
+        // Not a number, where the sizes pass the doubles, holds neither.
+        let holds = sum.abs() * CANCELLED >= sizes;
+        return holds.then_some((sum, if to_last { last } else { first } as f64));
+    }
     if rate < 0.0 {
         let growth = Growth::new(rate);
         let terms = values[first..=last].iter().rev().enumerate();
         let sum = terms.map(|(i, v)| ours(v) * growth.at(i as f64)).sum();
-        return (sum, last as f64);
+        return Some((sum, last as f64));
     }
     let mut discounts = Discounts::new(rate);
     let rest = values[first + 1..=last]
         .iter()
         .map(|v| ours(v) * discounts.next());
-    (values[first] + rest.sum::<f64>(), first as f64)
+    Some((values[first] + rest.sum::<f64>(), first as f64))
 }
 
 fn xnpv<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {
