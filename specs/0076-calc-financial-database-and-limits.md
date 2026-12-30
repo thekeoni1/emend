@@ -1098,3 +1098,62 @@ Ruling P:
 
 P4's brief follows.
 
+
+## Planning rulings on P4's design note
+
+The note is `<home>/.cache/emend-build/m14p3-p4/design-note.md`,
+sha256 0e9418cf...c49264e0d6, read in full by planning on
+2026-12-30 with the doc commit d1bd53e. The tree was clean.
+Planning counted the classes of refusal in `eval.rs`: 23.
+
+Ruling Q:
+
+1. The design is accepted: five commits in the note's order,
+   P3's leftovers first, with the comment and the branch taken
+   out for the reasons the note works.
+2. ASK 1. `TIMEVALUE` reads hours to 99 and minutes to 99, at
+   most one part past its range, by the one rule that gives
+   both held answers. 24 and 60 are Excel's; the others are a
+   choice with tagged cases. Seconds of 60 and up stay refused.
+3. ASK 2. `HOUR`, `MINUTE` and `SECOND` of a time with a part
+   past its range stay refused until Excel answers. `MINUTE`
+   and `SECOND` read a time text as `HOUR` does.
+4. Arithmetic on a time text, and `VALUE` of one, stay refused.
+   Part 4 asks Excel.
+5. ASK 3. The classes left are 22, not 21: planning's count
+   forgot `lookup_not_computed` of `specs/0074`.
+6. ASK 4. A range of two R1C1 forms of different kinds is the
+   area that holds both, as the A1 reader does. A choice,
+   tagged.
+7. ASK 5. A text that names a workbook by its file name with no
+   brackets, before the `!`, is refused as the form of ruling
+   O 4 is.
+8. Spaces round the text of an R1C1 reference are dropped as the
+   A1 reader drops them. A choice, tagged.
+9. ASK 6. Rule 5 is the base, and it is not enough alone. By
+   the note's own scores it keeps 6 rates of P1's set "near"
+   that P1's measure calls no root, as
+   `RATE(3,100,-1E20,-100,0,g)` giving -0.9999999999999999.
+   Planning worked that call: its root is at about -1 + 1E-9,
+   and -1 itself solves the function's limit, so a change of
+   sign lies within 1E-7 and the rate given is wrong from the
+   ninth figure. Before the code, the trial scores one rule
+   more, 7: rule 5 and, with it, the rest at most 1E-8 of the
+   sizes after the terms are joined. Rule 7 is taken if on all
+   five sets it keeps no rate that is no root by P1's measure,
+   refuses no root of "calls", "near", "sweep" and "fin", and
+   leaves the held answers of Excel as they are. Else rule 5 is
+   taken and the rates it keeps are a stated limit, each named.
+   The stop report gives the scores of 5, 6 and 7 by both
+   measures, and says where the kept and the refused lie. No
+   rule alters a rate.
+10. A refusal by this rule is `iteration_not_settled`, as the
+    note says. The changelog's and the documents' sentences of
+    the second fault of `RATE` are planning's, after the record.
+11. A result that is a 0 with a sign: the one place at the end
+    of `eval::evaluate`, accepted. The test over all 243 names
+    stays, and the fix does not rest on the list of 14.
+
+The word: code P4 in the note's order, rule 7 scored before
+`RATE`'s commit, all rows tried in a trial, ONE dry run and the
+stop report.
