@@ -672,6 +672,10 @@ impl<C: Cells + ?Sized> Cells for SkipSubtotals<'_, C> {
         self.0.holds_formula(cell)
     }
 
+    fn holds_sheet(&mut self, sheet: &super::Sheet) -> Option<bool> {
+        self.0.holds_sheet(sheet)
+    }
+
     fn row_state(&mut self, sheet: Option<&super::Sheet>, row: u32) -> RowState {
         self.0.row_state(sheet, row)
     }

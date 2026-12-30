@@ -79,6 +79,9 @@ pub(super) struct Book {
     pub sheets: Vec<Worksheet>,
     /// Each worksheet's place in `sheets`, by name in lower case.
     pub by_name: HashMap<String, usize>,
+    /// The names, in lower case, of the workbook's sheets that are not
+    /// worksheets, whose cells are not read.
+    others: HashSet<String>,
     pub formulas: Vec<FormulaCell>,
     /// Each defined name's text by its scope (an index into the workbook's
     /// sheets, `None` for the workbook) and its name in upper case.
@@ -111,6 +114,12 @@ impl Book {
         let mut book = Book {
             sheets: Vec::new(),
             by_name: HashMap::new(),
+            others: workbook
+                .sheets
+                .iter()
+                .filter(|s| s.kind != SheetKind::Worksheet)
+                .map(|s| s.name.to_lowercase())
+                .collect(),
             formulas: Vec::new(),
             names: workbook
                 .defined_names()
@@ -266,6 +275,16 @@ impl Book {
         }
     }
 
+    /// Whether the workbook holds a sheet; `None` for one that is not a
+    /// worksheet.
+    pub fn holds_sheet(&self, sheet: &Sheet) -> Option<bool> {
+        let name = sheet.name.to_lowercase();
+        if self.others.contains(&name) {
+            return None;
+        }
+        Some(self.by_name.contains_key(&name))
+    }
+
     /// A name's text from a cell on the sheet `own`: the sheet's name
     /// before the workbook's.
     pub fn name(&self, own: usize, sheet: Option<&Sheet>, name: &str) -> Option<String> {
@@ -357,6 +376,10 @@ impl Cells for Caller<'_> {
             return Some(true);
         }
         (!self.book.unread_fill.contains(&sheet)).then_some(false)
+    }
+
+    fn holds_sheet(&mut self, sheet: &Sheet) -> Option<bool> {
+        self.book.holds_sheet(sheet)
     }
 
     /// A hidden row is hidden by a filter when the sheet's first

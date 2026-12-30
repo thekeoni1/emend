@@ -780,8 +780,9 @@ fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
         class(&mut named(), "SUM(INDIRECT(\"A1:A3 A2:A4\"))"),
         Class::IntersectionOperator
     );
-    // Another workbook and a sheet the caller does not give take a written
-    // reference's path (ruling G 3).
+    // A sheet the caller refuses, when it does not say which it holds, takes
+    // a written reference's path (ruling G 3); another workbook is #REF! from
+    // specs/0076 ruling N 3.
     for sheet in ["Sheet9", "Gone"] {
         let mut refusing = Grid {
             refuse_sheet: Some(sheet.to_string()),
@@ -790,10 +791,6 @@ fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
         let written = class(&mut refusing, &format!("[1]{sheet}!A1"));
         assert_eq!(written, Class::CellRefused);
         assert_eq!(
-            class(&mut refusing, &format!("INDIRECT(\"[1]{sheet}!A1\")")),
-            written
-        );
-        assert_eq!(
             class(&mut refusing, &format!("INDIRECT(\"{sheet}!A1\")")),
             Class::CellRefused
         );
@@ -801,4 +798,58 @@ fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
     // A refusal inside the text is given at INDIRECT's name.
     let r = eval_in(&mut named(), "1+INDIRECT(\"Bad\")").unwrap_err();
     assert_eq!(r.at, 2);
+}
+
+#[test]
+fn indirect_to_a_sheet_not_held_or_another_workbook_is_ref() {
+    // specs/0076 ruling N 3, as Excel gave (indirect-9 and indirect-10).
+    let holding = || Grid {
+        sheets: Some(vec!["Sheet2".into(), "My Sheet".into()]),
+        ..named()
+            .name("", "FAR", "Gone!$A$1")
+            .name("", "AWAY", "[1]Sheet2!$A$1")
+            .name("", "WIDE", "Sheet2:Sheet3!$A$1")
+    };
+    let g = |text: &str| match eval_in(&mut holding(), text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    };
+    for (text, want) in [
+        ("INDIRECT(\"Gone!A1\")", RF),
+        ("INDIRECT(\"'Not There'!A1:B2\")", RF),
+        ("INDIRECT(\"[1]Sheet2!B3\")", RF),
+        ("INDIRECT(\"[1]Gone!B3\")", RF),
+        ("INDIRECT(\"FAR\")", RF),
+        ("INDIRECT(\"AWAY\")", RF),
+        // No cell is read, and it is an error all the same.
+        ("ROWS(INDIRECT(\"Gone!A1:A3\"))", RF),
+        ("ROWS(INDIRECT(\"[1]Sheet2!A1:A3\"))", RF),
+        ("IFERROR(INDIRECT(\"Gone!A1\"),\"none\")", "\"none\""),
+        // Held, and the formula's own sheet.
+        ("INDIRECT(\"Sheet2!B3\")", "7"),
+        ("INDIRECT(\"'My Sheet'!B3\")", "8"),
+        ("INDIRECT(\"A2\")", "20"),
+        ("ROWS(INDIRECT(\"Sheet2!A1:A3\"))", "3"),
+    ] {
+        assert_eq!(g(text), want, "{text}");
+    }
+    // Another workbook is told without the caller's sheets.
+    assert_eq!(n("INDIRECT(\"[1]Sheet2!B3\")"), RF);
+    // A range of sheets through a name: the caller is not asked.
+    let mut grid = holding();
+    assert!(eval_in(&mut grid, "ROWS(INDIRECT(\"WIDE\"))").is_ok());
+    // A workbook by its file name may be the formula's own: refused as read.
+    let mut own = Grid {
+        refuse_sheet: Some("[Book1.xlsx]My Data".into()),
+        ..holding()
+    };
+    let text = "INDIRECT(\"'[Book1.xlsx]My Data'!A1\")";
+    assert_eq!(class(&mut own, text), Class::CellRefused);
+    // The same written in a formula stays refused when a cell is read.
+    let mut refusing = Grid {
+        refuse_sheet: Some("Gone".into()),
+        ..holding()
+    };
+    assert_eq!(class(&mut refusing, "Gone!A1"), Class::CellRefused);
+    assert_eq!(class(&mut refusing, "FAR"), Class::CellRefused);
 }

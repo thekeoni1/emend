@@ -233,6 +233,16 @@ pub trait Cells {
         None
     }
 
+    /// Whether the formula's own workbook holds the sheet, by its name: asked
+    /// of one sheet, never of another workbook's nor of a range of sheets
+    /// (`specs/0076` rulings N 3 and N 10). `INDIRECT` to a sheet that is
+    /// `Some(false)` is `#REF!`. `None`, the default, when it is not known:
+    /// then `INDIRECT` gives the area, whose cells the caller may refuse.
+    fn holds_sheet(&mut self, sheet: &Sheet) -> Option<bool> {
+        let _ = sheet;
+        None
+    }
+
     /// Whether a row of a sheet (`None` for the formula's own) is shown,
     /// hidden by a filter or hidden by hand, which `SUBTOTAL` reads
     /// (planning's ruling N 4). [`RowState::Shown`], the default, when it
@@ -778,11 +788,14 @@ fn evaluate_item<C: Cells + ?Sized>(
 ///   empty text, a text that starts `=`) is `#REF!`, as Excel gives it
 ///   for every workbook.
 /// - A reference with no sheet is on the calling formula's sheet. A
-///   reference into another workbook, a structured reference and a name
-///   take the paths the same text written in a formula takes: given, or
-///   refused (`cell_refused`, `table`, `name`). A sheet the workbook does
-///   not hold is refused as `cell_refused`, as a written reference's is
-///   (Excel gives `#REF!`; a tagged case).
+///   structured reference and a name take the paths the same text written
+///   in a formula takes: given, or refused (`table`, `name`).
+/// - A reference into another workbook, and one to a sheet the workbook does
+///   not hold ([`Cells::holds_sheet`]), is `#REF!`, as Excel gave
+///   (`specs/0076` ruling N 3); the same written in a formula is refused
+///   when a cell of it is read. Where the caller does not know its sheets,
+///   the second is refused so too; and so is a sheet written with its
+///   workbook's file name in quotes, which may be this workbook.
 /// - A text whose result is not an area is `#REF!`: a name whose text
 ///   gives a value, and a name the caller does not give, which the
 ///   evaluator gives `#NAME?`. A table's name alone gives the table's
@@ -826,9 +839,25 @@ fn indirect<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Res
         return Err(refuse(Class::Name, at));
     }
     match evaluate_item(&formula, &names, cells) {
-        Ok(Item::Area(area, _)) => Ok(Item::Area(area, at)),
+        Ok(Item::Area(area, _)) => match sheet_held(&area, cells) {
+            Some(false) => error(ErrorValue::Ref),
+            _ => Ok(Item::Area(area, at)),
+        },
         Ok(_) => error(ErrorValue::Ref),
         Err(r) => Err(Refusal { at, ..r }),
+    }
+}
+
+/// Whether the workbook holds the sheet of an area: false for another
+/// workbook's, `None` for a range of sheets, for a name with a workbook's
+/// file name in it (`'[Book1.xlsx]My Data'!A1`), which may be the formula's
+/// own workbook, and where the caller does not know.
+fn sheet_held<C: Cells + ?Sized>(area: &Area, cells: &mut C) -> Option<bool> {
+    match area.corners().and_then(|(sheet, ..)| sheet) {
+        None => Some(true),
+        Some(sheet) if sheet.workbook.is_some() => Some(false),
+        Some(sheet) if sheet.sheets != Sheets::One || sheet.name.contains('[') => None,
+        Some(sheet) => cells.holds_sheet(sheet),
     }
 }
 

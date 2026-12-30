@@ -1073,6 +1073,10 @@ impl Cells for Evaluated<'_, '_> {
         self.inner.holds_formula(cell)
     }
 
+    fn holds_sheet(&mut self, sheet: &Sheet) -> Option<bool> {
+        self.inner.holds_sheet(sheet)
+    }
+
     fn row_state(&mut self, sheet: Option<&Sheet>, row: u32) -> RowState {
         self.inner.row_state(sheet, row)
     }

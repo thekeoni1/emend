@@ -558,6 +558,7 @@ fn a_refused_call_is_named_only_when_it_is_one_of_the_52() {
         epoch: eval::Epoch::Y1900,
         today: None,
         index: HashMap::new(),
+        others: HashSet::new(),
         names: HashMap::new(),
         tables: Vec::new(),
     };
@@ -720,6 +721,7 @@ fn the_caller_says_a_hidden_row_is_filtered_below_a_criterion_filters_first_row(
         epoch: eval::Epoch::Y1900,
         today: None,
         index: HashMap::new(),
+        others: HashSet::new(),
         names: HashMap::new(),
         tables: Vec::new(),
     };
@@ -956,6 +958,7 @@ fn the_caller_gives_the_date_system_and_today() {
         epoch,
         today,
         index: HashMap::new(),
+        others: HashSet::new(),
         names: HashMap::new(),
         tables: Vec::new(),
     };

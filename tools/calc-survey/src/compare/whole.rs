@@ -529,6 +529,10 @@ impl Cells for Whole<'_> {
         self.inner.holds_subtotal(cell)
     }
 
+    fn holds_sheet(&mut self, sheet: &eval::Sheet) -> Option<bool> {
+        self.inner.holds_sheet(sheet)
+    }
+
     fn row_state(&mut self, sheet: Option<&eval::Sheet>, row: u32) -> RowState {
         self.inner.row_state(sheet, row)
     }

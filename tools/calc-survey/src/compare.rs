@@ -165,7 +165,7 @@
 //! alone counts ([`evaluator_classes`]), so every other output is as
 //! before.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{Read, Seek};
 
 use emend::cells::{CellKind, SharedStrings};
@@ -501,6 +501,9 @@ pub(crate) struct Book {
     /// Each worksheet's index in the workbook's sheets, by name in lower
     /// case.
     pub(crate) index: HashMap<String, usize>,
+    /// The names, in lower case, of the workbook's sheets that are not
+    /// worksheets.
+    others: HashSet<String>,
     /// Each defined name's text by its scope (a sheet's index, `None` for
     /// the workbook) and its name in upper case.
     names: HashMap<(Option<usize>, String), String>,
@@ -565,6 +568,12 @@ impl Cells for Caller<'_> {
     fn used(&mut self, sheet: Option<&eval::Sheet>) -> Option<(u32, u32)> {
         let name = sheet_name(self.own, sheet).ok()?;
         self.book.used.get(&name).copied()
+    }
+
+    /// `None` for a sheet that is not a worksheet, as `recalc` answers.
+    fn holds_sheet(&mut self, sheet: &eval::Sheet) -> Option<bool> {
+        let name = sheet.name.to_lowercase();
+        (!self.book.others.contains(&name)).then(|| self.book.index.contains_key(&name))
     }
 
     /// A hidden row is hidden by a filter when the sheet's first
@@ -1337,6 +1346,12 @@ pub(crate) fn load<R: Read + Seek + 'static>(reader: R) -> Result<Loaded, ()> {
         },
         today: None,
         index: HashMap::new(),
+        others: workbook
+            .sheets
+            .iter()
+            .filter(|s| s.kind != SheetKind::Worksheet)
+            .map(|s| s.name.to_lowercase())
+            .collect(),
         names: workbook
             .defined_names()
             .iter()

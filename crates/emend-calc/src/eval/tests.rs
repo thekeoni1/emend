@@ -25,6 +25,8 @@ pub(crate) struct Grid {
     /// The cells (sheet name, row, column) said to hold a formula, when the
     /// grid says.
     pub(crate) formulas: Option<Vec<(String, u32, u32)>>,
+    /// The names of the sheets the workbook holds, when the grid says.
+    pub(crate) sheets: Option<Vec<String>>,
     /// The rows (sheet name, row) not shown, with their state.
     pub(crate) rows: Vec<(String, u32, RowState)>,
     /// The date system given; `None` leaves the default.
@@ -123,6 +125,12 @@ impl Cells for Grid {
             .map_or(String::new(), |s| s.name.clone());
         let holding = self.formulas.as_ref()?;
         Some(holding.contains(&(sheet, cell.row, cell.column)))
+    }
+
+    fn holds_sheet(&mut self, sheet: &Sheet) -> Option<bool> {
+        assert!(sheet.workbook.is_none() && sheet.sheets == Sheets::One);
+        let held = self.sheets.as_ref()?;
+        Some(held.iter().any(|s| s.eq_ignore_ascii_case(&sheet.name)))
     }
 
     fn date_system(&self) -> Epoch {

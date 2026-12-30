@@ -135,6 +135,36 @@ fn fixture_with(extra: &str, chain: bool, names: &[(&str, &str)]) -> Vec<u8> {
     third
 }
 
+/// `input` with a chart sheet, `Graph`, after its worksheet: the workbook's
+/// element and the part's relationship, its part empty of a chart.
+fn with_chart_sheet(input: &[u8]) -> Vec<u8> {
+    let kind = b"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chartsheet";
+    let mut package = Package::open(Cursor::new(input.to_vec())).expect("it opens");
+    package.add_part(
+        b"xl/chartsheets/sheet1.xml",
+        emend::replacement_from_reader(Cursor::new(
+            "<chartsheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>",
+        )),
+    );
+    let id = package
+        .add_relationship(WORKBOOK, kind, b"chartsheets/sheet1.xml", false)
+        .expect("the relationship");
+    let id = String::from_utf8(id).expect("UTF-8");
+    let workbook = String::from_utf8(entries(input)[WORKBOOK].clone())
+        .expect("UTF-8")
+        .replace(
+            "</sheets>",
+            &format!("<sheet name=\"Graph\" sheetId=\"9\" r:id=\"{id}\"/></sheets>"),
+        );
+    package.replace_part(
+        WORKBOOK,
+        emend::replacement_from_reader(Cursor::new(workbook)),
+    );
+    let mut out = Vec::new();
+    package.write_to(&mut out).expect("written");
+    out
+}
+
 /// The report and the output of `edits` over `input`.
 fn recalculated(input: &[u8], edits: &[Edit], today: Option<DateTime>) -> (Report, Vec<u8>) {
     let mut package = Package::open(Cursor::new(input.to_vec())).expect("the input opens");
@@ -973,6 +1003,31 @@ fn a_formula_calling_indirect_is_fed_by_every_edit() {
     assert_eq!(w["K5"], Written::Number(13.0));
     assert!(!kept(&report).contains_key("K5"));
     assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+}
+
+#[test]
+fn indirect_reads_the_sheets_the_workbook_holds() {
+    // specs/0076 ruling N 3: B1's text is edited to a sheet the workbook has,
+    // one it has not, another workbook, and a sheet that is no worksheet.
+    for (text, want) in [
+        ("Sheet1!A1", Some(Written::Number(2.0))),
+        ("sheet1!A1", Some(Written::Number(2.0))),
+        ("Gone!A1", Some(Written::Error("#REF!".to_string()))),
+        ("[1]Sheet1!A1", Some(Written::Error("#REF!".to_string()))),
+        ("Graph!A1", None),
+        ("GRAPH!A1", None),
+    ] {
+        let input = with_chart_sheet(&fixture(
+            "<row r=\"5\"><c r=\"J5\"><f>INDIRECT(K5)</f><v>0</v></c>\
+             <c r=\"K5\" t=\"inlineStr\"><is><t>A1</t></is></c></row>",
+            false,
+        ));
+        let (report, _) = recalculated(&input, &[edit("K5", To::Text(text.to_string()))], None);
+        assert_eq!(written(&report).get("J5").cloned(), want, "{text}");
+        if want.is_none() {
+            assert_eq!(kept(&report)["J5"], Class::Refused(Refused::CellRefused));
+        }
+    }
 }
 
 #[test]

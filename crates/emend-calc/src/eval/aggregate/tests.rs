@@ -349,6 +349,15 @@ fn subtotal_skips_the_cells_the_caller_says_hold_one() {
 }
 
 #[test]
+fn subtotals_cells_answer_for_a_sheet_as_the_callers() {
+    let mut grid = grid();
+    grid.sheets = Some(vec!["Data".into()]);
+    let mut cells = super::SkipSubtotals(&mut grid, true);
+    assert_eq!(cells.holds_sheet(&Sheet::named("Data")), Some(true));
+    assert_eq!(cells.holds_sheet(&Sheet::named("Gone")), Some(false));
+}
+
+#[test]
 fn subtotal_skips_filtered_rows_and_with_101_to_111_rows_hidden_by_hand() {
     // A1:A4 = 1, 2, 3, 4; one row in a state at a time (ruling N 4).
     let with = |row: u32, state: RowState| Grid {

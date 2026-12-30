@@ -181,6 +181,26 @@ fn offset_reaching_a_cell_not_yet_computed_is_refused_as_order() {
 }
 
 #[test]
+fn indirect_reads_the_sheets_the_workbook_holds() {
+    // specs/0076 ruling N 3: #REF! for a sheet not there and for another
+    // workbook, and the value for one that is.
+    let home = row(
+        1,
+        &[
+            ("A1", "<v>4</v>"),
+            ("B1", "<f>IFERROR(INDIRECT(\"Gone!A1\"),5)</f><v>5</v>"),
+            ("C1", "<f>IFERROR(INDIRECT(\"[1]Data!A1\"),6)</f><v>6</v>"),
+            ("D1", "<f>IFERROR(INDIRECT(\"DATA!A1\"),7)</f><v>9</v>"),
+        ],
+    );
+    let data = row(1, &[("A1", "<v>9</v>")]);
+    let counts = book(Cursor::new(workbook("", &home, &data))).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.read"), 3);
+    assert_eq!(get("whole.agree.same_double"), 3);
+}
+
+#[test]
 fn the_keys_hold_each_outcome_and_function() {
     let keys = keys();
     assert!(keys.contains(&"whole.refused.cycle".to_string()));
