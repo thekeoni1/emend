@@ -972,9 +972,9 @@ const RULING_T_CAUSES: [&str; 3] = ["LO-error-kind", "LO-no-error", "LO-type"];
 #[test]
 fn the_file_of_specs_0076_reads_and_covers_the_24_the_moved_the_limits_and_each_tag() {
     let file = parse(FILE_0076).expect("the case file reads");
-    assert_eq!(file.cases.len(), 650);
+    assert_eq!(file.cases.len(), 652);
     let (sent, left) = file.for_excel();
-    assert_eq!(sent.cases.len(), 648);
+    assert_eq!(sent.cases.len(), 650);
     assert_eq!(
         left.iter().map(|c| c.formula.as_str()).collect::<Vec<_>>(),
         ["ISREF($1,$2)", "AREAS($1,$2)"]

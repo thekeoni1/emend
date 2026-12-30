@@ -1,6 +1,6 @@
 # specs/0076 P5: the reference cases of the 24 functions of finance, databases,
 # information and text, of the 15 whose powers and logarithms moved to the
-# crate's own routines (P1), and of P4's limits (planning's rulings A to T).
+# crate's own routines (P1), and of P4's limits (planning's rulings A to W).
 # Every text and number is fictional, written for this file. The form is
 # 0075.txt's: id, function, formula (no leading =; $1 to $9 name the case's
 # input cells, @1 to @9 those of its second row, #a:b.h columns a to b, rows 1
@@ -12,17 +12,18 @@
 # caching 999 and must come back 6.
 #
 # A tag that starts with a ruling's letter is a choice that ruling accepted (A
-# to S of specs/0076), or a limit it states, or a fault it leaves (S2). One
-# is not a ruling's: K2-last-digit, where LibreOffice's digits 12 to 15
-# differ, named as in 0075.txt. C- is a choice of the design notes, D- and X- a rule of Microsoft's page and an answer of
-# Excel that part 4 asks with the choices beside them. Each has a case here for
+# to S of specs/0076), or a limit it states, or a fault it leaves (S2, W1).
+# One is not a ruling's: K2-last-digit, where LibreOffice's digits 12 to 15
+# differ, named as in 0075.txt. C- is a choice of the design notes, D- and X- a
+# rule of Microsoft's page and an answer of Excel that part 4 asks with the
+# choices beside them. Each has a case here for
 # Excel to answer. J2-standard: ECMA-376 states the rule and Microsoft's page
 # is silent. A tag LO- names a cause in LibreOffice: a rule Microsoft's page
 # states, or an answer of Excel held in records/logs/m12p4-excel, that the
 # saved probe shows it departs from.
 # A number of more than 15 digits stands in a cell, not in the formula
 # (specs/0075 ruling U 8).
-# tags: A2-long-term A2-part-term A2-small-rate A3-log-base A4-negative-root A7-below-2E-308 A8-exact-base C-15-digits C-area-error C-areas-twice C-areas-value C-blank-line-after C-db-period C-ddb-period C-dget-error C-dollar-negative C-empty-argument C-empty-style C-end-above-nper C-error-order C-error-type-area C-field-left-out C-huge-count C-irr-one-sign C-ispmt-formula C-isref-comma C-isref-if C-isref-plus C-life-0 C-life-below-0 C-log-base-below-0 C-log10-below-0 C-most-decimals C-no-commas C-no-number C-no-such-date C-no-wrapping C-not-a-number C-operator-0 C-per-range C-plus-and-zeros C-rate-1 C-rest C-round-decimal C-rounds-to-0 C-type-empty C-type-empty-text D-off-the-sheet D2-far-apart-1E308 E1-half-least E3-square-far-down F6-square-on-middle G2-zero-sign H1-discount-at-half-least H1-near-the-middle I2-mean-on-middle I5-guess-beside-1 J2-standard J3-dear-loan J3-long-loan J4-logical J4-logical-number J5-part-period J5-period-range J5-salvage-above-cost J6-rate-0-or-below J7-empty-cell J8-one-sign J9-below-1 J9-rate-1 K2-db-half K2-last-digit L1-long-flow L3-near-1E308 LO-error-kind LO-no-error LO-type M1-long-below-1 N1-empty-text-or-error N2-cancel N3-no-sheet N4-empty-field N5-area-64 N5-area-one N7-iferror N8-space N9-two-arguments O3-step-past-doubles O3-step-under-doubles O4-file-name O6-whole-below-0 Q1-comma Q11-zero-sign Q2-date-and-time Q2-form-not-read Q2-hour-100 Q2-hour-to-99 Q2-minute-to-99 Q2-second-60 Q2-two-past-range Q3-part-past-range Q4-arithmetic-on-time Q6-mixed-kinds Q7-file-name-no-brackets Q8-spaces Q9-near-1 Q9-no-root R2-bracket R3-within-2E-7 R5-amount-lost R5-double-root S1-lost-refused S1-near-roots S2-amount-lost S3-a1-like S3-parentheses S3-sheet-each-side S3-spaces-at-colon S3-three-forms X-empty-cell-style
+# tags: A2-long-term A2-part-term A2-small-rate A3-log-base A4-negative-root A7-below-2E-308 A8-exact-base C-15-digits C-area-error C-areas-twice C-areas-value C-blank-line-after C-db-period C-ddb-period C-dget-error C-dollar-negative C-empty-argument C-empty-style C-end-above-nper C-error-order C-error-type-area C-field-left-out C-huge-count C-irr-one-sign C-ispmt-formula C-isref-comma C-isref-if C-isref-plus C-life-0 C-life-below-0 C-log-base-below-0 C-log10-below-0 C-most-decimals C-no-commas C-no-number C-no-such-date C-no-wrapping C-not-a-number C-operator-0 C-per-range C-plus-and-zeros C-rate-1 C-rest C-round-decimal C-rounds-to-0 C-type-empty C-type-empty-text D-off-the-sheet D2-far-apart-1E308 E1-half-least E3-square-far-down F6-square-on-middle G2-zero-sign H1-discount-at-half-least H1-near-the-middle I2-mean-on-middle I5-guess-beside-1 J2-standard J3-dear-loan J3-long-loan J4-logical J4-logical-number J5-part-period J5-period-range J5-salvage-above-cost J6-rate-0-or-below J7-empty-cell J8-one-sign J9-below-1 J9-rate-1 K2-db-half K2-last-digit L1-long-flow L3-near-1E308 LO-error-kind LO-no-error LO-type M1-long-below-1 N1-empty-text-or-error N2-cancel N3-no-sheet N4-empty-field N5-area-64 N5-area-one N7-iferror N8-space N9-two-arguments O3-step-past-doubles O3-step-under-doubles O4-file-name O6-whole-below-0 Q1-comma Q11-zero-sign Q2-date-and-time Q2-form-not-read Q2-hour-100 Q2-hour-to-99 Q2-minute-to-99 Q2-second-60 Q2-two-past-range Q3-part-past-range Q4-arithmetic-on-time Q6-mixed-kinds Q7-file-name-no-brackets Q8-spaces Q9-near-1 Q9-no-root R2-bracket R3-within-2E-7 R5-amount-lost R5-double-root S1-lost-refused S1-near-roots S2-amount-lost S3-a1-like S3-parentheses S3-sheet-each-side S3-spaces-at-colon S3-three-forms W1-long-term X-empty-cell-style
 # Not sent: a call with an argument too many, which Excel is taken not to
 # accept in a formula; no source is held for that.
 # not-sent: isref-13 areas-10
@@ -213,6 +214,8 @@ rate-15	RATE	RATE($1,$2,$3,$4,$5,$6)	1|-1.97|-3.8546943414985435E-13|1.970000000
 rate-16	RATE	RATE($1,$2,$3,$4,$5,$6)	2|-600.0000347749481|900.0001043248444|700.0000347749481|0|-0.6667	S1-near-roots
 rate-17	RATE	RATE($1,$2,$3,$4,$5,$6)	1|6.767650188704712|-1.6974602201137456E-08|-6.767650182471437|0|-0.846462713233505	S1-lost-refused
 rate-18	RATE	RATE($1,$2,$3,$4,$5,$6)	1|782342.4807041663|-5.459894911324844E-10|-782342.4807041655|0|0.4757717898047935	S2-amount-lost
+rate-19	RATE	RATE($1,$2,$3,$4,$5,$6)	400|-0.029063|0.27892202581679004|448193000000000|0|0.0816	W1-long-term
+rate-20	RATE	RATE($1,$2,$3,$4)	240|0|-0.1163470997962509|1000000000	W1-long-term
 sln-1	SLN	SLN(30000,7500,10)	-	-
 sln-2	SLN	SLN(1234.56,100.1,7)	-	-
 sln-3	SLN	SLN(1,2,3)	-	-
