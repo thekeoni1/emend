@@ -861,3 +861,43 @@ Ruling K:
 The word: the commit of item 3, all rows tried in a trial, then
 the ONE logged run by the mended driver, the independent check,
 and the record commit, local.
+
+## Planning rulings on P2's first logged run and its check
+
+Read by planning on 2026-12-30: the logged run's log at 808dae6
+(sha256 e1162200...2b61985f2; 540 as expected, 0 not, 0
+findings, exit 0, ended 2026-12-30T00:23:26Z), the session's
+finding (`finding-mirr.md`, sha256 78bcb9c0...33dc61ed0), the
+commit 808dae6 (the two conditions under the tests'
+configuration) and the patch (`mirr.diff`, sha256
+87f6f928...98c712519), its change outside the tests whole. The
+tree was clean at 808dae6.
+
+Ruling L:
+
+1. The check's finding stands: over a long flow whose income is
+   late `MIRR` gave a wrong number and no error, the income's
+   discount to the first place falling under the doubles. The
+   patch is accepted as it is: each sum is brought to a place
+   of its own where one discount is 1, and the growth from
+   there is kept as a logarithm.
+2. The session's score judged the kinds of the nine other
+   functions' results and not their values. The logged line
+   that every rule holds in 65678 calls therefore shows less
+   than it reads, and the first run proves the values of the
+   cumulative two alone. The mended score, with its control (a
+   run with the nine's numbers changed must fail), goes into
+   the driver. The record says this of the first run in plain
+   words.
+3. With the patch, 59 more of 1000 calls at amounts near 1E308
+   are `#NUM!`, a few of which gave a right number before. They
+   lie inside the module's stated limit and are accepted; the
+   record lists those that were right before.
+4. The claim of `CUMIPMT` and `CUMPRINC` reads "below 2^190
+   periods", which corrects ruling K 4's "up to".
+5. The false sentence in 808dae6's message stays in history and
+   is corrected in the record.
+6. Then all rows and lanes tried in a trial, a second logged
+   run, a second independent check given the first, and the
+   record commit, local, with both runs' logs and the failed
+   dry run's.
