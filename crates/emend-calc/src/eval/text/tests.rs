@@ -822,3 +822,131 @@ fn unicode_gives_the_first_code_point() {
     assert_eq!(t("_xlfn.UNICODE(A7)"), V);
     assert_eq!(t("_xlfn.UNICODE(A5)"), "#DIV/0!");
 }
+
+/// Asserts each formula's value, as [`t`] shows it: a text in quotes.
+#[track_caller]
+fn written(cases: &[(&str, &str)]) {
+    for (formula, want) in cases {
+        let want = if want.starts_with('#') {
+            (*want).into()
+        } else {
+            q(want)
+        };
+        assert_eq!(t(formula), want, "{formula}");
+    }
+}
+
+#[test]
+fn fixed_rounds_and_writes_its_decimals() {
+    written(&[
+        // Microsoft's page and the standard.
+        ("FIXED(1234.567,1)", "1,234.6"),
+        ("FIXED(1234.567,-1)", "1,230"),
+        ("FIXED(-1234.567,-1,TRUE)", "-1230"),
+        ("FIXED(44.332)", "44.33"),
+        ("FIXED(1234567)", "1,234,567.00"),
+        ("FIXED(1234567.555555,4,TRUE)", "1234567.5556"),
+        ("FIXED(0.555555,10)", "0.5555550000"),
+        ("FIXED(1234567,-3)", "1,235,000"),
+        // The whole part: a comma before each three figures.
+        ("FIXED(999.994)", "999.99"),
+        ("FIXED(999.995)", "1,000.00"),
+        ("FIXED(100000,0)", "100,000"),
+        ("FIXED(1E20,0)", "100,000,000,000,000,000,000"),
+        ("FIXED(-1234.567)", "-1,234.57"),
+        // ROUND's rounding: 15 figures first.
+        ("FIXED(1.005)", "1.01"),
+        ("FIXED(2.5,0)", "3"),
+        ("FIXED(-2.5,0)", "-3"),
+        // Zeros past the 15 figures.
+        ("FIXED(1/3,20)", "0.33333333333333300000"),
+        ("FIXED(1E15/7,5)", "142,857,142,857,143.00000"),
+        ("FIXED(1E-5,7)", "0.0000100"),
+        // The decimals: truncated, left of the point, past the number.
+        ("FIXED(1234.567,1.9)", "1,234.6"),
+        ("FIXED(1234.567,-1.9)", "1,230"),
+        ("FIXED(1234.567,-0.9)", "1,235"),
+        ("FIXED(5,-1)", "10"),
+        ("FIXED(4,-1)", "0"),
+        ("FIXED(1234,-400)", "0"),
+        ("FIXED(1234,-1E308)", "0"),
+        // Not given and written empty.
+        ("FIXED(1234.5,)", "1,235"),
+        ("FIXED(1234.5,,)", "1,235"),
+        ("FIXED(1234.5,Z9)", "1,235"),
+        // A number that rounds to 0 has no sign.
+        ("FIXED(-0.001)", "0.00"),
+        ("FIXED(-0.005)", "-0.01"),
+        ("FIXED(0)", "0.00"),
+        ("FIXED(-0.4,0)", "0"),
+        // no_commas is a logical.
+        ("FIXED(1234.5,1,FALSE)", "1,234.5"),
+        ("FIXED(1234.5,1,)", "1,234.5"),
+        ("FIXED(1234.5,1,2)", "1234.5"),
+        ("FIXED(1234.5,1,\"true\")", "1234.5"),
+        ("FIXED(1234.5,1,\"x\")", V),
+        // The number as arithmetic reads it.
+        ("FIXED(\"1234.5\",1)", "1,234.5"),
+        ("FIXED(TRUE,1)", "1.0"),
+        ("FIXED(Z9,1)", "0.0"),
+        ("FIXED(,1)", "0.0"),
+        ("FIXED(\"x\",1)", V),
+        ("FIXED(1,\"x\")", V),
+        // The first argument that gives an error gives the result.
+        ("FIXED(#N/A,1/0)", NA),
+        ("FIXED(\"x\",#N/A)", V),
+        ("FIXED(1,#N/A,1/0)", NA),
+        ("FIXED(1,\"x\",#N/A)", V),
+        ("FIXED(1,1,#N/A)", NA),
+        ("FIXED(1,128,#N/A)", NA),
+        ("FIXED(1.7E308,-308)", "#NUM!"),
+    ]);
+    // The most decimals, and one more.
+    let zeros = "0".repeat(127);
+    assert_eq!(t("FIXED(1,127)"), q(&format!("1.{zeros}")));
+    assert_eq!(t("DOLLAR(1,127.9)"), q(&format!("$1.{zeros}")));
+    assert_eq!(t("FIXED(1,128)"), V);
+    assert_eq!(t("DOLLAR(1,128)"), V);
+    assert_eq!(t("LEN(FIXED(1E308,127,TRUE))"), "437");
+    assert_eq!(t("LEN(FIXED(1E308,127))"), "539");
+    // The least number.
+    assert_eq!(t("FIXED(5E-324,127)"), q(&format!("0.{zeros}")));
+}
+
+#[test]
+fn dollar_writes_a_currency_and_parentheses_below_0() {
+    written(&[
+        ("DOLLAR(1234.567)", "$1,234.57"),
+        ("DOLLAR(1234.567,-2)", "$1,200"),
+        ("DOLLAR(-1234.567,-2)", "($1,200)"),
+        ("DOLLAR(-1234.567,4)", "($1,234.5670)"),
+        ("DOLLAR(-0.123,4)", "($0.1230)"),
+        ("DOLLAR(99.888)", "$99.89"),
+        ("DOLLAR(-0.001)", "$0.00"),
+        ("DOLLAR(-4,-1)", "$0"),
+        ("DOLLAR(-5,-1)", "($10)"),
+        ("DOLLAR(0)", "$0.00"),
+        ("DOLLAR(1234.5,)", "$1,235"),
+        ("DOLLAR(1.005)", "$1.01"),
+        ("DOLLAR(\"x\")", V),
+        ("DOLLAR(#N/A,1/0)", NA),
+        ("DOLLAR(1,#N/A)", NA),
+    ]);
+}
+
+#[test]
+fn fixeds_and_dollars_argument_counts() {
+    for (formula, refuses) in [
+        ("FIXED()", true),
+        ("FIXED(1,1,1,1)", true),
+        ("DOLLAR()", true),
+        ("DOLLAR(1,1,1)", true),
+        ("FIXED(1,1,1)", false),
+        ("DOLLAR(1,1)", false),
+    ] {
+        let class = crate::eval::tests::eval_in(&mut Default::default(), formula)
+            .err()
+            .map(|r| r.class);
+        assert_eq!(class, refuses.then_some(Class::ArgumentCount), "{formula}");
+    }
+}

@@ -267,3 +267,255 @@ fn isformula_of_an_area_is_of_one_cell() {
         "refused name_area"
     );
 }
+
+/// The grid of the four of `specs/0076` P3: [`grid`]'s cells, the formula at
+/// J1, a sheet `Data` held and `Gone` not, names, and a table `T` over A1:B3.
+fn four() -> Grid {
+    Grid {
+        sheets: Some(vec!["Data".into()]),
+        ..grid(Some((1, 10)))
+    }
+    .with("Data", 1, 1, Value::Number(5.0))
+    .name("", "ONE", "Data!$A$1")
+    .name("", "SOME", "Data!$A$1:$B$2")
+    .name("", "FIVE", "5")
+    .name("", "MOVED", "OFFSET(Data!$A$1,1,0)")
+    .name("", "TWO", "Data!$A$1,Data!$B$2")
+    .name("", "HELD", "{1,2}")
+    .name("", "THERE", "ISREF(Data!$A$1)")
+    .table(
+        "T",
+        crate::eval::Table::new(
+            None,
+            (1, 1),
+            (3, 2),
+            true,
+            false,
+            vec!["N".into(), "M".into()],
+        ),
+    )
+}
+
+/// `f(argument)`, a refusal by its class, and whether a cell was read.
+fn told(f: &str, argument: &str) -> (String, bool) {
+    let mut grid = four();
+    let shown = match eval_in(&mut grid, &format!("{f}({argument})")) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {}", r.class.key()),
+    };
+    (shown, !grid.asked.is_empty())
+}
+
+const REF: &str = "#REF!";
+const NAME: &str = "#NAME?";
+const REFUSED: &str = "refused cell_refused";
+
+#[test]
+fn isref_and_areas_of_each_form_of_argument() {
+    // The argument, ISREF, AREAS and whether a cell is read. A5 is #DIV/0!, B1
+    // a text: neither is read.
+    let (y, n) = ("TRUE", "FALSE");
+    for (argument, isref, areas, read) in [
+        ("A1", y, "1", false),
+        ("A5", y, "1", false),
+        ("A4", y, "1", false),
+        ("A1:B3", y, "1", false),
+        ("A:A", y, "1", false),
+        ("((A1))", y, "1", false),
+        ("A1:INDEX(B1:B3,2)", y, "1", false),
+        ("T", y, "1", false),
+        ("T[N]", y, "1", false),
+        ("Data!A1", y, "1", false),
+        ("ONE", y, "1", false),
+        ("SOME", y, "1", false),
+        ("MOVED", y, "1", false),
+        ("OFFSET(A1,1,0)", y, "1", false),
+        ("INDEX(A1:B3,2,1)", y, "1", false),
+        ("INDIRECT(\"A1\")", y, "1", false),
+        ("INDIRECT(\"Data!A1\")", y, "1", false),
+        ("IF(TRUE,A1,5)", y, "1", false),
+        ("CHOOSE(2,5,A1)", y, "1", false),
+        // Joined by commas in parentheses of their own.
+        ("(A1,B2)", y, "2", false),
+        ("(A1:B2,C3,Data!D4:E5)", y, "3", false),
+        ("((A1,B2),(C3),(D4,(E5,A1)))", y, "6", false),
+        ("(A1,A1)", y, "2", false),
+        ("(ONE,SOME)", y, "2", false),
+        ("(A1,IF(TRUE,B2))", y, "2", false),
+        ("(A1,5)", n, V, false),
+        ("(A1,#N/A,(1/0))", n, NA, false),
+        ("(5,#N/A)", n, V, false),
+        // No reference.
+        ("5", n, V, false),
+        ("\"A1\"", n, V, false),
+        ("TRUE", n, V, false),
+        ("FIVE", n, V, false),
+        ("A1+0", n, V, true),
+        ("+A1", n, V, true),
+        ("IFERROR(A1,0)", n, V, true),
+        ("IFERROR(A5,A1)", y, "1", true),
+        ("SUM(A1:B1)", n, V, true),
+        ("IF(FALSE,A1)", n, V, false),
+        // Errors.
+        ("#REF!", n, REF, false),
+        ("Data!#REF!", n, REF, false),
+        ("#REF!A1", n, REF, false),
+        ("1/0", n, "#DIV/0!", false),
+        ("NOPE", n, NAME, false),
+        ("XYZ1048577", n, NAME, false),
+        ("OFFSET(A1,-1,0)", n, REF, false),
+        ("INDIRECT(\"NOPE\")", n, REF, false),
+        ("INDIRECT(\"Gone!A1\")", n, REF, false),
+        ("INDIRECT(\"[1]Data!A1\")", n, REF, false),
+        // Refused: a sheet not there, written, and the operators.
+        ("Gone!A1", REFUSED, REFUSED, false),
+        ("(A1,Gone!A1)", REFUSED, REFUSED, false),
+        ("[1]Data!A1", REFUSED, REFUSED, false),
+        ("Data:Gone!A1", REFUSED, REFUSED, false),
+        (
+            "A1:B2 B2:B3",
+            "refused intersection_operator",
+            "refused intersection_operator",
+            false,
+        ),
+        (
+            "TWO",
+            "refused union_operator",
+            "refused union_operator",
+            false,
+        ),
+        ("{1,2}", "refused array", "refused array", false),
+    ] {
+        assert_eq!(
+            told("ISREF", argument),
+            (isref.into(), read),
+            "ISREF({argument})"
+        );
+        assert_eq!(
+            told("AREAS", argument),
+            (areas.into(), read),
+            "AREAS({argument})"
+        );
+    }
+    // The page's own, its first area three times the size.
+    assert_eq!(told("AREAS", "B2:D4").0, "1");
+    assert_eq!(told("AREAS", "(B2:D4,E5,F6:I9)").0, "3");
+    // In a name's text.
+    assert_eq!(told("", "THERE").0, "TRUE");
+    // A caller that does not say which sheets it holds.
+    let mut silent = Grid {
+        sheets: None,
+        ..four()
+    };
+    for (text, want) in [("ISREF(Data!A1)", None), ("ISREF(A1)", Some("TRUE"))] {
+        let got = eval_in(&mut silent, text).ok().map(|v| show(&v));
+        assert_eq!(got.as_deref(), want, "{text}");
+    }
+}
+
+#[test]
+fn a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many() {
+    // specs/0076 ruling N 9; and a union anywhere else is refused as it was.
+    for (text, class) in [
+        ("ISREF(A1,B2)", Class::ArgumentCount),
+        ("AREAS(A1,B2)", Class::ArgumentCount),
+        ("ISREF()", Class::ArgumentCount),
+        ("TYPE()", Class::ArgumentCount),
+        ("TYPE(A1,B2)", Class::ArgumentCount),
+        ("ERROR.TYPE(A1,B2)", Class::ArgumentCount),
+        ("SUM((A1,B2))", Class::UnionOperator),
+        ("ROWS((A1,B2))", Class::ArrayArgument),
+        ("TYPE((A1,B2))", Class::UnionOperator),
+        ("ISREF((A1,B2)+1)", Class::UnionOperator),
+        ("ISREF(IF(TRUE,(A1,B2)))", Class::UnionOperator),
+        ("[1]!ISREF(A1)", Class::Function),
+        ("[1]!TYPE({1})", Class::Function),
+    ] {
+        let got = eval_in(&mut four(), text)
+            .map(|v| show(&v))
+            .map_err(|r| r.class);
+        assert_eq!(got, Err(class), "{text}");
+    }
+}
+
+#[test]
+fn type_of_each_kind_of_value() {
+    for (argument, want, read) in [
+        ("A1", "1", true),
+        ("A2", "2", true),
+        ("A3", "4", true),
+        // An empty cell and an empty argument: a choice.
+        ("A4", "1", true),
+        ("A5", "16", true),
+        ("A6", "2", true),
+        ("5", "1", false),
+        ("\"5\"", "2", false),
+        ("FALSE", "4", false),
+        ("#N/A", "16", false),
+        ("NOPE", "16", false),
+        ("Data!#REF!", "16", false),
+        // More than one cell: 64, a choice (ruling N 5), no cell read.
+        ("A1:A2", "64", false),
+        ("A1:B1", "64", false),
+        ("A5:A7", "64", false),
+        ("A:A", "64", false),
+        ("SOME", "64", false),
+        ("T", "64", false),
+        ("Data!A1:A2", "64", false),
+        ("A1:A1", "1", true),
+        ("INDIRECT(\"A2\")", "2", true),
+        // An array constant by its written form, and nowhere else.
+        ("{1,2}", "64", false),
+        ("({1})", "64", false),
+        ("{1,2}+1", "refused array", false),
+        ("HELD", "refused array", false),
+        // A sheet not there.
+        ("Gone!A1:A2", REFUSED, false),
+        ("[1]Data!A1:A2", REFUSED, false),
+    ] {
+        assert_eq!(
+            told("TYPE", argument),
+            (want.into(), read),
+            "TYPE({argument})"
+        );
+    }
+    // Written in lower case, and in a sum.
+    let sum = eval_in(&mut four(), "type({1})+Type(A1:A2)").map(|v| show(&v));
+    assert_eq!(sum, Ok("128".into()));
+}
+
+#[test]
+fn error_type_of_each_error() {
+    let g = |e: Value| {
+        let mut grid = Grid::default().with("", 1, 1, e);
+        match eval_in(&mut grid, "ERROR.TYPE(A1)") {
+            Ok(v) => show(&v),
+            Err(r) => {
+                assert_eq!(r.function.as_deref(), Some("ERROR.TYPE"));
+                format!("refused {}", r.class.key())
+            }
+        }
+    };
+    let expected = ["1", "2", "3", "4", "5", "6", "7", "8"];
+    for (i, e) in ErrorValue::ALL.into_iter().enumerate() {
+        let want = expected.get(i).copied().unwrap_or("refused function");
+        assert_eq!(g(Value::Error(e)), want, "{}", e.text());
+    }
+    // No error.
+    for v in [
+        Value::Number(1.0),
+        Value::Text("#N/A".into()),
+        Value::Boolean(false),
+        Value::Empty,
+    ] {
+        assert_eq!(g(v), NA);
+    }
+    assert_eq!(told("ERROR.TYPE", "NOPE").0, "5");
+    assert_eq!(told("ERROR.TYPE", "#SPILL!").0, "refused function");
+    // An area gives one cell: A5 of A4:A6 from row 5, none from row 1.
+    for (row, want) in [(5, "2"), (4, NA), (1, "3")] {
+        let mut grid = grid(Some((row, 10)));
+        let got = eval_in(&mut grid, "ERROR.TYPE(A4:A6)").map(|v| show(&v));
+        assert_eq!(got, Ok(want.into()), "{row}");
+    }
+}

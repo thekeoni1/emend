@@ -1,5 +1,6 @@
-//! Tests of the five database functions (`specs/0070`, "Database (P2)",
-//! and planning's ruling F). Each value is counted by hand from the
+//! Tests of the twelve database functions: the five of `specs/0070`,
+//! "Database (P2)", and planning's ruling F, and the seven of `specs/0076`,
+//! "Database, information and text (P3)", and its ruling N. Each value is counted by hand from the
 //! fictional grid below. No corpus is read.
 
 use crate::eval::tests::{Grid, NA, V, eval_in, show};
@@ -7,6 +8,7 @@ use crate::eval::{Class, Table};
 use crate::value::{ErrorValue, Value};
 
 const DIV0: &str = "#DIV/0!";
+const NUM: &str = "#NUM!";
 const FIVE: [&str; 5] = ["DSUM", "DAVERAGE", "DCOUNT", "DMAX", "DMIN"];
 
 /// The database A1:E7, a header row over six records:
@@ -546,5 +548,226 @@ fn a_refused_cell_or_condition_is_the_call_refused() {
         let r = eval_in(&mut one("Date", text(condition)), "1+DCOUNT(A1:E7,,G1:G2)")
             .expect_err("refused");
         assert_eq!((r.class, r.at), (class, 2), "{condition}");
+    }
+}
+
+/// The orchard of Microsoft's pages, its criteria above it: A1:F3 and the
+/// database A4:E10. `pear` is the condition on the height of the pears.
+fn orchard(pear: Option<&str>) -> Grid {
+    let n = Value::Number;
+    let headers = ["Tree", "Height", "Age", "Yield", "Profit", "Height"];
+    let trees: [(&str, [f64; 4]); 6] = [
+        ("Apple", [18.0, 20.0, 14.0, 105.0]),
+        ("Pear", [12.0, 12.0, 10.0, 96.0]),
+        ("Cherry", [13.0, 14.0, 9.0, 105.0]),
+        ("Apple", [14.0, 15.0, 10.0, 75.0]),
+        ("Pear", [9.0, 8.0, 8.0, 76.8]),
+        ("Apple", [8.0, 9.0, 6.0, 45.0]),
+    ];
+    let mut g = Grid::default();
+    for (column, header) in (1..).zip(headers) {
+        g = g.with("", 1, column, text(header));
+        if column < 6 {
+            g = g.with("", 4, column, text(header));
+        }
+    }
+    g = g
+        .with("", 2, 1, text("=Apple"))
+        .with("", 2, 2, text(">10"))
+        .with("", 2, 6, text("<16"))
+        .with("", 3, 1, text("=Pear"));
+    if let Some(height) = pear {
+        g = g.with("", 3, 2, text(height));
+    }
+    for (row, (tree, values)) in (5..).zip(trees) {
+        g = g.with("", row, 1, text(tree));
+        for (column, v) in (2..).zip(values) {
+            g = g.with("", row, column, n(v));
+        }
+    }
+    g
+}
+
+#[test]
+fn the_seven_give_the_examples_of_the_pages_and_the_standard() {
+    // Each page's own, and the standard's DPRODUCT and DGET (its database
+    // ends at row 7).
+    for (pear, formula, want) in [
+        (None, "DCOUNTA(A4:E10,\"Profit\",A1:F2)", "1"),
+        (Some(">12"), "DGET(A4:E10,\"Yield\",A1:A3)", NUM),
+        (Some(">12"), "DGET(A4:E10,\"Yield\",A1:F3)", "10"),
+        (None, "DGET(A4:E7,\"Yield\",A1:A2)", "14"),
+        (None, "DPRODUCT(A4:E10,\"Yield\",A1:F3)", "800"),
+        (None, "DPRODUCT(A4:E10,\"Yield\",A1:B2)", "140"),
+        (None, "DSTDEV(A4:E10,\"Yield\",A1:A3)", "2.96647939483827"),
+        (None, "DSTDEVP(A4:E10,\"Yield\",A1:A3)", "2.65329983228432"),
+        (None, "DVAR(A4:E10,\"Yield\",A1:A3)", "8.8"),
+        (None, "DVARP(A4:E10,\"Yield\",A1:A3)", "7.04"),
+    ] {
+        assert_eq!(shown(&mut orchard(pear), formula), want, "{formula}");
+    }
+}
+
+/// `args` through DCOUNTA, DGET, DPRODUCT, DVAR, DSTDEV, DVARP and DSTDEVP.
+fn seven(grid: &mut Grid, args: &str) -> [String; 7] {
+    [
+        "DCOUNTA", "DGET", "DPRODUCT", "DVAR", "DSTDEV", "DVARP", "DSTDEVP",
+    ]
+    .map(|f| shown(grid, &format!("{f}({args})")))
+}
+
+#[test]
+fn the_seven_by_what_the_records_that_pass_hold() {
+    // The records of Price: 1.5, 2.5, a text, TRUE, #DIV/0! and a number text.
+    let price = "A1:E7,\"Price\",G1:G2";
+    let one_of = |name: &str| one("Name", text(&format!("={name}")));
+    assert_eq!(
+        seven(&mut one_of("Apple"), price),
+        ["1", "1.5", "1.5", DIV0, DIV0, "0", "0"]
+    );
+    assert_eq!(
+        seven(&mut one_of("Banana"), price),
+        ["1", "\"n/a\"", "0", DIV0, DIV0, DIV0, DIV0]
+    );
+    assert_eq!(
+        seven(&mut one_of("Carrot"), price),
+        ["1", "TRUE", "0", DIV0, DIV0, DIV0, DIV0]
+    );
+    assert_eq!(
+        seven(&mut one_of("Cabbage"), price),
+        ["1", DIV0, DIV0, DIV0, DIV0, DIV0, DIV0]
+    );
+    // An error as it is, and before the result of too few numbers.
+    let mut na = one_of("Cabbage").with("", 6, 4, Value::Error(ErrorValue::NA));
+    assert_eq!(seven(&mut na, price), ["1", NA, NA, NA, NA, NA, NA]);
+    // An empty cell, and one holding the empty text.
+    assert_eq!(
+        seven(&mut one_of("Carrot"), "A1:E7,\"Date\",G1:G2"),
+        ["0", V, "0", DIV0, DIV0, DIV0, DIV0]
+    );
+    let mut empty_text = one_of("Carrot").with("", 5, 5, text(""));
+    assert_eq!(
+        seven(&mut empty_text, "A1:E7,\"Date\",G1:G2"),
+        ["1", "\"\"", "0", DIV0, DIV0, DIV0, DIV0]
+    );
+    // No record, and two: 10 and 20 of Qty.
+    assert_eq!(
+        seven(&mut one_of("Nothing"), "A1:E7,3,G1:G2"),
+        ["0", V, "0", DIV0, DIV0, DIV0, DIV0]
+    );
+    assert_eq!(
+        seven(&mut one("Name", text("Ap")), "A1:E7,3,G1:G2"),
+        ["2", NUM, "200", "50", "7.07106781186548", "25", "5"]
+    );
+    // A product of 0 has no sign.
+    let mut zero = one("Name", text("Ap"))
+        .with("", 2, 3, Value::Number(-1.0))
+        .with("", 3, 3, Value::Number(0.0));
+    let product = eval_in(&mut zero, "DPRODUCT(A1:E7,3,G1:G2)");
+    assert!(matches!(product, Ok(Value::Number(n)) if n == 0.0 && n.is_sign_positive()));
+    // Texts, logicals and empty cells beside numbers are skipped, and only
+    // DCOUNTA counts the first two. Two records are #NUM! to DGET whatever
+    // they hold, an error among them.
+    assert_eq!(
+        seven(&mut one("Name", text("<>Cabbage")), price),
+        ["5", NUM, "3.75", "0.5", "0.707106781186548", "0.25", "0.5"]
+    );
+    assert_eq!(
+        shown(&mut one("Name", text("C")), &format!("DGET({price})")),
+        NUM
+    );
+    assert_eq!(
+        shown(
+            &mut one("Kind", Value::Empty),
+            "DCOUNTA(A1:E7,\"Date\",G1:G2)"
+        ),
+        "5"
+    );
+}
+
+#[test]
+fn the_seven_by_the_form_of_the_field() {
+    // Two records of Fruit past the first. Left out or empty: DCOUNTA counts
+    // the records.
+    for field in ["", "Z99"] {
+        assert_eq!(
+            seven(
+                &mut one("Kind", text("Veg")),
+                &format!("A1:E7,{field},G1:G2")
+            ),
+            ["3", V, V, V, V, V, V],
+            "{field}"
+        );
+    }
+    for (field, want) in [
+        ("0", V),
+        ("6", V),
+        ("\"None\"", V),
+        ("FALSE", V),
+        ("#N/A", NA),
+    ] {
+        assert_eq!(
+            seven(
+                &mut one("Kind", text("Veg")),
+                &format!("A1:E7,{field},G1:G2")
+            ),
+            [want; 7],
+            "{field}"
+        );
+    }
+    // A fraction truncated, a name with its case ignored, TRUE the first.
+    for field in ["3.9", "\"QTY\""] {
+        assert_eq!(
+            shown(
+                &mut one("Name", text("Ab")),
+                &format!("DGET(A1:E7,{field},G1:G2)")
+            ),
+            "60"
+        );
+    }
+    assert_eq!(
+        shown(&mut one("Name", text("Ab")), "DGET(A1:E7,TRUE,G1:G2)"),
+        "\"Ab\""
+    );
+}
+
+#[test]
+fn the_seven_refuse_and_end_as_the_five() {
+    let mut computed = one("Nowhere", text(">1"));
+    assert_eq!(
+        seven(&mut computed, "A1:E7,3,G1:G2"),
+        ["refused computed_criterion"; 7]
+    );
+    let mut g = one("Kind", text("Fruit"));
+    assert_eq!(
+        seven(&mut g, "A1:E7+0,3,G1:G2"),
+        ["refused array_argument"; 7]
+    );
+    assert_eq!(
+        seven(&mut g, "A1:E7,3,G1:G2+0"),
+        ["refused array_argument"; 7]
+    );
+    assert_eq!(seven(&mut g, "A1:E7,3,G1:G1"), [V; 7]);
+    // The records end at the sheet's last row in use, row 9 by T9; the two
+    // empty ones pass with an empty condition, and DGET counts them.
+    let mut g = one("Qty", text("=")).with("", 9, 20, Value::Number(1.0));
+    assert_eq!(shown(&mut g, "DCOUNTA(A:E,,G5:G6)"), "8");
+    // One record right of the last column in use: DGET sees it empty.
+    let mut far = Grid::default().with("", 2, 1, Value::Number(1.0));
+    assert_eq!(shown(&mut far, "DCOUNTA(Z:AA,,G5:G6)"), "1");
+    assert_eq!(shown(&mut far, "DGET(Z:AA,1,G5:G6)"), V);
+    let mut far = Grid::default().with("", 3, 1, Value::Number(1.0));
+    assert_eq!(shown(&mut far, "DGET(Z:AA,1,G5:G6)"), NUM);
+    assert_eq!(shown(&mut far, "DCOUNTA(Z:AA,1,G5:G6)"), "0");
+    for f in [
+        "DCOUNTA", "DGET", "DPRODUCT", "DVAR", "DSTDEV", "DVARP", "DSTDEVP",
+    ] {
+        for args in ["A1:E7,3", "A1:E7,3,G1:G2,1"] {
+            assert_eq!(
+                shown(&mut far, &format!("{f}({args})")),
+                "refused argument_count",
+                "{f}({args})"
+            );
+        }
     }
 }

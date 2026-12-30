@@ -236,8 +236,11 @@ pub trait Cells {
     /// Whether the formula's own workbook holds the sheet, by its name: asked
     /// of one sheet, never of another workbook's nor of a range of sheets
     /// (`specs/0076` rulings N 3 and N 10). `INDIRECT` to a sheet that is
-    /// `Some(false)` is `#REF!`. `None`, the default, when it is not known:
-    /// then `INDIRECT` gives the area, whose cells the caller may refuse.
+    /// `Some(false)` is `#REF!`, and a reference written to one is refused by
+    /// `ISREF`, `AREAS` and `TYPE` of an area, which read no cell of it.
+    /// `None`, the default, when it is not known: then `INDIRECT` gives the
+    /// area, whose cells the caller may refuse, and the three refuse a
+    /// reference that names a sheet.
     fn holds_sheet(&mut self, sheet: &Sheet) -> Option<bool> {
         let _ = sheet;
         None
@@ -327,7 +330,8 @@ pub enum RowState {
 #[non_exhaustive]
 pub enum Class {
     /// A call of a function outside the set ([`Refusal::function`] holds
-    /// its name).
+    /// its name), or of `ERROR.TYPE` for an error newer than its page's list
+    /// (`specs/0076` ruling N 6).
     Function,
     /// A defined name not read: its text refused by the parser, a reference
     /// in it with no sheet, a relative one with the calling cell not known,
@@ -352,7 +356,9 @@ pub enum Class {
     /// The intersection operator (whitespace between two operands).
     IntersectionOperator,
     /// The caller refused a cell, or does not say whether one that
-    /// `ISFORMULA` asks about holds a formula ([`Cells::holds_formula`]).
+    /// `ISFORMULA` asks about holds a formula ([`Cells::holds_formula`]), or
+    /// does not say that the workbook holds the sheet of a reference that
+    /// `ISREF`, `AREAS` or `TYPE` is asked about ([`Cells::holds_sheet`]).
     CellRefused,
     /// A call of a function in the set with an argument count outside its
     /// limits ([`Refusal::function`] holds its name).
@@ -852,7 +858,7 @@ fn indirect<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Res
 /// workbook's, `None` for a range of sheets, for a name with a workbook's
 /// file name in it (`'[Book1.xlsx]My Data'!A1`), which may be the formula's
 /// own workbook, and where the caller does not know.
-fn sheet_held<C: Cells + ?Sized>(area: &Area, cells: &mut C) -> Option<bool> {
+pub(crate) fn sheet_held<C: Cells + ?Sized>(area: &Area, cells: &mut C) -> Option<bool> {
     match area.corners().and_then(|(sheet, ..)| sheet) {
         None => Some(true),
         Some(sheet) if sheet.workbook.is_some() => Some(false),
@@ -1260,6 +1266,18 @@ fn eval_one<'a, C: Cells + ?Sized>(
                 Some((_, State::Refused)) | None => return Err(refuse(Class::Name, at)),
             }
         }
+        // TYPE of an array constant is told by its written form: an array is
+        // evaluated nowhere. The name holds its qualifier, where it has one.
+        Expr::Call {
+            name, arguments, ..
+        } if name.text.eq_ignore_ascii_case("TYPE")
+            && matches!(
+                arguments.as_slice(),
+                [Argument { value: Some(e), .. }] if matches!(bare(e), Expr::Array(_))
+            ) =>
+        {
+            items.push(Item::Value(Value::Number(information::ARRAY)));
+        }
         Expr::Call {
             name,
             qualifier,
@@ -1374,7 +1392,14 @@ fn call<'a>(
         | Function::DSum
         | Function::DCount
         | Function::DMax
-        | Function::DMin => i == 0 || i == 2,
+        | Function::DMin
+        | Function::DCountA
+        | Function::DGet
+        | Function::DProduct
+        | Function::DStdev
+        | Function::DStdevP
+        | Function::DVar
+        | Function::DVarP => i == 0 || i == 2,
         _ => false,
     };
     let within = ctx.map(|c| c.1);
@@ -1400,6 +1425,18 @@ fn call<'a>(
         Function::Ifs => tasks.push(Task::Ifs(arguments, 0, ctx)),
         Function::Switch => tasks.push(Task::Switch(arguments, 0, None, ctx)),
         Function::Choose => tasks.push(Task::Choose(arguments, at, ctx)),
+        // Each reference a comma joins in the argument, evaluated alone.
+        Function::IsRef | Function::Areas => {
+            let joined = arguments[0].value.as_ref().map(joined).unwrap_or_default();
+            if joined.is_empty() {
+                tasks.push(Task::Apply(f, 1, at, false));
+                tasks.push(Task::Missing);
+                return Ok(());
+            }
+            tasks.push(Task::Apply(f, joined.len(), at, false));
+            tasks.extend(joined.iter().rev().map(|e| Task::Eval(e, ctx, false)));
+            return Ok(());
+        }
         _ => {
             tasks.push(Task::Apply(f, arguments.len(), at, reference));
             for (i, arg) in arguments.iter().enumerate().rev() {
@@ -1411,6 +1448,32 @@ fn call<'a>(
     // The lazy six: their first argument now, the rest when taken.
     push(0, &arguments[0], tasks);
     Ok(())
+}
+
+/// The expressions that `,` joins in an argument, inside parentheses of
+/// their own, from the left; any other expression alone (`specs/0076` ruling
+/// N 9). Read with a stack of its own, not recursion.
+fn joined(expr: &Expr) -> Vec<&Expr> {
+    let mut out = Vec::new();
+    let mut waiting = vec![expr];
+    while let Some(e) = waiting.pop() {
+        match bare(e) {
+            Expr::Chain { first, steps } if steps.iter().all(|s| s.kind == Binary::Union) => {
+                waiting.extend(steps.iter().rev().map(|s| &s.right));
+                waiting.push(first);
+            }
+            _ => out.push(e),
+        }
+    }
+    out
+}
+
+/// An expression with the parentheses round it taken off.
+fn bare(mut expr: &Expr) -> &Expr {
+    while let Expr::Group { inner, .. } = expr {
+        expr = inner;
+    }
+    expr
 }
 
 /// A name's form in a place Excel reads as an array, by its sheet and its
@@ -1529,12 +1592,8 @@ fn reference_or_literal(expr: &Expr, form: &NameForm<'_>) -> bool {
 /// Whether an expression is a literal number, text, boolean or error, or
 /// one in parentheses.
 fn literal(expr: &Expr) -> bool {
-    let mut e = expr;
-    while let Expr::Group { inner, .. } = e {
-        e = inner;
-    }
     matches!(
-        e,
+        bare(expr),
         Expr::Number(_) | Expr::Text(_) | Expr::Boolean(_) | Expr::Error { .. }
     )
 }

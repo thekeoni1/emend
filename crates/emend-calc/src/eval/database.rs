@@ -1,6 +1,10 @@
-//! The five database functions (`specs/0070-calc-functions-fifth-set.md`,
-//! "Database (P2)", and planning's ruling F): `DAVERAGE`, `DSUM`, `DCOUNT`,
-//! `DMAX` and `DMIN`. Each takes a database, a field and a criteria area.
+//! The twelve database functions: the five of
+//! `specs/0070-calc-functions-fifth-set.md`, "Database (P2)", and planning's
+//! ruling F, `DAVERAGE`, `DSUM`, `DCOUNT`, `DMAX` and `DMIN`; and the seven of
+//! `specs/0076-calc-financial-database-and-limits.md`, "Database, information
+//! and text (P3)", and its ruling N, `DCOUNTA`, `DGET`, `DPRODUCT`, `DSTDEV`,
+//! `DSTDEVP`, `DVAR` and `DVARP`. Each takes a database, a field and a criteria
+//! area.
 //!
 //! Marks: `[D]` Microsoft's documentation of `DSUM` and `DCOUNT` states the
 //! rule (as planning read it, ruling F 4); `[S]` the spec does; `[C]` a
@@ -33,9 +37,9 @@
 //!   written (dsum-13); `FALSE` in a cell has not been asked. One a
 //!   function gives is read alike, which is unread; an error is the
 //!   result;
-//! - written empty, left out, or a reference to an empty cell: `DCOUNT`
-//!   counts the records that pass `[D]`, and the other four are `#VALUE!`
-//!   `[C]`.
+//! - written empty, left out, or a reference to an empty cell: `DCOUNT` and
+//!   `DCOUNTA` count the records that pass `[D]`, and the others are
+//!   `#VALUE!` `[C]`.
 //!
 //! A header cell that is a text is matched as written; a number by its
 //! text as `&` writes it, a logical by `TRUE` or `FALSE` `[C]`. An empty
@@ -82,12 +86,26 @@
 //! number taken, `DAVERAGE` is `#DIV/0!` `[S]` and `DSUM`, `DCOUNT`, `DMAX`
 //! and `DMIN` are 0 `[C]` for the last two, as `MAX` and `MIN`.
 //!
+//! Of the seven of `specs/0076`:
+//!
+//! - `DCOUNTA` counts the cells that are not empty `[D]`: as `COUNTA`, one
+//!   holding the empty text or an error counts `[C]`.
+//! - `DGET` is the cell of the one record that passes, as it is, an error and a
+//!   text too. No record is `#VALUE!` and more than one `#NUM!`, whatever
+//!   their cells hold `[D]`; an empty cell is `#VALUE!` `[C]` (ruling N 4).
+//!   It counts records, so they end where `DCOUNT`'s with no field do.
+//! - `DPRODUCT`, `DSTDEV`, `DSTDEVP`, `DVAR` and `DVARP` take their numbers as
+//!   `DSUM` does and give what `PRODUCT`, `STDEV`, `STDEVP`, `VAR` and `VARP`
+//!   give of them ([`super::aggregate`]): of no number `DPRODUCT` is 0 and the
+//!   other four `#DIV/0!`, as `DSTDEV` and `DVAR` are of one `[C]`.
+//!
 //! The database and the criteria are array places (`specs/0063` ruling I):
 //! an expression that holds a reference is refused as
 //! [`Class::ArrayArgument`]. A written value there is `#VALUE!`, an error
 //! the result `[C]`. Each area is read over its cells in use, so no
 //! argument makes a call walk or allocate by its size.
 
+use super::aggregate::{Kind, Tally};
 use super::criteria::{Criterion, database_condition};
 use super::functions::Function;
 use super::{Cells, Class, Item, Refusal, extent_of, refuse, refuse_cell, scalar};
@@ -111,7 +129,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     };
     let (rows_used, columns_used) = extent_of(&database, database_at, cells)?;
     let columns_used = columns_used.min(database.columns());
-    // The field's column, or none for DCOUNT's records.
+    // The field's column, or none for the records of DCOUNT and DCOUNTA.
     let column = match field {
         Item::Missing => None,
         item => match scalar(item, cells)? {
@@ -133,7 +151,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             Value::Error(e) => return Ok(Value::Error(e)),
         },
     };
-    if column.is_none() && f != Function::DCount {
+    if column.is_none() && !matches!(f, Function::DCount | Function::DCountA) {
         return Ok(Value::Error(ErrorValue::Value));
     }
     let (criteria, criteria_at) = match area_of(criteria) {
@@ -181,13 +199,24 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     };
     // The records end at the sheet's last row in use (specs/0071 ruling
     // K 13). Right of its last column in use they are empty records, which
-    // only DCOUNT with no field can count.
+    // only DCOUNT and DCOUNTA with no field, and DGET, can count.
     let last = match column {
+        _ if f == Function::DGet => database.rows_in_use(cells).unwrap_or(rows_used),
         None => database.rows_in_use(cells).unwrap_or(rows_used),
         Some(_) => rows_used.min(database.rows()),
     };
     let (mut count, mut total, mut numbers) = (0u64, 0.0, 0u64);
     let (mut max, mut min) = (f64::NEG_INFINITY, f64::INFINITY);
+    let mut tally = match f {
+        Function::DProduct => Some(Tally::new(Kind::Product)),
+        Function::DStdev => Some(Tally::new(Kind::Stdev)),
+        Function::DStdevP => Some(Tally::new(Kind::StdevP)),
+        Function::DVar => Some(Tally::new(Kind::Var)),
+        Function::DVarP => Some(Tally::new(Kind::VarP)),
+        _ => None,
+    };
+    // DGET's one record.
+    let mut one = None;
     for row in 2..=last {
         if !passes(row, cells)? {
             continue;
@@ -196,11 +225,21 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             count += 1;
             continue;
         };
+        if f == Function::DGet {
+            if one.replace(row).is_some() {
+                return Ok(Value::Error(ErrorValue::Num));
+            }
+            continue;
+        }
         match database
             .value(row, c, cells)
             .map_err(|_| refuse_cell(database_at))?
         {
+            v if f == Function::DCountA => count += u64::from(v != Value::Empty),
             Value::Number(n) => {
+                if let Some(tally) = &mut tally {
+                    tally.take(n);
+                }
                 numbers += 1;
                 total += n;
                 max = max.max(n);
@@ -210,7 +249,25 @@ pub(crate) fn apply<C: Cells + ?Sized>(
             _ => {}
         }
     }
+    if let Some(tally) = tally {
+        return Ok(match tally.result() {
+            // No 0 with a sign, which a product can end as.
+            Value::Number(n) => Value::Number(n + 0.0),
+            other => other,
+        });
+    }
     Ok(match f {
+        Function::DGet => match one.zip(column) {
+            None => Value::Error(ErrorValue::Value),
+            Some((row, c)) => match database
+                .value(row, c, cells)
+                .map_err(|_| refuse_cell(database_at))?
+            {
+                Value::Empty => Value::Error(ErrorValue::Value),
+                v => v,
+            },
+        },
+        Function::DCountA => Value::Number(count as f64),
         Function::DCount if column.is_none() => Value::Number(count as f64),
         Function::DCount => Value::Number(numbers as f64),
         Function::DAverage if numbers == 0 => Value::Error(ErrorValue::Div0),

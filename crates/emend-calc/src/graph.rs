@@ -18,12 +18,12 @@
 //! giving nothing), a table reference by its form at the calling cell. An
 //! area gives an edge to each formula cell inside it, once per pair of
 //! cells. These give no edge, since no value is read: the first argument of
-//! `OFFSET`, and in the argument of `ROW`, `COLUMN`, `ROWS` and `COLUMNS` a
-//! reference or a table reference, in parentheses too, and one that is the
-//! whole text of a name there, at any depth of names. Anything else in
-//! those four's argument is read, so it gives its edges: a call's own
-//! arguments and an operator's operands, in a name's text too
-//! (`specs/0074` ruling I). `INDEX`'s first argument gives an edge to
+//! `OFFSET`, and in the argument of `ROW`, `COLUMN`, `ROWS`, `COLUMNS`,
+//! `ISREF` and `AREAS` a reference or a table reference, in parentheses and
+//! joined by commas too, and one that is the whole text of a name there, at
+//! any depth of names. Anything else in those six's argument is read, so it
+//! gives its edges: a call's own arguments and any other operator's operands,
+//! in a name's text too (`specs/0074` ruling I, `specs/0076` ruling N). `INDEX`'s first argument gives an edge to
 //! its whole area. A branch not taken still gives its edges: the graph is
 //! of the text, not of one evaluation. A cell `OFFSET` or `INDIRECT`
 //! reaches, or that the range operator spans between two operands, is not
@@ -90,7 +90,7 @@ use crate::eval::functions::{self, FUNCTIONS, Function};
 use crate::eval::names::{self, Names, State};
 use crate::eval::table::{self, Got};
 use crate::eval::{Cell, Cells, Sheet, Table, area_of, own_text, sheet_of};
-use crate::parser::{Expr, Formula};
+use crate::parser::{Binary, Expr, Formula};
 use crate::value::Value;
 
 /// The most edges found for one workbook (ruling I 6).
@@ -449,8 +449,9 @@ struct Waiting<'e> {
     expr: &'e Expr,
     within: Option<usize>,
     call: Option<(&'static str, usize)>,
-    /// Whether it is the argument of `ROW`, `COLUMN`, `ROWS` or `COLUMNS`:
-    /// a reference there is not read (`specs/0074` ruling I 2).
+    /// Whether it is the argument of `ROW`, `COLUMN`, `ROWS`, `COLUMNS`,
+    /// `ISREF` or `AREAS`: a reference there is not read (`specs/0074` ruling
+    /// I 2).
     unread: bool,
 }
 
@@ -669,6 +670,8 @@ fn walk<B: Book + ?Sized>(
                                         | Function::Column
                                         | Function::Rows
                                         | Function::Columns
+                                        | Function::IsRef
+                                        | Function::Areas
                                 )
                             ),
                         });
@@ -690,12 +693,14 @@ fn walk<B: Book + ?Sized>(
                 });
             }
             Expr::Chain { first, steps } => {
+                // The references a comma joins are as unread as one alone.
+                let unread = w.unread && steps.iter().all(|s| s.kind == Binary::Union);
                 for e in std::iter::once(&**first).chain(steps.iter().map(|s| &s.right)) {
                     waiting.push(Waiting {
                         expr: e,
                         within: w.within,
                         call: w.call,
-                        unread: false,
+                        unread,
                     });
                 }
             }

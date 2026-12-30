@@ -2126,3 +2126,188 @@ fn finance_each_argument_feeds_its_call() {
         ],
     );
 }
+
+/// The value each formula gives at row 9 from B9 on when `edits` are made to
+/// the fixture with `extra` rows, `None` for one not written.
+fn p3_after(extra: &str, edits: &[Edit], formulas: &[&str]) -> Vec<Option<Written>> {
+    let at = |i: usize| format!("{}9", char::from(b'B' + u8::try_from(i).expect("few")));
+    let cells: String = formulas
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            let f = f.replace('<', "&lt;").replace('>', "&gt;");
+            format!("<c r=\"{}\"><f>{f}</f><v>-9</v></c>", at(i))
+        })
+        .collect();
+    let input = fixture(&format!("{extra}<row r=\"9\">{cells}</row>"), false);
+    let (report, output) = recalculated(&input, edits, None);
+    let read = cells_of(&output);
+    let written = written(&report);
+    formulas
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            let got = written.get(&at(i)).cloned();
+            // What the file holds is what the report says.
+            let text = match &got {
+                None => "-9".to_string(),
+                Some(Written::Number(n)) => n.to_string(),
+                Some(Written::Boolean(b)) => u8::from(*b).to_string(),
+                Some(Written::Text(t) | Written::Error(t)) => t.clone(),
+            };
+            assert_eq!(read[&at(i)].0.as_deref(), Some(&*text), "{f}");
+            got
+        })
+        .collect()
+}
+
+fn cells_of(output: &[u8]) -> BTreeMap<String, (Option<String>, Option<String>)> {
+    cells(output)
+}
+
+#[test]
+fn p3_each_of_the_13_is_computed_and_written_and_fed_by_each_argument() {
+    // The database F1:G4, Qty 1 to 3 and Price 10 to 30, and criteria J5:J6:
+    // Qty >1. A cell of the database, of the field and of the criteria edited.
+    let criteria = "<row r=\"5\"><c r=\"J5\" t=\"inlineStr\"><is><t>Qty</t></is></c>\
+         <c r=\"K5\" t=\"inlineStr\"><is><t>Price</t></is></c></row>\
+         <row r=\"6\"><c r=\"J6\" t=\"inlineStr\"><is><t>&gt;1</t></is></c></row>";
+    let seven = [
+        "DCOUNTA(F1:G4,K5,J5:J6)",
+        "DGET(F1:G4,K5,J5:J6)",
+        "DPRODUCT(F1:G4,K5,J5:J6)",
+        "DVAR(F1:G4,K5,J5:J6)",
+        "DVARP(F1:G4,K5,J5:J6)",
+        "DSTDEV(F1:G4,K5,J5:J6)",
+        "DSTDEVP(F1:G4,K5,J5:J6)",
+    ];
+    let n = |x: f64| Some(Written::Number(x));
+    let e = |x: &str| Some(Written::Error(x.to_string()));
+    // Prices 20 and 24.
+    assert_eq!(
+        p3_after(criteria, &[edit("G4", To::Number(24.0))], &seven),
+        [
+            n(2.0),
+            e("#NUM!"),
+            n(480.0),
+            n(8.0),
+            n(4.0),
+            n(8.0_f64.sqrt()),
+            n(2.0)
+        ]
+    );
+    // The field: Qty 2 and 3.
+    assert_eq!(
+        p3_after(criteria, &[edit("K5", To::Text("Qty".into()))], &seven),
+        [
+            n(2.0),
+            e("#NUM!"),
+            n(6.0),
+            n(0.5),
+            n(0.25),
+            n(0.5_f64.sqrt()),
+            n(0.5)
+        ]
+    );
+    // The criteria: the record of Qty 3 alone.
+    assert_eq!(
+        p3_after(criteria, &[edit("J6", To::Number(3.0))], &seven),
+        [
+            n(1.0),
+            n(30.0),
+            n(30.0),
+            e("#DIV/0!"),
+            n(0.0),
+            e("#DIV/0!"),
+            n(0.0)
+        ]
+    );
+    let t = |x: &str| Some(Written::Text(x.to_string()));
+    assert_eq!(
+        p3_after(
+            "",
+            &[edit("A1", To::Number(4.0))],
+            &[
+                "FIXED(A1*1000)",
+                "FIXED(1234.5678,A1-1)",
+                "FIXED(1234.5,1,A1)",
+                "DOLLAR(-A1)",
+                "DOLLAR(1234.56789,A1)",
+                "TYPE(A1)",
+                "ERROR.TYPE(1/(A1-4))",
+                "ISREF(IF(A1=4,A2,5))",
+                "AREAS((A2,IF(A1=4,A2,5)))",
+            ]
+        ),
+        [
+            t("4,000.00"),
+            t("1,234.568"),
+            t("1234.5"),
+            t("($4.00)"),
+            t("$1,234.5679"),
+            n(1.0),
+            n(2.0),
+            Some(Written::Boolean(true)),
+            n(2.0)
+        ]
+    );
+}
+
+#[test]
+fn p3_the_four_follow_what_an_edit_changes() {
+    let n = |x: f64| Some(Written::Number(x));
+    let e = |x: &str| Some(Written::Error(x.to_string()));
+    // The kind of A1's value.
+    let two = ["TYPE(A1)", "ERROR.TYPE(A1)"];
+    for (to, want) in [
+        (To::Text("x".into()), [n(2.0), e("#N/A")]),
+        (To::Boolean(true), [n(4.0), e("#N/A")]),
+        (To::Formula("1/0".into()), [n(16.0), n(2.0)]),
+        (To::Formula("Rate+Nowhere".into()), [n(16.0), n(5.0)]),
+    ] {
+        assert_eq!(
+            p3_after("", &[edit("A1", to.clone())], &two),
+            want,
+            "{to:?}"
+        );
+    }
+    // What INDIRECT names, and the branch of IF.
+    let named = ["ISREF(INDIRECT(A2))", "AREAS(IF(A2=1,A1,1/0))"];
+    let text = |t: &str| [edit("A2", To::Text(t.into()))];
+    assert_eq!(
+        p3_after("", &text("Sheet1!A1"), &named)[0],
+        Some(Written::Boolean(true))
+    );
+    for gone in ["nope", "Gone!A1"] {
+        assert_eq!(
+            p3_after("", &text(gone), &named),
+            [Some(Written::Boolean(false)), e("#DIV/0!")],
+            "{gone}"
+        );
+    }
+    assert_eq!(
+        p3_after("", &[edit("A2", To::Number(1.0))], &named)[1],
+        n(1.0)
+    );
+}
+
+#[test]
+fn p3_isref_and_areas_of_their_own_cell_are_no_cycle_and_not_fed() {
+    let input = fixture(
+        "<row r=\"9\">\
+         <c r=\"B9\"><f>AREAS((B9,A1:C9))*A2</f><v>0</v></c>\
+         <c r=\"C9\"><f>IF(ISREF(C9),A2,0)</f><v>0</v></c>\
+         <c r=\"D9\" t=\"b\"><f>ISREF(A1)</f><v>0</v></c>\
+         <c r=\"E9\"><f>AREAS((A1,A2))</f><v>0</v></c>\
+         </row>",
+        false,
+    );
+    let (report, _) = recalculated(&input, &[edit("A2", To::Number(7.0))], None);
+    let w = written(&report);
+    assert_eq!(w["B9"], Written::Number(14.0));
+    assert_eq!(w["C9"], Written::Number(7.0));
+    assert!(report.kept.is_empty());
+    let (report, _) = recalculated(&input, &[edit("A1", To::Number(7.0))], None);
+    let w = written(&report);
+    assert!(!w.contains_key("D9") && !w.contains_key("E9"));
+}

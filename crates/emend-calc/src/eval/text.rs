@@ -123,6 +123,26 @@
 //! 10. `CHAR` and `CODE` above 127 are refused.
 //! 11. `T` of an error is the error.
 //!
+//! # `FIXED` and `DOLLAR`
+//!
+//! `specs/0076-calc-financial-database-and-limits.md`, "Database, information
+//! and text (P3)", and its ruling N. `[D]` Microsoft's page states the rule,
+//! `[E]` ECMA-376 does, `[C]` a choice.
+//!
+//! - `FIXED(number, decimals, no_commas)`: the number rounded as `ROUND` rounds
+//!   it (`decimal_round`) and written with that many decimals `[D]`, 2 when
+//!   not given `[D]` and 0 when written empty `[C]`, zeros after its 15 digits
+//!   `[C]`, and a comma before each three figures of the whole part unless
+//!   `no_commas`, a logical, is `TRUE` `[D]`. A number below 0 has `-` before
+//!   it `[D]`.
+//! - `DOLLAR(number, decimals)`: the same with commas and `$` before it, a
+//!   number below 0 in parentheses `[D]`. Excel takes the currency's form from
+//!   the machine: this is that of English (United States), a stated limit.
+//! - `decimals` is truncated `[E]`. Below 0 the number is rounded left of the
+//!   point `[D]`. The most is 127 `[D]`; above it `#VALUE!` `[C]`.
+//! - A number that rounds to 0 is written with no sign `[C]`. The first
+//!   argument that is an error, or reads as no number, gives the result.
+//!
 //! # The three of `specs/0074`
 //!
 //! `specs/0074-calc-newer-functions.md`, "Logic, text, by criteria, lookup
@@ -172,6 +192,7 @@
 use emend::dates::Epoch;
 
 use super::criteria::{Fold, Piece, fold_one, pattern_by};
+use super::functions::{Mode, decimal_round, logical};
 use super::{Cells, Class, Item, Refusal, cut_to_cell, number, refuse, scalar};
 use crate::eval::functions::Function;
 use crate::value::{ErrorValue, MAX_TEXT, Value, text_to_number};
@@ -183,6 +204,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
     at: usize,
     cells: &mut C,
 ) -> Result<Value, Refusal> {
+    if matches!(f, Function::Fixed | Function::Dollar) {
+        return with_decimals(f == Function::Dollar, args, at, cells);
+    }
     let mut values = Vec::new();
     for arg in args {
         values.push(scalar(arg, cells)?);
@@ -369,6 +393,83 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         }
         _ => Value::Error(ErrorValue::Value),
     })
+}
+
+/// The most decimals `FIXED` and `DOLLAR` write `[D]`.
+const DECIMALS: f64 = 127.0;
+
+/// `FIXED(number, decimals, no_commas)`, or `DOLLAR(number, decimals)`.
+fn with_decimals<C: Cells + ?Sized>(
+    dollar: bool,
+    args: Vec<Item>,
+    at: usize,
+    cells: &mut C,
+) -> Result<Value, Refusal> {
+    let mut args = args.into_iter();
+    let n = match number(
+        &scalar(args.next().unwrap_or(Item::Missing), cells)?,
+        at,
+        cells,
+    )? {
+        Ok(n) => n,
+        Err(e) => return Ok(Value::Error(e)),
+    };
+    let decimals = match args.next() {
+        None => 2.0,
+        Some(item) => match number(&scalar(item, cells)?, at, cells)? {
+            Ok(d) => d.trunc(),
+            Err(e) => return Ok(Value::Error(e)),
+        },
+    };
+    let no_commas = match args.next() {
+        None => false,
+        Some(item) => match logical(&scalar(item, cells)?) {
+            Ok(b) => b,
+            Err(e) => return Ok(Value::Error(e)),
+        },
+    };
+    if decimals > DECIMALS {
+        return Ok(Value::Error(ErrorValue::Value));
+    }
+    let n = match decimal_round(n, decimals, Mode::HalfAway) {
+        Value::Number(n) => n,
+        other => return Ok(other),
+    };
+    // From 0 to 127, so the cast is exact.
+    let text = plain(n, decimals.max(0.0) as usize, !no_commas);
+    Ok(Value::Text(match (dollar, n < 0.0) {
+        (false, false) => text,
+        (false, true) => format!("-{text}"),
+        (true, false) => format!("${text}"),
+        (true, true) => format!("(${text})"),
+    }))
+}
+
+/// The size of a number as its 15-digit decimal with `decimals` figures after
+/// the point, zeros past its digits, and a comma before each three figures of
+/// its whole part when `commas`. The number is rounded to those figures before.
+fn plain(n: f64, decimals: usize, commas: bool) -> String {
+    let printed = format!("{:.14e}", n.abs());
+    let (mantissa, exponent) = printed.split_once('e').unwrap_or((&printed, "0"));
+    let exponent: i64 = exponent.parse().unwrap_or(0);
+    let figures: Vec<char> = mantissa.chars().filter(char::is_ascii_digit).collect();
+    // The figure of 10^place.
+    let figure = |place: i64| {
+        let i = usize::try_from(exponent - place).ok();
+        i.and_then(|i| figures.get(i)).copied().unwrap_or('0')
+    };
+    let mut out = String::new();
+    for place in (0..=exponent.max(0)).rev() {
+        out.push(figure(place));
+        if commas && place > 0 && place % 3 == 0 {
+            out.push(',');
+        }
+    }
+    if decimals > 0 {
+        out.push('.');
+        out.extend((1..=decimals as i64).map(|p| figure(-p)));
+    }
+    out
 }
 
 /// `NUMBERVALUE(text, decimal, group)`, the separators' texts `None` when

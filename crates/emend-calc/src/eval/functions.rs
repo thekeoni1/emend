@@ -48,7 +48,11 @@
 //! `FISHERINV`, second names of `COVARIANCE.P`, `ATANH` and `TANH`.
 //! `specs/0076-calc-financial-database-and-limits.md`, "Financial (P2)",
 //! adds eleven in `super::finance_more`: `SLN`, `SYD`, `DB`, `DDB`,
-//! `EFFECT`, `NOMINAL`, `CUMIPMT`, `CUMPRINC`, `ISPMT`, `MIRR` and `XNPV`.
+//! `EFFECT`, `NOMINAL`, `CUMIPMT`, `CUMPRINC`, `ISPMT`, `MIRR` and `XNPV`. Its
+//! "Database, information and text (P3)" adds thirteen: `DCOUNTA`, `DGET`,
+//! `DPRODUCT`, `DSTDEV`, `DSTDEVP`, `DVAR` and `DVARP` in `super::database`;
+//! `TYPE`, `ERROR.TYPE`, `ISREF` and `AREAS` in `super::information`; and
+//! `FIXED` and `DOLLAR` in `super::text`.
 //!
 //! A call names a function of [`FUNCTIONS`], its name compared in ASCII
 //! upper case, or is refused as [`Class::Function`] with its name kept; a
@@ -168,7 +172,7 @@ use crate::value::{ErrorValue, Value};
 /// most. One newer than the standard's list is under the name a file
 /// stores (`specs/0074` ruling A). A function under two names is one value,
 /// the older name first (its ruling L 1).
-pub const FUNCTIONS: [(&str, Function, usize, usize); 230] = [
+pub const FUNCTIONS: [(&str, Function, usize, usize); 243] = [
     ("IF", Function::If, 2, 3),
     ("IFERROR", Function::IfError, 2, 2),
     ("AND", Function::And, 1, 255),
@@ -399,6 +403,19 @@ pub const FUNCTIONS: [(&str, Function, usize, usize); 230] = [
     ("ISPMT", Function::Ispmt, 4, 4),
     ("MIRR", Function::Mirr, 3, 3),
     ("XNPV", Function::Xnpv, 3, 3),
+    ("DCOUNTA", Function::DCountA, 3, 3),
+    ("DGET", Function::DGet, 3, 3),
+    ("DPRODUCT", Function::DProduct, 3, 3),
+    ("DSTDEV", Function::DStdev, 3, 3),
+    ("DSTDEVP", Function::DStdevP, 3, 3),
+    ("DVAR", Function::DVar, 3, 3),
+    ("DVARP", Function::DVarP, 3, 3),
+    ("TYPE", Function::Type, 1, 1),
+    ("ERROR.TYPE", Function::ErrorType, 1, 1),
+    ("ISREF", Function::IsRef, 1, 1),
+    ("AREAS", Function::Areas, 1, 1),
+    ("FIXED", Function::Fixed, 1, 3),
+    ("DOLLAR", Function::Dollar, 1, 2),
 ];
 
 /// A function the evaluator knows.
@@ -843,6 +860,32 @@ pub enum Function {
     Mirr,
     /// `XNPV`
     Xnpv,
+    /// `DCOUNTA`
+    DCountA,
+    /// `DGET`
+    DGet,
+    /// `DPRODUCT`
+    DProduct,
+    /// `DSTDEV`
+    DStdev,
+    /// `DSTDEVP`
+    DStdevP,
+    /// `DVAR`
+    DVar,
+    /// `DVARP`
+    DVarP,
+    /// `TYPE`
+    Type,
+    /// `ERROR.TYPE`
+    ErrorType,
+    /// `ISREF`
+    IsRef,
+    /// `AREAS`
+    Areas,
+    /// `FIXED`
+    Fixed,
+    /// `DOLLAR`
+    Dollar,
 }
 
 /// Whether `count` arguments fit a function whose limits they are within:
@@ -933,7 +976,11 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::IsEven
         | Function::IsOdd
         | Function::N
-        | Function::IsFormula => {
+        | Function::IsFormula
+        | Function::Type
+        | Function::ErrorType
+        | Function::IsRef
+        | Function::Areas => {
             super::information::apply(f, args.collect(), at, cells).map(Item::Value)
         }
         Function::Sum
@@ -1038,7 +1085,9 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::T
         | Function::NumberValue
         | Function::UniChar
-        | Function::Unicode => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::Unicode
+        | Function::Fixed
+        | Function::Dollar => super::text::apply(f, args.collect(), at, cells).map(Item::Value),
         Function::Concat | Function::TextJoin => {
             super::join::apply(f, args.collect(), cells).map(Item::Value)
         }
@@ -1137,7 +1186,14 @@ pub(crate) fn apply<C: Cells + ?Sized>(
         | Function::DSum
         | Function::DCount
         | Function::DMax
-        | Function::DMin => super::database::apply(f, args.collect(), at, cells).map(Item::Value),
+        | Function::DMin
+        | Function::DCountA
+        | Function::DGet
+        | Function::DProduct
+        | Function::DStdev
+        | Function::DStdevP
+        | Function::DVar
+        | Function::DVarP => super::database::apply(f, args.collect(), at, cells).map(Item::Value),
         // The evaluator takes these six itself, lazily.
         Function::If
         | Function::IfError

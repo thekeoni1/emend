@@ -162,7 +162,7 @@ fn a_call_or_an_operand_inside_row_gives_its_edges_and_a_reference_none() {
         "Sales".into(),
         Table::new(None, (1, 1), (2, 1), true, false, vec!["Qty".into()]),
     ));
-    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS"] {
+    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS", "ISREF", "AREAS"] {
         for (argument, expected) in [
             ("A1", vec![]),
             ("((A1:A2))", vec![]),
@@ -172,6 +172,11 @@ fn a_call_or_an_operand_inside_row_gives_its_edges_and_a_reference_none() {
             ("Far", vec![]),
             ("INDEX(A1:A1,A2)", vec![0, 1]),
             ("(INDEX(A1:A1,A2))", vec![0, 1]),
+            // Joined by commas, specs/0076 P3.
+            ("(A1,A2)", vec![]),
+            ("((A1,(Plain,Sales)),A2:A2)", vec![]),
+            ("(A1,INDEX(A2:A2,1))", vec![1]),
+            ("(A1,(A2+1))", vec![1]),
             ("IF(A2,ROW(A1),2)", vec![1]),
             ("INDEX(Data!C1:C9,ROW(INDEX(Data!C1:C9,A2)))", vec![1]),
             ("Pick", vec![0, 2]),
@@ -720,7 +725,7 @@ fn the_tries_of_a_component_are_capped() {
 fn p2_a_ranges_corners_inside_rows_give_their_edges() {
     // specs/0074 ruling K 2, P2's: `A1:A2` is one area and gives none; two
     // references with their sheet joined by `:` are an operator's operands.
-    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS"] {
+    for f in ["ROW", "COLUMN", "ROWS", "COLUMNS", "ISREF", "AREAS"] {
         for (argument, expected) in [
             ("A1:A2", vec![]),
             ("Main!A1:Main!A2", vec![0, 1]),
@@ -731,4 +736,26 @@ fn p2_a_ranges_corners_inside_rows_give_their_edges() {
             assert_eq!(edges(&cells, &mut book())[2], expected, "{text}");
         }
     }
+}
+
+#[test]
+fn p3_type_error_type_and_the_seven_read_every_cell_of_their_areas() {
+    let cells = [
+        (0, 1, 1, "1"),
+        (0, 2, 1, "1"),
+        (0, 5, 1, "TYPE(A1:A2)"),
+        (0, 5, 2, "ERROR.TYPE(A1:A2)"),
+        (0, 5, 3, "DGET(A1:A1,1,A2:A2)+DCOUNTA(A2:A2,,A2)"),
+    ];
+    assert_eq!(
+        edges(&cells, &mut book())[2..],
+        [vec![0, 1], vec![0, 1], vec![0, 1]]
+    );
+}
+
+#[test]
+fn p3_a_comma_in_any_other_argument_gives_its_edges() {
+    // Refused when evaluated; the graph is of the text.
+    let cells = [(0, 1, 1, "1"), (0, 2, 1, "1"), (0, 9, 9, "SUM((A1,A2))")];
+    assert_eq!(edges(&cells, &mut book())[2], [0, 1]);
 }

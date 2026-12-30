@@ -223,7 +223,7 @@ pub(crate) fn apply<C: Cells + ?Sized>(
 
 /// What an aggregate makes of the numbers it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     Sum,
     Average,
     Min,
@@ -243,7 +243,7 @@ impl Kind {
 }
 
 /// The running state of one pass over numbers.
-struct Tally {
+pub(super) struct Tally {
     kind: Kind,
     count: u64,
     sum: f64,
@@ -255,7 +255,7 @@ struct Tally {
 }
 
 impl Tally {
-    fn new(kind: Kind) -> Tally {
+    pub(super) fn new(kind: Kind) -> Tally {
         Tally {
             kind,
             count: 0,
@@ -267,7 +267,7 @@ impl Tally {
         }
     }
 
-    fn take(&mut self, n: f64) {
+    pub(super) fn take(&mut self, n: f64) {
         if self.count == 0 {
             self.min = n;
             self.max = n;
@@ -283,7 +283,7 @@ impl Tally {
         }
     }
 
-    fn result(&self) -> Value {
+    pub(super) fn result(&self) -> Value {
         let n = self.count as f64;
         let div0 = Value::Error(ErrorValue::Div0);
         match self.kind {
