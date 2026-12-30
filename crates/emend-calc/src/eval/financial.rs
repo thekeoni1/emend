@@ -123,12 +123,26 @@
 //! measure. The equation is worked in `e = 1 + r`, exact there, its terms that
 //! cancel joined first. Any other settled rate is refused, and so is one with
 //! `e` at most 2e-7, where 1e-7 below it is -1 or as near to it as to the
-//! rate, and -1 can solve the equation's limit with no root there. Three
-//! stated limits: a true rate that near -1 is refused; where the equation
-//! touches 0 and does not cross it, as at a double root, a true rate at -0.5
-//! or below is refused; and where one of the three amounts, or what two of
-//! them leave, is about 1E-9 of the others or less, the rounding of the
-//! doubles can change the sign and a rate be given with no root there.
+//! rate, and -1 can solve the equation's limit with no root there. The
+//! stated limits at -0.5 or below:
+//!
+//! - a true rate that near -1 is refused;
+//! - so is one where the equation touches 0 and does not cross it, a double
+//!   root, and one of two roots up to about 1E-7 apart, since the equation
+//!   has one sign at both ends;
+//! - where an amount is lost, one of the three or what two of them leave
+//!   being small beside the others, the rounding of the doubles can change
+//!   the sign. A rate can be given with no root there: one was found off by
+//!   9.5E-5 of `e` where two amounts leave 3.7E-7 of the largest. And a true
+//!   rate, a single root, can be refused.
+//!
+//! Above -0.5 the change of sign is not asked (`specs/0076` rulings S 2 and
+//! T 3). There too a rate can be given with no root there where an amount is
+//! lost, as in 0.4.0, and far from the root: `RATE(1,782342.4807041663,
+//! -5.459894911324844E-10,-782342.4807041655,0,0.4757717898047935)` gives
+//! 0.1424384564714602, and the root is 0.4925328527812386. A double root is
+//! given to about eight figures: `RATE(2,-160,64,260,0,0.3)` gives
+//! 0.2500000151694072 for 0.25.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as

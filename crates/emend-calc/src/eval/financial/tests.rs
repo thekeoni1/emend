@@ -458,6 +458,24 @@ fn above_minus_a_half_a_rate_needs_no_change_of_sign() {
 }
 
 #[test]
+fn between_minus_0_6_and_minus_a_half_the_change_of_sign_is_asked() {
+    // specs/0076 ruling S 1. The equation touches 0 at -0.55, a double root.
+    assert_eq!(n("RATE(2,-90,100,110.25,0,-0.5)"), NOT_SETTLED);
+}
+
+#[test]
+fn a_rate_whose_payment_and_future_value_cancel_is_given_by_the_joined_terms() {
+    // specs/0076 ruling S 1. One period: the root is -(pmt + fv) / pv - 1,
+    // worked exactly from the doubles. `future * r - payment` in place of the
+    // joined terms loses the 4.04 the two leave, and refuses it.
+    close(
+        "RATE(1,-1000000004,-0.8,1000000004.04,0,-0.949)",
+        -0.950_000_047_683_715_8,
+        1e-7,
+    );
+}
+
+#[test]
 fn rates_change_of_sign_is_asked_1e_7_to_each_side() {
     // One period, no payment: h = pv + fv / e, 0 at e = -fv / pv.
     let at = |root: f64, e: f64| crosses([1.0, 0.0, -1.0, root, 0.0], e - 1.0);

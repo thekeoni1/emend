@@ -20,6 +20,10 @@
 //! - Spaces round the text are dropped, as in the A1 style `[C]`.
 //! - A bracket after a word that is no form, `3R[1]`, or after nothing is a
 //!   table's, and refused as one that is not given (ruling R 2).
+//! - A form in parentheses, `(R1C1:R3C1)`, with spaces round its colon,
+//!   `R1C1 : R3C1`, of three parts, `R1C1:R2C1:R3C1`, or with a sheet on each
+//!   side, `Data!R1C1:Data!R3C1`, is `#REF!`, where the A1 reader reads its
+//!   like `[C]` (ruling S 3).
 
 use super::area::{MAX_COLUMN, MAX_ROW};
 use super::lookup::letters;

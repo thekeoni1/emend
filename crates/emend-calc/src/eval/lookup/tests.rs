@@ -936,6 +936,18 @@ fn indirect_to_references_joined_by_a_comma_is_ref() {
 }
 
 #[test]
+fn indirect_to_a_file_name_is_refused_when_the_sheets_are_not_known() {
+    // specs/0076 rulings Q 7 and S 1: this caller does not say what sheets
+    // the workbook holds.
+    let mut grid = named();
+    assert_eq!(grid.sheets, None);
+    for text in ["A1", "RATE"] {
+        let call = format!("INDIRECT(\"Book1.xlsx!{text}\")");
+        assert_eq!(class(&mut grid, &call), Class::CellRefused, "{call}");
+    }
+}
+
+#[test]
 fn indirect_to_a_workbook_by_its_file_name_is_refused() {
     // specs/0076 rulings O 4 and Q 7: it may be the formula's own.
     let refusing = || Grid {

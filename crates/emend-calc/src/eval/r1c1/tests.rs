@@ -68,6 +68,12 @@ fn each_form_is_written_in_the_a1_style() {
 }
 
 #[test]
+fn a_sheets_name_may_hold_a_quote_and_an_exclamation_mark() {
+    // specs/0076 ruling S 1: the sheet named a'!b, its quote written twice.
+    assert_eq!(a1("'a''!b'!R1C1"), "'a''!b'!$A$1:$A$1");
+}
+
+#[test]
 fn a_workbooks_file_name_gets_its_quotes() {
     let q = |t: &str| quoted(t);
     assert_eq!(q("[B.xlsx]S!A1").as_deref(), Some("'[B.xlsx]S'!A1"));
