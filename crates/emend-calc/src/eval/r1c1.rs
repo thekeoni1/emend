@@ -18,6 +18,8 @@
 //! - With no own cell known a form that counts from it is refused as
 //!   [`super::Class::Area`], as `ROW()` is.
 //! - Spaces round the text are dropped, as in the A1 style `[C]`.
+//! - A bracket after a word that is no form, `3R[1]`, or after nothing is a
+//!   table's, and refused as one that is not given (ruling R 2).
 
 use super::area::{MAX_COLUMN, MAX_ROW};
 use super::lookup::letters;

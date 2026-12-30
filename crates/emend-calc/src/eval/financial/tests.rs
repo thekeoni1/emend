@@ -441,11 +441,13 @@ fn a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign() {
     close("RATE(1,0,-100,50,0,-0.4)", -0.5, 1e-14);
     close("RATE(1,0,-100,49,0,-0.4)", -0.51, 1e-14);
     close("RATE(1,0,-100,51,0,-0.4)", -0.49, 1e-14);
-    // The limit of a measure that is not of 1 + rate: the root is at -1 +
-    // 1E-9.
+    // Each side of 2E-7 from -1 (ruling R 3), both true rates.
+    close("RATE(1,0,-100,2.1E-5,0,-0.9999998)", -1.0 + 2.1e-7, 1e-14);
+    assert_eq!(n("RATE(1,0,-100,1.9E-5,0,-0.9999998)"), NOT_SETTLED);
+    // The root is at -1 + 1E-9, and the run settles beside -1.
     assert_eq!(
-        number("RATE(3,100,-1E20,-100,0,-0.9999999999999999)"),
-        -1.0 + f64::EPSILON / 2.0
+        n("RATE(3,100,-1E20,-100,0,-0.9999999999999999)"),
+        NOT_SETTLED
     );
 }
 
@@ -456,20 +458,15 @@ fn above_minus_a_half_a_rate_needs_no_change_of_sign() {
 }
 
 #[test]
-fn the_lower_end_of_rates_change_of_sign_stays_above_minus_1() {
+fn rates_change_of_sign_is_asked_1e_7_to_each_side() {
     // One period, no payment: h = pv + fv / e, 0 at e = -fv / pv.
     let at = |root: f64, e: f64| crosses([1.0, 0.0, -1.0, root, 0.0], e - 1.0);
     // The two ends, 1E-7 away, beside a root of 0.25.
     assert!(at(0.25, 0.25 + 0.99e-7) && at(0.25, 0.25 - 0.99e-7));
     assert!(!at(0.25, 0.25 + 1.01e-7) && !at(0.25, 0.25 - 1.01e-7));
-    // Under 2E-7 the lower end is a 2^20th of e.
-    let (e, low) = (2f64.powi(-30), 2f64.powi(-50));
-    assert!(at(low, e) && at(1.5 * low, e) && !at(0.5 * low, e));
-    // At 1.5E-7 it is still that, not 1.5E-7 less 1E-7.
-    assert!(at(2e-8, 1.5e-7) && at(2e-8, 1.1e-7));
-    // And no less than the double next above -1.
-    let next = f64::EPSILON / 2.0;
-    assert!(at(next, 2.0 * next) && !at(0.5 * next, 2.0 * next));
+    // With 1 + rate at most 2E-7 no rate passes, a root or not (ruling R 3).
+    assert!(at(2.01e-7, 2.01e-7) && at(1.02e-7, 2.01e-7));
+    assert!(!at(1.99e-7, 1.99e-7) && !at(1.5e-7, 1.5e-7) && !at(1e-9, 1e-9));
 }
 
 #[test]

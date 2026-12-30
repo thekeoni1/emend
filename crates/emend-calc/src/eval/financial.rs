@@ -116,19 +116,19 @@
 //! both huge, with no root there. Where every term is 0 the run is
 //! refused. A sum past the doubles counts as the largest of them.
 //!
-//! `RATE` at -0.5 or below asks one thing more (`specs/0076` ruling Q 9),
-//! since there the payment and the future value can cancel and leave the
+//! `RATE` at -0.5 or below asks one thing more (`specs/0076` rulings Q 9 and
+//! R 3), since there the payment and the future value can cancel and leave the
 //! value small beside the sum with no root near: that the equation changes
 //! sign from the settled rate less 1e-7 to it plus 1e-7, Microsoft's own
-//! measure, the lower end kept above -1. The equation is worked in
-//! `e = 1 + r`, exact there, its terms that cancel joined first. Any other
-//! settled rate is refused. Three stated limits: where the equation touches 0
-//! and does not cross it, a true rate at -0.5 or below is refused; and a rate
-//! within 1e-7 of a root can be far from it as a part of `1 + r`, so that
-//! `RATE(3,100,-1E20,-100,0,g)` with `g` the double after -1 gives that
-//! double, where the root is at -1 + 1E-9; and where one of the three amounts
-//! is lost beside the others, as a present value 1E-13 of the payment, the
-//! rounding of the doubles can change the sign with no root there.
+//! measure. The equation is worked in `e = 1 + r`, exact there, its terms that
+//! cancel joined first. Any other settled rate is refused, and so is one with
+//! `e` at most 2e-7, where 1e-7 below it is -1 or as near to it as to the
+//! rate, and -1 can solve the equation's limit with no root there. Three
+//! stated limits: a true rate that near -1 is refused; where the equation
+//! touches 0 and does not cross it, as at a double root, a true rate at -0.5
+//! or below is refused; and where one of the three amounts, or what two of
+//! them leave, is about 1E-9 of the others or less, the rounding of the
+//! doubles can change the sign and a rate be given with no root there.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as
@@ -497,16 +497,14 @@ fn equation([n, payment, present, future, t]: [f64; 5], r: f64) -> (f64, f64, f6
 }
 
 /// Whether `RATE`'s function changes sign within `SETTLED` of a rate at
-/// `NEAR` or below (specs/0076 ruling Q 9). Within `SETTLED` of -1 the lower
-/// end is a 2^20th of the way to it, or the double next above it.
+/// `NEAR` or below (specs/0076 ruling Q 9). A rate within twice that of -1,
+/// where it cannot be asked to each side, does not pass (ruling R 3).
 fn crosses(terms: [f64; 5], r: f64) -> bool {
     let e = 1.0 + r;
-    let low = if e > 2.0 * SETTLED {
-        e - SETTLED
-    } else {
-        (e / 1_048_576.0).max(f64::EPSILON / 2.0)
-    };
-    let (a, b) = (joined(terms, low), joined(terms, e + SETTLED));
+    if e <= 2.0 * SETTLED {
+        return false;
+    }
+    let (a, b) = (joined(terms, e - SETTLED), joined(terms, e + SETTLED));
     (a <= 0.0 && b >= 0.0) || (a >= 0.0 && b <= 0.0)
 }
 
