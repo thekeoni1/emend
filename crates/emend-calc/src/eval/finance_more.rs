@@ -11,7 +11,10 @@
 //! bits on every target. The formulas around them are plain doubles, but for
 //! `CUMIPMT` and `CUMPRINC` ([`precise::paid`]), so where terms cancel a result
 //! can lose digits; and where a step on the way passes the doubles the result is
-//! `#NUM!`, or 0 where it is a divisor, though its own value is neither.
+//! `#NUM!`, or 0 where it is a divisor, though its own value is neither. A step
+//! below the least normal double, 2.2E-308, loses digits or is 0, and the result
+//! with it: `EFFECT(1E-17,1E307)` is 0, by a rate a period of 1E-324. Amounts and
+//! rates of ordinary size do not come near either end.
 //!
 //! # Arguments
 //!
@@ -40,8 +43,8 @@
 //!   first period above the life, that times `(12 - month) / 12` `[D]`. The
 //!   month is 12 when not given `[D]`. Period and month are truncated, the life
 //!   is not `[C]`. A cost, salvage, life or period below 0 and a month outside 1
-//!   to 12 are `#NUM!` `[E]`; a cost or life of 0 is `#DIV/0!` `[C]`; a period of
-//!   0, or more than 1 above the life, is `#NUM!` `[C]`. A salvage above the
+//!   to 12 are `#NUM!` `[E]`; a period of 0, or more than 1 above the life, is
+//!   `#NUM!` `[C]`; after these a cost or life of 0 is `#DIV/0!` `[C]`. A salvage above the
 //!   cost is computed, below 0 `[C]`.
 //! - `DDB(cost, salvage, life, period, factor)`: the smaller of the balance
 //!   times `factor / life` and the balance less the salvage `[D]`, and 0 at
@@ -71,7 +74,8 @@
 //!   rate, over the negative ones brought to the first at the finance rate, with
 //!   the sign turned; less 1 `[E]`. Without a positive and a negative number it
 //!   is `#DIV/0!` `[D]`. A rate of -1 is `#DIV/0!`, as in `NPV`; below -1 the
-//!   formula is worked, and is `#NUM!` where the root is no real number `[C]`.
+//!   formula is worked, and is `#NUM!` where a number below 0 has a root to 2 or
+//!   more `[C]`.
 //! - `XNPV(rate, values, dates)`: the sum of `value / (1 + rate)^(days / 365)`
 //!   `[E]`, the days from the first date. Values and dates are read by place, as
 //!   `SLOPE`'s two are. Different counts are `#NUM!` `[D]`. A place that holds
@@ -282,34 +286,53 @@ fn mirr<C: Cells + ?Sized>(
     if !(either(1.0) && either(-1.0)) || finance == -1.0 || reinvest == -1.0 {
         return Ok(Value::Error(ErrorValue::Div0));
     }
-    let ratio = first_worth(&values, reinvest, 1.0) / -first_worth(&values, finance, -1.0);
+    let (income, from) = worth(&values, reinvest, 1.0);
+    let (cost, to) = worth(&values, finance, -1.0);
     let steps = values.len() as f64 - 1.0;
-    // The growth at the reinvestment rate comes out of the root, where it is
-    // that rate: carried to the last place it could pass the doubles.
-    if reinvest > -1.0 && ratio > 0.0 {
-        let growth = Growth::new(reinvest).with_root(ratio, steps);
-        return Ok(plain(growth.less_one(1.0)));
+    // The growth from the place of the one sum to the last, and from the first
+    // to the place of the other, is kept as a logarithm: over a long flow it
+    // passes the doubles, or its discount falls under them.
+    if reinvest > -1.0 && cost < 0.0 {
+        let mut growth = Growth::new(reinvest).over(steps - from);
+        if to > 0.0 {
+            growth = growth.and(&Growth::new(finance).over(to));
+        }
+        let ratio = Growth::of(income).and(&Growth::of(-cost).over(-1.0));
+        return Ok(plain(growth.and(&ratio).root(steps).less_one(1.0)));
     }
-    let carried = precise::power(1.0 + reinvest, steps) * ratio;
+    let ratio = income / -cost * precise::power(1.0 + finance, to);
+    let carried = precise::power(1.0 + reinvest, steps - from) * ratio;
     Ok(plain(precise::power(carried, 1.0 / steps) - 1.0))
 }
 
-/// The values of one sign brought to the first one's place at a rate that is
-/// not -1.
-fn first_worth(values: &[f64], rate: f64, sign: f64) -> f64 {
-    let mut discounts = (rate > -1.0).then(|| Discounts::new(rate));
-    let mut sum = 0.0;
-    for (i, &v) in values.iter().enumerate() {
-        let discount = match &mut discounts {
-            _ if i == 0 => 1.0,
-            Some(discounts) => discounts.next(),
-            None => precise::power(1.0 + rate, -(i as f64)),
-        };
-        if v * sign > 0.0 {
-            sum += v * discount;
-        }
+/// The values of one sign brought to one place at a rate that is not -1, and
+/// that place from 0: the first of them, or below a rate of 0 the last, so that
+/// no discount is above 1 and one of them is 1; below a rate of -1 place 0.
+fn worth(values: &[f64], rate: f64, sign: f64) -> (f64, f64) {
+    let ours = |v: &f64| v * sign > 0.0;
+    if rate < -1.0 {
+        let terms = values.iter().enumerate().filter(|(_, v)| ours(v));
+        let sum = terms
+            .map(|(i, v)| v * precise::power(1.0 + rate, -(i as f64)))
+            .sum();
+        return (sum, 0.0);
     }
-    sum
+    let (first, last) = (values.iter().position(ours), values.iter().rposition(ours));
+    let (Some(first), Some(last)) = (first, last) else {
+        return (0.0, 0.0);
+    };
+    let ours = |v: &f64| if ours(v) { *v } else { 0.0 };
+    if rate < 0.0 {
+        let growth = Growth::new(rate);
+        let terms = values[first..=last].iter().rev().enumerate();
+        let sum = terms.map(|(i, v)| ours(v) * growth.at(i as f64)).sum();
+        return (sum, last as f64);
+    }
+    let mut discounts = Discounts::new(rate);
+    let rest = values[first + 1..=last]
+        .iter()
+        .map(|v| ours(v) * discounts.next());
+    (values[first] + rest.sum::<f64>(), first as f64)
 }
 
 fn xnpv<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Result<Value, Refusal> {

@@ -405,12 +405,19 @@ fn mirr_at_rates_of_minus_1_and_below_and_far_above() {
         ([-100.0, 60.0, 90.0, 0.0], "0.1,-3", NUM),
         ([100.0, -60.0, -10.0, 0.0], "-3,0.1", NUM),
         ([-100.0, 120.0, 0.0, 0.0], "0.1,-3", "0.2"),
+        ([50.0, -100.0, 60.0, 0.0], "0.1,-2", "0.1"),
         // The rate comes out of the root: neither lost nor past the doubles.
         ([-100.0, 250.0, 0.0, 0.0], "0.1,1E17", "1.5"),
         ([-100.0, 1.0, 250.0, 0.0], "0,1E200", "1E+99"),
         // One sum below the least double.
         ([-100.0, 1e-30, 0.0, 0.0], "0.1,1E300", "-1"),
         ([100.0, -1e-320, 0.0, 0.0], "1E10,0.1", NUM),
+        ([-1e-200, 1e-200, 0.0, 0.0], "0.1,0.1", "0"),
+        (
+            [-1e-200, 1e200, 1.0, 0.0],
+            "0.1,0.1",
+            "1.04880884817015E+200",
+        ),
     ] {
         let text = format!("MIRR(A1:A4,{rates})");
         assert_eq!(flows(values, &text), want, "{values:?} {rates}");
@@ -419,13 +426,44 @@ fn mirr_at_rates_of_minus_1_and_below_and_far_above() {
 
 #[test]
 fn mirr_over_a_long_flow_stays_in_the_doubles() {
-    // 1.1^9999 is past them. The rate is worked to 80 digits outside.
-    let mut grid = Grid::default().with("", 1, 1, Value::Number(-100.0));
-    for row in 2..=10_000 {
-        grid = grid.with("", row, 1, Value::Number(11.0));
+    // 1.1^9999 and 0.5^-9999 are past them. Worked to 80 digits outside.
+    for (first, other, rates, want) in [
+        (-100.0, 11.0, "0.1,0.1", "0.100010485218268"),
+        (-100.0, 11.0, "0.1,-0.5", "-0.000151416451426398"),
+        (100.0, -11.0, "-0.5,0.1", "-0.449916708339988"),
+    ] {
+        let mut grid = Grid::default().with("", 1, 1, Value::Number(first));
+        for row in 2..=10_000 {
+            grid = grid.with("", row, 1, Value::Number(other));
+        }
+        let got = eval_in(&mut grid, &format!("MIRR(A1:A10000,{rates})")).map(|v| show(&v));
+        assert_eq!(got.as_deref(), Ok(want), "{first} {other} {rates}");
     }
-    let got = eval_in(&mut grid, "MIRR(A1:A10000,0.1,0.1)").map(|v| show(&v));
-    assert_eq!(got.as_deref(), Ok("0.100010485218268"));
+}
+
+#[test]
+fn mirr_of_a_flow_whose_values_of_one_sign_are_late() {
+    // specs/0076, the first independent check: the discount to the first place
+    // falls under the doubles, or is a 0. Worked to 80 digits outside.
+    for (last, first, rates, want) in [
+        (7600, -100.0, "0.1,0.1", "0.0000125425421133106"),
+        (7800, -100.0, "0.1,0.1", "0.0000122208952674704"),
+        (675, -100.0, "0.1,2", "0.000141419761152702"),
+        (1075, -100.0, "0.1,1", "0.0000887471219682012"),
+        (1075, 100.0, "1,0.1", "1.19980477365745"),
+        (7800, 100.0, "0.1,0.1", "0.209985212897438"),
+        (2200, 100.0, "-0.5,0.1", "-0.450023837863978"),
+        (2200, -100.0, "0.1,-0.5", "0.0000433434494431032"),
+    ] {
+        let mut grid = Grid::default().with("", 1, 1, Value::Number(first));
+        for row in 2..last {
+            grid = grid.with("", row, 1, Value::Number(0.0));
+        }
+        grid = grid.with("", last, 1, Value::Number(-1.1 * first));
+        let text = format!("MIRR(A1:A{last},{rates})");
+        let got = eval_in(&mut grid, &text).map(|v| show(&v));
+        assert_eq!(got.as_deref(), Ok(want), "{last} {first} {rates}");
+    }
 }
 
 #[test]
@@ -710,7 +748,7 @@ fn past_the_doubles_is_num() {
         ("CUMPRINC(1E-300,3,300,1,1,0)", "-100"),
         ("CUMIPMT(0.1,1E300,100,1,2,0)", "-20"),
         ("CUMPRINC(0.1,100000,1E308,1,10,0)", "0"),
-        ("MIRR(F1:F3,1E308,1E308)", NUM),
+        ("MIRR(F1:F3,1E308,1E308)", "0.0954451150103322"),
         ("XNPV(1E308,F1:F3,H1:H3)", "-100"),
     ]);
 }
@@ -730,7 +768,7 @@ fn the_eleven_give_one_checksum() {
         ("CUMIPMT", 0x8b6e_a3e2_6f56_830d),
         ("CUMPRINC", 0xbe1d_d9f4_a342_6653),
         ("ISPMT", 0x0dd5_980f_b102_5091),
-        ("MIRR", 0xaf48_017c_5a6b_2446),
+        ("MIRR", 0xac3a_4fea_7f82_5d07),
         ("XNPV", 0xe24e_fcdb_6e10_9f84),
     ];
     let mut wrong = Vec::new();

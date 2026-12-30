@@ -506,12 +506,26 @@ impl Growth {
         Growth(logarithm(Pair::sum(1.0, rate)))
     }
 
-    /// This growth times the root, to `steps`, of a number above 0.
-    pub(super) fn with_root(&self, x: f64, steps: f64) -> Growth {
+    /// The growth that is a number above 0, for each caller to see to.
+    pub(super) fn of(x: f64) -> Growth {
         #[cfg(test)]
-        assert!(x > 0.0, "no root of {x}");
-        let root = logarithm(Pair::new(x)).div(Pair::new(steps));
-        Growth(self.0.add(root))
+        assert!(x > 0.0, "no logarithm of {x}");
+        Growth(logarithm(Pair::new(x)))
+    }
+
+    /// This growth over some periods as one.
+    pub(super) fn over(&self, periods: f64) -> Growth {
+        Growth(self.0.mul(Pair::new(periods)))
+    }
+
+    /// Both growths, one after the other.
+    pub(super) fn and(&self, other: &Growth) -> Growth {
+        Growth(self.0.add(other.0))
+    }
+
+    /// The root of this growth to some steps.
+    pub(super) fn root(&self, steps: f64) -> Growth {
+        Growth(self.0.div(Pair::new(steps)))
     }
 
     /// ln(1 + rate).
@@ -621,12 +635,12 @@ fn shares(n: Pair, log: Pair) -> (Pair, Pair) {
 ///
 /// Each result is off by less than 2^-88 of itself, and rounded once: it is the
 /// nearest double unless the exact value lies within 2^-35 of a last bit of the
-/// middle of two doubles, for periods up to 2^190 and a rate up to 1E299 over
+/// middle of two doubles, for periods below 2^190 and a rate up to 1E299 over
 /// the periods. A rate of 1 or 2 a period meets such: over a long loan its
 /// interest is a hair under present times rate times m, which can be a middle.
 /// There it can be the other of the two, the same one on both targets.
-/// The interest of a first period is present times rate, which can lie on a
-/// middle exactly, and is that one product. Past those limits digits can be
+/// So can a result that lies on a middle exactly, but for the interest of a first
+/// period: it is the one product present times rate, and goes to the even one. Past those limits digits can be
 /// lost, or the result be no number.
 pub(super) fn paid(
     rate: f64,
