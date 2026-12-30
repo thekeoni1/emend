@@ -905,6 +905,119 @@ fn the_file_of_specs_0075_reads_and_covers_the_47_the_fixed_and_each_tag() {
     assert!(FILE_0075.is_ascii());
 }
 
+const FILE_0076: &str = include_str!("../../cases/0076.txt");
+
+/// The 24 of specs/0076.
+const TWENTY_FOUR: [&str; 24] = [
+    "SLN",
+    "SYD",
+    "DB",
+    "DDB",
+    "EFFECT",
+    "NOMINAL",
+    "CUMIPMT",
+    "CUMPRINC",
+    "ISPMT",
+    "MIRR",
+    "XNPV",
+    "DCOUNTA",
+    "DGET",
+    "DPRODUCT",
+    "DSTDEV",
+    "DSTDEVP",
+    "DVAR",
+    "DVARP",
+    "TYPE",
+    "ERROR.TYPE",
+    "ISREF",
+    "AREAS",
+    "FIXED",
+    "DOLLAR",
+];
+
+/// The 15 whose powers and logarithms its P1 moved, and the other five its P4
+/// touches.
+const MOVED_AND_LIMITS: [&str; 20] = [
+    "EXP",
+    "LN",
+    "LOG",
+    "LOG10",
+    "POWER",
+    "^",
+    "PV",
+    "FV",
+    "PMT",
+    "NPER",
+    "IPMT",
+    "PPMT",
+    "NPV",
+    "IRR",
+    "RATE",
+    "TIMEVALUE",
+    "HOUR",
+    "MINUTE",
+    "SECOND",
+    "INDIRECT",
+];
+
+/// The names that hold a ruling's case and no more, each with its count
+/// (specs/0076 ruling T 9).
+const RULINGS_ALONE: [(&str, usize); 4] =
+    [("VALUE", 3), ("TRIMMEAN", 1), ("STDEV", 1), ("PRODUCT", 3)];
+
+/// The causes in LibreOffice that a page's sentence or an answer of Excel
+/// states (specs/0076 ruling T 2).
+const RULING_T_CAUSES: [&str; 3] = ["LO-error-kind", "LO-no-error", "LO-type"];
+
+#[test]
+fn the_file_of_specs_0076_reads_and_covers_the_24_the_moved_the_limits_and_each_tag() {
+    let file = parse(FILE_0076).expect("the case file reads");
+    assert_eq!(file.cases.len(), 650);
+    let (sent, left) = file.for_excel();
+    assert_eq!(sent.cases.len(), 648);
+    assert_eq!(
+        left.iter().map(|c| c.formula.as_str()).collect::<Vec<_>>(),
+        ["ISREF($1,$2)", "AREAS($1,$2)"]
+    );
+    let mut by_function: BTreeMap<&str, usize> = BTreeMap::new();
+    for c in &file.cases {
+        *by_function.entry(c.function.as_str()).or_default() += 1;
+    }
+    for f in TWENTY_FOUR.iter().chain(&MOVED_AND_LIMITS) {
+        assert!(by_function.get(f).copied().unwrap_or(0) >= 5, "{f}");
+    }
+    for (f, count) in RULINGS_ALONE {
+        assert_eq!(by_function.get(f), Some(&count), "{f}");
+    }
+    // The 48 and the controls, and no other name.
+    assert_eq!(by_function.len(), 49);
+    assert_eq!(by_function.get(CONTROL), Some(&2));
+    for t in &file.tags {
+        assert!(file.cases.iter().any(|c| &c.tag == t), "{t}");
+        assert!(
+            !t.starts_with(CAUSE_PREFIX) || RULING_T_CAUSES.contains(&t.as_str()),
+            "{t}"
+        );
+    }
+    for c in &file.cases {
+        // The operator has no name to call, and two cases of VALUE are
+        // arithmetic on a time text.
+        let held = match c.function.as_str() {
+            CONTROL => true,
+            "^" => c.formula.contains('^'),
+            "VALUE" => {
+                calls(&c.formula, "VALUE")
+                    || ["\"10:30\"+0", "\"10:30\"*24"].contains(&c.formula.as_str())
+            }
+            name => calls(&c.formula, name),
+        };
+        assert!(held, "{}", c.id);
+        assert!(!marker_in_literal(&c.formula), "{}", c.id);
+        assert!(!block_marker_in_literal(&c.formula), "{}", c.id);
+    }
+    assert!(FILE_0076.is_ascii());
+}
+
 /// Whether `formula` calls `name`: `name(` at the start or after a
 /// character that is no letter, digit, `.` or `_`, outside a text literal
 /// (specs/0068 ruling J 2: the name read whole).
