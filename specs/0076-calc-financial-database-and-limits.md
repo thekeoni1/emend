@@ -1395,3 +1395,33 @@ Ruling V:
 The word: items 4 to 6 and the fix's commit, all rows tried in
 a trial, the second logged run, the second check, and the
 record commit, local, holding both runs and both checks.
+
+## Planning ruling on `RATE` at long terms
+
+Read by planning on 2026-12-30: the finding
+(`<home>/.cache/emend-build/m14p3-p5/finding-rate.md`, sha256
+c16d1e72...8fd5f6656b). The tree was clean at d369ae4, with no
+code committed since 1d80e66.
+
+Ruling W:
+
+1. `RATE` is not changed in this part. Over the sets of P1 and
+   P4 the step costs last figures alone. Over long terms with a
+   future value of 1E6 times the present value or more it gives
+   a rate that is wrong with no error, or refuses a call that
+   has a root: by the finding 364 and 1380 of 3045 such calls,
+   and none of the 2955 below that. A fault of 0.4.0. It is a
+   stated limit in the module with the finding's two calls, and
+   a tagged case holds each.
+2. The reason it waits: the same patch moves rate-14, rate-17
+   and rate-18, on which rulings R, S and T rest, and mends
+   neither the double root nor the lost amount. `RATE`'s faults
+   are one piece of work: this one, ruling S 2's and ruling
+   T 3's, with P4's scores made again. Planning puts to the
+   maintainer whether that work is done before 0.5.0.
+3. The record holds the finding's table and its scores, and the
+   changelog and the documents name the fault.
+4. Ruling V goes on as it stands for `PV`, `FV` and `PMT`, the
+   `NPV` limit and the second reference. The two tagged cases
+   of item 1 join the case file in a commit of their own before
+   the second logged run, with the expected files made again.
