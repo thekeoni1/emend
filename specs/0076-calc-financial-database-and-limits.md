@@ -1342,3 +1342,56 @@ Ruling U:
 The word: the ONE logged run with the doc commit of this ruling
 in its chain, the corpus lane in it once, the independent
 check, and the record commit, local.
+
+## Planning rulings on P5's logged run and its check
+
+Read by planning on 2026-12-30: the finding
+(`<home>/.cache/emend-build/m14p3-p5/finding-growth.md`, sha256
+425079df...3e05733), the trial patch beside it, and the last
+line of the logged run's log (sha256 f154b03a...3e49e2dc; 635
+as expected, 0 not, 0 findings, exit 0). No record was
+committed. The tree was clean at c7f0aab.
+
+Ruling V:
+
+1. The logged run passed and two of its count lines are false:
+   the second reference dropped the cells of a block for `NPV`
+   and counted npv-10 the same. The run is kept beside the
+   record as the first, and is not the record's run.
+2. `PV`, `FV` and `PMT` lose a small growth: (1 + rate)^-nper
+   is taken from the growth less 1 by adding 1, so
+   `PV(0.1,200,0,-1000000)` is wrong from the ninth figure and
+   `PV(0.1,400,0,-1E20)` is 0. A fault of 0.4.0, and fixed now,
+   by the trial patch's way: the growth itself from `Growth`.
+   This is no change of formula, so ruling A 2 stands. `IPMT`
+   and `PPMT` read the same functions and move with them.
+3. The fix is one commit with: a test of each call of the
+   finding's table on both targets; a row for each changed
+   line; every reader named; the checksum of the financial
+   functions made again and the test named; the values that
+   move in the six case files listed, with the count of Excel's
+   held doubles before and after.
+4. `RATE` works the same step. It is measured before the fix's
+   commit, against exact roots over P1's sets. If it gives a
+   rate that is wrong by more than the last figures there, the
+   work stops for planning with the calls; it is not changed
+   without a word.
+5. `NPV` where a discount falls under the normal doubles, with
+   amounts of about 1E290 or more, is a stated limit in the
+   module, and npv-8's cause is corrected to it.
+6. The second reference is mended, with a cause for npv-10 and
+   a control that holds a case with a block. The record says
+   that no control had one.
+7. xnpv-9 keeps its tag; which of its two errors comes first is
+   a choice on part 4's list. The record names the cases the
+   check found missing.
+8. Since code changes, a second logged run follows, whole: the
+   rows, the reference run, the older files, the size and the
+   corpus lane again, at the last code commit. A second fresh
+   check reads it, with ruling U 2's task and, of its own,
+   `PV`, `FV`, `PMT`, `IPMT` and `PPMT` at long terms and at
+   rates below 0 against exact values.
+
+The word: items 4 to 6 and the fix's commit, all rows tried in
+a trial, the second logged run, the second check, and the
+record commit, local, holding both runs and both checks.
