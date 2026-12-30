@@ -1483,3 +1483,48 @@ Ruling X:
 The word: the comments' commit with item 6's checks, a third
 fresh check of the whole (the draft, both runs, the three
 findings), and the record commit, local.
+
+## Planning rulings on P5's third check
+
+Read by planning on 2026-12-30: the finding
+(`<home>/.cache/emend-build/m14p3-p5/finding-balance.md`,
+sha256 7082bde1...94035cf23b), the check of the comments'
+commit (`after1/after.log`, sha256 5364beac...a302a314deb; 20
+as expected, 0 not, 0 findings, exit 0), and that b1222a3
+changes no line under `crates` outside comments. The tree was
+clean, 59 commits over e7eda0b.
+
+Ruling Y:
+
+1. Ruling X 6's conditions hold at b1222a3.
+2. `FV` and `PV` have both faults of ruling X 2: a wrong number
+   with no error where the two terms cancel at a long term, as
+   `FV(0.1,360,-100,1000)` giving -1152 for -1044.233050490026,
+   and `#NUM!` for an ordinary number where the growth passes
+   the doubles. The balance of ruling X 2 is `FV`, so this is
+   that fault at its root. Faults of 0.4.0, stated limits now.
+   `IPMT` and `PPMT` join ruling X 4's limit. The module says
+   over which calls its counts were made.
+3. One more commit of comments carries item 2. The second
+   logged run stands with the two commits of comments, the
+   check of ruling X 6 run again at the last of them and
+   logged.
+4. `FV` and `PV` join the one piece of work of rulings W 2 and
+   X 3. The sentence of `docs/calculation.md` that says `PV`,
+   `FV`, `IPMT` and `PPMT` differ from Excel in the last
+   figures is false for these calls; planning corrects it with
+   the changelog after the record.
+5. The independent check is the repository's rule and planning
+   does not waive it. A fourth fresh check reads the final
+   draft with a narrow task: that every number and quoted
+   string of the draft is in a primary, and that the sentences
+   changed since the third check say what their primaries say.
+   What it finds of words is mended and listed in the record
+   with no further check. A wrong value of the crate that no
+   ruling names stops the work for planning.
+6. The record holds the three findings, the four checks'
+   answers verbatim, both runs and both logs of the comments'
+   check.
+
+The word: the commit of item 3 with its check, the draft
+mended, the fourth check, and the record commit, local.
