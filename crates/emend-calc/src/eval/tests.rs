@@ -818,6 +818,121 @@ fn each_refusal_class() {
     );
 }
 
+/// Whether a value is a 0 with a sign.
+fn signed_zero(v: &Value) -> bool {
+    matches!(v, Value::Number(n) if *n == 0.0 && n.is_sign_negative())
+}
+
+/// Zeros, one with a sign in E1, and whole and broken numbers.
+fn zeros() -> Grid {
+    let mut grid = Grid::default().with("", 1, 5, Value::Number(-0.0));
+    for (row, numbers) in (1..).zip([[0.0, -1.0, -3.0], [-1.0, 1.0, -0.5], [0.0, 2.0, 0.0]]) {
+        for (column, n) in (1..).zip(numbers) {
+            grid = grid.with("", row, column, Value::Number(n));
+        }
+    }
+    grid
+}
+
+#[test]
+fn a_result_that_is_0_has_no_sign() {
+    // specs/0076 ruling Q 11: each that gives one, and each that hands on the
+    // one it is given.
+    for text in [
+        "0*-1",
+        "0/-1",
+        "-1E-300^3",
+        "-A1",
+        "-Z9",
+        "-0",
+        "PRODUCT(-1,0)",
+        "POWER(-1E-300,3)",
+        "MOD(-1,1)",
+        "LOG(1,0.3)",
+        "PV(0,3,0)",
+        "FV(3,1,0)",
+        "PMT(1,1,0)",
+        "IPMT(1,1,TRUE,0)",
+        "PPMT(-1E-300,1,2.5,A1)",
+        "NPER(A1,1,0)",
+        "E1",
+        "+E1",
+        "SQRT(E1)",
+        "INT(E1)",
+        "MEDIAN(E1)",
+        "LARGE(E1,1)",
+        "N(E1)",
+        "IF(TRUE,E1)",
+        "IFERROR(E1,1)",
+        "CHOOSE(1,E1)",
+        "INDEX(E1:E2,1)",
+        "LOOKUP(0,E1:E1)",
+        "MAX(E1)",
+        "VALUE(\"-0\")",
+        "OFFSET(E1,0,0)",
+        "INDIRECT(\"E1\")",
+        "(E1)",
+        "E1%",
+    ] {
+        let got = eval_in(&mut zeros(), text).expect("a value");
+        assert_eq!(got, Value::Number(0.0), "{text}");
+        assert!(!signed_zero(&got), "{text}");
+    }
+    // Inside a formula it changes no value.
+    for (text, want) in [
+        ("1/-A1", "#DIV/0!"),
+        ("ATAN2(-1,-A1)=PI()", "TRUE"),
+        ("-A1&\"\"", "\"0\""),
+        ("TEXT(-A1,\"0.00\")", "\"0.00\""),
+        ("-A1=0", "TRUE"),
+        ("SIGN(-A1)", "0"),
+    ] {
+        assert_eq!(show(&eval_in(&mut zeros(), text).unwrap()), want, "{text}");
+    }
+}
+
+#[test]
+fn no_function_or_operator_gives_a_0_with_a_sign() {
+    let pool = [
+        "0", "1", "-1", "0.3", "-2", "2.5", "1E-300", "-1E-300", "A1", "E1", "A1:A3", "B1:C3",
+    ];
+    let mut texts = Vec::new();
+    for (name, _, least, most) in functions::FUNCTIONS {
+        for count in least..=most.min(least + 3) {
+            // Every call of up to two arguments, and 300 of a longer count.
+            let all = pool.len().pow(count.min(4) as u32);
+            for i in 0..all.min(if count > 2 { 300 } else { all }) {
+                let mut k = i * if count > 2 { 7919 } else { 1 };
+                let args: Vec<&str> = (0..count)
+                    .map(|place| {
+                        let pick = pool[(k + place) % pool.len()];
+                        k /= pool.len();
+                        pick
+                    })
+                    .collect();
+                texts.push(format!("{name}({})", args.join(",")));
+            }
+        }
+    }
+    assert_eq!(functions::FUNCTIONS.len(), 243);
+    for a in pool {
+        texts.extend([format!("-{a}"), format!("{a}%")]);
+        texts.extend(
+            ["+", "-", "*", "/", "^"]
+                .map(|op| pool.map(|b| format!("{a}{op}{b}")))
+                .concat(),
+        );
+    }
+    let mut zeros_given = 0;
+    for text in texts {
+        if let Ok(v) = eval_in(&mut zeros(), &text) {
+            assert!(!signed_zero(&v), "{text}");
+            zeros_given += usize::from(v == Value::Number(0.0));
+        }
+    }
+    assert!(zeros_given > 1000, "{zeros_given}");
+}
+
 #[test]
 fn the_first_refusal_in_evaluation_order_is_returned() {
     assert_eq!(refused("Bad+NOPE(1)").class, Class::Name);

@@ -580,7 +580,10 @@ enum Task<'a> {
     Leave(bool),
 }
 
-/// A formula's value, its cells read through `cells`.
+/// A formula's value, its cells read through `cells`. A result that is 0 has
+/// no sign, whatever gave it: `PRODUCT(-1,0)` and `=A1` of a cell that holds
+/// `-0` are 0 (`specs/0076` ruling Q 11). Inside a formula the sign stays, and
+/// changes no other value.
 ///
 /// # Errors
 ///
@@ -590,7 +593,8 @@ pub fn evaluate<C: Cells + ?Sized>(formula: &Formula, cells: &mut C) -> Result<V
     let names = Names::resolve(formula, cells);
     let item = evaluate_item(formula, &names, cells)?;
     Ok(match scalar(item, cells)? {
-        Value::Empty => Value::Number(0.0),
+        // The pattern takes the 0 with a sign too, equal to it.
+        Value::Empty | Value::Number(0.0) => Value::Number(0.0),
         v => v,
     })
 }

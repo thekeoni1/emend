@@ -1006,6 +1006,27 @@ fn a_formula_calling_indirect_is_fed_by_every_edit() {
 }
 
 #[test]
+fn a_0_with_a_sign_is_written_as_0() {
+    // specs/0076 ruling Q 11: A1 is 0 after the edit. K5's cached value is a 0
+    // with a sign already.
+    let input = fixture(
+        "<row r=\"5\"><c r=\"J5\"><f>PRODUCT(-1,A1)</f><v>5</v></c>\
+         <c r=\"K5\"><f>-A1</f><v>-0</v></c><c r=\"L5\"><f>J5+0</f><v>5</v></c></row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(0.0))], None);
+    for cell in ["J5", "K5", "L5"] {
+        let Written::Number(n) = written(&report)[cell] else {
+            panic!("{cell}");
+        };
+        assert_eq!(n.to_bits(), 0, "{cell}");
+    }
+    let sheet = String::from_utf8(entries(&output)[SHEET].clone()).expect("UTF-8");
+    assert!(sheet.contains("<f>PRODUCT(-1,A1)</f><v>0</v>"), "{sheet}");
+    assert!(!sheet.contains("<v>-0</v>"), "{sheet}");
+}
+
+#[test]
 fn a_formula_calling_indirect_in_the_r1c1_style_is_fed_by_every_edit() {
     // specs/0076, "The limits (P4)": J5 reads A1 by its place, K5 by steps
     // from its own cell, L5 reads K5's new value, M5 the whole of row 1 cut to
