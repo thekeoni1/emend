@@ -1425,3 +1425,61 @@ Ruling W:
    `NPV` limit and the second reference. The two tagged cases
    of item 1 join the case file in a commit of their own before
    the second logged run, with the expected files made again.
+
+## Planning rulings on P5's second logged run and its check
+
+Read by planning on 2026-12-30: the finding
+(`<home>/.cache/emend-build/m14p3-p5/finding-periods.md`,
+sha256 bdb2f834...2ef07e42e1), the last line of the second
+logged run's log (sha256 eaa71400...451db33a4; 669 as expected,
+0 not, 0 findings, exit 0, ended 2026-12-30T08:34:29Z; planning
+counted the 669), and the diff of e744c9d over 1d80e66 in
+`financial.rs` outside comments: the trial patch's three lines
+and its one function. The tree was clean, 57 commits over
+e7eda0b.
+
+Ruling X:
+
+1. The fix of ruling V is accepted as committed (da919d9).
+2. `IPMT` and `PPMT` at long terms give a wrong number with no
+   error: the balance is the difference of two terms of the
+   size of the present value times the growth to the period.
+   By the finding none of 8582 calls with that growth below
+   1E4 is off by more than 2.2E-12 of the payment, and 1498 of
+   1534 with it at 1E14 or above are off by more than a
+   hundredth. `PMT`, `IPMT` and `PPMT` give `#NUM!` for an
+   ordinary number where a step passes the doubles. Faults of
+   0.4.0, not fixed in this part: the fix for the principal is
+   a change of formula, which ruling A 2 keeps for part 4's
+   answers of Excel. They are stated limits in the module with
+   the finding's calls.
+3. They join `RATE`'s three in the one piece of work of ruling
+   W 2, which planning puts to the maintainer. The changelog
+   and the documents name `IPMT` and `PPMT` beside `RATE`.
+4. `PV`, `FV` and `PMT` where a growth falls under the normal
+   doubles: the sentence of `NPV`'s limit, for the three.
+5. The four cases whose tag is not why LibreOffice differs, and
+   the missing case of the fault ruling V fixed, are named in
+   the record; part 4's own cases take them. The case file is
+   not changed now.
+6. Items 2 and 4 are comments alone. The second logged run
+   stands as the record's run, on these conditions: the
+   comments are one commit; a logged check outside a run shows
+   that with comments taken out `crates` is e744c9d's; the
+   gate's steps and the tests on both targets pass at that
+   commit, logged; the record names the commit and says that
+   the run was made one commit before it. If any of the three
+   fails, a third run is due.
+7. The size of the second run was held to figures set from its
+   own trial, so it shows that the size repeats and no more:
+   the record says so, and gives the part's cost against
+   e7eda0b from that run.
+8. The finding for ruling W named one root of
+   `RATE(400,-0.029063,...)` and the call has two. Ruling W's
+   count of wrong rates rests on the finding's measure; the
+   record gives the counts made again with every root, and if
+   they differ from ruling W 1's they are the ones that stand.
+
+The word: the comments' commit with item 6's checks, a third
+fresh check of the whole (the draft, both runs, the three
+findings), and the record commit, local.
