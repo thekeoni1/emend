@@ -1,0 +1,142 @@
+the power of 2 test of power	eval/precise.rs	if m.0 == 1.0 && whole.1 == 0.0	if whole.1 == 0.0	eval::precise::tests::the_powers_and_logarithms_give_the_nearest_double
+the root's square is the number	eval/precise.rs	(square.0 == m && square.1 == 0.0)	(square.1 == 0.0)	eval::precise::tests::a_power_of_a_square_on_a_middle_goes_to_the_even_double
+the root's square is exact	eval/precise.rs	(square.0 == m && square.1 == 0.0)	(square.0 == m)	eval::precise::tests::a_power_of_a_square_on_a_middle_goes_to_the_even_double
+a logical refused in five	eval/finance_more.rs	Value::Boolean(_) => return Ok(Err(ErrorValue::Value)),\n            v => match	v => match	eval::finance_more::tests::a_logical_is_no_number_in_five_and_1_or_0_in_six
+-0 written 0	eval/finance_more.rs	Value::number(n + 0.0)	Value::number(n)	eval::finance_more::tests::no_result_is_a_zero_below_0
+SLN's life of 0	eval/finance_more.rs	if life == 0.0 {\n        return Err(ErrorValue::Div0);\n    }\n    Ok((cost - salvage) / life)	if life == 0.0 {\n        return Err(ErrorValue::Num);\n    }\n    Ok((cost - salvage) / life)	eval::finance_more::tests::sln_divides_by_the_life
+SYD's per from 1	eval/finance_more.rs	if per < 1.0 || per > life	if per > life	eval::finance_more::tests::syd_has_the_periods_from_1_to_the_life
+SYD's per to the life	eval/finance_more.rs	if per < 1.0 || per > life	if per < 1.0	eval::finance_more::tests::syd_has_the_periods_from_1_to_the_life
+SYD's formula	eval/finance_more.rs	(life - per + 1.0) * 2.0	(life - per) * 2.0	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+DB's month 12 when not given	eval/finance_more.rs	{ month.trunc() } else { 12.0 }	{ month.trunc() } else { 0.0 }	eval::finance_more::tests::db_truncates_the_period_and_the_month_and_not_the_life
+DB's month given empty	eval/finance_more.rs	Function::Db => db(read, given == 5)	Function::Db => db(read, read[4] != 0.0)	eval::finance_more::tests::db_limits
+DB's month truncated	eval/finance_more.rs	{ month.trunc() } else { 12.0 }	{ month } else { 12.0 }	eval::finance_more::tests::db_truncates_the_period_and_the_month_and_not_the_life
+DB's cost below 0	eval/finance_more.rs	if cost < 0.0 || salvage < 0.0 || !(1	if salvage < 0.0 || !(1	eval::finance_more::tests::db_limits
+DB's salvage below 0	eval/finance_more.rs	if cost < 0.0 || salvage < 0.0 || !(1	if cost < 0.0 || !(1	eval::finance_more::tests::db_limits
+DB's month from 1	eval/finance_more.rs	!(1.0..=12.0).contains(&month)	!(0.0..=12.0).contains(&month)	eval::finance_more::tests::db_limits
+DB's month to 12	eval/finance_more.rs	!(1.0..=12.0).contains(&month)	!(1.0..=13.0).contains(&month)	eval::finance_more::tests::db_limits
+DB's period truncated	eval/finance_more.rs	    let period = period.trunc();\n		eval::finance_more::tests::db_truncates_the_period_and_the_month_and_not_the_life
+DB's period from 1	eval/finance_more.rs	if period < 1.0 || period - 1.0 > life	if period - 1.0 > life	eval::finance_more::tests::db_limits
+DB's period to 1 after the life	eval/finance_more.rs	if period < 1.0 || period - 1.0 > life	if period < 1.0	eval::finance_more::tests::db_limits
+DB's last period told without a rounding	eval/finance_more.rs	period - 1.0 > life	period > life + 1.0	eval::finance_more::tests::db_limits
+DB's cost of 0	eval/finance_more.rs	if cost == 0.0 || life == 0.0	if life == 0.0	eval::finance_more::tests::db_limits
+DB's life of 0	eval/finance_more.rs	if cost == 0.0 || life == 0.0	if cost == 0.0	eval::finance_more::tests::db_limits
+DB's 15 places before three	eval/finance_more.rs	for places in [15.0, 3.0]	for places in [3.0]	eval::finance_more::tests::db_rounds_a_half_of_its_rate_away_from_0
+DB's three places	eval/finance_more.rs	for places in [15.0, 3.0]	for places in [15.0]	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+DB's first period	eval/finance_more.rs	    if period == 1.0 {\n        return Ok(cost * rate * month / 12.0);\n    }\n		eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+DB's second period at a rate of 1	eval/finance_more.rs	let kept = if period == 2.0 {\n        1.0\n    } else if rate == 1.0	let kept = if rate == 1.0	eval::finance_more::tests::db_a_rate_of_1_and_one_below_0
+DB's rate of 1	eval/finance_more.rs	} else if rate == 1.0 {\n        0.0\n	} else if rate == 1.0 {\n        1.0\n	eval::finance_more::tests::db_a_rate_of_1_and_one_below_0
+DB's rate of 1 has no growth	eval/finance_more.rs	} else if rate == 1.0 {\n        0.0\n    } else {\n        Growth	} else {\n        Growth	eval::finance_more::tests::db_a_rate_of_1_and_one_below_0
+DB's last period	eval/finance_more.rs	    Ok(if period > life {\n        taken	    Ok(if false {\n        taken	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+DDB's factor 2 when not given	eval/finance_more.rs	{ factor } else { 2.0 }	{ factor } else { 1.0 }	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+DDB's factor given empty	eval/finance_more.rs	Function::Ddb => ddb(read, given == 5)	Function::Ddb => ddb(read, read[4] != 0.0)	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's cost of 0	eval/finance_more.rs	if cost <= 0.0 || salvage < 0.0	if cost < 0.0 || salvage < 0.0	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's cost below 0	eval/finance_more.rs	if cost <= 0.0 || salvage < 0.0	if cost == 0.0 || salvage < 0.0	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's salvage below 0	eval/finance_more.rs	salvage < 0.0 || factor <= 0.0	factor <= 0.0	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's factor of 0	eval/finance_more.rs	salvage < 0.0 || factor <= 0.0	salvage < 0.0 || factor < 0.0	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's factor below 0	eval/finance_more.rs	salvage < 0.0 || factor <= 0.0	salvage < 0.0 || factor == 0.0	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's period from 1	eval/finance_more.rs	if period < 1.0 || period > life {\n        return Err(ErrorValue::Num);\n    }\n    let rate = factor	if period > life {\n        return Err(ErrorValue::Num);\n    }\n    let rate = factor	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's period to the life	eval/finance_more.rs	if period < 1.0 || period > life {\n        return Err(ErrorValue::Num);\n    }\n    let rate = factor	if period < 1.0 {\n        return Err(ErrorValue::Num);\n    }\n    let rate = factor	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's period used as given	eval/finance_more.rs	Growth::new(-rate).at(period - 1.0)	Growth::new(-rate).at(period.trunc() - 1.0)	eval::finance_more::tests::ddb_limits_and_a_period_that_is_not_whole
+DDB's first period at a rate of 1	eval/finance_more.rs	let balance = if period == 1.0 {\n        cost\n    } else if rate	let balance = if rate	eval::finance_more::tests::ddb_stops_at_the_salvage
+DDB's rate of 1	eval/finance_more.rs	    } else if rate >= 1.0 {\n        0.0\n    } else {\n        cost * Growth	    } else if rate > 1.0 {\n        0.0\n    } else {\n        cost * Growth	eval::finance_more::tests::ddb_stops_at_the_salvage
+DDB's rate above 1	eval/finance_more.rs	    } else if rate >= 1.0 {\n        0.0\n    } else {\n        cost * Growth	    } else if rate == 1.0 {\n        0.0\n    } else {\n        cost * Growth	eval::finance_more::tests::ddb_stops_at_the_salvage
+DDB no more than to the salvage	eval/finance_more.rs	(balance * rate).min(balance - salvage).max(0.0)	(balance * rate).max(0.0)	eval::finance_more::tests::ddb_stops_at_the_salvage
+DDB at least 0	eval/finance_more.rs	(balance * rate).min(balance - salvage).max(0.0)	(balance * rate).min(balance - salvage)	eval::finance_more::tests::ddb_stops_at_the_salvage
+npery truncated	eval/finance_more.rs	let npery = npery.trunc();	let npery = npery + 0.0;	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+their rate of 0	eval/finance_more.rs	if rate <= 0.0 || npery < 1.0	if rate < 0.0 || npery < 1.0	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+their rate below 0	eval/finance_more.rs	if rate <= 0.0 || npery < 1.0	if rate == 0.0 || npery < 1.0	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+npery from 1	eval/finance_more.rs	if rate <= 0.0 || npery < 1.0	if rate <= 0.0	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+EFFECT's digits	eval/finance_more.rs	Growth::new(rate / npery).less_one(npery)	Growth::new(rate / npery).at(npery) - 1.0	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+NOMINAL's digits	eval/finance_more.rs	npery * Growth::new(rate).less_one(1.0 / npery)	npery * (Growth::new(rate).at(1.0 / npery) - 1.0)	eval::finance_more::tests::effect_and_nominal_truncate_the_count_and_not_the_rate
+EFFECT's own way	eval/finance_more.rs	a_year(read, f == Function::Effect)	a_year(read, false)	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+the cumulative two's nper truncated	eval/finance_more.rs	(nper.trunc(), start.trunc(), end.trunc())	(nper, start.trunc(), end.trunc())	eval::finance_more::tests::the_cumulative_two_truncate_the_counts_and_not_the_type
+the cumulative two's start truncated	eval/finance_more.rs	(nper.trunc(), start.trunc(), end.trunc())	(nper.trunc(), start, end.trunc())	eval::finance_more::tests::the_cumulative_two_truncate_the_counts_and_not_the_type
+the cumulative two's end truncated	eval/finance_more.rs	(nper.trunc(), start.trunc(), end.trunc())	(nper.trunc(), start.trunc(), end)	eval::finance_more::tests::the_cumulative_two_truncate_the_counts_and_not_the_type
+their rate of 0 (loan)	eval/finance_more.rs	if rate <= 0.0 || pv <= 0.0	if rate < 0.0 || pv <= 0.0	eval::finance_more::tests::the_cumulative_two_have_limits
+their rate below 0 (loan)	eval/finance_more.rs	if rate <= 0.0 || pv <= 0.0	if rate == 0.0 || pv <= 0.0	eval::finance_more::tests::the_cumulative_two_have_limits
+their pv of 0	eval/finance_more.rs	if rate <= 0.0 || pv <= 0.0	if rate <= 0.0 || pv < 0.0	eval::finance_more::tests::the_cumulative_two_have_limits
+their pv below 0	eval/finance_more.rs	if rate <= 0.0 || pv <= 0.0	if rate <= 0.0 || pv == 0.0	eval::finance_more::tests::the_cumulative_two_have_limits
+their start from 1	eval/finance_more.rs	if start < 1.0 || start > end || end > nper	if start > end || end > nper	eval::finance_more::tests::the_cumulative_two_have_limits
+their start to the end	eval/finance_more.rs	if start < 1.0 || start > end || end > nper	if start < 1.0 || end > nper	eval::finance_more::tests::the_cumulative_two_have_limits
+their end to the nper	eval/finance_more.rs	if start < 1.0 || start > end || end > nper	if start < 1.0 || start > end	eval::finance_more::tests::the_cumulative_two_have_limits
+their type 0 or 1	eval/finance_more.rs	    if kind != 0.0 && kind != 1.0 {\n        return Err(ErrorValue::Num);\n    }\n		eval::finance_more::tests::the_cumulative_two_truncate_the_counts_and_not_the_type
+their type not truncated	eval/finance_more.rs	if kind != 0.0 && kind != 1.0	if kind.trunc() != 0.0 && kind != 1.0	eval::finance_more::tests::the_cumulative_two_truncate_the_counts_and_not_the_type
+the type of 1	eval/finance_more.rs	pv, start, end, kind == 1.0)	pv, start, end, false)	eval::finance_more::tests::the_cumulative_two_over_some_periods
+their sign	eval/finance_more.rs	Ok(-if interest	Ok(if interest	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+interest and principal told apart	eval/finance_more.rs	cumulative(read, f == Function::CumIpmt)	cumulative(read, true)	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+the first payment all principal	eval/precise.rs	let opening = due && first == 1.0;	let opening = false;	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the first payment at the start alone	eval/precise.rs	let opening = due && first == 1.0;	let opening = first == 1.0;	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the shares' series near 0	eval/precise.rs	if about.abs() < 0.34 {\n        // y/2	if about.abs() < 1e-300 {\n        // y/2	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the shares past an exponent of 1000	eval/precise.rs	let gone = if about > 1000.0 {	let gone = if false {	eval::precise::tests::what_a_loan_pays_past_the_exponential
+the balance past an exponent of 1600	eval/precise.rs	if left.0 * log.0 > 1600.0 {	if false {	eval::precise::tests::what_a_loan_pays_past_the_exponential
+the balance to an exponent of 1600	eval/precise.rs	if left.0 * log.0 > 1600.0 {	if left.0 * log.0 > 1000.0 {	eval::precise::tests::what_a_loan_pays_past_the_exponential
+the rate over 1 + rate at the start	eval/precise.rs	let turn = if due {	let turn = if false {	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the smallest rates scaled	eval/precise.rs	let (scaled, less) = if rate < power_of_two(-600) && periods < power_of_two(190) {	let (scaled, less) = if false {	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the smallest rates scaled for few periods alone	eval/precise.rs	if rate < power_of_two(-600) && periods < power_of_two(190) {	if rate < power_of_two(-600) {	eval::precise::tests::what_a_loan_pays_past_the_exponential
+the interest given back its scale	eval/precise.rs	let interest = if first == 1.0 && last == 1.0 && !due {\n        present * rate\n    } else {\n        whole(paid.mul(above).add(b).add(a.mul(gone)), -less)	let interest = if first == 1.0 && last == 1.0 && !due {\n        present * rate\n    } else {\n        whole(paid.mul(above).add(b).add(a.mul(gone)), 0)	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the first period's interest by one product	eval/precise.rs	let interest = if first == 1.0 && last == 1.0 && !due {	let interest = if false {	eval::precise::tests::a_first_periods_interest_on_a_middle_goes_to_the_even_double
+that at the period's end alone	eval/precise.rs	if first == 1.0 && last == 1.0 && !due {	if first == 1.0 && last == 1.0 {	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+that of the first period alone	eval/precise.rs	if first == 1.0 && last == 1.0 && !due {	if first == 1.0 && !due {	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+that to the first period alone	eval/precise.rs	if first == 1.0 && last == 1.0 && !due {	if last == first && !due {	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the present taken apart	eval/precise.rs	let (money, e) = parts(Pair::new(present));	let (money, e) = (Pair::new(present), 0);	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+the result's own size	eval/precise.rs	let (x, j) = parts(x.mul(money).div(over));	let (x, j) = (x.mul(money).div(over), 0);	eval::precise::tests::what_a_loan_pays_past_the_exponential
+the first payment's balance held in range	eval/precise.rs	m.scale(power_of_two(k.max(-1000)))	m.scale(power_of_two(k))	eval::precise::tests::what_a_loan_pays_past_the_exponential
+(rate - L) / L	eval/precise.rs	paid.mul(above).add(b)	b.add(Pair::new(0.0))	eval::precise::tests::what_a_loan_pays_is_the_nearest_double
+ISPMT's nper of 0	eval/finance_more.rs	    if nper == 0.0 {\n        return Err(ErrorValue::Div0);\n    }\n		eval::finance_more::tests::ispmt_is_computed_at_any_period
+ISPMT's formula	eval/finance_more.rs	rate * (per - nper) / nper)	rate * (per - nper - 1.0) / nper)	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+MIRR's positive value	eval/finance_more.rs	if !(either(1.0) && either(-1.0))	if !either(-1.0)	eval::finance_more::tests::mirr_takes_its_values_as_irr_does
+MIRR's negative value	eval/finance_more.rs	if !(either(1.0) && either(-1.0))	if !either(1.0)	eval::finance_more::tests::mirr_takes_its_values_as_irr_does
+MIRR's finance rate of -1	eval/finance_more.rs	 || finance == -1.0		eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's reinvestment rate of -1	eval/finance_more.rs	 || reinvest == -1.0		eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's rate out of the root	eval/finance_more.rs	if reinvest > -1.0 && ratio > 0.0 {	if false {	eval::finance_more::tests::mirr_over_a_long_flow_stays_in_the_doubles
+that above -1 alone	eval/finance_more.rs	if reinvest > -1.0 && ratio > 0.0 {	if ratio > 0.0 {	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+that of a number above 0	eval/finance_more.rs	if reinvest > -1.0 && ratio > 0.0 {	if reinvest > -1.0 {	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's rate not lost in the root	eval/finance_more.rs	growth.less_one(1.0)	reinvest + (1.0 + reinvest) * Growth::new(0.0).with_root(ratio, steps).less_one(1.0)	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's first value at its place	eval/finance_more.rs	_ if i == 0 => 1.0,\n            Some	Some	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+MIRR's discounts below -1	eval/finance_more.rs	let mut discounts = (rate > -1.0).then(	let mut discounts = true.then(	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's values of one sign at a time	eval/finance_more.rs	if v * sign > 0.0 {	if v != 0.0 {	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+IRR's and MIRR's error in an area	eval/financial.rs	                error = Some(ErrorValue::Value);\n                false	                error = None;\n                true	eval::finance_more::tests::mirr_takes_its_values_as_irr_does
+IRR's and MIRR's error written	eval/financial.rs	        Item::Value(Value::Error(e)) => error = Some(e),\n        _ => {}\n    }\n    Ok(error	        _ => {}\n    }\n    Ok(error	eval::finance_more::tests::mirr_takes_its_values_as_irr_does
+IRR's and MIRR's texts skipped	eval/financial.rs	            _ => true,\n        })?,\n        Item::Value(Value::Number(n)) => values.push(n),	            _ => {\n                values.push(0.0);\n                true\n            }\n        })?,\n        Item::Value(Value::Number(n)) => values.push(n),	eval::finance_more::tests::mirr_takes_its_values_as_irr_does
+XNPV's written errors before its counts	eval/finance_more.rs	            return Ok(Value::Error(*e));\n	            let _ = e;\n	eval::finance_more::tests::xnpv_takes_numbers_alone
+XNPV's error in an area	eval/finance_more.rs	        (Value::Error(e), _) | (_, Value::Error(e)) => Err(e),\n		eval::finance_more::tests::xnpv_takes_numbers_alone
+XNPV's places that are no number	eval/finance_more.rs	        _ => Err(ErrorValue::Value),\n    })?;	        _ => Ok(()),\n    })?;	eval::finance_more::tests::xnpv_takes_numbers_alone
+XNPV's counts	eval/finance_more.rs	Walked::Counts => return Ok(Value::Error(ErrorValue::Num)),	Walked::Counts => return Ok(Value::Error(ErrorValue::NA)),	eval::finance_more::tests::xnpv_pairs_by_place
+XNPV's empty places past the last in use	eval/finance_more.rs	Walked::InUse => return Ok(Value::Error(ErrorValue::Value)),	Walked::InUse => {}	eval::finance_more::tests::xnpv_empty_places_past_the_last_cell_in_use
+XNPV's rate of 0	eval/finance_more.rs	    if rate <= 0.0 {\n        return Ok(	    if rate < 0.0 {\n        return Ok(	eval::finance_more::tests::xnpv_a_rate_of_0_or_below_is_num
+XNPV's rate below 0	eval/finance_more.rs	    if rate <= 0.0 {\n        return Ok(	    if rate == 0.0 {\n        return Ok(	eval::finance_more::tests::xnpv_a_rate_of_0_or_below_is_num
+XNPV's date outside the system	eval/finance_more.rs	        let Some(day) = dates::whole_day(day, epoch) else {\n            return Ok(Value::Error(ErrorValue::Value));\n        };	        let day = dates::whole_day(day, epoch).unwrap_or(day as i64);	eval::finance_more::tests::xnpv_dates_are_whole_days_of_the_date_system
+XNPV's date system	eval/finance_more.rs	let epoch = cells.date_system();	let epoch = emend::dates::Epoch::Y1900;	eval::finance_more::tests::xnpv_dates_are_whole_days_of_the_date_system
+XNPV's date before the first	eval/finance_more.rs	if days < 0 {	if days < -9_999_999 {	eval::finance_more::tests::xnpv_dates_are_whole_days_of_the_date_system
+XNPV's year	eval/finance_more.rs	const YEAR: f64 = 365.0;	const YEAR: f64 = 365.25;	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+the walk's counts	eval/numeric.rs	    if count(ys_shape) != count(xs_shape) {\n        return Ok(Walked::Counts);\n    }\n		eval::numeric::tests::slope_reads_pairs
+SLOPE's #N/A for counts	eval/numeric.rs	Walked::Counts => Err(ErrorValue::NA)	Walked::Counts => Err(ErrorValue::Num)	eval::numeric::tests::slope_reads_pairs
+SLOPE's argument written empty	eval/numeric.rs	    if matches!(ys, Item::Missing) || matches!(xs, Item::Missing) {\n        return Ok(Err(ErrorValue::Value));\n    }\n		eval::numeric::tests::slope_reads_pairs
+the walk told whole	eval/numeric.rs	let whole = places.len() as u64 == count(ys_shape);	let whole = true;	eval::finance_more::tests::xnpv_empty_places_past_the_last_cell_in_use
+MIRR's array place	eval.rs	Function::Irr | Function::Mirr => i == 0,	Function::Irr => i == 0,	eval::finance_more::tests::the_values_and_the_dates_are_array_places
+XNPV's array places	eval.rs	Function::Xnpv => i >= 1,	Function::Xnpv => i == 1,	eval::finance_more::tests::the_values_and_the_dates_are_array_places
+XNPV's first array place	eval.rs	Function::Xnpv => i >= 1,	Function::Xnpv => i == 2,	eval::finance_more::tests::the_values_and_the_dates_are_array_places
+XNPV's rate no array place	eval.rs	        Function::Xnpv => i >= 1,\n	        Function::Xnpv => true,\n	eval::finance_more::tests::the_values_and_the_dates_are_array_places
+MIRR's rates no array place	eval.rs	Function::Irr | Function::Mirr => i == 0,	Function::Irr => i == 0,\n        Function::Mirr => true,	eval::finance_more::tests::the_values_and_the_dates_are_array_places
+SLN's fewest arguments	eval/functions.rs	"SLN", Function::Sln, 3, 3)	"SLN", Function::Sln, 2, 3)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+SLN's most arguments	eval/functions.rs	"SLN", Function::Sln, 3, 3)	"SLN", Function::Sln, 3, 4)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+SYD's fewest arguments	eval/functions.rs	"SYD", Function::Syd, 4, 4)	"SYD", Function::Syd, 3, 4)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+SYD's most arguments	eval/functions.rs	"SYD", Function::Syd, 4, 4)	"SYD", Function::Syd, 4, 5)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+DB's fewest arguments	eval/functions.rs	"DB", Function::Db, 4, 5)	"DB", Function::Db, 3, 5)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+DB's most arguments	eval/functions.rs	"DB", Function::Db, 4, 5)	"DB", Function::Db, 4, 6)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+DDB's fewest arguments	eval/functions.rs	"DDB", Function::Ddb, 4, 5)	"DDB", Function::Ddb, 3, 5)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+DDB's most arguments	eval/functions.rs	"DDB", Function::Ddb, 4, 5)	"DDB", Function::Ddb, 4, 6)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+EFFECT's fewest arguments	eval/functions.rs	"EFFECT", Function::Effect, 2, 2)	"EFFECT", Function::Effect, 1, 2)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+EFFECT's most arguments	eval/functions.rs	"EFFECT", Function::Effect, 2, 2)	"EFFECT", Function::Effect, 2, 3)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+NOMINAL's fewest arguments	eval/functions.rs	"NOMINAL", Function::Nominal, 2, 2)	"NOMINAL", Function::Nominal, 1, 2)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+NOMINAL's most arguments	eval/functions.rs	"NOMINAL", Function::Nominal, 2, 2)	"NOMINAL", Function::Nominal, 2, 3)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+CUMIPMT's fewest arguments	eval/functions.rs	"CUMIPMT", Function::CumIpmt, 6, 6)	"CUMIPMT", Function::CumIpmt, 5, 6)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+CUMIPMT's most arguments	eval/functions.rs	"CUMIPMT", Function::CumIpmt, 6, 6)	"CUMIPMT", Function::CumIpmt, 6, 7)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+CUMPRINC's fewest arguments	eval/functions.rs	"CUMPRINC", Function::CumPrinc, 6, 6)	"CUMPRINC", Function::CumPrinc, 5, 6)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+CUMPRINC's most arguments	eval/functions.rs	"CUMPRINC", Function::CumPrinc, 6, 6)	"CUMPRINC", Function::CumPrinc, 6, 7)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+ISPMT's fewest arguments	eval/functions.rs	"ISPMT", Function::Ispmt, 4, 4)	"ISPMT", Function::Ispmt, 3, 4)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+ISPMT's most arguments	eval/functions.rs	"ISPMT", Function::Ispmt, 4, 4)	"ISPMT", Function::Ispmt, 4, 5)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+MIRR's fewest arguments	eval/functions.rs	"MIRR", Function::Mirr, 3, 3)	"MIRR", Function::Mirr, 2, 3)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+MIRR's most arguments	eval/functions.rs	"MIRR", Function::Mirr, 3, 3)	"MIRR", Function::Mirr, 3, 4)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+XNPV's fewest arguments	eval/functions.rs	"XNPV", Function::Xnpv, 3, 3)	"XNPV", Function::Xnpv, 2, 3)	eval::finance_more::tests::the_eleven_have_their_argument_counts
+XNPV's most arguments	eval/functions.rs	"XNPV", Function::Xnpv, 3, 3)	"XNPV", Function::Xnpv, 3, 4)	eval::finance_more::tests::the_eleven_have_their_argument_counts
