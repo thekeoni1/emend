@@ -116,10 +116,17 @@
 //! both huge, with no root there. Where every term is 0 the run is
 //! refused. A sum past the doubles counts as the largest of them.
 //!
-//! A stated limit (`specs/0076` ruling C 3): from a guess close to -1, where
-//! the payment is the future value with its sign turned and the type is 0,
-//! `RATE` can give a rate close to -1 that is no root, as in 0.4.0. The two
-//! terms cancel there and leave the value small beside the sum.
+//! `RATE` at -0.5 or below asks one thing more (`specs/0076` ruling Q 9),
+//! since there the payment and the future value can cancel and leave the
+//! value small beside the sum with no root near: that the equation changes
+//! sign from the settled rate less 1e-7 to it plus 1e-7, Microsoft's own
+//! measure, the lower end kept above -1. The equation is worked in
+//! `e = 1 + r`, exact there, its terms that cancel joined first. Any other
+//! settled rate is refused. Two stated limits: where the equation touches 0
+//! and does not cross it, a true rate at -0.5 or below is refused; and a rate
+//! within 1e-7 of a root can be far from it as a part of `1 + r`, so that
+//! `RATE(3,100,-1E20,-100,0,g)` with `g` the double after -1 gives that
+//! double, where the root is at -1 + 1E-9.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as
@@ -146,6 +153,9 @@ const STEPS: usize = 20;
 const SETTLED: f64 = 1e-7;
 /// The steps taken after settling, at most (ruling A 4).
 const MORE: usize = 3;
+/// A settled `RATE` at this or below is held to a change of sign.
+const NEAR: f64 = -0.5;
+
 /// The value at a settled rate, at most this times the sum of the
 /// absolute values of the terms, or the run is refused (ruling C 3).
 const ROOT: f64 = 1e-8;
@@ -450,9 +460,8 @@ fn rate(
         return Ok(Value::Error(ErrorValue::Value));
     }
     let t = kind(kind_read);
-    let result = settle(guess, |r| {
-        equation([periods, payment, present, future, t], r)
-    });
+    let terms = [periods, payment, present, future, t];
+    let result = settle(guess, |r| equation(terms, r)).filter(|r| *r > NEAR || crosses(terms, *r));
     match result {
         Some(r) => Ok(Value::number(r)),
         None => Err(refuse(Class::IterationNotSettled, at)),
@@ -483,6 +492,32 @@ fn equation([n, payment, present, future, t]: [f64; 5], r: f64) -> (f64, f64, f6
         + future * ds;
     let size = present.abs() + paid.abs() + (future * shrink).abs();
     (h, slope, size)
+}
+
+/// Whether `RATE`'s function changes sign within `SETTLED` of a rate at
+/// `NEAR` or below (specs/0076 ruling Q 9). Within `SETTLED` of -1 the lower
+/// end is a 2^20th of the way to it, or the double next above it.
+fn crosses(terms: [f64; 5], r: f64) -> bool {
+    let e = 1.0 + r;
+    let low = if e > 2.0 * SETTLED {
+        e - SETTLED
+    } else {
+        (e / 1_048_576.0).max(f64::EPSILON / 2.0)
+    };
+    let (a, b) = (joined(terms, low), joined(terms, e + SETTLED));
+    (a <= 0.0 && b >= 0.0) || (a >= 0.0 && b <= 0.0)
+}
+
+/// `RATE`'s function at 1 + rate, `e`, with the payment's and the future
+/// value's terms in the shrink joined before it multiplies them.
+fn joined([n, payment, present, future, t]: [f64; 5], e: f64) -> f64 {
+    let r = e - 1.0;
+    let (k, top) = if t == 0.0 {
+        (1.0, future * e - (future + payment))
+    } else {
+        (e, (future - payment) * e - future)
+    };
+    present + payment * k / r + top / r * (shrink_less_one(r, n) + 1.0)
 }
 
 /// Newton's method from `guess` on a function giving its value and its

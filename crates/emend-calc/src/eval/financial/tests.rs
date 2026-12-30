@@ -3,7 +3,7 @@
 //! for `IRR` and `RATE`, by bisection, to 60 digits outside the crate and
 //! written to 15 as `general` writes it. No corpus is read.
 
-use super::{discounted, equation, settle};
+use super::{crosses, discounted, equation, settle};
 use crate::eval::Class;
 use crate::eval::tests::{Grid, NA, V, eval_in, show};
 use crate::value::{ErrorValue, Value};
@@ -416,6 +416,52 @@ fn rate_recovers_pmts_rate_and_settles() {
     assert_eq!(n("RATE(0,-25,100,0,0,-1)"), NUM);
     // No root: the run does not settle (ruling A 5).
     assert_eq!(n("RATE(3,100,100)"), "refused iteration_not_settled");
+}
+
+#[test]
+fn a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign() {
+    // specs/0076 ruling Q 9. The payment and the future value cancel and
+    // leave no root there; 0.4.0 gave the rate it had stopped at.
+    for call in [
+        "2,230,100,-230,0,-0.9999999999999999",
+        "2,230,100,-230,0,-0.9999999999",
+        "3,-5000,-20,5000,0,-0.9999999999999999",
+        // The equation touches 0 at -0.75 and does not cross it: the limit.
+        "2,-8,16,9,0,-0.7",
+    ] {
+        let text = format!("RATE({call})");
+        assert_eq!(n(&text), "refused iteration_not_settled", "{text}");
+    }
+    // Roots there, each a rate of the function, of both types.
+    close("RATE(12,-4930.62,19114.61,5000,0,-0.99)", -0.986_124, 1e-6);
+    close("RATE(12,-4351.97,22023.04,5000,0,-0.9)", -0.870_394, 1e-6);
+    close("RATE(1,-1,100,-1,0,-0.9)", -0.98, 1e-14);
+    close("RATE(1,-1,100,-1,1,-0.9)", -1.0 + 1.0 / 99.0, 1e-14);
+    // Each side of -0.5: half of the present value left after one period.
+    close("RATE(1,0,-100,50,0,-0.4)", -0.5, 1e-14);
+    close("RATE(1,0,-100,49,0,-0.4)", -0.51, 1e-14);
+    close("RATE(1,0,-100,51,0,-0.4)", -0.49, 1e-14);
+    // The limit of a measure that is not of 1 + rate: the root is at -1 +
+    // 1E-9.
+    assert_eq!(
+        number("RATE(3,100,-1E20,-100,0,-0.9999999999999999)"),
+        -1.0 + f64::EPSILON / 2.0
+    );
+}
+
+#[test]
+fn the_lower_end_of_rates_change_of_sign_stays_above_minus_1() {
+    // One period, no payment: h = pv + fv / e, 0 at e = -fv / pv.
+    let at = |root: f64, e: f64| crosses([1.0, 0.0, -1.0, root, 0.0], e - 1.0);
+    // The two ends, 1E-7 away, beside a root of 0.25.
+    assert!(at(0.25, 0.25 + 0.99e-7) && at(0.25, 0.25 - 0.99e-7));
+    assert!(!at(0.25, 0.25 + 1.01e-7) && !at(0.25, 0.25 - 1.01e-7));
+    // Under 2E-7 the lower end is a 2^20th of e.
+    let (e, low) = (2f64.powi(-30), 2f64.powi(-50));
+    assert!(at(low, e) && at(1.5 * low, e) && !at(0.5 * low, e));
+    // And no less than the double next above -1.
+    let next = f64::EPSILON / 2.0;
+    assert!(at(next, 2.0 * next) && !at(0.5 * next, 2.0 * next));
 }
 
 #[test]
