@@ -1311,3 +1311,34 @@ Ruling T:
 The word: the first commit; the case file and its test; all
 rows and lanes tried in a trial; ONE dry run and the stop
 report.
+
+## Planning ruling on P5's dry run
+
+Read by planning on 2026-12-30: the stop report
+(`<home>/.cache/emend-build/m14p3-p5/stop-report.md`, sha256
+fb840fcc...26f436ef), the dry run's log (sha256
+556f0715...6141cce6; 614 as expected, 0 not, 0 findings, exit
+0, ended 2026-12-30T07:24:46Z; planning counted the 614), and
+the commits 1d80e66 and a48244d: outside comments and tests no
+line under `crates` differs from 2f15325's; the case file has
+650 lines of cases, no `LO-blank` tag, and is ASCII. The tree
+was clean.
+
+Ruling U:
+
+1. The dry run is accepted. The causes of the second
+   reference's misses were written after the probe showed them:
+   the record says so, as the report does, and the check reads
+   each cause against its case.
+2. The independent check is asked, beside its three questions,
+   to work the expected values of cases of its own choosing by
+   its own means, some of each of the 24 and of each limit; to
+   read each `LO-` case against the page's sentence or Excel's
+   held answer it names; and to say whether any tag hides a
+   difference that is a fault.
+3. The size figures of this run stand for the part; where they
+   differ from a phase's by a few bytes the record gives both.
+
+The word: the ONE logged run with the doc commit of this ruling
+in its chain, the corpus lane in it once, the independent
+check, and the record commit, local.
