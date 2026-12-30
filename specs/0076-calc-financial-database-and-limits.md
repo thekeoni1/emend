@@ -1157,3 +1157,58 @@ Ruling Q:
 The word: code P4 in the note's order, rule 7 scored before
 `RATE`'s commit, all rows tried in a trial, ONE dry run and the
 stop report.
+
+## Planning rulings on P4's dry run
+
+Read by planning on 2026-12-30: the stop report
+(`<home>/.cache/emend-build/m14p3-p4/stop-report.md`, sha256
+d16e3540...abe4de30f), the dry run's log (sha256
+d44696cc...fa6bb6db0; 642 as expected, 0 not, 0 findings, exit
+0, ended 2026-12-30T05:39:58Z; planning counted the 642), the
+scores of the six rules in the note's files, and the diff of
+6ed2c36 over 5501819 in `eval.rs`, `dates.rs`, `financial.rs`
+and `lookup.rs` outside the tests. The tree was clean.
+
+Ruling R:
+
+1. The dry run and the code as read are accepted, the seven
+   commits for the five among them. Commit 7 mends a wrong
+   number and is what ruling O 4 asked.
+2. The two changes of the scorers are accepted; the record
+   names each with its count. A text of the R1C1 style with a
+   bracket after no form is refused as a table not given: a
+   refusal, stated in the module.
+3. `RATE`. Rule 7 failed ruling Q 9's conditions, so rule 5
+   stands, with one thing more. Of the 513 rates of "wide" and
+   the 6 of "near" that rule 5 gives and P1's measure calls no
+   root, 493 and the 6 have 1 + rate under 1E-7. There the code
+   cannot test 1E-7 to each side: it narrows its lower end, so
+   any root between -1 and the rate passes, and -1 itself
+   solves the limit of the function where the payment is minus
+   the future value. So: a settled rate with 1 + rate at most
+   2E-7, where the lower end is narrowed today, is refused as
+   `iteration_not_settled`, and the narrowing branch goes. This
+   refuses true roots that close to -1; a refusal is no wrong
+   number, and it is a stated limit.
+4. Before that commit the change is scored from the values
+   held: per set and by both measures, the rates kept that are
+   no root and the roots refused. It stops for planning only if
+   a held answer of Excel changes or a root of "calls", "sweep"
+   or "fin" is refused. The tests have a rate on each side of
+   2E-7; the tests of P1 that hold a root nearer -1 are named
+   in the commit and changed there.
+5. What stays wrong after it is a stated limit, in the module
+   and the record: rule 5 gives a rate that is no root where
+   one amount, or what two leave, is about 1E-9 of the others
+   or less; and it refuses a double root, where the function
+   touches 0 and does not cross. Both go to part 4's list.
+6. `IRR` is not changed: its sets gave no rate that is no root.
+7. The independent check is asked, beside its three questions,
+   to try with inputs of its own: time texts against their
+   parts, R1C1 texts against the A1 reference they mean, `RATE`
+   at and below -0.5 against exact arithmetic, and that no
+   result is a 0 with a sign.
+
+The word: the commit of items 3 and 4 with its rows tried, then
+the ONE logged run with the doc commit of this ruling in its
+chain, the independent check, and the record commit, local.
