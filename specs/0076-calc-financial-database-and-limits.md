@@ -1259,3 +1259,55 @@ Ruling S:
 
 P5's brief follows.
 
+
+## Planning rulings on P5's design note
+
+The note is `<home>/.cache/emend-build/m14p3-p5/design-note.md`,
+sha256 a0aceeb1...7868148796, read in full by planning on
+2026-12-30 with the doc commit 45d45a1. The tree was clean. Its
+figures are a probe's, outside the tree; the run's own stand.
+
+Ruling T:
+
+1. The design is accepted: the first commit of comments and
+   tests, the case file with its test, the second reference of
+   exact values, the eight controls, the size within 48 bytes
+   of the phases' figures, the corpus lane of P4.
+2. ASK 1. `LO-blank-condition` is no cause: the page speaks of
+   a blank line alone below the labels, not of one after
+   another line. The four cases carry a choice's tag. The
+   `LOG(0)` cases keep their cause: Excel's held answer is for
+   `LOG` of an empty cell, which is the same value, and the
+   case file says so beside them.
+3. ASK 2. Yes: the module says that above -0.5 a double root
+   is given to about eight figures, with the note's call. It
+   is a stated limit and joins part 4's list.
+4. ASK 3. The size and the corpus are measured at P5's first
+   commit, with the driver's check that outside comments and
+   tests `crates` is 2f15325's.
+5. ASK 4. The corpus runs once, in the logged run, its lane
+   proved first in the trial on fictional copies.
+6. ASK 5 and 6. The count of cases is the commit's own, about
+   the probe's 648; no limit. `J2-standard` stays one tag.
+7. ASK 7. No gap gets a case by a change of the tool. The six
+   gaps are listed in the record; part 4 asks the first in a
+   workbook of its own.
+8. ASK 8. A case that holds a stated fault or limit is a miss
+   of the second reference with its cause named in the file
+   made before the run. A miss with no cause there is a
+   finding.
+9. The four names with fewer than five cases (`PRODUCT`,
+   `STDEV`, `TRIMMEAN`, `VALUE`) are outside the 24 and the
+   moved; they carry a ruling's case and are accepted so.
+10. Ruling D's words that `IRR` over -1E308 and 1E308 "is 0"
+    were loose: it gives 3.8277556198403516E-17 by the note,
+    and the test accepts a value near 0. Nothing changes.
+11. For part 4: a formula that gives an area where one value
+    is wanted may be opened by Excel under an `@`. The opener's
+    answer for `TYPE` over an area settles ruling N 5 only if
+    it is read without one; the record of P5 says which cases
+    this touches.
+
+The word: the first commit; the case file and its test; all
+rows and lanes tried in a trial; ONE dry run and the stop
+report.
