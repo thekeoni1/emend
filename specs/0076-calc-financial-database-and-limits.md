@@ -812,3 +812,52 @@ Ruling J:
 
 The word: code P2 as the note and this ruling have it, the rows
 of ruling I 3 in its driver, ONE dry run and the stop report.
+
+## Planning rulings on P2's dry run
+
+Read by planning on 2026-12-29: the stop report
+(`<home>/.cache/emend-build/m14p3-p2/stop-report.md`, sha256
+9bdcb2df...426c311c5f), the dry run's log (sha256
+5417a348...f29db11f; 516 as expected, 9 not, 0 findings, exit
+1, ended 2026-12-29T23:47:39Z) with its nine lines, the trial
+of the mended lanes (sha256 0c7b62d4...f845ede3; 349, 0, 0),
+and the diff of 3addf69 over e4e5f58 outside the tests, whole.
+The tree was clean.
+
+Ruling K:
+
+1. The dry run failed, and its cause is the driver's: nine rows
+   whose new text is empty lost their test's name when read.
+   The mended driver and its trial are the named fix, and the
+   next run is the logged run. The dry run's log goes into the
+   record as a failed run with this cause.
+2. The departures. The cumulative two by `paid` and `shares`,
+   `DB`'s rate rounded to 15 places and then to 3, `MIRR`'s
+   reinvestment rate taken out of the root, `XNPV`'s order of
+   tests, and each rule taken out on the host alone are
+   accepted.
+3. The two `debug_assert`s are not accepted as they are. No code
+   of `emend-calc` outside its tests can panic today, and a
+   consumer's debug build is a build. The two conditions are
+   held under the tests' configuration alone, or taken out, in
+   a commit of its own; the session says which and why. The
+   stop for it is short: no second dry run.
+4. The claim of `CUMIPMT` and `CUMPRINC` is accepted in the
+   words of the report: the nearest double unless the exact
+   value lies within 2^-35 of a last bit of the middle of two
+   doubles, the bound worked over a grid and not proved between
+   its points, within the limits the module names. The
+   changelog will not say more than that.
+5. The independent check is asked, beside its three questions,
+   to try `paid` and the 11 with inputs of its own against
+   exact values, as P1's checks did the powers, and to say
+   whether any call can reach `Growth::new` at -1 or below or
+   `with_root` at 0 or below.
+6. The host's drive reads 45692 MiB free, 3692 above the
+   drivers' floor. The run's driver stops below the floor as it
+   does now; if it stops, the session reports and does not
+   lower the floor.
+
+The word: the commit of item 3, all rows tried in a trial, then
+the ONE logged run by the mended driver, the independent check,
+and the record commit, local.
