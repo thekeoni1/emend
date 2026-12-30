@@ -155,7 +155,7 @@
 //! present value or more, over a long term, the rate can be wrong for that,
 //! or a true rate refused, as in 0.4.0 (`specs/0076` ruling W 1):
 //! `RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)` gives
-//! 0.10419757964575388, and the root is 0.1006236524968714;
+//! 0.10419757964575388, and the roots are 0.1006236524968714 and 0.102;
 //! `RATE(240,0,-0.1163470997962509,1000000000)` is refused, and the root is
 //! 0.1.
 //!

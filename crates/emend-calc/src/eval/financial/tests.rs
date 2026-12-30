@@ -537,8 +537,8 @@ fn a_small_growth_keeps_its_digits_in_pv_fv_pmt_ipmt_and_ppmt() {
 
 #[test]
 fn rate_far_from_its_present_value_keeps_its_stated_limit() {
-    // specs/0076 ruling W 1, as in 0.4.0: the roots are 0.1006236524968714
-    // and 0.1.
+    // specs/0076 ruling W 1, as in 0.4.0: the first has the roots
+    // 0.1006236524968714 and 0.102, the second 0.1.
     let text = "RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)";
     assert_eq!(number(text), 0.10419757964575388);
     let refusal = eval_in(&mut grid(), "RATE(240,0,-0.1163470997962509,1000000000)").unwrap_err();
