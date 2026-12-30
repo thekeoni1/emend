@@ -342,7 +342,7 @@ closed to it. The close-out pushes main with no tag.
 | P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | DONE 2026-12-29 (code d6db3fe to ffe764a; record 633c617, local; tests 533 on both targets; the move takes off 6036 and 6100 section bytes; a fault of `RATE` in 0.4.0 fixed, one left for P4; five logged runs and four checks; `records/logs/m14p3-p1/`; rulings A to I) |
 | P2 | financial (11) | DONE 2026-12-30 (code 3addf69 to 9e78794; record 81b9230, local; 230 names; tests 569 on both targets; P2 adds 16476 and 15636 section bytes; a failed dry run, two logged runs and two checks; `MIRR` below a rate of -1 left to P3's first commit; `records/logs/m14p3-p2/`; rulings J to M) |
 | P3 | database (7), information and reference (4), text (2) | DONE 2026-12-30 (code 0e35dc6 to 113c8c7; record 9dacff2, local; 243 names; tests 589 on both targets; P3 adds 7880 and 9004 section bytes; `MIRR` below a rate of -1 and `INDIRECT`'s `#REF!` for a sheet not there with it; one logged run and one check; `records/logs/m14p3-p3/`; rulings N to P) |
-| P4 | the limits: time texts, `INDIRECT` | |
+| P4 | the limits: time texts, `INDIRECT` | DONE 2026-12-30 (code 79be336 to 2f15325; record 97e011c, local; time texts, `INDIRECT` in the R1C1 style, `RATE` near -1, no 0 with a sign; 22 classes; tests 608 on both targets; P4 adds 7024 and 6696 section bytes; one logged run and one check; `records/logs/m14p3-p4/`; rulings Q to S) |
 | P5 | the reference run, the size | |
 | Close | the close-out push, no tag | |
 
@@ -1212,3 +1212,50 @@ Ruling R:
 The word: the commit of items 3 and 4 with its rows tried, then
 the ONE logged run with the doc commit of this ruling in its
 chain, the independent check, and the record commit, local.
+
+## Planning verification: P4, and ruling S
+
+Read by planning on 2026-12-30 from the record commit 97e011c,
+47 commits over e7eda0b, the tree clean:
+
+- 30 files, all under `records/logs/m14p3-p4`, each one's
+  sha256 in the commit's message; the message ASCII with the
+  one trailer.
+- `run.log` (sha256 9f54cb6d...48c941ca): 649 as expected, 0
+  not, 0 findings, exit 0, ended 2026-12-30T06:16:54Z. Planning
+  counted the 649 lines.
+- 2f15325 read: the narrowing branch is gone and a rate with
+  1 + rate at most 2E-7 does not pass, as ruling R 3 says.
+- `independent-check.md` (sha256 15b39434...9934dc151): no
+  wrong value against the rules as ruled; six findings of
+  words, tests and limits.
+- Since 2f15325 nothing changed under `crates` or `tools`.
+- The only path in the record is the mount point, in the
+  driver scripts.
+
+P4 is DONE.
+
+Ruling S:
+
+1. P5's first commit carries what P4 left: the module's
+   sentences for the check's K2-2 to K2-4 (the two kinds more
+   of true root that `RATE` refuses at -0.5 or below; the size
+   of a lost amount, by the figure the check found), and the
+   four tests of K2-6.
+2. K2-3. `RATE` above -0.5 can give a rate that is no root
+   where one amount is lost beside the others, as before P4 and
+   in 0.4.0: the check's call gives 0.1424384564714602 where
+   the root is 0.4925328527812386. It is a fault and not fixed
+   in this part: the test that takes a rate as settled measures
+   the rest against sizes that cancel. The module says so, a
+   tagged case holds the call, part 4 asks Excel, and the
+   changelog and the documents name it.
+3. K2-5. An R1C1 text in parentheses, with spaces round its
+   colon, of three forms, or with a sheet on each side is
+   `#REF!` where the A1 reader reads its like. A choice, marked
+   so in the module, with tagged cases.
+4. The driver's change after the dry run, found by a trial, is
+   accepted.
+
+P5's brief follows.
+
