@@ -343,7 +343,7 @@ closed to it. The close-out pushes main with no tag.
 | P2 | financial (11) | DONE 2026-12-30 (code 3addf69 to 9e78794; record 81b9230, local; 230 names; tests 569 on both targets; P2 adds 16476 and 15636 section bytes; a failed dry run, two logged runs and two checks; `MIRR` below a rate of -1 left to P3's first commit; `records/logs/m14p3-p2/`; rulings J to M) |
 | P3 | database (7), information and reference (4), text (2) | DONE 2026-12-30 (code 0e35dc6 to 113c8c7; record 9dacff2, local; 243 names; tests 589 on both targets; P3 adds 7880 and 9004 section bytes; `MIRR` below a rate of -1 and `INDIRECT`'s `#REF!` for a sheet not there with it; one logged run and one check; `records/logs/m14p3-p3/`; rulings N to P) |
 | P4 | the limits: time texts, `INDIRECT` | DONE 2026-12-30 (code 79be336 to 2f15325; record 97e011c, local; time texts, `INDIRECT` in the R1C1 style, `RATE` near -1, no 0 with a sign; 22 classes; tests 608 on both targets; P4 adds 7024 and 6696 section bytes; one logged run and one check; `records/logs/m14p3-p4/`; rulings Q to S) |
-| P5 | the reference run, the size | |
+| P5 | the reference run, the size | DONE 2026-12-30 (code da919d9, the fix of `PV`, `FV` and `PMT`; record c3dfea9, local; 650 cases of 48 functions: 404 agree with LibreOffice, 209 differ, 37 refused, none untagged; tests 615 on both targets; the part adds 25012 and 25448 section bytes; a dry run, two logged runs and four checks; faults of 0.4.0 at long terms stated and not fixed; `records/logs/m14p3-p5/`; rulings T to Z) |
 | Close | the close-out push, no tag | |
 
 ## Out of scope
@@ -1528,3 +1528,60 @@ Ruling Y:
 
 The word: the commit of item 3 with its check, the draft
 mended, the fourth check, and the record commit, local.
+
+## Planning verification: P5, and ruling Z
+
+Read by planning on 2026-12-30 from the record commit c3dfea9,
+62 commits over e7eda0b, the tree clean:
+
+- 55 files, all under `records/logs/m14p3-p5`, each one's
+  sha256 in the commit's message; the message ASCII with the
+  one trailer.
+- `run-2.log` (sha256 eaa71400...451db33a4): 669 as expected,
+  0 not, 0 findings, exit 0. `after-2.log` (sha256
+  6f0d717e...e8400874): 20 as expected, 0 not, 0 findings.
+- From e744c9d to 455cb46 no line under `crates` or `tools`
+  changes outside comments, by planning's own diff.
+- The README, read whole to its table by function.
+- The only path in the record is the mount point, in the
+  driver scripts.
+
+P5 is DONE, and with it the part's five phases.
+
+Ruling Z:
+
+1. Ruling Y 4 called a sentence of `docs/calculation.md` false.
+   It is not: it speaks of nine cases Excel was given, and none
+   of the calls at long terms is among them. The fourth check
+   and the session said so, and they are right. The page now
+   says beside it that those nine are not such calls.
+2. The changelog and `docs/calculation.md` name the fixes and
+   the faults not fixed (rulings W 3, X 3, Y 4), in planning's
+   words, each figure from a record.
+3. The comment of a test that is untrue of two of its ten calls
+   (the third check's K3-3) is mended in part 4's first commit.
+4. The financial faults not fixed are one piece of work:
+   `RATE` at long terms, where an amount is lost and at a
+   double root; `FV`, `PV`, `IPMT` and `PPMT` where terms
+   cancel; `#NUM!` where a step passes the doubles. Planning
+   puts to the maintainer, with part 4's scope, whether it is
+   done before 0.5.0.
+
+5. The session read planning's sentences against the records
+   and against runs of v0.4.0, of e7eda0b and of main, and held
+   the commit for three that were wrong or said too much: that
+   no fault is reported (a refusal is); that a 0 with a sign
+   was written "on main" (0.4.0 wrote it too); that nothing is
+   left of `RATE`'s fault near -1 (a lost amount is). Planning
+   corrected them and three more. Those runs go into a record,
+   `records/logs/m14p3-close/`, since the changelog and the page
+   rest on them: the calls, the three commits, what each gave.
+
+The close-out: the record of item 5, first, since the doc
+commit cites it; a doc commit of this section with the
+changelog, the page and the ROADMAP; the gate and the privacy
+scan of the whole range at the last commit; planning's word
+naming the tip; the maintainer's authorisation typed in the
+implementing session, naming main; one push of main, no tag;
+the remote, ci and msrv read back.
+

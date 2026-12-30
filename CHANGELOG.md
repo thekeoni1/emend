@@ -31,10 +31,68 @@
   not settled there, and the formula is now refused as other runs
   that do not settle are. The fix is on main and ships with 0.5.0
   (`specs/0076-calc-financial-database-and-limits.md`, rulings B to
-  D; `records/logs/m14p3-p1/README.md`). A second fault of 0.4.0 is
-  not yet fixed on main: from a guess close to -1, where the payment
-  is the future value with its sign turned and the type is 0, `RATE`
-  can give a rate close to -1 that is no root.
+  D; `records/logs/m14p3-p1/README.md`).
+- `emend-calc` 0.4.0 can give a rate close to -1 for `RATE` that is
+  no root, from a guess close to -1 where the payment is the future
+  value with its sign turned and the type is 0. A rate at -0.5 or
+  below is now given only where the equation, as the doubles work
+  it, changes sign within 1E-7 of it, and a rate within 2E-7 of -1
+  is refused; a formula so refused keeps its cached value. One case
+  is left, under the known faults below: where one amount is very
+  small beside the others a rate that is no root can still be given
+  there. The change refuses some true rates too,
+  among them those within 2E-7 of -1 and a double root at -0.5 or
+  below. The
+  fix is on main and ships with 0.5.0 (the same spec, rulings Q to
+  S; `records/logs/m14p3-p4/README.md`).
+- `emend-calc` 0.4.0 loses digits in `PV`, `FV` and `PMT`, and in
+  `IPMT` and `PPMT` through them, where (1 + rate)^-nper is small:
+  `PV(0.1,200,0,-1000000)` is wrong from the ninth digit, and
+  `PV(0.1,400,0,-1E20)` gives 0 where the value is
+  2772.847191210572. The fix is on main and ships with 0.5.0 (the
+  same spec, ruling V; `records/logs/m14p3-p5/README.md`). With it
+  the last digits of these five can move for ordinary numbers too:
+  one `PV` of the reference cases went from 503.82554079402547 to
+  503.8255407940255.
+
+### Known faults, not fixed
+
+All of these faults are in 0.4.0 as well. A wrong number and a
+`#NUM!` are written with no report; a formula that is refused keeps
+its cached value and is reported. The figures are main's, and 0.4.0
+can give others for the same calls
+(`specs/0076-calc-financial-database-and-limits.md`, rulings S to Y;
+`records/logs/m14p3-p5/README.md`; the runs of 0.4.0 in
+`records/logs/m14p3-close/README.md`). Desktop Excel has not been
+asked about these calls.
+
+- `FV`, `PV`, `IPMT` and `PPMT` can give a wrong number at long
+  terms, where two large terms cancel. `FV(0.1,360,-100,1000)` gives
+  -1152, where the value is -1044.233050490026, and
+  `PPMT(0.1,360,400,1000)` gives -10.399999999999991, where it is
+  -2.008629832016363. For these three it goes by the growth
+  (1 + rate)^periods; `PV` loses its terms at rates below 0, as
+  `PV(-0.5,60,-500,1000)`, which gives 0 where the value is -1000.
+  In the record's 8582 calls of `IPMT` and `PPMT` and 4500 of `FV` with
+  a growth below 1E4, at rates above 0 with payments at the end of
+  the period, none is off by more than 1E-10 of the payment; 30
+  years at 2 percent a month is a growth of 1248. From a growth of
+  1E14 on, most of the record's calls are off by more than a
+  hundredth of the payment.
+- `FV`, `PV`, `PMT`, `IPMT` and `PPMT` give `#NUM!` for some
+  ordinary values, where a step passes the range of a double:
+  `PMT(-0.99,160,1000,500)`, whose value is -495.
+- `RATE` can give a rate that is no root, or refuse a formula that
+  has one, in three cases. At a long term with a future value of
+  about a million times the present value or more:
+  `RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)`
+  gives 0.10419757964575388, where the roots are 0.1006236524968714
+  and 0.102. Where one amount is very small beside the others:
+  `RATE(1,782342.4807041663,-5.459894911324844E-10,-782342.4807041655,0,0.4757717898047935)`
+  gives 0.1424384564714602, where the root is 0.4925328527812386. At
+  a double root above -0.5 it gives about eight digits:
+  `RATE(2,-160,64,260,0,0.3)` gives 0.2500000151694072, where the
+  root is 0.25.
 
 ### Changed
 
@@ -68,6 +126,35 @@
   - One exponential, logarithm or power takes about 1 to 2
     microseconds, where it took under 0.1. A function that iterates
     takes several.
+- `HOUR`, `MINUTE`, `SECOND` and `TIMEVALUE` read more texts that are
+  times. `HOUR("10:30")` was refused and is 10, as Excel gave.
+  `TIMEVALUE("24:00")` and `TIMEVALUE("10:60")` were refused and are
+  0 and 0.4583333333333333, as Excel gave; hours and minutes to 99
+  are read by the same rule, one part past its range at most.
+  Arithmetic on such a text, and `VALUE` of it, stay refused
+  (`specs/0076-calc-financial-database-and-limits.md`, ruling Q;
+  `records/logs/m14p3-p4/README.md`).
+- `INDIRECT` gives `#REF!`, as Excel gave, for a sheet the workbook
+  does not have, for another workbook by its number and for two
+  references joined by a comma; all three were refused. With a
+  second argument of `FALSE` or an empty cell it reads the R1C1
+  style, which was refused. A text that names a workbook by its file
+  name with no quotes, as `INDIRECT("[Book1.xlsx]Data!D1")`, was
+  `#REF!` and is refused, as the quoted form was and is.
+  `ROWS(INDIRECT("Gone!A1:A3"))` gave 3 in 0.4.0 for a sheet that is
+  not there and is `#REF!` (the same spec, rulings N, O and Q;
+  `records/logs/m14p3-p3/README.md`, the record above and
+  `records/logs/m14p3-close/README.md`).
+- The refusal class `reference_style_not_read` is gone: `Class` has
+  22 variants, 23 before, and `Class::ALL` 22 entries.
+- The trait `Cells` has one method more, `holds_sheet`, with a
+  default that answers "not known", so an implementor compiles as it
+  is. Without it `INDIRECT` cannot give `#REF!` for a sheet that is
+  not there.
+- A formula's result that is 0 has no sign. 0.4.0 wrote a result
+  of -0 to the sheet as `-0`, as for `PRODUCT(-1,0)`
+  (`records/logs/m14p3-p4/README.md`; the run of 0.4.0 in
+  `records/logs/m14p3-close/README.md`).
 
 ## 0.4.0 (2026-12-26)
 

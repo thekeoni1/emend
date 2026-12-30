@@ -515,11 +515,40 @@ Rules that reach past what Excel was asked:
   [12].
 - Two faults of 0.4.0 in `RATE`, both for a guess close to -1. From
   the double next above -1 it can give -1, as
-  `RATE(0.01,100,-1000,100,0,-0.9999999999999999)`; the fix is on
-  main and ships with 0.5.0, and the formula is refused. Where the
+  `RATE(0.01,100,-1000,100,0,-0.9999999999999999)`. Where the
   payment is the future value with its sign turned and the type is 0,
-  it can give a rate close to -1 that is no root; this is not yet
-  fixed on main [13].
+  it can give a rate close to -1 that is no root. Both fixes are on
+  main and ship with 0.5.0: the formula is refused [13] [14]. One
+  case is left, among the faults below: where one amount is very
+  small beside the others, a rate at -0.5 or below that is no root
+  can still be given.
+- A fault of 0.4.0 in `PV`, `FV` and `PMT`, and in `IPMT` and `PPMT`
+  through them: digits are lost where (1 + rate)^-nper is small.
+  `PV(0.1,200,0,-1000000)` is wrong from the ninth digit, and
+  `PV(0.1,400,0,-1E20)` gives 0 where the value is 2772.847191210572.
+  The fix is on main and ships with 0.5.0 [15].
+- Faults of 0.4.0 that are not fixed on main. A wrong number and a
+  `#NUM!` are written with no report; a formula that is refused
+  keeps its cached value and is reported. The figures are main's,
+  and 0.4.0 can give others for the same calls. Excel has not been
+  asked about them [15] [16].
+  - `FV`, `PV`, `IPMT` and `PPMT` can give a wrong number at long
+    terms, where two large terms cancel: `FV(0.1,360,-100,1000)`
+    gives -1152, where the value is -1044.233050490026. In the
+    record's calls of `FV`, `IPMT` and `PPMT` with a growth
+    (1 + rate)^periods below 1E4, at rates above 0 with payments at
+    the end of the period, none is off by more than 1E-10 of the
+    payment; 30 years at 2 percent a month is a growth of 1248. `PV`
+    loses its terms at rates below 0. The nine cases of last digits above
+    are not such calls.
+  - `FV`, `PV`, `PMT`, `IPMT` and `PPMT` give `#NUM!` for some
+    ordinary values, where a step passes the range of a double:
+    `PMT(-0.99,160,1000,500)`, whose value is -495.
+  - `RATE` can give a rate that is no root, or refuse a formula that
+    has one: at a long term with a future value of about a million
+    times the present value or more; where one amount is very small
+    beside the others; and at a double root above -0.5, where it
+    gives about eight digits.
 
 ## What has been measured
 
@@ -562,3 +591,6 @@ Rules that reach past what Excel was asked:
 11. `records/logs/m14p1-p2/README.md`
 12. `records/logs/m14p2-p2/README.md`
 13. `records/logs/m14p3-p1/README.md`
+14. `records/logs/m14p3-p4/README.md`
+15. `records/logs/m14p3-p5/README.md`
+16. `records/logs/m14p3-close/README.md`
