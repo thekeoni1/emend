@@ -341,7 +341,7 @@ closed to it. The close-out pushes main with no tag.
 |---|---|---|
 | P1 | the crate's own routines for `EXP`, `LN`, `LOG`, `LOG10`, `POWER`, `^` and the nine financial functions | DONE 2026-12-29 (code d6db3fe to ffe764a; record 633c617, local; tests 533 on both targets; the move takes off 6036 and 6100 section bytes; a fault of `RATE` in 0.4.0 fixed, one left for P4; five logged runs and four checks; `records/logs/m14p3-p1/`; rulings A to I) |
 | P2 | financial (11) | DONE 2026-12-30 (code 3addf69 to 9e78794; record 81b9230, local; 230 names; tests 569 on both targets; P2 adds 16476 and 15636 section bytes; a failed dry run, two logged runs and two checks; `MIRR` below a rate of -1 left to P3's first commit; `records/logs/m14p3-p2/`; rulings J to M) |
-| P3 | database (7), information and reference (4), text (2) | |
+| P3 | database (7), information and reference (4), text (2) | DONE 2026-12-30 (code 0e35dc6 to 113c8c7; record 9dacff2, local; 243 names; tests 589 on both targets; P3 adds 7880 and 9004 section bytes; `MIRR` below a rate of -1 and `INDIRECT`'s `#REF!` for a sheet not there with it; one logged run and one check; `records/logs/m14p3-p3/`; rulings N to P) |
 | P4 | the limits: time texts, `INDIRECT` | |
 | P5 | the reference run, the size | |
 | Close | the close-out push, no tag | |
@@ -1051,3 +1051,50 @@ Ruling O:
 The word: the ONE logged run by the driver as it stands, with
 the doc commit of this ruling in its chain, the independent
 check, and the record commit, local.
+
+## Planning verification: P3, and ruling P
+
+Read by planning on 2026-12-30 from the record commit 9dacff2,
+35 commits over e7eda0b, the tree clean:
+
+- 18 files, all under `records/logs/m14p3-p3`, each one's
+  sha256 in the commit's message; the message ASCII with the
+  one trailer.
+- `run.log` (sha256 05377382...2a42a4e4): 586 as expected, 0
+  not, 0 findings, exit 0, ended 2026-12-30T03:30:45Z. Planning
+  counted the 586 lines.
+- `independent-check.md` (sha256 bd6a5f5c...aa2d6c5b58): no
+  wrong value in 29500 calls of its own with exact answers,
+  nor in the forms of the four; two findings of rows and words.
+- Since 113c8c7 nothing changed under `crates` or `tools`.
+- The only path in the record is the mount point, in the
+  driver scripts.
+
+P3 is DONE. `emend-calc` computes 243 names, the milestone's
+102 with the 141 of 0.4.0.
+
+Ruling P:
+
+1. P4's first commit, before its own code, carries what P3
+   left: the limit of `DPRODUCT`, `DSTDEV` and `DSTDEVP` in the
+   module (ruling O 3); rows for the fewest arguments of `TYPE`,
+   `ERROR.TYPE`, `ISREF` and `AREAS`, with a test for
+   `ERROR.TYPE`'s; rows for `calc-survey`'s new rules and a
+   test of its answer for a sheet that is no worksheet; the
+   comment in `worth` and the branch for an empty `ISREF` or
+   `AREAS`, each kept with its reason or taken out with the
+   reason worked, not on a sample.
+2. P4's scope, with what parts 1 to 3 gave it:
+   - a text that is a time, for `HOUR`, `MINUTE`, `SECOND` and
+     `TIMEVALUE` (the spec's first item);
+   - `INDIRECT`: two references joined by a comma `#REF!`; the
+     R1C1 style; a workbook by its file name with no quotes
+     refused (ruling O 4);
+   - `RATE`'s rate that is no root near -1 (ruling C 3): a rule
+     for when a settled rate is a root, the alternative worked;
+   - a result that is a 0 with a sign (ruling O 5).
+3. P4's design note takes these four in four sections, each
+   with its readers, its tests and its commit.
+
+P4's brief follows.
+
