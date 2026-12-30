@@ -477,7 +477,7 @@ fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
     let gap = [(1, -100.0), (2, 60.0), (4, 90.0)];
     let turned = [(1, 100.0), (2, -60.0), (4, -90.0)];
     type Case<'a> = (&'a [(u32, f64)], f64, f64, &'a str);
-    let cases: [Case<'_>; 26] = [
+    let cases: [Case<'_>; 30] = [
         // Long flows: a step in plain doubles falls under them.
         (
             &[(1, -100.0), (3, 110.0), (325, 0.0)],
@@ -513,6 +513,27 @@ fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
         (&gap, 0.1, -1.5, "0.0163963568148534"),
         (&turned, -2.5, 0.1, NUM),
         (&turned, -1.5, 0.1, NUM),
+        // The sign of the cost alone turned.
+        (
+            &[(1, -100.0), (2, -20.0), (3, 90.0)],
+            -1.5,
+            0.1,
+            "0.224744871391589",
+        ),
+        // Values far apart, each side of -2: a sum at its other place would
+        // pass the doubles.
+        (
+            &[(1, -100.0), (2, 110.0), (1200, 120.0)],
+            0.1,
+            -3.0,
+            "0.999003022550674",
+        ),
+        (
+            &[(1, -100.0), (2, 110.0), (1200, 120.0)],
+            0.1,
+            -1.5,
+            "0.000152072910364885",
+        ),
         // The terms of one sum cancel: past 2^-20 of their sizes, and to it.
         (&[(1, -100.0), (2, 60.0), (3, 60.0)], 0.1, -2.0, NUM),
         (
@@ -528,6 +549,12 @@ fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
             "-0.85857864376269",
         ),
         (&[(1, -60.0), (2, -60.0), (3, 90.0)], -2.0, 0.1, NUM),
+        (
+            &[(1, -two_20 - 1.0), (2, -two_20), (3, 90.0)],
+            -2.0,
+            0.1,
+            NUM,
+        ),
         // A sum past the doubles, and one whose sizes alone are.
         (&[(1, -100.0), (2, 1e308), (4, 1.7e308)], 0.1, -2.0, NUM),
         (

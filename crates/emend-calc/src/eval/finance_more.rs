@@ -308,10 +308,9 @@ fn mirr<C: Cells + ?Sized>(
     if below && steps > 1.0 {
         return Ok(Value::Error(ErrorValue::Num));
     }
-    let mut growth = size(reinvest).over(steps - from);
-    if to > 0.0 {
-        growth = growth.and(&size(finance).over(to));
-    }
+    let growth = size(reinvest)
+        .over(steps - from)
+        .and(&size(finance).over(to));
     let ratio = Growth::of(income.abs()).and(&Growth::of(cost.abs()).over(-1.0));
     let growth = growth.and(&ratio);
     if below {
