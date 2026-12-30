@@ -1,0 +1,111 @@
+rustc 1.98.1 (48a229cea 2026-09-01)
+5032408110fdb2bb7f622275135e5a94d2ca880eb9088f10a68962e38ef6516c  in.xlsx
+# v0.4.0 is c819ec848e2b70f8d6b43c8c216c941c6b8b1b50
+$ <run>/t/release/examples/recalculate in.xlsx v0.4.0.xlsx Data A1 1
+22 written, 21 kept
+21 not computed: Excel recalculates on open
+kept (At { sheet: "Data", cell: CellRef { row: 8, col: 2 } }, Refused(IterationNotSettled))
+kept (At { sheet: "Data", cell: CellRef { row: 12, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 13, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 14, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 16, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 17, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 18, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 19, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 20, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 21, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 22, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 23, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 24, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 25, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 27, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 28, col: 2 } }, Refused(UnionOperator))
+kept (At { sheet: "Data", cell: CellRef { row: 29, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 33, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 34, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 35, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 43, col: 2 } }, Refused(CellRefused))
+# e7eda0b is e7eda0b0895c56a94a379ec717e9cd3b3e0546e0
+$ <run>/t/release/examples/recalculate in.xlsx e7eda0b.xlsx Data A1 1
+22 written, 21 kept
+21 not computed: Excel recalculates on open
+kept (At { sheet: "Data", cell: CellRef { row: 8, col: 2 } }, Refused(IterationNotSettled))
+kept (At { sheet: "Data", cell: CellRef { row: 12, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 13, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 14, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 16, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 17, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 18, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 19, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 20, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 21, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 22, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 23, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 24, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 25, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 27, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 28, col: 2 } }, Refused(UnionOperator))
+kept (At { sheet: "Data", cell: CellRef { row: 29, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 33, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 34, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 35, col: 2 } }, Refused(ReferenceStyleNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 43, col: 2 } }, Refused(CellRefused))
+# c3dfea9 is c3dfea912b91134bcc3f6b2b01b863b3bf1d1699
+$ <run>/t/release/examples/recalculate in.xlsx c3dfea9.xlsx Data A1 1
+34 written, 9 kept
+9 not computed: Excel recalculates on open
+kept (At { sheet: "Data", cell: CellRef { row: 8, col: 2 } }, Refused(IterationNotSettled))
+kept (At { sheet: "Data", cell: CellRef { row: 20, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 21, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 22, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 23, col: 2 } }, Refused(DateTextNotRead))
+kept (At { sheet: "Data", cell: CellRef { row: 26, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 27, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 43, col: 2 } }, Refused(CellRefused))
+kept (At { sheet: "Data", cell: CellRef { row: 44, col: 2 } }, Refused(CellRefused))
+# the table
+| Call | v0.4.0 | e7eda0b | c3dfea9 |
+|---|---|---|---|
+| `FV(0.1,360,-100,1000)` | -1152 | -1152 | -1152 |
+| `PPMT(0.1,360,400,1000)` | 15.200000000000003 | 15.200000000000003 | -10.399999999999991 |
+| `PMT(-0.99,160,1000,500)` | #NUM! | #NUM! | #NUM! |
+| `RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)` | 0.10419757964575388 | 0.10419757964575388 | 0.10419757964575388 |
+| `RATE(1,782342.4807041663,-5.459894911324844E-10,-782342.4807041655,0,0.4757717898047935)` | 0.1424384564714602 | 0.1424384564714602 | 0.1424384564714602 |
+| `RATE(2,-160,64,260,0,0.3)` | 0.25000003952586697 | 0.25000003952586697 | 0.2500000151694072 |
+| `RATE(240,0,-0.1163470997962509,1000000000)` | refused, IterationNotSettled | refused, IterationNotSettled | refused, IterationNotSettled |
+| `PV(0.1,200,0,-1000000)` | 0.005265783142860414 | 0.005265783142860414 | 0.005265783124294592 |
+| `PV(0.1,400,0,-1E20)` | -0 | -0 | 2772.847191210572 |
+| `PV(0.07/12,240,-3.90604)` | 503.8108296746264 | 503.8108296746264 | 503.8108296746264 |
+| `HOUR("10:30")` | refused, DateTextNotRead | refused, DateTextNotRead | 10 |
+| `MINUTE("10:30")` | refused, DateTextNotRead | refused, DateTextNotRead | 30 |
+| `SECOND("10:30:15")` | refused, DateTextNotRead | refused, DateTextNotRead | 15 |
+| `TIMEVALUE("10:30")` | 0.4375 | 0.4375 | 0.4375 |
+| `TIMEVALUE("24:00")` | refused, DateTextNotRead | refused, DateTextNotRead | 0 |
+| `TIMEVALUE("10:60")` | refused, DateTextNotRead | refused, DateTextNotRead | 0.4583333333333333 |
+| `TIMEVALUE("99:00")` | refused, DateTextNotRead | refused, DateTextNotRead | 0.125 |
+| `TIMEVALUE("10:99")` | refused, DateTextNotRead | refused, DateTextNotRead | 0.48541666666666666 |
+| `TIMEVALUE("25:60")` | refused, DateTextNotRead | refused, DateTextNotRead | refused, DateTextNotRead |
+| `TIMEVALUE("10:30:60")` | refused, DateTextNotRead | refused, DateTextNotRead | refused, DateTextNotRead |
+| `VALUE("10:30")` | refused, DateTextNotRead | refused, DateTextNotRead | refused, DateTextNotRead |
+| `"10:30"+1` | refused, DateTextNotRead | refused, DateTextNotRead | refused, DateTextNotRead |
+| `INDIRECT("Gone!A1")` | refused, CellRefused | refused, CellRefused | #REF! |
+| `INDIRECT("[1]Data!D1")` | refused, CellRefused | refused, CellRefused | #REF! |
+| `INDIRECT("[Book1.xlsx]Data!D1")` | #REF! | #REF! | refused, CellRefused |
+| `INDIRECT("Book1.xlsx!D1")` | refused, CellRefused | refused, CellRefused | refused, CellRefused |
+| `INDIRECT("D1,D1")` | refused, UnionOperator | refused, UnionOperator | #REF! |
+| `SUM(INDIRECT("Gone!A1:A3"))` | refused, CellRefused | refused, CellRefused | #REF! |
+| `ROWS(INDIRECT("Gone!A1:A3"))` | 3 | 3 | #REF! |
+| `COLUMNS(INDIRECT("Gone!A1:B3"))` | 2 | 2 | #REF! |
+| `ROW(INDIRECT("Gone!A1"))` | 1 | 1 | #REF! |
+| `INDIRECT("R1C4",FALSE)` | refused, ReferenceStyleNotRead | refused, ReferenceStyleNotRead | 7 |
+| `INDIRECT("R1C4",E9)` | refused, ReferenceStyleNotRead | refused, ReferenceStyleNotRead | 7 |
+| `INDIRECT("R1C4",0)` | refused, ReferenceStyleNotRead | refused, ReferenceStyleNotRead | 7 |
+| `PRODUCT(-1,0)` | -0 | -0 | 0 |
+| `FV(0,3,0)` | -0 | -0 | 0 |
+| `FV(1,60,-1000,1000)` | -0 | -0 | 0 |
+| `-(A1-A1)` | -0 | -0 | 0 |
+| `PV(-0.5,60,-500,1000)` | -0 | -0 | 0 |
+| `PV(0.05,10,-100,500,1)` | 503.82554079402547 | 503.82554079402547 | 503.8255407940255 |
+| `RATE(1,-1.97,-3.8546943414985435E-13,1.9700000000000533,0,-0.9981353420693326)` | -0.8622448642732258 | -0.8622448642732258 | -0.862140942719905 |
+| `INDIRECT("'[Book1.xlsx]Data'!D1")` | refused, CellRefused | refused, CellRefused | refused, CellRefused |
+| `ROWS(INDIRECT("[Book1.xlsx]Data!A1:A3"))` | #REF! | #REF! | refused, CellRefused |
