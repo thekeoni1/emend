@@ -1002,3 +1002,52 @@ Ruling N:
 The word: code P3 in the note's order of commits (`MIRR`; the
 method and `INDIRECT`'s two; the 13), all rows tried in a trial,
 ONE dry run and the stop report.
+
+## Planning rulings on P3's dry run
+
+Read by planning on 2026-12-30: the stop report
+(`<home>/.cache/emend-build/m14p3-p3/stop-report.md`, sha256
+cc4b65b8...b1735b8acf), the dry run's log (sha256
+70b43793...6e7479d4c; 582 as expected, 0 not, 0 findings, exit
+0, ended 2026-12-30T03:08:24Z; planning counted the 582), and
+the diff of 113c8c7 over ee419ae outside the tests, whole, but
+for `tools/calc-survey`. The tree was clean. Excel's answers
+for indirect-9 and indirect-10 were read again in
+`records/logs/m12p4-excel`: `#REF!` for `Nosheet!C1` and for
+`[1]Sheet1!C1`.
+
+Ruling O:
+
+1. The dry run and the code as read are accepted, the four
+   commits for the three among them: a rule a row showed to be
+   held by no test got its test in a commit of its own.
+2. The scorer. Its first score did not hold in 793 calls; one
+   cause was the code and is fixed. The changes to the scorer
+   are accepted for what they are: the record lists each with
+   its count, and says that for `DPRODUCT`, `DSTDEV` and
+   `DSTDEVP` where a step leaves the doubles the scorer repeats
+   the crate's steps and proves nothing of them.
+3. `DPRODUCT`, `DSTDEV` and `DSTDEVP` where a step on the way
+   leaves the doubles do as `PRODUCT` and `STDEV` do. A stated
+   limit of all five, written in the module; no code now. It
+   joins part 4's list of limits to document.
+4. Finding 2. `INDIRECT` to a text that names a workbook by its
+   file name with no quotes gives `#REF!` today, though it may
+   be the formula's own workbook. P4 refuses it, as the quoted
+   form is refused. The form Excel was asked, a workbook by its
+   number, stays `#REF!`.
+5. Finding 3. `PRODUCT(-1,0)` gives a 0 with a sign, older than
+   this phase. P4's note says where else a result can be a 0
+   with a sign, what `recalculate` writes for one, and proposes
+   the fix.
+6. `MIRR` with a whole below 0 and three values or more is
+   `#NUM!`, though the root of an odd count is real. It is the
+   older formula's answer and a choice; a tagged case.
+7. The independent check is asked, beside its three questions,
+   to try `MIRR` below -1, the seven and the two writers of
+   text with inputs of its own against exact values, and the
+   four of information against forms of its own.
+
+The word: the ONE logged run by the driver as it stands, with
+the doc commit of this ruling in its chain, the independent
+check, and the record commit, local.
