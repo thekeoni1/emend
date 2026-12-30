@@ -1,0 +1,135 @@
+MIRR's the size below -1	eval/finance_more.rs	Growth::new(if rate < -1.0 { -2.0 - rate } else { rate })	Growth::new(if rate < -1.0 { rate - 2.0 } else { rate })	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's the sign of the reinvestment's steps	eval/finance_more.rs	 ^ turned(reinvest, steps - from)		eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's the sign of the finance steps	eval/finance_more.rs	 ^ turned(finance, to);	;	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's a turn at a rate below -1 alone	eval/finance_more.rs	rate < -1.0 && steps % 2.0 != 0.0	steps % 2.0 != 0.0	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's a turn at an odd count alone	eval/finance_more.rs	rate < -1.0 && steps % 2.0 != 0.0	rate < -1.0	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's the sign of the income	eval/finance_more.rs	(income < 0.0) ^ (cost > 0.0)	(cost > 0.0)	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's the sign of the cost	eval/finance_more.rs	(income < 0.0) ^ (cost > 0.0)	(income < 0.0)	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's a whole below 0	eval/finance_more.rs	if below && steps > 1.0 {	if false {	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's two values below 0 worked	eval/finance_more.rs	if below && steps > 1.0 {	if below {	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's the number itself of two values	eval/finance_more.rs	return Ok(plain(-growth.at(1.0) - 1.0));	return Ok(plain(growth.at(1.0) - 1.0));	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's the income grown from its place	eval/finance_more.rs	        .over(steps - from)\n	        .over(steps)\n	eval::finance_more::tests::mirr_of_a_flow_whose_values_of_one_sign_are_late
+MIRR's the cost brought from its place	eval/finance_more.rs	size(finance).over(to)	size(finance).over(0.0)	eval::finance_more::tests::mirr_of_a_flow_whose_values_of_one_sign_are_late
+MIRR's sums below -1	eval/finance_more.rs	    if rate < -1.0 {\n        let (growth	    if false {\n        let (growth	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's a sum's place by its size	eval/finance_more.rs	(size(rate), rate > -2.0)	(size(rate), true)	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's a sum's place by its size, the other	eval/finance_more.rs	(size(rate), rate > -2.0)	(size(rate), false)	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's the sign of a term	eval/finance_more.rs	sum += if steps % 2 == 0 { term } else { -term };	sum += term;	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+MIRR's the size of a term	eval/finance_more.rs	sizes += term.abs();	sizes += term;	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's a sum that cancels	eval/finance_more.rs	holds.then_some((sum,	true.then_some((sum,	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's a sum at 2^-20 of its sizes	eval/finance_more.rs	sum.abs() * CANCELLED >= sizes	sum.abs() * CANCELLED > sizes	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's 20 bits	eval/finance_more.rs	(1u64 << 20)	(1u64 << 19)	eval::finance_more::tests::mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign
+MIRR's sums from -1 to 0 to the last place	eval/finance_more.rs	    if rate < 0.0 {\n        let growth	    if false {\n        let growth	eval::finance_more::tests::mirr_over_a_long_flow_stays_in_the_doubles
+MIRR's the first value at its place	eval/finance_more.rs	Some((values[first] + rest.sum::<f64>(), first as f64))	Some((rest.sum::<f64>(), first as f64))	eval::finance_more::tests::the_examples_of_the_pages_and_the_standard
+MIRR's values of one sign at a time	eval/finance_more.rs	let ours = |v: &f64| if ours(v) { *v } else { 0.0 };	let ours = |v: &f64| *v;	eval::finance_more::tests::mirr_at_rates_of_minus_1_and_below_and_far_above
+INDIRECT to a sheet not held	eval.rs	            Some(false) => error(ErrorValue::Ref),\n            _ => Ok(Item::Area(area, at)),	            _ => Ok(Item::Area(area, at)),	eval::lookup::tests::indirect_to_a_sheet_not_held_or_another_workbook_is_ref
+INDIRECT where the sheets are not known	eval.rs	            Some(false) => error(ErrorValue::Ref),\n            _ => Ok(	            Some(false) | None => error(ErrorValue::Ref),\n            _ => Ok(	eval::lookup::tests::indirect_refuses_where_the_answer_depends_on_what_is_not_read
+another workbook is not held	eval.rs	        Some(sheet) if sheet.workbook.is_some() => Some(false),\n	        Some(sheet) if sheet.workbook.is_some() => None,\n	eval::lookup::tests::indirect_to_a_sheet_not_held_or_another_workbook_is_ref
+a range of sheets is not asked	eval.rs	sheet.sheets != Sheets::One || sheet.name.contains('[')	sheet.name.contains('[')	eval::lookup::tests::indirect_to_a_sheet_not_held_or_another_workbook_is_ref
+a workbook by its file name	eval.rs	sheet.sheets != Sheets::One || sheet.name.contains('[')	sheet.sheets != Sheets::One	eval::lookup::tests::indirect_to_a_sheet_not_held_or_another_workbook_is_ref
+the formula's own sheet is held	eval.rs	        None => Some(true),\n        Some(sheet) if sheet.workbook	        None => None,\n        Some(sheet) if sheet.workbook	eval::information::tests::isref_and_areas_of_each_form_of_argument
+SUBTOTAL's cells answer for a sheet	eval/aggregate.rs	        self.0.holds_sheet(sheet)	        let _ = sheet;\n        None	eval::aggregate::tests::subtotals_cells_answer_for_a_sheet_as_the_callers
+a sheet that is no worksheet	recalc/book.rs	        if self.others.contains(&name) {\n            return None;\n        }\n		recalc::tests::indirect_reads_the_sheets_the_workbook_holds
+a sheet's name in any case	recalc/book.rs	    pub fn holds_sheet(&self, sheet: &Sheet) -> Option<bool> {\n        let name = sheet.name.to_lowercase();	    pub fn holds_sheet(&self, sheet: &Sheet) -> Option<bool> {\n        let name = sheet.name.clone();	recalc::tests::indirect_reads_the_sheets_the_workbook_holds
+other sheets by their lower case	recalc/book.rs	.map(|s| s.name.to_lowercase())	.map(|s| s.name.clone())	recalc::tests::indirect_reads_the_sheets_the_workbook_holds
+the workbook's answer	recalc/book.rs	        Some(self.by_name.contains_key(&name))	        Some(true)	recalc::tests::indirect_reads_the_sheets_the_workbook_holds
+recalculate's caller answers	recalc.rs	        self.inner.holds_sheet(sheet)	        let _ = sheet;\n        None	recalc::tests::indirect_reads_the_sheets_the_workbook_holds
+DCOUNTA with no field	eval/database.rs	!matches!(f, Function::DCount | Function::DCountA)	f != Function::DCount	eval::database::tests::the_seven_by_the_form_of_the_field
+DGET's last record	eval/database.rs	        _ if f == Function::DGet => database.rows_in_use(cells).unwrap_or(rows_used),\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DPRODUCT's result	eval/database.rs	Tally::new(Kind::Product)	Tally::new(Kind::Sum)	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DSTDEV's result	eval/database.rs	Tally::new(Kind::Stdev)	Tally::new(Kind::StdevP)	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DSTDEVP's result	eval/database.rs	Tally::new(Kind::StdevP)	Tally::new(Kind::Stdev)	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DVAR's result	eval/database.rs	Tally::new(Kind::Var)	Tally::new(Kind::VarP)	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DVARP's result	eval/database.rs	Tally::new(Kind::VarP)	Tally::new(Kind::Var)	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DGET of two records	eval/database.rs	                return Ok(Value::Error(ErrorValue::Num));	                continue;	eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DGET's record not read before its count	eval/database.rs	            if one.replace(row).is_some() {	            if let Ok(Value::Error(e)) = database.value(row, c, cells) {\n                return Ok(Value::Error(e));\n            }\n            if one.replace(row).is_some() {	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DCOUNTA's cells that are not empty	eval/database.rs	count += u64::from(v != Value::Empty)	count += u64::from(v != Value::Empty || c > 0)	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DCOUNTA counts an error	eval/database.rs	            v if f == Function::DCountA =>	            v if f == Function::DCountA && !matches!(v, Value::Error(_)) =>	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DCOUNTA counts a text	eval/database.rs	count += u64::from(v != Value::Empty)	count += u64::from(matches!(v, Value::Number(_) | Value::Error(_)))	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+a product of 0 has no sign	eval/database.rs	Value::Number(n + 0.0)	Value::Number(n)	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DGET of no record	eval/database.rs	            None => Value::Error(ErrorValue::Value),\n            Some((row, c))	            None => Value::Error(ErrorValue::Num),\n            Some((row, c))	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DGET of an empty cell	eval/database.rs	                Value::Empty => Value::Error(ErrorValue::Value),\n                v => v,	                v => v,	eval::database::tests::the_seven_by_what_the_records_that_pass_hold
+DCOUNTA's result	eval/database.rs	        Function::DCountA => Value::Number(count as f64),\n		eval::database::tests::the_seven_give_the_examples_of_the_pages_and_the_standard
+DCOUNTA's array places	eval.rs	        | Function::DCountA\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DCOUNTA's fewest arguments	eval/functions.rs	"DCOUNTA", Function::DCountA, 3, 3)	"DCOUNTA", Function::DCountA, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DCOUNTA's most arguments	eval/functions.rs	"DCOUNTA", Function::DCountA, 3, 3)	"DCOUNTA", Function::DCountA, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DGET's array places	eval.rs	        | Function::DGet\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DGET's fewest arguments	eval/functions.rs	"DGET", Function::DGet, 3, 3)	"DGET", Function::DGet, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DGET's most arguments	eval/functions.rs	"DGET", Function::DGet, 3, 3)	"DGET", Function::DGet, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DPRODUCT's array places	eval.rs	        | Function::DProduct\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DPRODUCT's fewest arguments	eval/functions.rs	"DPRODUCT", Function::DProduct, 3, 3)	"DPRODUCT", Function::DProduct, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DPRODUCT's most arguments	eval/functions.rs	"DPRODUCT", Function::DProduct, 3, 3)	"DPRODUCT", Function::DProduct, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEV's array places	eval.rs	        | Function::DStdev\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEV's fewest arguments	eval/functions.rs	"DSTDEV", Function::DStdev, 3, 3)	"DSTDEV", Function::DStdev, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEV's most arguments	eval/functions.rs	"DSTDEV", Function::DStdev, 3, 3)	"DSTDEV", Function::DStdev, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEVP's array places	eval.rs	        | Function::DStdevP\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEVP's fewest arguments	eval/functions.rs	"DSTDEVP", Function::DStdevP, 3, 3)	"DSTDEVP", Function::DStdevP, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DSTDEVP's most arguments	eval/functions.rs	"DSTDEVP", Function::DStdevP, 3, 3)	"DSTDEVP", Function::DStdevP, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVAR's array places	eval.rs	        | Function::DVar\n		eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVAR's fewest arguments	eval/functions.rs	"DVAR", Function::DVar, 3, 3)	"DVAR", Function::DVar, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVAR's most arguments	eval/functions.rs	"DVAR", Function::DVar, 3, 3)	"DVAR", Function::DVar, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVARP's array places	eval.rs	        | Function::DVarP => i == 0 || i == 2,\n	 => i == 0 || i == 2,\n	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVARP's fewest arguments	eval/functions.rs	"DVARP", Function::DVarP, 3, 3)	"DVARP", Function::DVarP, 2, 3)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+DVARP's most arguments	eval/functions.rs	"DVARP", Function::DVarP, 3, 3)	"DVARP", Function::DVarP, 3, 4)	eval::database::tests::the_seven_refuse_and_end_as_the_five
+TYPE of an array constant	eval.rs	matches!(bare(e), Expr::Array(_))	matches!(bare(e), Expr::Array(_)) && false	eval::information::tests::type_of_each_kind_of_value
+TYPE of an array constant in parentheses	eval.rs	matches!(bare(e), Expr::Array(_))	matches!(e, Expr::Array(_))	eval::information::tests::type_of_each_kind_of_value
+TYPE's name in any case	eval.rs	name.text.eq_ignore_ascii_case("TYPE")	name.text == "TYPE"	eval::information::tests::type_of_each_kind_of_value
+TYPE with a qualifier	eval.rs	name.text.eq_ignore_ascii_case("TYPE")	name.text.to_ascii_uppercase().ends_with("TYPE")	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+TYPE's array number	eval/information.rs	const ARRAY: f64 = 64.0;	const ARRAY: f64 = 128.0;	eval::information::tests::type_of_each_kind_of_value
+TYPE of an area by its rows	eval/information.rs	(Function::Type, Item::Area(area, at)) = (f, &arg)\n        && (area.rows() > 1 || area.columns() > 1)	(Function::Type, Item::Area(area, at)) = (f, &arg)\n        && area.columns() > 1	eval::information::tests::type_of_each_kind_of_value
+TYPE of an area by its columns	eval/information.rs	(Function::Type, Item::Area(area, at)) = (f, &arg)\n        && (area.rows() > 1 || area.columns() > 1)	(Function::Type, Item::Area(area, at)) = (f, &arg)\n        && area.rows() > 1	eval::information::tests::type_of_each_kind_of_value
+TYPE of an area on a sheet not there	eval/information.rs	        held(area, *at, cells)?;\n	        let _ = at;\n	eval::information::tests::type_of_each_kind_of_value
+TYPE of an empty cell	eval/information.rs	Value::Number(_) | Value::Empty => 1.0,\n            Value::Text(_) => 2.0,	Value::Number(_) => 1.0,\n            Value::Text(_) | Value::Empty => 2.0,	eval::information::tests::type_of_each_kind_of_value
+TYPE's text	eval/information.rs	Value::Text(_) => 2.0	Value::Text(_) => 3.0	eval::information::tests::type_of_each_kind_of_value
+TYPE's boolean	eval/information.rs	Value::Boolean(_) => 4.0	Value::Boolean(_) => 3.0	eval::information::tests::type_of_each_kind_of_value
+TYPE's error	eval/information.rs	Value::Error(_) => 16.0	Value::Error(_) => 8.0	eval::information::tests::type_of_each_kind_of_value
+ERROR.TYPE's 1	eval/information.rs	ErrorValue::Null => 1.0,	ErrorValue::Null => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 2	eval/information.rs	ErrorValue::Div0 => 2.0,	ErrorValue::Div0 => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 3	eval/information.rs	ErrorValue::Value => 3.0,	ErrorValue::Value => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 4	eval/information.rs	ErrorValue::Ref => 4.0,	ErrorValue::Ref => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 5	eval/information.rs	ErrorValue::Name => 5.0,	ErrorValue::Name => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 6	eval/information.rs	ErrorValue::Num => 6.0,	ErrorValue::Num => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 7	eval/information.rs	ErrorValue::NA => 7.0,	ErrorValue::NA => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE's 8	eval/information.rs	ErrorValue::GettingData => 8.0,	ErrorValue::GettingData => 9.0,	eval::information::tests::error_type_of_each_error
+ERROR.TYPE of a newer error	eval/information.rs	_ => return Err(functions::refused(Class::Function, at, "ERROR.TYPE")),	_ => return Ok(Value::Error(ErrorValue::NA)),	eval::information::tests::error_type_of_each_error
+ERROR.TYPE of no error	eval/information.rs	            _ => Value::Error(ErrorValue::NA),\n        }),	            _ => Value::Number(0.0),\n        }),	eval::information::tests::error_type_of_each_error
+ISREF's and AREAS' sheet	eval/information.rs	Item::Area(area, at) => held(&area, at, cells)?,	Item::Area(..) => {}	eval::information::tests::isref_and_areas_of_each_form_of_argument
+a sheet not known is refused	eval/information.rs	        Some(true) => Ok(()),\n        _ =>	        Some(true) | None => Ok(()),\n        _ =>	eval::information::tests::isref_and_areas_of_each_form_of_argument
+ISREF of no reference	eval/information.rs	            _ if !count => return Ok(Value::Boolean(false)),\n	            _ if !count => return Ok(Value::Error(ErrorValue::Value)),\n	eval::information::tests::isref_and_areas_of_each_form_of_argument
+AREAS of an error	eval/information.rs	            Item::Value(Value::Error(e)) => return Ok(Value::Error(e)),\n            _ => return Ok(Value::Error(ErrorValue::Value)),\n        }\n    }	            _ => return Ok(Value::Error(ErrorValue::Value)),\n        }\n    }	eval::information::tests::isref_and_areas_of_each_form_of_argument
+AREAS counts	eval/information.rs	Value::Number(joined as f64)	Value::Number(1.0)	eval::information::tests::isref_and_areas_of_each_form_of_argument
+ISREF is TRUE	eval/information.rs	    } else {\n        Value::Boolean(true)\n    })	    } else {\n        Value::Boolean(joined == 1)\n    })	eval::information::tests::isref_and_areas_of_each_form_of_argument
+a comma in the argument	eval.rs	steps.iter().all(|s| s.kind == Binary::Union) => {\n                waiting.extend(steps.iter().rev()	false && steps.is_empty() => {\n                waiting.extend(steps.iter().rev()	eval::information::tests::isref_and_areas_of_each_form_of_argument
+references joined, from the left	eval.rs	tasks.extend(joined.iter().rev().map(	tasks.extend(joined.iter().map(	eval::information::tests::isref_and_areas_of_each_form_of_argument
+the joined from the left	eval.rs	waiting.extend(steps.iter().rev().map(|s| &s.right));\n                waiting.push(first);	waiting.push(first);\n                waiting.extend(steps.iter().rev().map(|s| &s.right));	eval::information::tests::isref_and_areas_of_each_form_of_argument
+parentheses inside the comma's	eval.rs	        match bare(e) {	        match e {	eval::information::tests::isref_and_areas_of_each_form_of_argument
+TYPE's most arguments	eval/functions.rs	"TYPE", Function::Type, 1, 1)	"TYPE", Function::Type, 1, 2)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+ISREF's most arguments	eval/functions.rs	"ISREF", Function::IsRef, 1, 1)	"ISREF", Function::IsRef, 1, 2)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+AREAS's most arguments	eval/functions.rs	"AREAS", Function::Areas, 1, 1)	"AREAS", Function::Areas, 1, 2)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+ERROR.TYPE's most arguments	eval/functions.rs	"ERROR.TYPE", Function::ErrorType, 1, 1)	"ERROR.TYPE", Function::ErrorType, 1, 2)	eval::information::tests::a_comma_with_no_parentheses_of_its_own_is_an_argument_too_many
+ISREF's reference gives no edge	graph.rs	                                        | Function::IsRef\n		recalc::tests::p3_isref_and_areas_of_their_own_cell_are_no_cycle_and_not_fed
+AREAS' reference gives no edge	graph.rs	                                        | Function::Areas\n		recalc::tests::p3_isref_and_areas_of_their_own_cell_are_no_cycle_and_not_fed
+a comma keeps the argument unread	graph.rs	let unread = w.unread && steps.iter().all(|s| s.kind == Binary::Union);	let unread = false;	graph::tests::a_call_or_an_operand_inside_row_gives_its_edges_and_a_reference_none
+another operator reads	graph.rs	let unread = w.unread && steps.iter().all(|s| s.kind == Binary::Union);	let unread = w.unread;	graph::tests::a_call_or_an_operand_inside_row_gives_its_edges_and_a_reference_none
+a comma outside the six reads	graph.rs	let unread = w.unread && steps.iter().all(|s| s.kind == Binary::Union);	let unread = steps.iter().all(|s| s.kind == Binary::Union);	graph::tests::p3_a_comma_in_any_other_argument_gives_its_edges
+FIXED's 2 decimals when not given	eval/text.rs	        None => 2.0,\n	        None => 0.0,\n	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's decimals truncated	eval/text.rs	            Ok(d) => d.trunc(),	            Ok(d) => d.round(),	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's commas when not told	eval/text.rs	        None => false,\n        Some(item) => match logical	        None => true,\n        Some(item) => match logical	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's the most decimals	eval/text.rs	    if decimals > DECIMALS {	    if decimals > DECIMALS + 1.0 {	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's 127 decimals	eval/text.rs	    if decimals > DECIMALS {	    if decimals >= DECIMALS {	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's ROUND's rounding	eval/text.rs	decimal_round(n, decimals, Mode::HalfAway)	decimal_round(n, decimals, Mode::Down)	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's a number past the doubles	eval/text.rs	        other => return Ok(other),	        _ => n,	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's no decimals below 0	eval/text.rs	decimals.max(0.0) as usize	decimals.abs() as usize	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's no_commas	eval/text.rs	!no_commas)	no_commas)	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's the sign	eval/text.rs	(false, true) => format!("-{text}")	(false, true) => text	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's the figures of the whole part	eval/text.rs	for place in (0..=exponent.max(0)).rev()	for place in (0..=exponent.max(1)).rev()	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's a 0 before the point	eval/text.rs	for place in (0..=exponent.max(0)).rev()	for place in (0..=exponent).rev()	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's a comma each three	eval/text.rs	commas && place > 0 && place % 3 == 0	commas && place > 0 && place % 4 == 0	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's no comma at the point	eval/text.rs	commas && place > 0 && place % 3 == 0	commas && place % 3 == 0	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's the point	eval/text.rs	    if decimals > 0 {\n        out.push('.');	    if true {\n        out.push('.');	eval::text::tests::fixed_rounds_and_writes_its_decimals
+FIXED's zeros past the 15 figures	eval/text.rs	.unwrap_or('0')\n    };\n    let mut out	.unwrap_or('9')\n    };\n    let mut out	eval::text::tests::fixed_rounds_and_writes_its_decimals
+DOLLAR's sign	eval/text.rs	(true, false) => format!("${text}")	(true, false) => text	eval::text::tests::dollar_writes_a_currency_and_parentheses_below_0
+DOLLAR's parentheses	eval/text.rs	(true, true) => format!("(${text})")	(true, true) => format!("-${text}")	eval::text::tests::dollar_writes_a_currency_and_parentheses_below_0
+FIXED's fewest arguments	eval/functions.rs	"FIXED", Function::Fixed, 1, 3)	"FIXED", Function::Fixed, 0, 3)	eval::text::tests::fixeds_and_dollars_argument_counts
+FIXED's most arguments	eval/functions.rs	"FIXED", Function::Fixed, 1, 3)	"FIXED", Function::Fixed, 1, 4)	eval::text::tests::fixeds_and_dollars_argument_counts
+DOLLAR's fewest arguments	eval/functions.rs	"DOLLAR", Function::Dollar, 1, 2)	"DOLLAR", Function::Dollar, 0, 2)	eval::text::tests::fixeds_and_dollars_argument_counts
+DOLLAR's most arguments	eval/functions.rs	"DOLLAR", Function::Dollar, 1, 2)	"DOLLAR", Function::Dollar, 1, 3)	eval::text::tests::fixeds_and_dollars_argument_counts

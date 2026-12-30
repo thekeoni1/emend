@@ -1,0 +1,14 @@
+count.py thirteen-0.py thirteen.py first.out: function | cause | calls
+DGET | a field meant empty that was not | 4
+DOLLAR | a figure past the largest double | 80
+DPRODUCT | a 0 with a sign (the code's) | 48
+DPRODUCT | a field meant empty that was not | 6
+DPRODUCT | a step past or under the doubles | 21
+DSTDEV | a field meant empty that was not | 6
+DSTDEV | a step past or under the doubles | 194
+DSTDEVP | a field meant empty that was not | 6
+DSTDEVP | a step past or under the doubles | 194
+DVAR | a field meant empty that was not | 6
+DVARP | a field meant empty that was not | 6
+FIXED | a figure past the largest double | 222
+all 793
