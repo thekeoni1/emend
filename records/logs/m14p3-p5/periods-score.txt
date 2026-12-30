@@ -1,0 +1,5 @@
+below 1E4 | calls 8582 | off by more than 1E-10 of the payment 0 1E-6 0 1E-2 0 | the largest 2.23e-12 PPMT(0.0125, 706, 1200, 680972.0, 0.0) gives -18.176013203901675, right -18.17601322286609
+1E4 to 1E8 | calls 1110 | off by more than 1E-10 of the payment 288 1E-6 0 1E-2 0 | the largest 1.34e-08 PPMT(0.081, 234, 240, 110575.0, 0.0) gives -5192.327801628445, right -5192.327921817309
+1E8 to 1E12 | calls 608 | off by more than 1E-10 of the payment 496 1E-6 226 1E-2 0 | the largest 0.000185 IPMT(0.226, 135, 480, 464918.0, 0.0) gives -105052.032, right -105071.46800000001
+1E12 to 1E14 | calls 166 | off by more than 1E-10 of the payment 164 1E-6 164 1E-2 0 | the largest 0.00802 IPMT(0.207, 171, 600, 49033.0, 0.0) gives -10068.48, right -10149.831
+1E14 and above | calls 1534 | off by more than 1E-10 of the payment 1534 1E-6 1534 1E-2 1498 | the largest 5.04e+110 IPMT(0.294, 1132, 1200, 156214.0, -247710.0) gives 2.3168379643479952e115, right -45926.916508492286

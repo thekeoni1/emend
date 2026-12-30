@@ -1,0 +1,62 @@
+log-10	design	LOG with a base is a quotient (A 3)	crates/emend-calc/src/eval/math.rs	quotient of the two logarithms, each a double, for 10 too: Excel gives
+log-11	design	LOG with a base is a quotient (A 3)	crates/emend-calc/src/eval/math.rs	quotient of the two logarithms, each a double, for 10 too: Excel gives
+log-12	design	LOG with a base is a quotient (A 3)	crates/emend-calc/src/eval/math.rs	quotient of the two logarithms, each a double, for 10 too: Excel gives
+log-17	design	LOG with a base is a quotient (A 3)	crates/emend-calc/src/eval/math.rs	quotient of the two logarithms, each a double, for 10 too: Excel gives
+power-22	design	a root of a number below 0 keeps Excel's double (A 4)	crates/emend-calc/src/eval.rs	`(-8)^(1/3)` (`specs/0066` ruling J 5
+power-23	design	a root of a number below 0 keeps Excel's double (A 4)	crates/emend-calc/src/eval.rs	`(-8)^(1/3)` (`specs/0066` ruling J 5
+operator-power-15	design	a root of a number below 0 keeps Excel's double (A 4)	crates/emend-calc/src/eval.rs	`(-8)^(1/3)` (`specs/0066` ruling J 5
+pv-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+pv-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+fv-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+fv-8	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+fv-11	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+fv-12	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+pmt-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+pmt-7	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+nper-1	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+nper-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+nper-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+nper-8	limit	A 2: terms cancel at a small rate	crates/emend-calc/src/eval/financial.rs	so where terms cancel a result can lose digits
+nper-9	limit	A 2: terms cancel at a small rate	crates/emend-calc/src/eval/financial.rs	so where terms cancel a result can lose digits
+ipmt-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+ipmt-5	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+ppmt-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+ppmt-4	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+npv-1	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+npv-4	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+npv-7	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+npv-8	limit	H 1: a discount beside a middle, times 1E300	crates/emend-calc/src/eval/precise.rs	unless the exact value lies within 2^-36
+irr-1	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+irr-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+irr-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+irr-7	design	D 2: settled within 1E-7 of 0	crates/emend-calc/src/eval/financial.rs	at the first step whose change is at most 1e-7 in absolute value
+rate-1	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+rate-2	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+rate-3	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+rate-4	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+rate-7	design	plain doubles round the powers	crates/emend-calc/src/eval/financial.rs	same bits on every target; the formulas around them are plain doubles,
+rate-14	limit	T 3: a double root	crates/emend-calc/src/eval/financial.rs	0.2500000151694072 for 0.25.
+rate-15	limit	R 5: an amount lost	crates/emend-calc/src/eval/financial.rs	the sign. A rate can be given with no root there
+rate-18	fault	S 2: an amount lost above -0.5	crates/emend-calc/src/eval/financial.rs	0.1424384564714602, and the root is 0.4925328527812386.
+db-3	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+db-4	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+db-6	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+db-7	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+db-20	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+ddb-5	limit	terms cancel	crates/emend-calc/src/eval/finance_more.rs	so where terms cancel a result
+ddb-18	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+effect-3	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+effect-14	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+effect-15	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+effect-16	limit	a step below the doubles	crates/emend-calc/src/eval/finance_more.rs	with it: `EFFECT(1E-17,1E307)` is 0
+nominal-3	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+nominal-4	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+mirr-1	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+mirr-2	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+mirr-3	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+mirr-4	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+mirr-11	design	plain doubles round the powers	crates/emend-calc/src/eval/finance_more.rs	bits on every target. The formulas around them are plain doubles, but for
+xnpv-11	limit	terms cancel	crates/emend-calc/src/eval/finance_more.rs	so where terms cancel a result
+dstdev-8	limit	O 3: squares under the doubles	crates/emend-calc/src/eval/database.rs	`DSTDEV` and `DSTDEVP` of numbers whose squares fall under the doubles
+dstdevp-6	limit	O 3: squares under the doubles	crates/emend-calc/src/eval/database.rs	`DSTDEV` and `DSTDEVP` of numbers whose squares fall under the doubles
+stdev-1	limit	O 3: squares under the doubles	crates/emend-calc/src/eval/database.rs	step on the way leaves the doubles they give what those five do

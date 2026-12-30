@@ -1,0 +1,6 @@
+RATE asks the change of sign from -0.5	eval/financial.rs	const NEAR: f64 = -0.5;	const NEAR: f64 = -0.6;	eval::financial::tests::between_minus_0_6_and_minus_a_half_the_change_of_sign_is_asked
+RATE's terms of type 0 are joined first	eval/financial.rs	(1.0, future * e - (future + payment))	(1.0, future * r - payment)	eval::financial::tests::a_rate_whose_payment_and_future_value_cancel_is_given_by_the_joined_terms
+a quoted sheet's name ends at the last quote	eval/r1c1.rs	text.rfind("'!")	text.find("'!")	eval::r1c1::tests::a_sheets_name_may_hold_a_quote_and_an_exclamation_mark
+a file name is refused when the sheets are not known	eval.rs	cells.holds_sheet(&sheet) != Some(true)	cells.holds_sheet(&sheet) == Some(false)	eval::lookup::tests::indirect_to_a_file_name_is_refused_when_the_sheets_are_not_known
+calc-survey: a tag of the case file is used	../../../tools/calc-survey/cases/0076.txt	# tags: A2-long-term	# tags: ZZ-none A2-long-term	cases::tests::the_file_of_specs_0076_reads_and_covers_the_24_the_moved_the_limits_and_each_tag
+calc-survey: a tag of a case is listed	../../../tools/calc-survey/cases/0076.txt	exp-1\tEXP\tEXP(0)\t-\t-	exp-1\tEXP\tEXP(0)\t-\tZZ-none	cases::tests::the_file_of_specs_0076_reads_and_covers_the_24_the_moved_the_limits_and_each_tag

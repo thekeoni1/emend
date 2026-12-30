@@ -1,0 +1,6 @@
+calls 6000 by the number of roots [(1, 4876), (2, 1124)]
+below 1E6 | calls 2955 right 2954 wrong 0 refused 1 | with the growth itself right 2954 wrong 0 refused 1 | two roots 409 | refused and no root 0
+1E6 to 1E10 | calls 1134 right 751 wrong 213 refused 170 | with the growth itself right 1049 wrong 0 refused 85 | two roots 341 | refused and no root 0
+1E10 to 1E14 | calls 671 right 324 wrong 74 refused 273 | with the growth itself right 608 wrong 0 refused 63 | two roots 213 | refused and no root 0
+1E14 and above | calls 1240 right 226 wrong 77 refused 937 | with the growth itself right 669 wrong 0 refused 571 | two roots 161 | refused and no root 0
+1606875608649119.8 2 wrong right RATE(400,-0.029063,0.27892202581679004,448193000000000.0,0,0.0816) 0.10419757964575388 [0.10062365249687139, 0.10199999999999998]

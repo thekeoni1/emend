@@ -1,0 +1,13 @@
+Seven calls at long terms: exact, now (kind, value), 0.4.0 (kind, value)
+PV(-0.5, 60, -500.0, 1000.0)	-1000.0	n	0.0	n	-0.0
+PV(-0.5, 1100, -500.0, 1000.0)	-1000.0	v	#NUM!	v	#NUM!
+FV(0.5, 1800, -50.0, 100.0)	-100.0	v	#NUM!	v	#NUM!
+FV(0.1, 360, -100.0, 1000.0)	-1044.233050490026	n	-1152.0	n	-1152.0
+FV(1.0, 60, -1000.0, 1000.0)	-1000.0	n	0.0	n	-0.0
+IPMT(0.5, 1750, 1845, 0.0, -1e+20)	-622.6000267280193	n	0.0	n	-0.0
+PPMT(0.5, 1750, 1845, 0.0, -1e+20)	622.6000267280193	n	0.0	n	0.0
+below 1E4 | calls 4500 | off by more than 1E-10 of the payment 0 1E-6 0 1E-2 0 | the largest 9.03e-11 FV(0.02,464,-8344.86,417212.0) gives -113964.66205310822, right -113964.66205386176 | off by more than 1E-2 of the value 0
+1E4 to 1E8 | calls 578 | off by more than 1E-10 of the payment 293 1E-6 0 1E-2 0 | the largest 9e-08 FV(0.067,282,-53687.84,801311.0) gives 3119832.3828125, right 3119832.3876459687 | off by more than 1E-2 of the value 0
+1E8 to 1E12 | calls 302 | off by more than 1E-10 of the payment 300 1E-6 159 1E-2 0 | the largest 0.00114 FV(0.123,235,-27349.54,222354.0) gives -11229908192.0, right -11229908160.819693 | off by more than 1E-2 of the value 0
+1E12 to 1E14 | calls 117 | off by more than 1E-10 of the payment 117 1E-6 117 1E-2 20 | the largest 0.104 FV(0.093,360,-19443.14,209066.0) gives 1721096794112.0, right 1721096796132.193 | off by more than 1E-2 of the value 0
+1E14 and above | calls 503 | off by more than 1E-10 of the payment 503 1E-6 503 1E-2 502 | the largest 3.38e+37 FV(0.298,474,-195812.52,657089.0) gives -3.303832029981344e51, right -3.303832036597042e+51 | off by more than 1E-2 of the value 106

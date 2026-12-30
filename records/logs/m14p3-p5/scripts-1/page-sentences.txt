@@ -1,0 +1,23 @@
+LO-error-kind	CUMIPMT	<build>/m14p3-p2/note-probe/pages/cumipmt.txt	CUMIPMT returns the #NUM! error value.
+LO-error-kind	CUMIPMT	<build>/m14p3-p2/note-probe/pages/cumipmt.txt	start_period > end_period, CUMIPMT returns the #NUM! error value.
+LO-error-kind	CUMIPMT	<build>/m14p3-p2/note-probe/pages/cumipmt.txt	If type is any number other than 0 or 1, CUMIPMT returns the #NUM! error value.
+LO-error-kind	CUMPRINC	<build>/m14p3-p2/note-probe/pages/cumprinc.txt	CUMPRINC returns the #NUM! error value.
+LO-error-kind	CUMPRINC	<build>/m14p3-p2/note-probe/pages/cumprinc.txt	start_period > end_period, CUMPRINC returns the #NUM! error value.
+LO-error-kind	CUMPRINC	<build>/m14p3-p2/note-probe/pages/cumprinc.txt	If type is any number other than 0 or 1, CUMPRINC returns the #NUM! error value.
+LO-error-kind	EFFECT	<build>/m14p3-p2/note-probe/pages/effect.txt	or if npery < 1, EFFECT returns the #NUM! error value.
+LO-no-error	EFFECT	<build>/m14p3-p2/note-probe/pages/effect.txt	or if npery < 1, EFFECT returns the #NUM! error value.
+LO-error-kind	NOMINAL	<build>/m14p3-p2/note-probe/pages/nominal.txt	or if npery < 1, NOMINAL returns the #NUM! error value.
+LO-error-kind	XNPV	<build>/m14p3-p2/note-probe/pages/xnpv.txt	If values and dates contain a different number of values, XNPV returns the #NUM! error value.
+LO-no-error	XNPV	<build>/m14p3-p2/note-probe/pages/xnpv.txt	If any number in dates precedes the starting date, XNPV returns the #NUM! error value.
+LO-no-error	XNPV	<build>/m14p3-p2/note-probe/pages/xnpv.txt	If any number in dates is not a valid date, XNPV returns the #VALUE! error value.
+LO-error-kind	DGET	<build>/m14p3-p3/note-probe/pages/dget.txt	If more than one record matches the criteria, DGET returns the #NUM! error value.
+LO-error-kind	MIRR	<build>/m14p3-p2/note-probe/pages/mirr.txt	Otherwise, MIRR returns the #DIV/0! error value.
+LO-type	TYPE	<build>/m14p3-p3/note-probe/pages/type.txt	Logical value |
+LO-error-kind	LN	records/logs/m12p4-excel/round1-results-cases12.txt	ln-7	cases-0068.xlsx	322	ln-7	e	#NUM!
+LO-error-kind	LN	records/logs/m12p4-excel/round1-results-cases12.txt	ln-8	cases-0068.xlsx	323	ln-8	e	#NUM!
+LO-error-kind	LOG	records/logs/m12p4-excel/round1-results-cases12.txt	log-3	cases-0068.xlsx	327	log-3	e	#NUM!
+LO-error-kind	LOG	records/logs/m12p4-excel/round1-results-cases12.txt	log-11	cases-0068.xlsx	335	log-11	e	#DIV/0!
+LO-error-kind	LOG	records/logs/m12p4-excel/round1-results-cases12.txt	log-12	cases-0068.xlsx	336	log-12	e	#NUM!
+LO-error-kind	LOG10	records/logs/m12p4-excel/round1-results-cases12.txt	log10-8	cases-0068.xlsx	345	log10-8	e	#NUM!
+LO-error-kind	NPER	records/logs/m12p4-excel/round2-results-cases12.txt	nper-4	cases-0070.xlsx	68	nper-4	e	#DIV/0!
+LO-error-kind	RATE	records/logs/m12p4-excel/round2-results-cases12.txt	rate-16	cases-0070.xlsx	63	rate-16	e	#NUM!

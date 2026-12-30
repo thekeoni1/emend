@@ -1,0 +1,379 @@
+summary	date	2027-03-09T14:25:36.000
+summary	cases_written	652
+summary	cases_read	652
+summary	cases_missing	0
+summary	stale	0
+summary	controls	2
+summary	controls_right	2
+summary	agree	404
+summary	differ	209
+summary	refused	37
+summary	untagged_differ	0
+summary	untagged_refused	0
+summary	tagged_agree	158
+summary	cause_tagged_agree	0
+summary	not_read	0
+summary	mismatched	0
+summary	not_reported	0
+function	AREAS	10	8	0	2
+function	CUMIPMT	26	8	18	0
+function	CUMPRINC	17	5	12	0
+function	DB	34	15	19	0
+function	DCOUNTA	7	6	1	0
+function	DDB	24	10	14	0
+function	DGET	8	6	2	0
+function	DOLLAR	17	12	5	0
+function	DPRODUCT	9	8	1	0
+function	DSTDEV	8	3	5	0
+function	DSTDEVP	6	4	2	0
+function	DVAR	7	2	5	0
+function	DVARP	5	3	2	0
+function	EFFECT	17	6	11	0
+function	ERROR.TYPE	12	12	0	0
+function	EXP	13	13	0	0
+function	FIXED	28	23	5	0
+function	FV	12	7	5	0
+function	HOUR	12	8	0	4
+function	INDIRECT	45	34	7	4
+function	IPMT	6	4	2	0
+function	IRR	7	2	4	1
+function	ISPMT	13	11	2	0
+function	ISREF	14	11	2	1
+function	LN	11	9	2	0
+function	LOG	18	14	4	0
+function	LOG10	10	8	2	0
+function	MINUTE	8	5	0	3
+function	MIRR	21	12	9	0
+function	NOMINAL	15	4	11	0
+function	NPER	9	7	2	0
+function	NPV	10	9	1	0
+function	PMT	7	7	0	0
+function	POWER	27	22	5	0
+function	PPMT	6	4	2	0
+function	PRODUCT	3	3	0	0
+function	PV	12	5	7	0
+function	RATE	20	4	8	8
+function	SECOND	8	5	0	3
+function	SLN	12	10	2	0
+function	STDEV	1	1	0	0
+function	SYD	16	11	5	0
+function	TIMEVALUE	23	15	0	8
+function	TRIMMEAN	1	1	0	0
+function	TYPE	14	9	5	0
+function	VALUE	3	0	0	3
+function	XNPV	21	4	17	0
+function	^	17	14	3	0
+agree	boolean	11
+agree	digits_15	106
+agree	digits_15_two_step	1
+agree	error	86
+agree	same_double	169
+agree	text	31
+tagged_agree	A2-long-term	1
+tagged_agree	A2-part-term	1
+tagged_agree	A2-small-rate	5
+tagged_agree	A3-log-base	8
+tagged_agree	A4-negative-root	4
+tagged_agree	A7-below-2E-308	2
+tagged_agree	A8-exact-base	2
+tagged_agree	C-15-digits	2
+tagged_agree	C-areas-twice	1
+tagged_agree	C-areas-value	2
+tagged_agree	C-db-period	1
+tagged_agree	C-empty-argument	3
+tagged_agree	C-empty-style	1
+tagged_agree	C-error-type-area	1
+tagged_agree	C-field-left-out	6
+tagged_agree	C-ispmt-formula	4
+tagged_agree	C-isref-comma	1
+tagged_agree	C-isref-if	1
+tagged_agree	C-life-0	2
+tagged_agree	C-life-below-0	1
+tagged_agree	C-most-decimals	2
+tagged_agree	C-no-commas	2
+tagged_agree	C-no-number	2
+tagged_agree	C-no-such-date	1
+tagged_agree	C-no-wrapping	2
+tagged_agree	C-plus-and-zeros	2
+tagged_agree	C-rounds-to-0	4
+tagged_agree	C-type-empty	2
+tagged_agree	D-off-the-sheet	3
+tagged_agree	F6-square-on-middle	3
+tagged_agree	G2-zero-sign	1
+tagged_agree	H1-discount-at-half-least	1
+tagged_agree	I2-mean-on-middle	1
+tagged_agree	J2-standard	13
+tagged_agree	J4-logical-number	6
+tagged_agree	J5-part-period	10
+tagged_agree	J5-period-range	2
+tagged_agree	J8-one-sign	1
+tagged_agree	J9-below-1	3
+tagged_agree	L3-near-1E308	4
+tagged_agree	M1-long-below-1	1
+tagged_agree	N3-no-sheet	3
+tagged_agree	N4-empty-field	1
+tagged_agree	N5-area-one	1
+tagged_agree	O3-step-past-doubles	5
+tagged_agree	O3-step-under-doubles	1
+tagged_agree	O6-whole-below-0	2
+tagged_agree	Q1-comma	3
+tagged_agree	Q11-zero-sign	2
+tagged_agree	Q2-date-and-time	5
+tagged_agree	Q2-hour-to-99	4
+tagged_agree	Q2-minute-to-99	3
+tagged_agree	Q9-near-1	3
+tagged_agree	R2-bracket	3
+tagged_agree	S3-a1-like	2
+tagged_agree	S3-parentheses	1
+tagged_agree	S3-sheet-each-side	1
+tagged_agree	S3-spaces-at-colon	1
+tagged_agree	S3-three-forms	1
+tagged_agree	X-empty-cell-style	1
+control	ctl-1	6.0	yes
+control	ctl-2	6.0	yes
+differ	ln-5	LN	LO-error-kind	#NUM!	#VALUE!
+differ	ln-6	LN	LO-error-kind	#NUM!	#VALUE!
+differ	log10-7	LOG10	LO-error-kind	#NUM!	#VALUE!
+differ	log10-8	LOG10	C-log10-below-0	#NUM!	#VALUE!
+differ	log-5	LOG	LO-error-kind	#NUM!	#VALUE!
+differ	log-6	LOG	LO-error-kind	#NUM!	#VALUE!
+differ	log-7	LOG	LO-error-kind	#DIV/0!	#VALUE!
+differ	log-8	LOG	C-log-base-below-0	#NUM!	#VALUE!
+differ	power-17	POWER	A7-below-2E-308	5e-324	#NUM!
+differ	power-18	POWER	A7-below-2E-308	1e-310	#NUM!
+differ	power-19	POWER	E1-half-least	0.0	#NUM!
+differ	power-25	POWER	E3-square-far-down	6.03e-322	#NUM!
+differ	power-27	POWER	G2-zero-sign	#DIV/0!	#NUM!
+differ	operator-power-6	^	C-operator-0	#NUM!	1.0
+differ	operator-power-7	^	C-operator-0	#DIV/0!	#NUM!
+differ	operator-power-16	^	A7-below-2E-308	8.289046e-317	#NUM!
+differ	pv-1	PV	K2-last-digit	772.1734929184812	772.173492918482
+differ	pv-2	PV	K2-last-digit	-59777.14585118803	-59777.1458511878
+differ	pv-3	PV	K2-last-digit	196.86891402364586	196.868914023647
+differ	pv-8	PV	A2-small-rate	1199.9999922	1200.00008818622
+differ	pv-9	PV	A2-small-rate	539992.5255172728	539992.525472884
+differ	pv-11	PV	A2-long-term	632102.1656228763	632102.165622836
+differ	pv-12	PV	A2-part-term	801.7640221710031	801.764022171004
+differ	fv-1	FV	K2-last-digit	2581.403374060179	2581.40337406014
+differ	fv-8	FV	A2-small-rate	1200.0000066000002	1200.00009928845
+differ	fv-9	FV	A2-small-rate	540186.9577249404	540186.957680603
+differ	fv-10	FV	A2-long-term	1.0342116785795364e16	1.03421167857956e16
+differ	fv-11	FV	A2-long-term	1718145.9268252251	1718145.92682493
+differ	nper-5	NPER	LO-error-kind	#DIV/0!	#NUM!
+differ	nper-7	NPER	C-rate-1	#NUM!	0.0
+differ	ipmt-2	IPMT	K2-last-digit	-292.4471299093655	-292.447129909365
+differ	ipmt-3	IPMT	C-per-range	#NUM!	#VALUE!
+differ	ppmt-3	PPMT	C-per-range	#NUM!	#VALUE!
+differ	ppmt-5	PPMT	K2-last-digit	-80.18291246606944	-80.1829124660695
+differ	npv-8	NPV	H1-near-the-middle	4.940656458412466e-24	0.0
+differ	irr-1	IRR	K2-last-digit	0.08663094803653167	0.0866309480365316
+differ	irr-4	IRR	C-irr-one-sign	#NUM!	#N/A
+differ	irr-5	IRR	K2-last-digit	0.0670067319184096	0.0670067319184095
+refused	irr-6	IRR	I5-guess-beside-1	refused.iteration_not_settled	-1.0
+differ	irr-7	IRR	D2-far-apart-1E308	3.8277556198403516e-17	-1.61292915443032e-16
+differ	rate-1	RATE	K2-last-digit	0.0077014724882020465	0.00770147248823279
+differ	rate-2	RATE	K2-last-digit	0.010002157784649954	0.010002157784649
+differ	rate-3	RATE	K2-last-digit	0.0898051031100071	0.0898051031100072
+differ	rate-5	RATE	LO-error-kind	#NUM!	#VALUE!
+refused	rate-6	RATE	I5-guess-beside-1	refused.iteration_not_settled	#N/A
+refused	rate-10	RATE	Q9-no-root	refused.iteration_not_settled	#N/A
+refused	rate-11	RATE	R3-within-2E-7	refused.iteration_not_settled	-0.999999981
+refused	rate-12	RATE	R3-within-2E-7	refused.iteration_not_settled	#N/A
+refused	rate-13	RATE	R5-double-root	refused.iteration_not_settled	-0.749999904681548
+differ	rate-14	RATE	R5-double-root	0.2500000151694072	0.25000004511068
+differ	rate-15	RATE	R5-amount-lost	-0.862140942719905	-0.861614604742144
+refused	rate-16	RATE	S1-near-roots	refused.iteration_not_settled	-0.666666752948611
+refused	rate-17	RATE	S1-lost-refused	refused.iteration_not_settled	-0.632788139486495
+differ	rate-18	RATE	S2-amount-lost	0.1424384564714602	0.475771789804794
+differ	rate-19	RATE	W1-long-term	0.10419757964575388	0.10200000000009
+refused	rate-20	RATE	W1-long-term	refused.iteration_not_settled	0.0999999999999999
+differ	sln-11	SLN	C-error-order	#N/A	#DIV/0!
+differ	sln-12	SLN	C-error-order	#DIV/0!	#N/A
+differ	syd-7	SYD	J5-period-range	#NUM!	4500.0
+differ	syd-8	SYD	J5-period-range	#NUM!	4295.45454545455
+differ	syd-9	SYD	J5-period-range	#NUM!	0.0
+differ	syd-11	SYD	C-life-below-0	#NUM!	-5000.0
+differ	syd-15	SYD	C-error-order	#N/A	#DIV/0!
+differ	db-3	DB	K2-last-digit	55841.756736028445	55841.7567360285
+differ	db-12	DB	J2-standard	#NUM!	#VALUE!
+differ	db-13	DB	J2-standard	#NUM!	#VALUE!
+differ	db-14	DB	J2-standard	#NUM!	#VALUE!
+differ	db-15	DB	J2-standard	#NUM!	#VALUE!
+differ	db-16	DB	J2-standard	#NUM!	#VALUE!
+differ	db-17	DB	J2-standard	#NUM!	#VALUE!
+differ	db-21	DB	C-db-period	#NUM!	#VALUE!
+differ	db-22	DB	C-db-period	#NUM!	0.0
+differ	db-24	DB	C-db-period	#NUM!	#VALUE!
+differ	db-25	DB	C-db-period	#NUM!	#VALUE!
+differ	db-26	DB	C-life-0	#DIV/0!	#VALUE!
+differ	db-27	DB	C-life-0	#DIV/0!	#VALUE!
+differ	db-28	DB	J5-salvage-above-cost	-149.0	#VALUE!
+differ	db-29	DB	K2-db-half	2.0	0.0
+differ	db-30	DB	K2-db-half	1.0	0.0
+differ	db-31	DB	K2-db-half	2.0	1.0
+differ	db-32	DB	C-empty-argument	#NUM!	#VALUE!
+differ	db-33	DB	C-error-order	#N/A	#DIV/0!
+differ	ddb-1	DDB	K2-last-digit	1.3150684931506849	1.31506849315065
+differ	ddb-5	DDB	K2-last-digit	22.12254719999993	22.1225472000002
+differ	ddb-11	DDB	J2-standard	#NUM!	#VALUE!
+differ	ddb-12	DDB	J2-standard	#NUM!	0.0
+differ	ddb-13	DDB	J2-standard	#NUM!	#VALUE!
+differ	ddb-14	DDB	J2-standard	#NUM!	#VALUE!
+differ	ddb-15	DDB	J2-standard	#NUM!	#VALUE!
+differ	ddb-16	DDB	J2-standard	#NUM!	#VALUE!
+differ	ddb-17	DDB	J5-part-period	429.32505167995964	429.325051679959
+differ	ddb-19	DDB	C-ddb-period	#NUM!	#VALUE!
+differ	ddb-20	DDB	C-ddb-period	#NUM!	#VALUE!
+differ	ddb-21	DDB	J5-salvage-above-cost	0.0	#VALUE!
+differ	ddb-22	DDB	C-empty-argument	#NUM!	#VALUE!
+differ	ddb-23	DDB	C-error-order	#N/A	#DIV/0!
+differ	effect-1	EFFECT	J2-standard	0.05354266737075805	0.0535426673707582
+differ	effect-3	EFFECT	J2-standard	0.10515578161626439	0.105155781616233
+differ	effect-4	EFFECT	J2-standard	0.00010000458346065054	0.000100004583461377
+differ	effect-7	EFFECT	LO-no-error	#NUM!	0.0
+differ	effect-8	EFFECT	LO-error-kind	#NUM!	#VALUE!
+differ	effect-9	EFFECT	LO-error-kind	#NUM!	#VALUE!
+differ	effect-12	EFFECT	J4-logical	#VALUE!	1.44140625
+differ	effect-13	EFFECT	J4-logical	#VALUE!	1.44140625
+differ	effect-14	EFFECT	C-huge-count	0.10517091807509506	0.10517092721932
+differ	effect-15	EFFECT	C-huge-count	0.10517091807564764	0.0
+differ	effect-17	EFFECT	C-error-order	#N/A	#DIV/0!
+differ	nominal-1	NOMINAL	J2-standard	0.05250031986835586	0.052500319868356
+differ	nominal-2	NOMINAL	J2-standard	0.0956896851468449	0.0956896851468452
+differ	nominal-3	NOMINAL	J2-standard	0.09532262476475145	0.0953226247647621
+differ	nominal-4	NOMINAL	J2-standard	9.999541695946939e-5	9.99954169600414e-5
+differ	nominal-7	NOMINAL	LO-error-kind	#NUM!	#VALUE!
+differ	nominal-8	NOMINAL	LO-error-kind	#NUM!	#VALUE!
+differ	nominal-9	NOMINAL	LO-error-kind	#NUM!	#VALUE!
+differ	nominal-12	NOMINAL	J4-logical	#VALUE!	0.756828460010884
+differ	nominal-13	NOMINAL	J4-logical	#VALUE!	0.1
+differ	nominal-14	NOMINAL	C-huge-count	0.09531017980477907	0.0953104262180204
+differ	nominal-15	NOMINAL	C-error-order	#N/A	#DIV/0!
+differ	cumipmt-5	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-6	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-7	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-8	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-9	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-10	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-11	CUMIPMT	LO-error-kind	#NUM!	#VALUE!
+differ	cumipmt-14	CUMIPMT	J3-long-loan	-23853.27580433285	-23853.2758043355
+differ	cumipmt-15	CUMIPMT	J3-long-loan	-22.56384998890542	-22.563849990751
+differ	cumipmt-16	CUMIPMT	J3-dear-loan	-3687500.0000022664	0.0
+differ	cumipmt-17	CUMIPMT	J3-dear-loan	-17000.000000000065	-17258.0
+differ	cumipmt-18	CUMIPMT	J2-standard	-295.045749654567	-316.393319803279
+differ	cumipmt-19	CUMIPMT	J2-standard	#NUM!	#VALUE!
+differ	cumipmt-21	CUMIPMT	C-end-above-nper	#NUM!	#VALUE!
+differ	cumipmt-22	CUMIPMT	J4-logical	#VALUE!	-4974.58455522972
+differ	cumipmt-23	CUMIPMT	J4-logical	#VALUE!	-150.676105600179
+differ	cumipmt-24	CUMIPMT	C-empty-argument	-208.2099108801883	#VALUE!
+differ	cumipmt-25	CUMIPMT	C-error-order	#N/A	#DIV/0!
+differ	cumprinc-2	CUMPRINC	K2-last-digit	-68.27827118097842	-68.2782711809783
+differ	cumprinc-5	CUMPRINC	LO-error-kind	#NUM!	#VALUE!
+differ	cumprinc-6	CUMPRINC	LO-error-kind	#NUM!	#VALUE!
+differ	cumprinc-7	CUMPRINC	LO-error-kind	#NUM!	#VALUE!
+differ	cumprinc-8	CUMPRINC	LO-error-kind	#NUM!	#VALUE!
+differ	cumprinc-10	CUMPRINC	J3-long-loan	-125000.0	-124999.999999997
+differ	cumprinc-11	CUMPRINC	J3-dear-loan	-124999.99999773357	-3812500.0
+differ	cumprinc-12	CUMPRINC	J2-standard	-1000.0	-895.842266687652
+differ	cumprinc-14	CUMPRINC	C-end-above-nper	#NUM!	#VALUE!
+differ	cumprinc-15	CUMPRINC	J4-logical	#VALUE!	-0.0795045749654567
+differ	cumprinc-16	CUMPRINC	C-empty-argument	-439.31296394709517	#VALUE!
+differ	cumprinc-17	CUMPRINC	C-error-order	#N/A	#DIV/0!
+differ	ispmt-10	ISPMT	C-life-0	#DIV/0!	#NUM!
+differ	ispmt-13	ISPMT	C-error-order	#N/A	#DIV/0!
+differ	mirr-5	MIRR	LO-error-kind	#DIV/0!	#VALUE!
+differ	mirr-6	MIRR	LO-error-kind	#DIV/0!	#VALUE!
+differ	mirr-8	MIRR	C-area-error	#VALUE!	0.253566341056017
+differ	mirr-9	MIRR	J9-rate-1	#DIV/0!	0.122497216032182
+differ	mirr-10	MIRR	J9-rate-1	#DIV/0!	#NUM!
+differ	mirr-16	MIRR	N2-cancel	#NUM!	-1.0
+differ	mirr-17	MIRR	L1-long-flow	0.00031881395352767613	0.00031881395352773
+differ	mirr-19	MIRR	L3-near-1E308	#NUM!	0.449137674618944
+differ	mirr-20	MIRR	C-error-order	#VALUE!	#DIV/0!
+differ	xnpv-3	XNPV	J6-rate-0-or-below	#NUM!	10.0
+differ	xnpv-4	XNPV	J6-rate-0-or-below	#NUM!	120.0
+differ	xnpv-5	XNPV	J6-rate-0-or-below	#NUM!	#VALUE!
+differ	xnpv-6	XNPV	J6-rate-0-or-below	#NUM!	-210.0
+differ	xnpv-7	XNPV	LO-error-kind	#NUM!	#VALUE!
+differ	xnpv-8	XNPV	LO-no-error	#NUM!	10.0287273663675
+differ	xnpv-9	XNPV	LO-no-error	#VALUE!	13954386.1512237
+differ	xnpv-10	XNPV	LO-no-error	#VALUE!	-100.0
+differ	xnpv-11	XNPV	C-rest	0.0	-1.4210854715202e-14
+differ	xnpv-13	XNPV	J7-empty-cell	#VALUE!	-1.4210854715202e-14
+differ	xnpv-14	XNPV	J7-empty-cell	#VALUE!	6341292.17216101
+differ	xnpv-15	XNPV	C-not-a-number	#VALUE!	-1.4210854715202e-14
+differ	xnpv-16	XNPV	C-not-a-number	#VALUE!	0.974225601904308
+differ	xnpv-17	XNPV	C-area-error	#N/A	#VALUE!
+differ	xnpv-19	XNPV	J8-one-sign	100.0	#VALUE!
+differ	xnpv-20	XNPV	J4-logical	#VALUE!	-45.0
+differ	xnpv-21	XNPV	C-error-order	#DIV/0!	#VALUE!
+differ	dcounta-7	DCOUNTA	N1-empty-text-or-error	4.0	2.0
+differ	dget-2	DGET	LO-error-kind	#NUM!	#VALUE!
+differ	dget-8	DGET	C-dget-error	#N/A	#VALUE!
+differ	dproduct-8	DPRODUCT	C-area-error	#N/A	2.0
+differ	dstdev-2	DSTDEV	C-blank-line-after	1.486859105631734	0.883883476483184
+differ	dstdev-3	DSTDEV	C-no-number	#DIV/0!	#NUM!
+differ	dstdev-4	DSTDEV	C-no-number	#DIV/0!	-0.0
+differ	dstdev-5	DSTDEV	C-no-number	#DIV/0!	#NUM!
+differ	dstdev-7	DSTDEV	C-area-error	#N/A	0.707106781186548
+differ	dstdevp-2	DSTDEVP	C-blank-line-after	1.329887213262839	0.625
+differ	dstdevp-4	DSTDEVP	C-no-number	#DIV/0!	#NUM!
+differ	dvar-2	DVAR	C-blank-line-after	2.2107499999999995	0.78125
+differ	dvar-3	DVAR	C-no-number	#DIV/0!	#NUM!
+differ	dvar-4	DVAR	C-no-number	#DIV/0!	-0.0
+differ	dvar-5	DVAR	C-no-number	#DIV/0!	#NUM!
+differ	dvar-7	DVAR	C-area-error	#N/A	0.5
+differ	dvarp-2	DVARP	C-blank-line-after	1.7685999999999997	0.390625
+differ	dvarp-4	DVARP	C-no-number	#DIV/0!	#NUM!
+differ	type-3	TYPE	LO-type	4.0	1.0
+differ	type-7	TYPE	C-type-empty-text	2.0	1.0
+differ	type-8	TYPE	LO-type	4.0	8.0
+differ	type-12	TYPE	N5-area-64	64.0	#VALUE!
+differ	type-13	TYPE	N5-area-64	64.0	#VALUE!
+differ	isref-10	ISREF	N7-iferror	FALSE	TRUE
+differ	isref-11	ISREF	C-isref-plus	FALSE	TRUE
+refused	isref-13	ISREF	N9-two-arguments	refused.argument_count	#VALUE!
+refused	areas-9	AREAS	N8-space	refused.intersection_operator	1.0
+refused	areas-10	AREAS	N9-two-arguments	refused.argument_count	#VALUE!
+differ	fixed-8	FIXED	C-round-decimal	"1.01"	"1.00"
+differ	fixed-16	FIXED	C-empty-argument	"1,235"	"1,234.57"
+differ	fixed-18	FIXED	C-most-decimals	"1.5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"	#VALUE!
+differ	fixed-20	FIXED	C-15-digits	"0.33333333333333300000"	#VALUE!
+differ	fixed-28	FIXED	C-error-order	#N/A	#DIV/0!
+differ	dollar-10	DOLLAR	C-dollar-negative	"($1,200)"	"-$1,200"
+differ	dollar-11	DOLLAR	C-dollar-negative	"($0.1230)"	"-$0.1230"
+differ	dollar-13	DOLLAR	C-most-decimals	"$1.5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"	#VALUE!
+differ	dollar-15	DOLLAR	C-15-digits	"$0.33333333333333300000"	#VALUE!
+differ	dollar-17	DOLLAR	C-error-order	#N/A	#DIV/0!
+refused	hour-9	HOUR	Q3-part-past-range	refused.date_text_not_read	0.0
+refused	hour-10	HOUR	Q3-part-past-range	refused.date_text_not_read	#VALUE!
+refused	hour-11	HOUR	Q3-part-past-range	refused.date_text_not_read	1.0
+refused	hour-12	HOUR	C-no-such-date	refused.date_text_not_read	#VALUE!
+refused	minute-6	MINUTE	Q3-part-past-range	refused.date_text_not_read	0.0
+refused	minute-7	MINUTE	Q3-part-past-range	refused.date_text_not_read	#VALUE!
+refused	minute-8	MINUTE	Q3-part-past-range	refused.date_text_not_read	15.0
+refused	second-6	SECOND	Q3-part-past-range	refused.date_text_not_read	5.0
+refused	second-7	SECOND	Q3-part-past-range	refused.date_text_not_read	#VALUE!
+refused	second-8	SECOND	Q2-second-60	refused.date_text_not_read	#VALUE!
+refused	timevalue-13	TIMEVALUE	Q2-two-past-range	refused.date_text_not_read	0.0416666666666667
+refused	timevalue-14	TIMEVALUE	Q2-two-past-range	refused.date_text_not_read	0.09375
+refused	timevalue-15	TIMEVALUE	Q2-second-60	refused.date_text_not_read	0.438194444444444
+refused	timevalue-16	TIMEVALUE	Q2-hour-100	refused.date_text_not_read	0.166666666666667
+refused	timevalue-19	TIMEVALUE	Q2-form-not-read	refused.date_text_not_read	0.916666666666667
+refused	timevalue-20	TIMEVALUE	Q2-form-not-read	refused.date_text_not_read	0.420138888888889
+refused	timevalue-21	TIMEVALUE	Q2-form-not-read	refused.date_text_not_read	0.0072974537037037
+refused	timevalue-22	TIMEVALUE	Q2-form-not-read	refused.date_text_not_read	#VALUE!
+refused	value-1	VALUE	Q4-arithmetic-on-time	refused.date_text_not_read	0.4375
+refused	value-2	VALUE	Q4-arithmetic-on-time	refused.date_text_not_read	0.4375
+refused	value-3	VALUE	Q4-arithmetic-on-time	refused.date_text_not_read	10.5
+differ	indirect-22	INDIRECT	Q6-mixed-kinds	2.0	#REF!
+differ	indirect-23	INDIRECT	Q6-mixed-kinds	1048576.0	#REF!
+differ	indirect-24	INDIRECT	Q6-mixed-kinds	2.0	#REF!
+differ	indirect-25	INDIRECT	Q8-spaces	7.0	#REF!
+differ	indirect-33	INDIRECT	S3-a1-like	3.0	#REF!
+differ	indirect-35	INDIRECT	S3-a1-like	3.0	#REF!
+refused	indirect-40	INDIRECT	O4-file-name	refused.cell_refused	#N/A
+refused	indirect-41	INDIRECT	O4-file-name	refused.cell_refused	#N/A
+refused	indirect-42	INDIRECT	O4-file-name	refused.cell_refused	3.0
+refused	indirect-43	INDIRECT	Q7-file-name-no-brackets	refused.cell_refused	#REF!
+differ	indirect-45	INDIRECT	N3-no-sheet	#REF!	#N/A
