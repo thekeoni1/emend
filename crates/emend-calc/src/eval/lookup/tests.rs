@@ -747,35 +747,11 @@ fn indirect_gives_ref_where_excel_does_for_every_workbook() {
 
 #[test]
 fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
-    // The R1C1 style (ruling G 4).
-    for text in [
-        "INDIRECT(\"A1\",FALSE)",
-        "INDIRECT(\"R1C1\",0)",
-        "INDIRECT(\"A1\",)",
-        "INDIRECT(\"A1\",Z9)",
-        "INDIRECT(\"A1\",\"FALSE\")",
-    ] {
-        assert_eq!(
-            class(&mut named(), text),
-            Class::ReferenceStyleNotRead,
-            "{text}"
-        );
-    }
-    assert_eq!(
-        Class::ReferenceStyleNotRead.key(),
-        "reference_style_not_read"
-    );
-    assert_eq!(Class::ALL.len(), 23);
-    assert_eq!(Class::ALL[18], Class::ReferenceStyleNotRead);
     // A name that calls INDIRECT, a refused name, a table not given.
     assert_eq!(class(&mut named(), "INDIRECT(\"LOOP\")"), Class::Name);
     assert_eq!(class(&mut named(), "INDIRECT(\"Bad\")"), Class::Name);
     assert_eq!(class(&mut named(), "INDIRECT(\"U[x]\")"), Class::Table);
-    // The union and the intersection, as written ones are.
-    assert_eq!(
-        class(&mut named(), "SUM(INDIRECT(\"A1,A2\"))"),
-        Class::UnionOperator
-    );
+    // The intersection, as a written one is.
     assert_eq!(
         class(&mut named(), "SUM(INDIRECT(\"A1:A3 A2:A4\"))"),
         Class::IntersectionOperator
@@ -798,6 +774,206 @@ fn indirect_refuses_where_the_answer_depends_on_what_is_not_read() {
     // A refusal inside the text is given at INDIRECT's name.
     let r = eval_in(&mut named(), "1+INDIRECT(\"Bad\")").unwrap_err();
     assert_eq!(r.at, 2);
+}
+
+/// The cells of [`named`] and the formula in M2, or in another cell.
+fn from(own: (u32, u32), text: &str) -> String {
+    let mut grid = Grid {
+        own: Some(own),
+        sheets: Some(vec![
+            "Sheet2".into(),
+            "My Sheet".into(),
+            "Data".into(),
+            "Old.xls".into(),
+        ]),
+        ..named().with("Old.xls", 1, 1, Value::Number(5.0))
+    };
+    match eval_in(&mut grid, text) {
+        Ok(v) => show(&v),
+        Err(r) => format!("refused {} at {}", r.class.key(), r.at),
+    }
+}
+
+#[test]
+fn indirect_in_the_r1c1_style_reads_each_form() {
+    // specs/0076, "The limits (P4)". A1:A5 are 10 to 50; from M2.
+    for (text, want) in [
+        ("INDIRECT(\"R2C1\",FALSE)", "20"),
+        ("INDIRECT(\"r2c1\",FALSE)", "20"),
+        ("INDIRECT(\" R2C1 \",FALSE)", "20"),
+        ("INDIRECT(\"RC1\",FALSE)", "20"),
+        ("INDIRECT(\"R[1]C1\",FALSE)", "30"),
+        ("INDIRECT(\"R[-1]C[-12]\",FALSE)", "10"),
+        ("INDIRECT(\"R3C[-12]\",FALSE)", "30"),
+        ("SUM(INDIRECT(\"R1C1:R3C1\",FALSE))", "60"),
+        ("SUM(INDIRECT(\"R3C1:R1C1\",FALSE))", "60"),
+        ("SUM(INDIRECT(\"C1\",FALSE))", "150"),
+        ("SUM(INDIRECT(\"C[-12]\",FALSE))", "150"),
+        ("ROWS(INDIRECT(\"C1\",FALSE))", "1048576"),
+        ("COLUMN(INDIRECT(\"C\",FALSE))", "13"),
+        ("COLUMNS(INDIRECT(\"R3\",FALSE))", "16384"),
+        ("ROW(INDIRECT(\"R\",FALSE))", "2"),
+        ("ROW(INDIRECT(\"R[3]\",FALSE))", "5"),
+        ("ROWS(INDIRECT(\"R2:R4\",FALSE))", "3"),
+        ("COLUMNS(INDIRECT(\"C2:C5\",FALSE))", "4"),
+        // A whole column gives the cell of the formula's row, as Excel gave
+        // for the empty column of indirect-11.
+        ("INDIRECT(\"C1\",FALSE)", "20"),
+        ("INDIRECT(\"C281\",FALSE)", "0"),
+        // Two forms of two kinds: the area that holds both (ruling Q 6).
+        ("COLUMNS(INDIRECT(\"R1C4:C5\",FALSE))", "2"),
+        ("ROWS(INDIRECT(\"R1C4:C5\",FALSE))", "1048576"),
+        ("ROWS(INDIRECT(\"R1C4:R3\",FALSE))", "3"),
+        ("COLUMNS(INDIRECT(\"R1C4:R3\",FALSE))", "16384"),
+        ("ROWS(INDIRECT(\"R2:C3\",FALSE))", "1048576"),
+        ("ROWS(D1:E:E)", "1048576"),
+        // A sheet before it.
+        ("INDIRECT(\"Sheet2!R3C2\",FALSE)", "7"),
+        ("INDIRECT(\"Sheet2!R[1]C2\",FALSE)", "7"),
+        ("INDIRECT(\"'My Sheet'!R3C2\",FALSE)", "8"),
+        ("SUM(INDIRECT(\"Sheet2!R1C1:R3C2\",FALSE))", "7"),
+        ("INDIRECT(\"Gone!R1C1\",FALSE)", RF),
+        ("INDIRECT(\"[1]Sheet2!R3C2\",FALSE)", RF),
+        // A name and a table, as the page says.
+        ("INDIRECT(\"RATE\",FALSE)", "33"),
+        ("SUM(INDIRECT(\"T[N]\",FALSE))", "140"),
+        // ADDRESS writes what it reads.
+        ("INDIRECT(ADDRESS(3,1,1,FALSE),FALSE)", "30"),
+    ] {
+        assert_eq!(from((2, 13), text), want, "{text}");
+    }
+    // The same text from another cell.
+    assert_eq!(from((3, 2), "INDIRECT(\"RC[-1]\",FALSE)"), "30");
+    assert_eq!(from((4, 2), "INDIRECT(\"RC[-1]\",FALSE)"), "40");
+}
+
+#[test]
+fn indirect_in_the_r1c1_style_gives_ref_for_any_other_text() {
+    for text in [
+        "A1",
+        "$A$1",
+        "A1:B2",
+        "1:2",
+        "A:A",
+        "",
+        "5",
+        "R0C1",
+        "R1C0",
+        "R1048577C1",
+        "R1C16385",
+        "R[-2]C1",
+        "RC[-13]",
+        "R[1048575]C1",
+        "RC[16372]",
+        "C[-13]",
+        "R[-2]",
+        "R[]C1",
+        "R[1.5]C1",
+        "R-1C1",
+        "R 1C1",
+        "(R1C1)",
+        "=R1C1",
+        "R1C1,R2C1",
+        "(R1C1,R2C1)",
+        "R1C1:R2C1:R3C1",
+        "R1C1:",
+        "R1C1:A2",
+        "Sheet2:Sheet3!R1C1",
+        "FIVE",
+        "R99999999999999999999C1",
+        "R[99999999999999999999]C1",
+        "R[-99999999999999999999]C1",
+    ] {
+        let call = format!("SUM(INDIRECT(\"{text}\",FALSE))");
+        assert_eq!(from((2, 13), &call), RF, "{text}");
+    }
+    // The last row and column, by number and by step.
+    for text in ["R1048576C1", "R1C16384", "R[1048574]C1", "RC[16371]"] {
+        let call = format!("ROWS(INDIRECT(\"{text}\",FALSE))");
+        assert_eq!(from((2, 13), &call), "1", "{text}");
+    }
+}
+
+#[test]
+fn indirects_second_argument_says_the_style() {
+    // An empty cell is FALSE, as Excel gave (indirect-14); D5 and Z9.
+    for style in ["FALSE", "0", "\"FALSE\"", "Z9", "", "1=2"] {
+        let r1c1 = format!("INDIRECT(\"R2C1\",{style})");
+        assert_eq!(from((2, 13), &r1c1), "20", "{r1c1}");
+        let a1 = format!("INDIRECT(\"A2\",{style})");
+        assert_eq!(from((2, 13), &a1), RF, "{a1}");
+    }
+    assert_eq!(from((2, 13), "INDIRECT(\"R2C1\",TRUE)"), RF);
+    assert_eq!(from((2, 13), "INDIRECT(\"R2C1\",\"x\")"), V);
+    assert_eq!(from((2, 13), "INDIRECT(\"R2C1\",1/0)"), "#DIV/0!");
+    assert_eq!(from((2, 13), "INDIRECT(#N/A,FALSE)"), NA);
+    assert_eq!(from((2, 13), "INDIRECT(5,FALSE)"), RF);
+    // With no own cell a form that counts from it is refused, as ROW() is.
+    for text in ["RC1", "R[1]C1", "R1C", "C", "R1C1:R"] {
+        let call = format!("INDIRECT(\"{text}\",FALSE)");
+        assert_eq!(class(&mut named(), &call), Class::Area, "{text}");
+    }
+    assert_eq!(n("INDIRECT(\"R2C1\",FALSE)"), "20");
+}
+
+#[test]
+fn indirect_to_references_joined_by_a_comma_is_ref() {
+    // specs/0076 ruling Q 1; indirect-13 is Excel's.
+    for text in ["A1,A2", "(A1,A2)", "A1:A2,B1", "A1,NOPE", "A1,5", "RATE,A1"] {
+        assert_eq!(n(&format!("SUM(INDIRECT(\"{text}\"))")), RF, "{text}");
+    }
+    assert_eq!(n("ISREF(INDIRECT(\"A1,A2\"))"), "FALSE");
+    // A name that is two areas stays as a written one is.
+    let mut two = named().name("", "TWO", "Data!$A$1,Data!$A$3");
+    assert_eq!(
+        class(&mut two, "SUM(INDIRECT(\"TWO\"))"),
+        Class::UnionOperator
+    );
+}
+
+#[test]
+fn indirect_to_a_workbook_by_its_file_name_is_refused() {
+    // specs/0076 rulings O 4 and Q 7: it may be the formula's own.
+    let refusing = || Grid {
+        own: Some((2, 13)),
+        refuse_sheet: Some("[Book1.xlsx]Data".into()),
+        sheets: Some(vec!["Data".into(), "Old.xls".into()]),
+        ..named()
+    };
+    for text in [
+        "INDIRECT(\"[Book1.xlsx]Data!A1\")",
+        "INDIRECT(\" [Book1.xlsx]Data!A1\")",
+        "INDIRECT(\"'[Book1.xlsx]Data'!A1\")",
+        "INDIRECT(\"[Book1.xlsx]Data!R1C1\",FALSE)",
+        "SUM(INDIRECT(\"[Book1.xlsx]Data!A1:A3\"))",
+        "INDIRECT(\"[Book1.xlsx]Data!RATE\")",
+        "INDIRECT(\"'[Book1.xlsx]Data'!RATE\")",
+        "INDIRECT(\"Book1.xlsx!RATE\")",
+        "INDIRECT(\"'Book 1.XLSM'!RATE\")",
+        "INDIRECT(\"Book1.xlsx!A1\")",
+        "INDIRECT(\"Book1.xlsx!R1C1\",FALSE)",
+        "INDIRECT(\"Book1.xlsx!RATE\",FALSE)",
+    ] {
+        assert_eq!(class(&mut refusing(), text), Class::CellRefused, "{text}");
+    }
+    // By its number, with no sheet, and with a name of no file's.
+    for text in [
+        "[1]Data!A1",
+        "[Book1.xlsx]!A1",
+        "[]Data!A1",
+        "Book1.txt!A1",
+        "xls!A1",
+    ] {
+        let call = format!("INDIRECT(\"{text}\")");
+        assert_eq!(
+            show(&eval_in(&mut refusing(), &call).unwrap()),
+            RF,
+            "{text}"
+        );
+    }
+    // A sheet the workbook holds, whatever its name.
+    assert_eq!(from((2, 13), "INDIRECT(\"Old.xls!A1\")"), "5");
+    assert_eq!(from((2, 13), "INDIRECT(\"Old.xls!R1C1\",FALSE)"), "5");
 }
 
 #[test]

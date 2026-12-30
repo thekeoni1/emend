@@ -651,12 +651,7 @@ fn address<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
     let (row, column, kind) = (row as u32, column as u32, kind as u32);
     let (row_fixed, column_fixed) = (kind <= 2, kind % 2 == 1);
     let reference = if a1 {
-        let letters = emend::CellRef {
-            row: 1,
-            col: column,
-        }
-        .a1();
-        let letters = letters.trim_end_matches('1');
+        let letters = letters(column);
         let dollar = |fixed: bool| if fixed { "$" } else { "" };
         format!(
             "{}{letters}{}{row}",
@@ -681,6 +676,16 @@ fn address<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Resu
         None => reference,
         Some(name) => format!("{}!{reference}", sheet_text(&name)),
     }))
+}
+
+/// A column's letters, the column within the sheet.
+pub(super) fn letters(column: u32) -> String {
+    let name = emend::CellRef {
+        row: 1,
+        col: column,
+    }
+    .a1();
+    name.trim_end_matches('1').to_string()
 }
 
 /// A sheet's name as `ADDRESS` writes it before `!`: as emend's reference

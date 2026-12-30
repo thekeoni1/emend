@@ -140,6 +140,7 @@ mod math;
 pub mod names;
 mod numeric;
 mod precise;
+mod r1c1;
 mod statistics;
 pub mod table;
 mod text;
@@ -405,10 +406,6 @@ pub enum Class {
     /// text begins with a character above U+007F: the character set those
     /// codes name is the machine's (`specs/0069` ruling A 2).
     CodePageNotRead,
-    /// A call of `INDIRECT` whose second argument is FALSE: its text is in
-    /// the R1C1 style, which Excel reads and the evaluator does not
-    /// (`specs/0069` ruling G 4).
-    ReferenceStyleNotRead,
     /// A call of `IRR` or `RATE` whose iteration did not settle within its
     /// steps, was cut by a derivative of 0 or a value that is not finite,
     /// or settled where the value is not small beside its terms, so at no
@@ -437,13 +434,13 @@ pub enum Class {
 impl Class {
     /// Every class, in order: part 2's nine, then those of part 3, then
     /// those of part 4, then part 5's `cycle`, part 6's `name_area`, and
-    /// `specs/0069`'s `code_page_not_read` and `reference_style_not_read`,
+    /// `specs/0069`'s `code_page_not_read`,
     /// and `specs/0070`'s `iteration_not_settled` and `computed_criterion`,
     /// and `specs/0071`'s `split_character`, and `specs/0074`'s
     /// `lookup_not_computed`.
     /// One list, so a count prints a key for each (planning's rulings E 5
     /// and L 3, `specs/0064` ruling A 4 and `specs/0065` ruling I 5).
-    pub const ALL: [Class; 23] = [
+    pub const ALL: [Class; 22] = [
         Class::Function,
         Class::Name,
         Class::Table,
@@ -462,7 +459,6 @@ impl Class {
         Class::Cycle,
         Class::NameArea,
         Class::CodePageNotRead,
-        Class::ReferenceStyleNotRead,
         Class::IterationNotSettled,
         Class::ComputedCriterion,
         Class::SplitCharacter,
@@ -490,7 +486,6 @@ impl Class {
             Class::Cycle => "cycle",
             Class::NameArea => "name_area",
             Class::CodePageNotRead => "code_page_not_read",
-            Class::ReferenceStyleNotRead => "reference_style_not_read",
             Class::IterationNotSettled => "iteration_not_settled",
             Class::ComputedCriterion => "computed_criterion",
             Class::SplitCharacter => "split_character",
@@ -788,11 +783,12 @@ fn evaluate_item<C: Cells + ?Sized>(
 ///
 /// - The text is accepted when it is a reference form: a reference of any
 ///   form, a defined name, a structured (table) reference, those joined by
-///   the range, union or intersection operator (the last two refused when
-///   evaluated, as written ones are), or in parentheses. Any other text
-///   (one the parser refuses, a number, a call, another operator, an
-///   empty text, a text that starts `=`) is `#REF!`, as Excel gives it
-///   for every workbook.
+///   the range or intersection operator (the last refused when evaluated, as
+///   a written one is), or in parentheses. Any other text (one the parser
+///   refuses, a number, a call, another operator, an empty text, a text that
+///   starts `=`) is `#REF!`, as Excel gives it for every workbook; so are
+///   references joined by a comma, as Excel gave (`specs/0076` ruling Q 1,
+///   indirect-13).
 /// - A reference with no sheet is on the calling formula's sheet. A
 ///   structured reference and a name take the paths the same text written
 ///   in a formula takes: given, or refused (`table`, `name`).
@@ -802,6 +798,12 @@ fn evaluate_item<C: Cells + ?Sized>(
 ///   when a cell of it is read. Where the caller does not know its sheets,
 ///   the second is refused so too; and so is a sheet written with its
 ///   workbook's file name in quotes, which may be this workbook.
+/// - A text that names a workbook by its file name with no quotes,
+///   `[Book1.xlsx]Data!A1`, reads as the same in quotes. A name or a table
+///   after a workbook's file name, and anything after one with no brackets
+///   (`Book1.xlsx!Rate`) that is no sheet the workbook holds, is refused as
+///   [`Class::CellRefused`]: the workbook may be this one (its rulings O 4
+///   and Q 7).
 /// - A text whose result is not an area is `#REF!`: a name whose text
 ///   gives a value, and a name the caller does not give, which the
 ///   evaluator gives `#NAME?`. A table's name alone gives the table's
@@ -809,9 +811,10 @@ fn evaluate_item<C: Cells + ?Sized>(
 /// - A range of sheets (`Sheet1:Sheet3!A1`) is `#REF!`.
 /// - A name the text reaches, at any depth, that calls `INDIRECT` is
 ///   refused as `name` (ruling G 2), so the reading nests one level.
-/// - `a1` FALSE, the R1C1 style, is refused as
-///   [`Class::ReferenceStyleNotRead`] (ruling G 4); an error in it is
-///   itself, after an error in `ref_text`.
+/// - `a1` FALSE, an empty cell and one written empty among it, is the R1C1
+///   style ([`r1c1`]); a name and a table are read in it too, and a text in
+///   the A1 style is `#REF!`. An error in `a1` is itself, after an error in
+///   `ref_text`.
 /// - A value that is not a text is `#REF!`; an error is itself.
 ///
 /// A refusal found inside the text is given at `INDIRECT`'s name, `at`.
@@ -828,16 +831,25 @@ fn indirect<C: Cells + ?Sized>(args: Vec<Item>, at: usize, cells: &mut C) -> Res
         Value::Text(t) => Some(t),
         _ => None,
     };
-    match a1 {
+    let mut a1 = match a1 {
         Err(e) => return error(e),
-        Ok(false) => return Err(refuse(Class::ReferenceStyleNotRead, at)),
-        Ok(true) => {}
+        Ok(a1) => a1,
+    };
+    let mut text = text.map(|t| r1c1::quoted(&t).unwrap_or(t));
+    if let (false, Some(t)) = (a1, &text) {
+        match r1c1::read(t, cells.own_cell()) {
+            r1c1::Read::A1(t) => (text, a1) = (Some(t), true),
+            r1c1::Read::OffTheSheet => return error(ErrorValue::Ref),
+            r1c1::Read::NoOwnCell => return Err(refuse(Class::Area, at)),
+            r1c1::Read::Not => {}
+        }
     }
     let Some(formula) = text.and_then(|t| crate::parser::parse(&t).ok()) else {
         return error(ErrorValue::Ref);
     };
-    match reference_form(&formula.expr) {
-        TextForm::Not | TextForm::SheetRange => return error(ErrorValue::Ref),
+    match reference_form(&formula.expr, a1, cells) {
+        TextForm::Not => return error(ErrorValue::Ref),
+        TextForm::Workbook => return Err(refuse(Class::CellRefused, at)),
         TextForm::Read => {}
     }
     let names = Names::resolve(&formula, cells);
@@ -871,34 +883,52 @@ pub(crate) fn sheet_held<C: Cells + ?Sized>(area: &Area, cells: &mut C) -> Optio
 enum TextForm {
     /// A reference form, read.
     Read,
-    /// A reference form naming a range of sheets.
-    SheetRange,
-    /// Not a reference form.
+    /// A reference form after the file name of a workbook that may be the
+    /// formula's own.
+    Workbook,
+    /// Not a reference form, or one that is `#REF!`: over a range of sheets,
+    /// joined by a comma, or in the A1 style where the text is not.
     Not,
 }
 
 /// Whether an expression is a reference form `INDIRECT` reads: a
-/// reference, a name, a structured reference, those joined by the range,
-/// union or intersection operator, or one of those in parentheses. Read
-/// with a stack of its own, not recursion.
-fn reference_form(expr: &Expr) -> TextForm {
-    let mut range = false;
+/// reference, where `a1` says the text is in that style, a name, a
+/// structured reference, those joined by the range or intersection operator,
+/// or one of those in parentheses. Read with a stack of its own, not
+/// recursion.
+fn reference_form<C: Cells + ?Sized>(expr: &Expr, a1: bool, cells: &mut C) -> TextForm {
+    let mut workbook = false;
     let mut waiting = vec![expr];
     while let Some(e) = waiting.pop() {
         match e {
-            Expr::Reference { qualifier, .. } | Expr::Name { qualifier, .. } => {
-                range |= qualifier
-                    .as_ref()
-                    .is_some_and(|q| q.sheets == Sheets::Range);
+            Expr::Reference { .. } if !a1 => return TextForm::Not,
+            Expr::Reference {
+                token, qualifier, ..
             }
-            Expr::Structured { .. } => {}
+            | Expr::Name { token, qualifier }
+            | Expr::Structured { token, qualifier } => {
+                let Some(q) = qualifier else { continue };
+                if q.sheets == Sheets::Range && !matches!(e, Expr::Structured { .. }) {
+                    return TextForm::Not;
+                }
+                if q.workbook.is_some() || q.sheets != Sheets::One {
+                    continue;
+                }
+                // A cell of a workbook named in brackets is refused when it
+                // is read.
+                let sheet = sheet_of(token, q);
+                let read = matches!(e, Expr::Reference { .. }) && sheet.name.contains('[');
+                workbook |= r1c1::names_a_workbook(&sheet.name)
+                    && !read
+                    && cells.holds_sheet(&sheet) != Some(true);
+            }
             Expr::Group { inner, .. } => waiting.push(inner),
-            // The union and the intersection are refused when evaluated,
-            // as written ones are (the note).
+            // The intersection is refused when evaluated, as a written one
+            // is.
             Expr::Chain { first, steps }
-                if steps.iter().all(|s| {
-                    matches!(s.kind, Binary::Range | Binary::Union | Binary::Intersection)
-                }) =>
+                if steps
+                    .iter()
+                    .all(|s| matches!(s.kind, Binary::Range | Binary::Intersection)) =>
             {
                 waiting.push(first);
                 waiting.extend(steps.iter().map(|s| &s.right));
@@ -906,8 +936,8 @@ fn reference_form(expr: &Expr) -> TextForm {
             _ => return TextForm::Not,
         }
     }
-    if range {
-        TextForm::SheetRange
+    if workbook {
+        TextForm::Workbook
     } else {
         TextForm::Read
     }

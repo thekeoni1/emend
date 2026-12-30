@@ -1006,6 +1006,28 @@ fn a_formula_calling_indirect_is_fed_by_every_edit() {
 }
 
 #[test]
+fn a_formula_calling_indirect_in_the_r1c1_style_is_fed_by_every_edit() {
+    // specs/0076, "The limits (P4)": J5 reads A1 by its place, K5 by steps
+    // from its own cell, L5 reads K5's new value, M5 the whole of row 1 cut to
+    // one column.
+    let input = fixture(
+        "<row r=\"5\">\
+         <c r=\"J5\"><f>INDIRECT(\"R1C1\",FALSE)*2</f><v>4</v></c>\
+         <c r=\"K5\"><f>INDIRECT(\"R[-4]C[-10]\",FALSE)+1</f><v>3</v></c>\
+         <c r=\"L5\"><f>INDIRECT(\"RC[-1]\",FALSE)+K5</f><v>6</v></c>\
+         <c r=\"M5\"><f>INDIRECT(\"Sheet1!R1C1\",)</f><v>2</v></c>\
+         </row>",
+        false,
+    );
+    let (report, output) = recalculated(&input, &[edit("A1", To::Number(4.0))], None);
+    let w = written(&report);
+    for (cell, want) in [("J5", 8.0), ("K5", 5.0), ("L5", 10.0), ("M5", 4.0)] {
+        assert_eq!(w[cell], Written::Number(want), "{cell}");
+    }
+    assert_untouched(&input, &output, &[SHEET, WORKBOOK], &[]);
+}
+
+#[test]
 fn indirect_reads_the_sheets_the_workbook_holds() {
     // specs/0076 ruling N 3: B1's text is edited to a sheet the workbook has,
     // one it has not, another workbook, and a sheet that is no worksheet.
