@@ -51,22 +51,31 @@
 //!   With `pmt` `PMT`'s value and `B(j)` `FV(rate, j, pmt, pv, type)`:
 //!   `IPMT` is `rate * B(per - 1)` for type 0; for type 1 it is 0 at per 1
 //!   (the first payment is at time 0) and `rate * (B(per - 2) - pmt)` after
-//!   `[C]`. `PPMT` is `pmt - IPMT` `[D]`. At rate 0 `IPMT` is 0. `B` is the
-//!   difference of two terms of the size of the present value times the
-//!   growth, so at long terms both can be wrong with no error, in 0.4.0 too
-//!   (`specs/0076` ruling X 2). Of 8582 calls with a growth to `per` below
-//!   1E4 none was off by more than 2.3E-12 of the payment; of 1534 with it
-//!   at 1E14 or above 1498 were off by more than a hundredth:
-//!   `PPMT(0.1,360,400,1000)` gives -10.399999999999991 for
-//!   -2.008629832016363, and `IPMT(0.294,1132,1200,156214,-247710)` gives
-//!   2.3168379643479952E+115 for -45926.916508492286.
-//! - `PMT`, `IPMT` and `PPMT` are `#NUM!` for an ordinary number where a step
-//!   on the way passes the doubles, `s` at a rate below 0 or the growth to
-//!   `per` above it: `PMT(-0.99,160,1000,500)` for -495 and
-//!   `PMT(-0.5,1030,1000,500)` for -250 (ruling X 2; so in 0.4.0).
-//! - In `PV`, `FV` and `PMT` a growth below the least normal double, 2.2E-308,
-//!   keeps few digits or is 0, and its amount's term with it, as in `NPV`:
-//!   `PV(1E64,5,0,-1E300)` gives 9.99988867182683E-21 for 1E-20 (ruling X 4).
+//!   `[C]`. `PPMT` is `pmt - IPMT` `[D]`. At rate 0 `IPMT` is 0.
+//! - Long terms make `FV`, `PV`, `IPMT` and `PPMT` wrong with no error, in
+//!   0.4.0 too (`specs/0076` rulings X 2 and Y 2): `FV` is the difference of
+//!   two terms of the size of its amounts times the growth, `PV` so with `s`
+//!   at a rate below 0, and the last two are worked from `B`.
+//!   `FV(0.1,360,-100,1000)` gives -1152 for -1044.233050490026,
+//!   `PV(-0.5,60,-500,1000)` 0 for -1000, `PPMT(0.1,360,400,1000)`
+//!   -10.399999999999991 for -2.008629832016363, and
+//!   `IPMT(0.294,1132,1200,156214,-247710)` 2.3168379643479952E+115 for
+//!   -45926.916508492286. Counted over calls of type 0, rates above 0 and
+//!   terms up to 1200 periods, against the payment: of 8582 of `IPMT` and
+//!   `PPMT` with a growth to `per` below 1E4 none was off by more than
+//!   2.3E-12 of it, and of 1534 with it at 1E14 or above 1498 were off by
+//!   more than a hundredth; of `FV` as what is owed on a loan none of 4500
+//!   with a growth below 1E4 was off by more than 9.1E-11.
+//! - `FV`, `PV`, `PMT`, `IPMT` and `PPMT` are `#NUM!` for an ordinary number
+//!   where a step on the way passes the doubles, `s` at a rate below 0 or the
+//!   growth above it, in 0.4.0 too (the same rulings): `FV(0.5,1800,-50,100)`
+//!   for -100, `PV(-0.5,1100,-500,1000)` for -1000, `PMT(-0.99,160,1000,500)`
+//!   for -495 and `PMT(-0.5,1030,1000,500)` for -250.
+//! - In all five a growth, or the payment inside `IPMT` and `PPMT`, below the
+//!   least normal double, 2.2E-308, keeps few digits or is 0, and its
+//!   amount's term with it, as in `NPV`: `PV(1E64,5,0,-1E300)` gives
+//!   9.99988867182683E-21 for 1E-20, and `IPMT(0.5,1750,1845,0,-1E20)` 0 for
+//!   -622.6000267280193 (rulings X 4 and Y 2).
 //! - `nper` 0 gives `PV` = -fv and `FV` = -pv; a negative or fractional
 //!   `nper` is taken as given `[C]`.
 //! - A rate of -1 or below is `#NUM!` in `NPER`, `IPMT` and `PPMT`, as
