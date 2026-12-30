@@ -516,6 +516,42 @@ fn a_rate_of_minus_1_and_below_is_num() {
 }
 
 #[test]
+fn a_small_growth_keeps_its_digits_in_pv_fv_pmt_ipmt_and_ppmt() {
+    // specs/0076 ruling V 2: from the growth less 1 these were wrong from the
+    // ninth digit on or 0. The values are exact ones, rounded.
+    for (text, exact) in [
+        ("PV(0.1,100,0,-1000000)", 72.56571590148197),
+        ("PV(0.1,200,0,-1000000)", 0.005265783124294592),
+        ("PV(0.1,400,0,-1E20)", 2772.847191210572),
+        ("FV(-0.1,200,0,-1000000)", 0.0007055079108655324),
+        ("FV(-0.5,60,0,-1000000)", 8.673617379884035e-13),
+        ("FV(-0.1,400,0,-1E20)", 49.774141229384796),
+        ("PMT(0.1,200,0,-1000000)", 0.0005265783152023065),
+        ("PMT(0.1,400,0,-1E20)", 277.2847191210572),
+        ("IPMT(-0.1,300,400,1000)", 2.0820921190640934e-12),
+        ("PPMT(-0.1,300,400,1000)", -2.082141893205323e-12),
+    ] {
+        close(text, exact, 1e-15);
+    }
+}
+
+#[test]
+fn rate_far_from_its_present_value_keeps_its_stated_limit() {
+    // specs/0076 ruling W 1, as in 0.4.0: the roots are 0.1006236524968714
+    // and 0.1.
+    let text = "RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)";
+    assert_eq!(number(text), 0.10419757964575388);
+    let refusal = eval_in(&mut grid(), "RATE(240,0,-0.1163470997962509,1000000000)").unwrap_err();
+    assert_eq!(refusal.class, Class::IterationNotSettled);
+}
+
+#[test]
+fn npv_loses_a_discount_below_the_normal_doubles() {
+    // specs/0076 ruling V 5, a stated limit: the exact value is 1E-20.
+    assert_eq!(number("NPV(1E64,0,0,0,0,1E300)"), 9.99988867182683e-21);
+}
+
+#[test]
 fn an_error_in_each_place_is_the_result_the_first_first() {
     let calls: [&[&str]; 7] = [
         &["PV", "0.1", "3", "-100", "50", "1"],
@@ -654,12 +690,12 @@ fn the_financial_functions_give_one_checksum() {
     // text) is this crate's own on the host: it holds that every target gives
     // the same bits, and not that they are the nearest.
     let sums = [
-        ("PV", 0x37f0_35e6_b337_58a9_u64),
+        ("PV", 0x8aae_7098_6f57_fbde_u64),
         ("FV", 0x2852_67c5_b172_cafa),
-        ("PMT", 0xbe5a_1a47_2865_4fed),
+        ("PMT", 0x293c_78cc_fa49_2ba7),
         ("NPER", 0x6850_23d7_3ff2_0e62),
-        ("IPMT", 0x63cb_a1b9_e8bb_564c),
-        ("PPMT", 0x31ee_8340_961e_5a69),
+        ("IPMT", 0xbc79_0ab0_ddc2_26a7),
+        ("PPMT", 0x1f68_0260_ee41_13fb),
         ("NPV", 0x26b4_e34e_e9d6_b46b),
         ("IRR", 0x97ef_d76a_c3de_0e48),
         ("RATE", 0xf0e7_5307_7374_1dbd),

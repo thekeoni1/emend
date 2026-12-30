@@ -20,9 +20,10 @@
 //! - rate 0: `pv + pmt * nper + fv = 0`.
 //!
 //! It is worked divided by the growth `(1 + rate)^nper` where that keeps
-//! the numbers finite: with `s = (1 + rate)^-nper`, worked from `s - 1`,
-//! which is rounded once [P, `specs/0066` ruling G 2], and `k = 1 +
-//! rate * type`, it is `pv + pmt * k * (1 - s) / rate + fv * s = 0`.
+//! the numbers finite: with `s = (1 + rate)^-nper` and `k = 1 + rate *
+//! type`, it is `pv + pmt * k * (1 - s) / rate + fv * s = 0`. `s - 1` and
+//! `s` are each worked by themselves and rounded once [P, `specs/0066`
+//! ruling G 2; `specs/0076` ruling V 2], in `RATE` `s` from `s - 1`.
 //!
 //! The powers and logarithms are the crate's own (`super::precise`), the
 //! same bits on every target; the formulas around them are plain doubles,
@@ -38,8 +39,8 @@
 //! - `PV(rate, nper, pmt, fv, type)`: `-(pmt * k * (1 - s) / rate + fv *
 //!   s)`; at rate 0, `-(pmt * nper + fv)`.
 //! - `FV(rate, nper, pmt, pv, type)`: `-(pv * g + pmt * k * (g - 1) /
-//!   rate)`, `g = (1 + rate)^nper`, worked from `g - 1`; at rate 0, `-(pv +
-//!   pmt * nper)`.
+//!   rate)`, `g = (1 + rate)^nper`, `g - 1` worked by itself; at rate 0,
+//!   `-(pv + pmt * nper)`.
 //! - `NPER(rate, pmt, pv, fv, type)`: with `a = pmt * k / rate`, `ln((a -
 //!   fv) / (pv + a)) / ln(1 + rate)`; `#NUM!` where no count of periods
 //!   solves the equation: `pv + a` is 0, or the quotient is 0 or below. At
@@ -74,7 +75,12 @@
 //!   skipped cell takes no period `[D]`. The discount is the running
 //!   product of `1 / (1 + rate)` above a rate of -1, which keeps the digits
 //!   of each power, and `(1 + rate)^-i` below it. A rate
-//!   of -1 is `#DIV/0!` `[C]`; no value taken gives 0 `[C]`.
+//!   of -1 is `#DIV/0!` `[C]`; no value taken gives 0 `[C]`. A discount
+//!   below the least normal double, 2.2E-308, keeps few digits or is 0, and
+//!   its value's term with it: `NPV(1E64,0,0,0,0,1E300)` gives
+//!   9.99988867182683E-21 for 1E-20. What is lost is under 2.2E-308 of the
+//!   value, so above 1E-18 only for amounts of about 1E290 or more
+//!   (`specs/0076` ruling V 5).
 //! - `IRR(values, guess)`: the rate at which the sum of `value_i / (1 +
 //!   rate)^i`, `i` from 0, is 0. `values` is read as an array (an area, a
 //!   name or a table reference; `specs/0063` ruling I); its numbers are
@@ -143,6 +149,15 @@
 //! 0.1424384564714602, and the root is 0.4925328527812386. A double root is
 //! given to about eight figures: `RATE(2,-160,64,260,0,0.3)` gives
 //! 0.2500000151694072 for 0.25.
+//!
+//! `RATE` works `s` from `s - 1`, so of an `s` far below 1 only what lies
+//! above 1.1E-16 is kept. Where the future value is about 1E6 times the
+//! present value or more, over a long term, the rate can be wrong for that,
+//! or a true rate refused, as in 0.4.0 (`specs/0076` ruling W 1):
+//! `RATE(400,-0.029063,0.27892202581679004,448193000000000,0,0.0816)` gives
+//! 0.10419757964575388, and the root is 0.1006236524968714;
+//! `RATE(240,0,-0.1163470997962509,1000000000)` is refused, and the root is
+//! 0.1.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as
@@ -231,6 +246,16 @@ pub(crate) fn kind(read: f64) -> f64 {
     if read == 0.0 { 0.0 } else { 1.0 }
 }
 
+/// The growth itself, `(1 + rate)^periods`. As the growth less 1 and 1 a small
+/// one would keep only what lies above 1.1E-16 (specs/0076 ruling V 2).
+fn growth(rate: f64, periods: f64) -> f64 {
+    if rate > -1.0 {
+        Growth::new(rate).at(periods)
+    } else {
+        precise::power(1.0 + rate, periods)
+    }
+}
+
 /// The shrink less 1, `(1 + rate)^-periods - 1`.
 pub(crate) fn shrink_less_one(rate: f64, periods: f64) -> f64 {
     growth_less_one(rate, -periods)
@@ -272,7 +297,7 @@ pub(crate) fn payment(
         // Numerator and denominator divided by the growth (1 +
         // rate)^periods (specs/0066 ruling G 2).
         let shrink_less_one = shrink_less_one(rate, periods);
-        let shrink = shrink_less_one + 1.0;
+        let shrink = growth(rate, -periods);
         -(rate * (future * shrink + present)) / ((1.0 + rate * kind) * -shrink_less_one)
     })
 }
@@ -284,7 +309,7 @@ fn future_value(rate: f64, periods: f64, payment: f64, present: f64, kind: f64) 
         return -(present + payment * periods);
     }
     let growth_less_one = growth_less_one(rate, periods);
-    let growth = growth_less_one + 1.0;
+    let growth = growth(rate, periods);
     -(present * growth + payment * (1.0 + rate * kind) * growth_less_one / rate)
 }
 
@@ -299,7 +324,7 @@ fn pv([rate, periods, payment, future, kind_read, _]: [f64; 6]) -> Value {
     }
     let k = 1.0 + rate * kind(kind_read);
     let shrink_less_one = shrink_less_one(rate, periods);
-    let shrink = shrink_less_one + 1.0;
+    let shrink = growth(rate, -periods);
     Value::number(-(payment * k * -shrink_less_one / rate + future * shrink))
 }
 
