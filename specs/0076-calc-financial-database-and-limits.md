@@ -949,3 +949,56 @@ Ruling M:
 
 P3's brief follows: the design note for the 13, and item 1.
 
+
+## Planning rulings on P3's design note
+
+The note is `<home>/.cache/emend-build/m14p3-p3/design-note.md`,
+sha256 6ebc6c0e...908ccfcc, read in full by planning on
+2026-12-30 with the doc commit 78d3e42. The tree was clean.
+
+Ruling N:
+
+1. The design is accepted: the seven on the code of the five,
+   the four in `information.rs`, one writer for `FIXED` and
+   `DOLLAR`, one method more of `Cells` with a default, no new
+   refusal class.
+2. Ruling M 1: the logarithm with the sign apart (the note's
+   A), in the first code commit. Where the terms of one sum
+   cancel past 2^-20 of their sizes the result is `#NUM!`, a
+   choice with a row and a tagged case.
+3. ASK 1. `INDIRECT` to a sheet the workbook does not have, and
+   to another workbook, gives `#REF!` from P3, in a commit of
+   its own, as Excel gave. The comma and the R1C1 style stay in
+   P4. A reference written in a formula to such a sheet stays
+   refused.
+4. ASK 2. `DGET` of one record whose field is empty is
+   `#VALUE!`. A choice, tagged.
+5. ASK 3. `TYPE` of an area of more than one cell is 64, not
+   the intersection. Planning believes Excel gives 64 for a
+   range of several cells and holds no source for it: it is a
+   choice, written so in the module, with a tagged case, and
+   part 4 asks it first of P3's. An area of one cell gives that
+   cell's type.
+6. ASK 4. `#GETTING_DATA` is 8, by both texts; the spec's "1 to
+   7" is corrected by this item. For an error newer than the
+   page's list (`#SPILL!`, `#CALC!` and their like), where the
+   evaluator can hold one, the formula is refused under the
+   class that fits best, which the stop report names. Planning
+   believes Excel gives numbers above 8 for them and holds no
+   source; a refusal is never a wrong number. Part 4 asks.
+7. ASK 5. `ISREF(IFERROR(A1,0))` is `FALSE`. A choice, tagged.
+8. ASK 6. `AREAS` over references joined by a space stays
+   refused, a stated limit with the page's example named.
+9. The comma. References joined by a comma reach `ISREF` and
+   `AREAS` only inside parentheses of their own.
+   `ISREF(A1,B2)` and `AREAS(A1,B2)` stay what they are today,
+   and a test holds each.
+10. `holds_sheet` is a change of a public trait. It has a
+    default, so no implementor breaks; part 4's changelog names
+    it.
+11. The score of the second implementation compares values with
+    its control (ruling M 2), `MIRR` below -1 among them.
+
+The word: code P3 in the note's order of commits (`MIRR`; the
+method and `INDIRECT`'s two; the 13), all rows tried in a trial,
+ONE dry run and the stop report.
