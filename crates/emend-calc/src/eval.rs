@@ -906,6 +906,12 @@ fn reference_form<C: Cells + ?Sized>(expr: &Expr, a1: bool, cells: &mut C) -> Te
     while let Some(e) = waiting.pop() {
         match e {
             Expr::Reference { .. } if !a1 => return TextForm::Not,
+            // `R[1.5]`: no table bears the name of a form of the style.
+            Expr::Structured { token, qualifier }
+                if !a1 && r1c1::before_a_bracket(own_text(token, qualifier.as_ref())) =>
+            {
+                return TextForm::Not;
+            }
             Expr::Reference {
                 token, qualifier, ..
             }

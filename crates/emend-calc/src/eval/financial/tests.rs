@@ -450,6 +450,12 @@ fn a_rate_near_minus_1_is_given_only_where_the_equation_changes_sign() {
 }
 
 #[test]
+fn above_minus_a_half_a_rate_needs_no_change_of_sign() {
+    // The equation touches 0 at 0.25 and does not cross it: given, as before.
+    close("RATE(2,-160,64,260,0,0.3)", 0.25, 1e-6);
+}
+
+#[test]
 fn the_lower_end_of_rates_change_of_sign_stays_above_minus_1() {
     // One period, no payment: h = pv + fv / e, 0 at e = -fv / pv.
     let at = |root: f64, e: f64| crosses([1.0, 0.0, -1.0, root, 0.0], e - 1.0);
@@ -459,6 +465,8 @@ fn the_lower_end_of_rates_change_of_sign_stays_above_minus_1() {
     // Under 2E-7 the lower end is a 2^20th of e.
     let (e, low) = (2f64.powi(-30), 2f64.powi(-50));
     assert!(at(low, e) && at(1.5 * low, e) && !at(0.5 * low, e));
+    // At 1.5E-7 it is still that, not 1.5E-7 less 1E-7.
+    assert!(at(2e-8, 1.5e-7) && at(2e-8, 1.1e-7));
     // And no less than the double next above -1.
     let next = f64::EPSILON / 2.0;
     assert!(at(next, 2.0 * next) && !at(0.5 * next, 2.0 * next));

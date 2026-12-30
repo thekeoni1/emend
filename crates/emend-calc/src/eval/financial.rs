@@ -122,11 +122,13 @@
 //! sign from the settled rate less 1e-7 to it plus 1e-7, Microsoft's own
 //! measure, the lower end kept above -1. The equation is worked in
 //! `e = 1 + r`, exact there, its terms that cancel joined first. Any other
-//! settled rate is refused. Two stated limits: where the equation touches 0
+//! settled rate is refused. Three stated limits: where the equation touches 0
 //! and does not cross it, a true rate at -0.5 or below is refused; and a rate
 //! within 1e-7 of a root can be far from it as a part of `1 + r`, so that
 //! `RATE(3,100,-1E20,-100,0,g)` with `g` the double after -1 gives that
-//! double, where the root is at -1 + 1E-9.
+//! double, where the root is at -1 + 1E-9; and where one of the three amounts
+//! is lost beside the others, as a present value 1E-13 of the payment, the
+//! rounding of the doubles can change the sign with no root there.
 //!
 //! A run that does not settle, or that a derivative of 0 or a value that
 //! is not finite cuts, is refused as

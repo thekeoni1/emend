@@ -152,6 +152,13 @@ fn place(text: &str) -> Option<(Place, &str)> {
     Some((Place::At(digits.parse().unwrap_or(i64::MAX)), rest))
 }
 
+/// Whether what stands before the first bracket of `text` is a form, which
+/// can be no table's name.
+pub(super) fn before_a_bracket(text: &str) -> bool {
+    text.split_once('[')
+        .is_some_and(|(name, _)| form(name).is_some())
+}
+
 /// `text` with its quotes written, where it names a workbook by its file name
 /// in brackets with none: `[Book1.xlsx]Data!A1`, which the parser does not
 /// take. A workbook by its number, `[1]Data!A1`, is as it was.

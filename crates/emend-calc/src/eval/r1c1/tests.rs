@@ -90,7 +90,13 @@ fn a_workbooks_file_name_gets_its_quotes() {
         ("Data", false),
         ("xlsx", false),
         ("v1.2", false),
+        ("Book1.txt", false),
     ] {
         assert_eq!(names_a_workbook(name), want, "{name}");
+    }
+    for ending in [
+        "xlsx", "xlsm", "xlsb", "xls", "xltx", "xltm", "xlt", "xlam", "xla",
+    ] {
+        assert!(names_a_workbook(&format!("Book1.{ending}")), "{ending}");
     }
 }
