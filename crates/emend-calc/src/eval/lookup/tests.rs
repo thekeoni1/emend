@@ -950,6 +950,10 @@ fn indirect_to_a_workbook_by_its_file_name_is_refused() {
         "INDIRECT(\"'[Book1.xlsx]Data'!A1\")",
         "INDIRECT(\"[Book1.xlsx]Data!R1C1\",FALSE)",
         "SUM(INDIRECT(\"[Book1.xlsx]Data!A1:A3\"))",
+        // No cell is read, and it is refused all the same.
+        "ROWS(INDIRECT(\"[Book1.xlsx]Data!A1:A3\"))",
+        "ROWS(INDIRECT(\"'[Book1.xlsx]Data'!A1:A3\"))",
+        "ROWS(INDIRECT(\"[Book1.xlsx]Data!R1:R3\",FALSE))",
         "INDIRECT(\"[Book1.xlsx]Data!RATE\")",
         "INDIRECT(\"'[Book1.xlsx]Data'!RATE\")",
         "INDIRECT(\"Book1.xlsx!RATE\")",

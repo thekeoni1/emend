@@ -924,13 +924,9 @@ fn reference_form<C: Cells + ?Sized>(expr: &Expr, a1: bool, cells: &mut C) -> Te
                 if q.workbook.is_some() || q.sheets != Sheets::One {
                     continue;
                 }
-                // A cell of a workbook named in brackets is refused when it
-                // is read.
                 let sheet = sheet_of(token, q);
-                let read = matches!(e, Expr::Reference { .. }) && sheet.name.contains('[');
-                workbook |= r1c1::names_a_workbook(&sheet.name)
-                    && !read
-                    && cells.holds_sheet(&sheet) != Some(true);
+                workbook |=
+                    r1c1::names_a_workbook(&sheet.name) && cells.holds_sheet(&sheet) != Some(true);
             }
             Expr::Group { inner, .. } => waiting.push(inner),
             // The intersection is refused when evaluated, as a written one

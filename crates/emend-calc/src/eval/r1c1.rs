@@ -166,7 +166,8 @@ pub(super) fn quoted(text: &str) -> Option<String> {
     let text = text.trim_matches(' ');
     let (book, rest) = text.strip_prefix('[')?.split_once(']')?;
     let (sheet, reference) = rest.split_once('!')?;
-    if book.is_empty() || sheet.is_empty() || book.bytes().all(|b| b.is_ascii_digit()) {
+    // No name in the brackets is all digits too.
+    if sheet.is_empty() || book.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     let name = format!("[{book}]{sheet}").replace('\'', "''");
