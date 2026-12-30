@@ -355,7 +355,8 @@ fn worth(values: &[f64], rate: f64, sign: f64) -> Option<(f64, f64)> {
             sum += if steps % 2 == 0 { term } else { -term };
             sizes += term.abs();
         }
-        // Not a number, where the sizes pass the doubles, holds neither.
+        // Each term is finite, so the sum is a number or an infinity. Where the
+        // sizes pass the doubles, 2^20 times the sum has to pass them too.
         let holds = sum.abs() * CANCELLED >= sizes;
         return holds.then_some((sum, if to_last { last } else { first } as f64));
     }

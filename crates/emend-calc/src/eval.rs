@@ -1428,11 +1428,6 @@ fn call<'a>(
         // Each reference a comma joins in the argument, evaluated alone.
         Function::IsRef | Function::Areas => {
             let joined = arguments[0].value.as_ref().map(joined).unwrap_or_default();
-            if joined.is_empty() {
-                tasks.push(Task::Apply(f, 1, at, false));
-                tasks.push(Task::Missing);
-                return Ok(());
-            }
             tasks.push(Task::Apply(f, joined.len(), at, false));
             tasks.extend(joined.iter().rev().map(|e| Task::Eval(e, ctx, false)));
             return Ok(());

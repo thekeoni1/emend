@@ -771,3 +771,28 @@ fn the_seven_refuse_and_end_as_the_five() {
         }
     }
 }
+
+#[test]
+fn a_step_past_the_doubles_does_as_in_the_function_of_numbers() {
+    // specs/0076 ruling O 3, a stated limit: 1E100 is a double, and neither
+    // deviation is 0.
+    for (numbers, name, args, want) in [
+        ([1e200, 1e200, 1e-300], "PRODUCT", "A2:A4", "#NUM!"),
+        ([1e-170, 2e-170, 4e-170], "STDEV", "A2:A4", "0"),
+        ([1e-170, 2e-170, 4e-170], "STDEVP", "A2:A4", "0"),
+    ] {
+        let mut grid = Grid::default()
+            .with("", 1, 1, Value::Text("N".to_string()))
+            .with("", 1, 3, Value::Text("N".to_string()));
+        for (row, n) in (2..).zip(numbers) {
+            grid = grid.with("", row, 1, Value::Number(n));
+        }
+        for text in [
+            format!("{name}({args})"),
+            format!("D{name}(A1:A4,\"N\",C1:C2)"),
+        ] {
+            let got = eval_in(&mut grid, &text).expect("a value");
+            assert_eq!(show(&got), want, "{text}");
+        }
+    }
+}

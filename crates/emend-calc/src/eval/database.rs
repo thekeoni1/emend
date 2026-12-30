@@ -97,7 +97,11 @@
 //! - `DPRODUCT`, `DSTDEV`, `DSTDEVP`, `DVAR` and `DVARP` take their numbers as
 //!   `DSUM` does and give what `PRODUCT`, `STDEV`, `STDEVP`, `VAR` and `VARP`
 //!   give of them ([`super::aggregate`]): of no number `DPRODUCT` is 0 and the
-//!   other four `#DIV/0!`, as `DSTDEV` and `DVAR` are of one `[C]`.
+//!   other four `#DIV/0!`, as `DSTDEV` and `DVAR` are of one `[C]`. Where a
+//!   step on the way leaves the doubles they give what those five do: `DPRODUCT`
+//!   of 1E200, 1E200 and 1E-300 is `#NUM!`, though 1E100 is a double, and
+//!   `DSTDEV` and `DSTDEVP` of numbers whose squares fall under the doubles
+//!   are 0 (ruling O 3).
 //!
 //! The database and the criteria are array places (`specs/0063` ruling I):
 //! an expression that holds a reference is refused as

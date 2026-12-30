@@ -477,7 +477,7 @@ fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
     let gap = [(1, -100.0), (2, 60.0), (4, 90.0)];
     let turned = [(1, 100.0), (2, -60.0), (4, -90.0)];
     type Case<'a> = (&'a [(u32, f64)], f64, f64, &'a str);
-    let cases: [Case<'_>; 30] = [
+    let cases: [Case<'_>; 31] = [
         // Long flows: a step in plain doubles falls under them.
         (
             &[(1, -100.0), (3, 110.0), (325, 0.0)],
@@ -562,6 +562,13 @@ fn mirr_below_a_rate_of_minus_1_keeps_the_size_and_the_sign() {
             0.1,
             -2.0,
             "8.36660026534076E+152",
+        ),
+        // There too, a sum under 2^-20 of the largest double has cancelled.
+        (
+            &[(1, -100.0), (2, 1.7e308), (3, 1.7e308 * (1.0 + 1e-7))],
+            0.1,
+            -2.0,
+            NUM,
         ),
         // Far below, and both rates at once.
         (

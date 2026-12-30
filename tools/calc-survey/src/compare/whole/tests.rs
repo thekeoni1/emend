@@ -200,6 +200,51 @@ fn indirect_reads_the_sheets_the_workbook_holds() {
     assert_eq!(get("whole.agree.same_double"), 3);
 }
 
+/// `input` with a chart sheet, `Graph`, after its worksheets.
+fn with_chart_sheet(input: Vec<u8>) -> Vec<u8> {
+    let kind = b"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chartsheet";
+    let mut package = emend::package::Package::open(Cursor::new(input)).expect("it opens");
+    let sheet = "<chartsheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>";
+    package.add_part(
+        b"xl/chartsheets/sheet1.xml",
+        emend::replacement_from_reader(Cursor::new(sheet)),
+    );
+    let part = b"xl/workbook.xml";
+    let id = package
+        .add_relationship(part, kind, b"chartsheets/sheet1.xml", false)
+        .expect("the relationship");
+    let id = String::from_utf8(id).expect("UTF-8");
+    let index = package.part(part).expect("held");
+    let mut text = String::new();
+    std::io::Read::read_to_string(&mut package.read_part(index).expect("the part"), &mut text)
+        .expect("UTF-8");
+    let element = format!("<sheet name=\"Graph\" sheetId=\"9\" r:id=\"{id}\"/></sheets>");
+    let text = text.replace("</sheets>", &element);
+    package.replace_part(part, emend::replacement_from_reader(Cursor::new(text)));
+    let mut out = Vec::new();
+    package.write_to(&mut out).expect("written");
+    out
+}
+
+#[test]
+fn a_sheet_that_is_no_worksheet_is_not_known_to_indirect() {
+    // specs/0076 rulings N 3 and P 1: refused, where a sheet not there is
+    // #REF!.
+    let home = row(
+        1,
+        &[
+            ("A1", "<f>INDIRECT(\"Graph!A1\")</f><v>0</v>"),
+            ("B1", "<f>INDIRECT(\"GRAPH!A1\")</f><v>0</v>"),
+            ("C1", "<f>IFERROR(INDIRECT(\"Gone!A1\"),5)</f><v>5</v>"),
+        ],
+    );
+    let input = with_chart_sheet(workbook("", &home, &row(1, &[("A1", "<v>9</v>")])));
+    let counts = book(Cursor::new(input)).expect("read");
+    let get = |k: &str| count(&counts, k);
+    assert_eq!(get("whole.refused.cell_refused"), 2);
+    assert_eq!(get("whole.agree.same_double"), 1);
+}
+
 #[test]
 fn the_keys_hold_each_outcome_and_function() {
     let keys = keys();
